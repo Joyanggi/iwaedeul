@@ -412,7 +412,7 @@ PLAN ①~⑤ 중 PR 1 몫 **전부 확인**(⑥~⑲는 PR 2). 상세는 VV2 6)·
 |---|---|
 | 커밋 | (최종 보고) |
 | 바뀐 파일 | `src/db/{schema,rows,readAll,importBackup}.ts`·`importBackup.test.ts`(새) · `drizzle/0000_calm_master_chief.sql`+`meta`+`migrations.js`(`npm run db:generate`) · `src/core/{recordTotals.ts(새),backup.ts,properties.test.ts}` · `scripts/mutation.mjs`·`mutation.test.mjs`·`stryker.config.json`(대상을 `src/db`·`src/home`으로) · `package.json`·lock(`drizzle-orm` · dev `better-sqlite3` `@types/better-sqlite3`) · README · 이 문서 |
-| 테스트 | 65 파일 / 1402 (VV5가 더한 것: importBackup 13 · properties 4 · mutation 대상 4행) |
+| 테스트 | 65 파일 / 1403 (VV5가 더한 것: importBackup 14 · properties 4 · mutation 대상 4행) |
 | `npm run check` | 흔적·경계·린트·knip·타입·테스트·번들 전부 통과. knip `ignoreDependencies` 없음 |
 | `git rev-list --count main..HEAD` | 커밋 전 2(VV4 + 반려 반영) → 이 커밋 포함 3 |
 
@@ -455,5 +455,7 @@ PLAN ①~⑤ 중 PR 1 몫 **전부 확인**(⑥~⑲는 PR 2). 상세는 VV2 6)·
 | `src/db/importBackup.ts` | 86% | 8: `:20 slice→rows`(100행 쪼개기 — 메모리 DB는 변수 한도가 커서 같은 결과, 기기 한도를 위한 것) · `:30` `digestMatch` 초기값(곧 덮어씀, 동등) · `:56` 지문 비교를 `true`로(숫자가 같고 지문만 다른 입력을 자연 데이터로 못 만든다 — ⑧a·⑧b가 이 줄을 본다) · `:67`·`:70` 오류 분류 보조 조건·메시지 폴백 |
 | `src/core/backup.ts` | 79% | 28: 대부분 이번에 안 건드린 `repairLegacyRoutine`·`parseBackup`·`summarizeBackup`. 이번 줄: `:117` 기존 지문 정렬(출력 불변), `:145` `byKey` 비교의 동치 변이(`<`↔`<=`, 같은 키는 없다) |
 | `src/db/schema.ts` | — | 문자열(테이블·열 이름)만 바뀌는 변이라 표에서 제외 |
+
+리뷰 반영(VV5): 백업에 `nativeImport` 행(settings 키)이 이미 있으면 마지막 삽입이 `UNIQUE constraint failed: settings.key`로 error가 되던 것을 `onConflictDoUpdate`(덮어쓰기)로 고쳤다. 재현 테스트 1개 추가(importBackup 14개, 되돌리면 실패 확인). 지문·합계 판정은 삽입 앞에서 끝나므로 그대로.
 
 하지 않은 것: 쓰기 API · `sync_ledger` · `CardioRecord` 시각 · 번들 시드 넣기(PLAN 범위 제외) · `useMigrations` 호출·`client.ts`(앱이 DB를 여는 곳 — VV7) · 실기기 확인(VV5는 화면이 없다).

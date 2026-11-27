@@ -58,8 +58,11 @@ export function importBackup(db: AppDb, file: BackupFile, now: Date): ImportOutc
       const same = (Object.keys(before) as (keyof RecordTotals)[]).every((k) => Object.is(before![k], after![k]))
       if (!(same && digestMatch)) tx.rollback()
 
+      // 백업에 옛 nativeImport 행이 이미 있을 수 있다 — 이번 값으로 덮는다
+      const importRow = settingsRow({ key: 'nativeImport', value: { exportedAt: file.exportedAt, importedAt: now.toISOString() } })
       tx.insert(schema.settings)
-        .values(settingsRow({ key: 'nativeImport', value: { exportedAt: file.exportedAt, importedAt: now.toISOString() } }))
+        .values(importRow)
+        .onConflictDoUpdate({ target: schema.settings.key, set: { body: importRow.body } })
         .run()
     })
     return { ok: true, before: before!, after: after! }

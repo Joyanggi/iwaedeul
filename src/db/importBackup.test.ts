@@ -103,6 +103,16 @@ describe('VV5 가져오기 엔진', () => {
     })
   })
 
+  it('백업에 이미 nativeImport 행이 있어도 가져오기가 성공하고 행은 이번 값으로 덮인다', () => {
+    const { db } = freshDb()
+    const old = { key: 'nativeImport', value: { exportedAt: 'old', importedAt: 'old' } }
+    const f = backup({ settings: [...backup().settings, old] as never })
+    const r = importBackup(db, f, NOW)
+    expect(r).toMatchObject({ ok: true })
+    const rows = readAllTables(db).settings.filter((s) => s.key === 'nativeImport')
+    expect(rows).toEqual([{ key: 'nativeImport', value: { exportedAt: f.exportedAt, importedAt: NOW.toISOString() } }])
+  })
+
   it('v1 백업(세 테이블 없음) → ok: true, 세 테이블이 비어 있다', () => {
     const { db } = freshDb()
     const v1 = backup({ exerciseNotes: undefined, dietPlans: undefined, dietDays: undefined })
