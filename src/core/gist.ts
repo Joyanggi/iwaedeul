@@ -87,11 +87,11 @@ async function toError(res: Response): Promise<GistError> {
   return new GistError(`GitHub 오류 ${res.status}${apiMessage ? `: ${apiMessage}` : ''}`, 'unknown', res.status)
 }
 
-async function send(
+async function send<T = GistResponse>(
   token: string,
   path: string,
   init: RequestInit = {},
-): Promise<GistResponse> {
+): Promise<T> {
   let res: Response
   try {
     res = await fetch(`${API}${path}`, { ...init, headers: headers(token) })
@@ -100,7 +100,7 @@ async function send(
     throw new GistError('네트워크에 연결할 수 없습니다.', 'network')
   }
   if (!res.ok) throw await toError(res)
-  return (await res.json()) as GistResponse
+  return (await res.json()) as T
 }
 
 function toInfo(res: GistResponse): GistInfo {
@@ -178,3 +178,26 @@ export async function readGist(token: string, gistId: string): Promise<{ content
 }
 
 export const GIST_FILENAME = FILENAME
+
+export interface BackupGist {
+  id: string
+  updatedAt: string
+}
+
+/**
+ * 토큰 하나로 백업 gist를 찾는다 (VV7). 앱이 gist id를 모르는 새 기기용.
+ * 한 쪽(100개)만 본다 — 100개를 넘게 만든 계정은 백업 gist가 밀려 `notFound`가 날 수 있다.
+ * `updated_at`이 가장 늦은 것을 고른다(ISO 문자열이라 사전순 = 시간순).
+ */
+export async function findBackupGist(token: string): Promise<BackupGist> {
+  const list = await send<GistResponse[]>(token, '/gists?per_page=100')
+  let best: GistResponse | undefined
+  for (const g of list) {
+    if (!g.files?.[FILENAME]) continue
+    if (!best || g.updated_at > best.updated_at) best = g
+  }
+  if (!best) {
+    throw new GistError(`${FILENAME} 파일이 있는 Gist를 찾을 수 없습니다. 웹 앱에서 백업을 올렸는지 확인하세요.`, 'notFound')
+  }
+  return { id: best.id, updatedAt: best.updated_at }
+}

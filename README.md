@@ -228,7 +228,7 @@ v2.1 홈(읽기 전용)·Gist 가져오기 → v2.2 세션·휴식 타이머·�
 ### 백업 · 비밀값
 
 - **Gist 토큰은 세 겹으로 백업에서 차단한다** (§11)
-  웹(WEB_FINAL)은 세 겹으로 막았다. 레포에는 백업 형식이 거르는 겹(stripSecrets·isSecretSettingKey, src/core/backup.ts·secrets.ts)이 남고, 네이티브의 토큰 저장은 VV7.
+  웹(WEB_FINAL)은 세 겹으로 막았다. 레포에는 백업 형식이 거르는 겹(stripSecrets·isSecretSettingKey, src/core/backup.ts·secrets.ts)이 남고, 네이티브의 토큰 저장은 → 네이티브 앱 절.
 
 - **Gist API가 1MB에서 응답을 자르므로 `truncated`면 `raw_url`로 다시 받는다**
   잘린 `content`를 그대로 파싱하면, 운 나쁘게 배열 경계에서 잘렸을 때 **파싱은 성공하고
@@ -248,6 +248,7 @@ v2.1 홈(읽기 전용)·Gist 가져오기 → v2.2 세션·휴식 타이머·�
 - **SQLite 행은 기본키 + 승격 열 + 원래 객체(JSON) 하나다.** 판정 함수가 세션 객체를 통째로 받으므로 정규화하지 않는다. 읽기는 JSON만 쓰고, 승격 열은 한 변환 함수(`src/db/rows.ts`)가 JSON에서 만든다.
 - **가져오기는 넣고 다시 읽어 잰 뒤 다르면 되돌린다.** 세션·세트·총 볼륨·식단 일수와 테이블별 행 수, 내용 지문이 백업과 같아야 커밋된다. "들어갔다"가 아니라 "같다"가 조건이다.
 - **테마는 라이트·다크 두 벌을 같이 만들고, 값은 Astryx에서 생성한다.** 다크는 카드·보조 버튼 면·테두리를 팔레트 단계로 올린 값(v2.0 7절)으로 시작했고, 대비 하한을 테스트가 잰다. 생성물(`src/ui/palette.generated.ts`)은 손으로 고치지 않는다(`node scripts/theme-tokens.mjs`).
+- **Gist 토큰은 Keychain(`expo-secure-store`)에만 둔다.** SQLite `settings`에 쓰는 길은 가져오기 하나이고 그 길이 비밀 키를 거른다. 화면은 토큰 글자를 보이지 않는다.
 
 ## 데이터 모델
 

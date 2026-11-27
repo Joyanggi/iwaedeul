@@ -1,4 +1,4 @@
-import { asc } from 'drizzle-orm'
+import { asc, count } from 'drizzle-orm'
 import type { BackupTables } from '../core/backup'
 import type { AppDb } from './importBackup'
 import * as t from './schema'
@@ -15,4 +15,9 @@ export function readAllTables(db: Pick<AppDb, 'select'>): BackupTables {
     dietPlans: bodies(db.select().from(t.dietPlans).orderBy(asc(t.dietPlans.id)).all()),
     dietDays: bodies(db.select().from(t.dietDays).orderBy(asc(t.dietDays.date)).all()),
   }
+}
+
+/** 기기에 있는 세션 수 — 다시 가져오기 전에 "교체할까요?"를 물을지 정한다 */
+export function countSessions(db: Pick<AppDb, 'select'>): number {
+  return db.select({ n: count() }).from(t.sessions).get()?.n ?? 0
 }

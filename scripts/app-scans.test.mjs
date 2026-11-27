@@ -62,3 +62,45 @@ describe('app-scans: 화면에 색·크기 값 없음 (VV6)', () => {
     expect(parts.filter((f) => !index.includes(`./${f.replace('.tsx', '')}'`))).toEqual([])
   })
 })
+
+// ── VV7: 토큰은 Keychain·gist 클라이언트 밖으로 새지 않는다 ──
+const nonTest = (dir) => listFiles(dir).filter((f) => !/\.test\.[jt]sx?$/.test(f.path))
+const SRC_FILES = nonTest('src/')
+
+/** 파일 목록에서 `needle`이 (주석 밖에) 있는 파일 중 허용 경로가 아닌 것 */
+export function strayUses(files, needle, allowedPath) {
+  return files.filter((f) => f.path !== allowedPath && stripComments(f.text).includes(needle)).map((f) => f.path)
+}
+
+/** 화면 JSX 안(마지막 `return (` 이후)에 token 식별자가 있으면 그 줄 */
+export function tokenInJsx(text) {
+  const jsx = stripComments(text.slice(text.lastIndexOf('return (')))
+  return jsx.split('\n').filter((l) => /\btoken\w*/i.test(l))
+}
+
+/** console.*( … ) 호출에 token·secret이 든 줄 */
+export function tokenToConsole(files) {
+  return files.flatMap((f) => stripComments(f.text).split('\n').filter((l) => /console\.\w+\(.*(token|secret)/i.test(l)).map((l) => `${f.path}: ${l.trim()}`))
+}
+
+describe('app-scans: 토큰 (VV7)', () => {
+  it('api.github.com은 src/core/gist.ts에만 있다', () => {
+    expect(strayUses(SRC_FILES, 'api.github.com', 'src/core/gist.ts')).toEqual([])
+  })
+  it('expo-secure-store는 src/platform/secureToken.ts에만 있다', () => {
+    expect(strayUses(SRC_FILES, 'expo-secure-store', 'src/platform/secureToken.ts')).toEqual([])
+  })
+  it('src/app/import.tsx의 JSX 안에 token 식별자가 없다', () => {
+    expect(tokenInJsx(readFileSync(new URL('src/app/import.tsx', ROOT), 'utf8'))).toEqual([])
+  })
+  it('토큰 값을 console로 보내는 곳이 없다', () => {
+    expect(tokenToConsole(SRC_FILES)).toEqual([])
+  })
+  it('스캔이 실제로 위반을 잡는다 (헛도는 스캔 막이)', () => {
+    expect(strayUses([{ path: 'src/home/x.ts', text: "fetch('https://api.github.com/x')" }], 'api.github.com', 'src/core/gist.ts')).toEqual(['src/home/x.ts'])
+    expect(strayUses([{ path: 'src/db/x.ts', text: "import 'expo-secure-store'" }], 'expo-secure-store', 'src/platform/secureToken.ts')).toEqual(['src/db/x.ts'])
+    expect(tokenInJsx('function A() {\n  return (\n    <Text>{token}</Text>\n  )\n}')).toHaveLength(1)
+    expect(tokenInJsx('function A() {\n  return (\n    <Text>토큰 저장됨</Text>\n  )\n}')).toEqual([])
+    expect(tokenToConsole([{ path: 'src/x.ts', text: 'console.log(token)' }])).toHaveLength(1)
+  })
+})

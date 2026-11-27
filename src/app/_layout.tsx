@@ -12,7 +12,9 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={nav}>
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="import" options={{ presentation: 'modal' }} />
+      </Stack>
     </ThemeProvider>
   )
 }
