@@ -38,7 +38,7 @@ function ResultRows({ result }: { result: Extract<ImportResult, { kind: 'result'
       <Section>
         {lines.map((l) => {
           const same = Object.is(l.want, l.got)
-          return <ListRow key={l.name} title={l.name} value={`${l.show(l.want)} · ${l.show(l.got)} ${same ? '✓' : '✗'}`} divider={l !== lines[lines.length - 1]} />
+          return <ListRow key={l.name} title={l.name} value={`${l.show(l.want)} · ${l.show(l.got)} ${same ? '✓' : '✗'}`} valueTone={same ? 'success' : 'error'} divider={l !== lines[lines.length - 1]} />
         })}
       </Section>
       <Text variant="footnote" tone={result.digestMatch ? 'success' : 'error'} style={{ paddingHorizontal: t.space[4] }}>

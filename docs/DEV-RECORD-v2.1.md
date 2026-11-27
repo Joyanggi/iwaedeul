@@ -497,3 +497,39 @@ PLAN ①~⑤ 중 PR 1 몫 **전부 확인**(⑥~⑲는 PR 2). 상세는 VV2 6)·
 
 변이: 대상 없음(`src/core` 안 바뀜).
 **하지 않은 것:** 실기기에서 라이트·다크 확인(홈이 아직 없다 — 화면 검증 단계) · 테마 선택 UI(v2.3) · 부품의 시각 스냅샷(RTL 없음 — 소스 스캔과 순수 팔레트 테스트까지).
+
+
+## VV7. Gist에서 가져오기 (화면 · 토큰 · Gist 찾기)
+
+| 항목 | 내용 |
+|---|---|
+| 커밋 | (최종 보고) — 리뷰 반려 반영은 별도 새 커밋 |
+| 바뀐 파일 | `src/core/gist.ts`(`findBackupGist`·`BackupGist`) · `src/platform/secureToken.ts`(새) · `src/db/{runImport.ts,runImport.test.ts,client.ts}`(새) · `src/db/readAll.ts`(`countSessions`) · `src/app/{import.tsx(새),_layout.tsx,index.tsx}` · `src/ui/ListRow.tsx`(`valueTone`) · `src/core/v21.test.ts`(VV7) · `scripts/app-scans.test.mjs` · README(네이티브 앱 절 토큰 규칙) · 이 문서 |
+| 테스트 | 68 파일 / 1456 (67/1433 → +1 파일 · +23: `runImport.test.ts` 13 · `v21.test.ts` VV7 5 · `app-scans` 5) — `npm test` 출력과 같다 |
+| `npm run check` | 전부 통과 |
+
+| PLAN 검증 | 테스트 |
+|---|---|
+| `findBackupGist`: 늦은 것 · `notFound` · `auth` · `rateLimit` · `network` · `per_page=100`·토큰 헤더 | `v21.test.ts` describe `VV7` |
+| `auth` 실패 → 저장 안 함 / `parseBackup` 문제 → DB 그대로·저장 안 함 / 받기 성공 → 저장 | `runImport.test.ts` 앞 세 개 |
+| 세션 있고 취소 → DB 그대로 / 엔진 `error` → 문구 G / 가짜가 던짐 → 같은 표시·도는 중 꺼짐 | `runImport.test.ts` "세션이 있고 취소" · "엔진 error" · "던짐 (finally)" |
+| `truncated: true` → `raw_url` 전체 (R4) | `runImport.test.ts` "실제 findBackupGist·readGist·엔진을 이은 흐름" |
+| `runImport.ts`에 `requestAnimationFrame` 없음 | `runImport.test.ts` 마지막 단언 |
+| 스캔 넷 (`api.github.com`·`expo-secure-store` 단일 출처, JSX `token`, `console`) | `app-scans.test.mjs` "토큰 (VV7)" 5개(헛도는 스캔 막이 포함) |
+
+| 결함 복원 | 실패한 것 |
+|---|---|
+| ⑭ 받기 전에 `saveToken` 호출 | `runImport.test.ts` "auth 실패 → 저장 안 함" 외 2 (3 실패) |
+| ⑮ `import.tsx`에 `<Text>{secret}{token}</Text>` | `app-scans` "JSX 안에 token 식별자가 없다" (1 실패 / 10 통과) |
+| ⑯ `runImport`의 `finally` 지움 | `runImport.test.ts` "던짐 (finally)" 외 4 (도는 중·단계 글 단언, 5 실패) |
+| 원상복구 | 매번 `cmp` 일치, `git status`에 의도 밖 변경 없음 |
+
+설계 노트:
+- `src/db/client.ts`는 VV5가 넘긴 것이다(DB 한 개 + 열기). `useMigrations` 훅 대신 모듈 `migrate`를 써 `dbReady` 프라미스로 둔 이유: 훅은 화면 안에서만 돌아 `runImport`가 부르는 DB 경로와 분리돼 있고, 모듈 한 번 실행이면 화면 수와 무관하게 한 번만 돈다.
+- `countSessions`(`readAll.ts`): "기기에 세션 1건 이상이면 확인"(PLAN 3절 4)을 위한 `count()` 한 줄.
+- `src/app/index.tsx`의 머리 `가져오기` 버튼은 자리표시 홈에 임시로 단 것이다 — VV8이 홈으로 바꾸면서 바꾼다.
+- 입력 상태 이름이 `token`이 아니라 `secret`인 이유: `app-scans`가 JSX 안 `token` 식별자를 막는다(토큰이 화면에 그려지는 것을 소스 수준에서 막으려는 장치).
+- 리뷰 반려 반영: 결과 표 ✓/✗를 `ListRow`의 새 선택 속성 `valueTone`(기본 `secondary`)으로 색칠. `src/app/import.tsx:41`의 `valueTone={same ? 'success' : 'error'}`가 같음/다름으로 갈린다. 화면 파일에 색 값은 없다.
+
+변이: 이 커밋에서는 돌리지 않는다 — `gist.ts` `findBackupGist`의 변이는 PLAN "구현 순서와 검증"대로 기록·버전 커밋의 변이 표에서.
+**하지 않은 것:** 실기기 확인(`import-empty`·`import-done`·`import-error`, ✓ 성공 색·되돌림 ✗ 오류 색 포함) → 화면 검증 단계 · 변이 테스트(위) · Gist 올리기(v2.2).
