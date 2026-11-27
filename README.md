@@ -310,10 +310,9 @@ suggestNextDay(sessions, routine, today):
 ## Tech Stack
 
 - 언어: TypeScript
-- 테스트: Vitest + fast-check(속성 테스트). 개수는 `npm test`가 말해줍니다
-- 검사: `npm run check` 하나가 CI와 같은 목록을 돕니다 — 흔적 검사(자체 스크립트), 경계 검사(`src/core`가 순수한지), ESLint, Knip(안 쓰는 파일·의존성), 타입, 테스트. 변이 테스트(StrykerJS, `npm run mutation`)는 로컬에서 돌리고, CodeQL·OSV-Scanner는 별도 워크플로로 돕니다
 - 런타임: Expo SDK(버전은 `package.json`이 말합니다) · 화면: Expo Router · 저장: expo-sqlite + Drizzle · 비밀값: expo-secure-store
-- 테스트: Vitest(node) + better-sqlite3 · 검사: `npm run check`(흔적·경계·린트·knip·타입·테스트·번들)
+- 테스트: Vitest(node) + fast-check(속성 테스트) + better-sqlite3. 개수는 `npm test`가 말해줍니다
+- 검사: `npm run check` 하나가 CI와 같은 목록을 돕니다 — 흔적·경계·린트·knip·타입·테스트·번들. 변이 테스트(StrykerJS, `npm run mutation`)는 로컬에서 돌리고, CodeQL·OSV-Scanner는 별도 워크플로로 돕니다
 - 배포: 맥북 Xcode → 아이폰(무료 계정이라 7일마다 재설치)
 
 ## 프로젝트 구조

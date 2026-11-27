@@ -96,6 +96,8 @@ describe('boundary: 레이어 규칙 (VV4)', () => {
     ['src/home/x.ts', "import { drizzle } from 'drizzle-orm/expo-sqlite'\n", 1],
     ['src/home/x.ts', "import * as H from 'expo-haptics'\n", 1],
     ['src/platform/secureToken.ts', "import * as S from 'expo-secure-store'\n", 0],
+    ['src/home/x.ts', "import * as F from 'expo-file-system/legacy'\n", 1],
+    ['src/platform/files.ts', "import * as F from 'expo-file-system/legacy'\n", 0],
     ['src/home/x.tsx', 'const a = Platform.OS\n', 1],
     ['src/ui/Button.tsx', 'const a = Platform.select({ ios: 1 })\n', 0],
     ['src/home/x.tsx', '// Platform.OS는 ui만\nconst a = 1\n', 0],

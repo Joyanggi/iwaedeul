@@ -85,7 +85,7 @@ export function render(violations) {
 }
 
 const DB_MODULE = /^(expo-sqlite|drizzle-orm\/expo-sqlite)(\/|$)/
-const DEVICE_MODULES = new Set(['expo-secure-store', 'expo-haptics', 'expo-audio', 'expo-notifications', 'expo-file-system', 'expo-sharing', 'expo-crypto'])
+const DEVICE_MODULE = /^(expo-secure-store|expo-haptics|expo-audio|expo-notifications|expo-file-system|expo-sharing|expo-crypto)(\/|$)/
 const PLATFORM_USE = /(?<![\w$.])Platform\s*\.\s*(select|OS)\b/g
 
 /**
@@ -105,7 +105,7 @@ export function checkLayers(files) {
         const spec = f.text.slice(start, start + m[2].length)
         if (spec.includes('\\')) continue
         if (DB_MODULE.test(spec) && !f.path.startsWith('src/db/')) layer(m, `'${spec}'는 src/db 밖에서 import할 수 없다 — DB는 src/db가 감싼다`)
-        if (DEVICE_MODULES.has(spec) && !f.path.startsWith('src/platform/')) layer(m, `'${spec}'는 src/platform 밖에서 import할 수 없다 — 기기 모듈은 platform이 감싼다`)
+        if (DEVICE_MODULE.test(spec) && !f.path.startsWith('src/platform/')) layer(m, `'${spec}'는 src/platform 밖에서 import할 수 없다 — 기기 모듈은 platform이 감싼다`)
       }
     }
     if (!f.path.startsWith('src/ui/')) {

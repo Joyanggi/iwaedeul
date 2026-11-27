@@ -9,6 +9,7 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   platforms: ['ios', 'android'],
   userInterfaceStyle: 'automatic',
+  updates: { enabled: false }, // OTA는 범위 밖 — 켜져 있으면 knip이 expo-updates를 필수 의존성으로 본다
   icon: './assets/icon.png',
   ios: {
     bundleIdentifier: 'com.joyanggi.iwaedeul',

@@ -393,6 +393,8 @@ PLAN ①~⑤ 중 PR 1 몫 **전부 확인**(⑥~⑲는 PR 2). 상세는 VV2 6)·
 | `type` 없음 · 설정 읽힘 | `node -p "require('./package.json').type"` → `undefined`; `npx expo config --type public` → `iwaedeul`·`com.joyanggi.iwaedeul` |
 | 번들 단언 | `check.test.mjs` "번들만 --fast에서 빠진다" |
 
+- PLAN 4) 설치 시점을 쓰는 작업으로 옮김 — 이유: knip. `drizzle-orm`·`better-sqlite3`·`@types/better-sqlite3`는 VV5 커밋에서, `@react-native-segmented-control/segmented-control`은 처음 import하는 작업 커밋에서 설치한다(Astryx 선례). `expo-updates` 경고는 `app.config.ts`에 `updates: { enabled: false }`로 원인을 없앴다. `knip.json`의 `ignoreDependencies`는 없다.
+
 | 결함 복원 ⑥ | 결과 |
 |---|---|
 | `src/app/index.tsx`에 `import … 'expo-sqlite'` | `boundary --check` 종료 1 |
