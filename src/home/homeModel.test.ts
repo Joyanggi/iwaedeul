@@ -6,6 +6,8 @@ import { bannerQueue } from '../core/bannerQueue'
 import { bannerWatches, compensationWatches } from '../core/compensationWatch'
 import { deloadState, lastSessionOf, muscleBars, phase0Progress, strengthCountThisWeek, weekDots } from '../core/dashboard'
 import { formatDateTimeLocal } from '../core/dates'
+import { nextUnloggedSlot, summarizeDietDay } from '../core/diet'
+import { buildDietData, findPlan } from '../core/readModel'
 import { homeCardState, returnChoiceReason } from '../core/dayChoice'
 import { dayGapNotice, dayLastDone, staleDaysLine } from '../core/dayGap'
 import { phaseReadiness } from '../core/phaseReadiness'
@@ -167,11 +169,21 @@ describe('VV8 웹과 같은 답 — 코어 함수를 같은 인자로 직접 부
     expect(BUNDLED_EXERCISES.find((e) => e.id === 'assisted-pullup')?.inverseWeight).toBe(true)
     expect(m.week.dots.reduce((n, d) => n + d.count, 0)).toBe(2)
   })
-  it('식단 옛 플랜을 쓰는 날', () => {
-    const t = tables({ sessions: [done('d1', '2026-11-26')], dietDays: [dietDay({ planId: 'cut-1800', isTrainingDay: false })] })
-    const m = model(t)
-    expect(m.diet).not.toBeNull()
-    expect(m.diet?.value).toMatch(/^단백질 \d+\/\d+g$/)
+  it('식단 옛 플랜을 쓰는 날 — 휴식일 슬롯 구성으로 다음 끼니를 고른다', () => {
+    // 옛 플랜(cut-1800): 휴식일은 아침·점심·오후 다음이 '보충 블록', 훈련일 구성이면 '훈련 전' — 갈리는 지점까지 기록
+    const slots = { breakfast: { checkedItemIds: [] }, lunch: { checkedItemIds: [] }, afternoon: { checkedItemIds: [] } }
+    const t = tables({ sessions: [done('d1', '2026-11-26')], dietDays: [dietDay({ planId: 'cut-1800', isTrainingDay: false, slots: slots as never })] })
+    const m = expectSameAsWeb(t)
+    // 웹 dietChip이 하던 호출 그대로
+    const data = buildDietData({ plans: t.dietPlans, rawDays: t.dietDays, settings: t.settings, sessions: t.sessions })
+    const stored = data.days.find((d) => d.date === TODAY)
+    const plan = findPlan(data.plans, stored?.planId ?? data.defaultPlanId)!
+    const next = nextUnloggedSlot(plan, stored, stored?.isTrainingDay ?? false)
+    const summary = summarizeDietDay(plan, stored)
+    expect(next?.id).toBe('shake')
+    expect(nextUnloggedSlot(plan, stored, true)?.id).toBe('pre') // 훈련일 값이면 달라진다
+    expect(m.diet).toEqual({ label: `다음 식단 ${next!.name} ${next!.timeHint}`, value: `단백질 ${summary.proteinG}/${summary.targetProteinG}g` })
+    expect(m.diet?.label).toBe('다음 식단 보충 블록 15:00~16:00')
   })
   it('루틴은 있고 세션 0건 — progressions [], 증량 배너 없음', () => {
     const m = expectSameAsWeb(tables())
