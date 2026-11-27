@@ -533,3 +533,70 @@ PLAN ①~⑤ 중 PR 1 몫 **전부 확인**(⑥~⑲는 PR 2). 상세는 VV2 6)·
 
 변이: 이 커밋에서는 돌리지 않는다 — `gist.ts` `findBackupGist`의 변이는 PLAN "구현 순서와 검증"대로 기록·버전 커밋의 변이 표에서.
 **하지 않은 것:** 실기기 확인(`import-empty`·`import-done`·`import-error`, ✓ 성공 색·되돌림 ✗ 오류 색 포함) → 화면 검증 단계 · 변이 테스트(위) · Gist 올리기(v2.2).
+
+## VV8. 홈 화면 + `docs/FEATURE-MAP.md`
+
+| 항목 | 내용 |
+|---|---|
+| 커밋 | (최종 보고) |
+| 바뀐 파일 | `src/home/{homeModel.ts,homeModel.test.ts,WeekDots.tsx,MuscleVolumeBars.tsx}`(새) · `src/app/index.tsx`(홈으로 교체) · `scripts/app-scans.test.mjs`(VV8) · `docs/FEATURE-MAP.md`(새) · README(네이티브 앱 절 한 줄) · 이 문서 |
+| 테스트 | 69 파일 / 1492 (68/1456 → +1 파일 · +36: `homeModel.test.ts` 34 · `app-scans` 2) — `npm test` 출력과 같다 |
+| `npm run check` | 전부 통과 |
+
+| PLAN 검증 | 테스트 (`homeModel.test.ts`) |
+|---|---|
+| 웹과 같은 답 — 아홉 경우 | describe `웹과 같은 답`: 정상 주중 · 14일+ 공백(true/false) · 디로드 도달 · Phase 0 달성 · 보상작용 연속 · 진행 중 세션 · 대체(랫풀다운→어시스티드 풀업) · 식단 옛 플랜 · 세션 0건 |
+| 손으로 적은 기대값(리터럴, 근거 `docs/DESIGN.md` 4절) | describe `손으로 적은 기대값` 셋 — 카드 Day id·이유 줄·오래된 줄·도트 배열·큐 id |
+| 배너 글 다섯 | describe `배너 글` 다섯 |
+| `importedAt` UTC 15:30 → `formatDateTimeLocal` | `머리 시각·큐 규칙` 첫 두 개 |
+| `dismissed` · `backup` 없음 · `actions` · `{ empty: true }` | 같은 describe |
+| 속성: 세션 배열 순서 | describe `속성` (fast-check 100회) |
+| 소스 스캔 | `app-scans.test.mjs` "홈 (VV8)" — `homeModel.ts`는 `../core/…`만 import · 헛도는 스캔 막이 |
+
+| 결함 복원 | 실패한 것 |
+|---|---|
+| ⑰ `bannerQueue`에 `backupStale: true` | `homeModel.test.ts` 12개 실패(웹 답과 큐 불일치·`backup` 없음 등) |
+| ⑱ `homeModel.ts`에 `export function suggestNextDay() {}` | `quality-scan --ci` "중복 정의 suggestNextDay" 막음 |
+| ⑲ `deload.due \|\| deload.earlySignal` → `deload.due` | 한 번 대조 첫 줄 `웹 1 \| 앱 0` |
+| 원상복구 | 매번 `cmp` 일치 |
+
+**한 번 대조** (`WEB_FINAL` 태그가 이 레포에 아직 없어 위 "WEB_FINAL" 절의 커밋 `d87ef6d`로 — 같은 코드):
+```
+deload.due || deload.earlySignal | 웹 1 | 앱 1
+phase.allMet && phase.to !== null | 웹 1 | 앱 1
+watches.length > 0 | 웹 1 | 앱 1
+progressions.length > 0 | 웹 1 | 앱 1
+card.resuming | 웹 1 | 앱 1
+bannerWatches(compensationWatches( | 웹 1 | 앱 1
+buildScaleMap(exerciseSettings, routine.rules.weightIncrementKg) | 웹 1 | 앱 1
+hasReturnStep: Boolean(suggestion.returnStep) | 웹 1 | 앱 1
+일 공백 —  | 웹 1 | 앱 1
+디로드 권장 — 세트 50%, 무게 유지 | 웹 1 | 앱 1
+조건을 모두 충족했어요 | 웹 1 | 앱 1
+보상작용 반복 — 무게 하향 검토 | 웹 1 | 앱 1
+증량 제안 | 웹 1 | 앱 1
+WeekDots: 이번 주 · 유산소만 한 날도 … 근력  · 회로 셉니다. | 웹 1 | 앱 1 (셋 모두)
+MuscleVolumeBars: 주간 부위별 볼륨 · 회부터 빈도 미달을 표시합니다 · 노란 뱃지 = … 1회 이하 | 웹 1 | 앱 1 (셋 모두)
+```
+(`grep -c`는 한 줄로 합친 본문에서 센다 — "1"은 "있다"이고 "0"은 "없다"다.)
+
+변이 (`npm run mutation src/home/homeModel.ts`): **86%** (잡음 118 · 살아남음 17 · 테스트 없음 2). 첫 돌림 67%에서 식단 줄·종목 줄·제안 근거·배너 글·머리 글 단언을 더해 올렸다. 남은 것:
+
+| 줄 | 변이 | 남긴 이유 |
+|---|---|---|
+| 85·102·103·122·155·163·171·178 | 글자·구분자 문자열 | 문구만 바뀜(PLAN 허용). 배너 글은 한 번 대조가 웹과 한 글자 단위로 묶는다 |
+| 97 | `stored?.isTrainingDay ?? false` → `true`/`&& false` | 오늘 기록이 없는 날의 훈련일 값은 **옛(분리) 플랜**에서만 슬롯 구성을 바꾼다. 기본 플랜은 새 플랜이라 같은 답이다 |
+| 145 | `phase.to !== null` 조건 | `to === null`은 마지막 Phase(3)뿐이고 그때 `allMet`이 거짓이라 같은 답 |
+| 189 | `?? []` | `backup` 칸이 `null`인 줄 때문에 있는 방어 — 큐에 `backup`이 없으니 도달하지 않는다 |
+| 207·209 | `slice()`·정렬 비교 | 시드의 종목은 이미 `plannedOrder` 순이라 같은 답 |
+| 223·225 | 옵셔널 체이닝·`목표 충족` 갈래 | 시드 Day는 모두 코어에 있고 점수 기여가 0인 Day가 시드에 없다 |
+
+설계 노트·판단:
+- **`headline` 변형이 없다.** VV6 리뷰: 팔레트 `type`이 Astryx 출처대로 8개(`largeTitle`·`title1~3`·`body`·`footnote`·`caption1~2`)다. PLAN의 "제안 이유(headline accent)"는 **`body` + `strong` + `tone="accent"`**로 대응했다(웹의 `weight="semibold"` accent와 같은 모양). 변형을 더하지 않아 생성물(`palette.generated.ts`)은 그대로다.
+- 임시 `가져오기` 버튼(VV7)은 큰 제목 오른쪽 `Button`(plain)으로 대체됐다. 빈 기기에서는 가운데 `Gist에서 가져오기`(primary)가 같은 `/import`로 간다.
+- 홈 큰 제목은 `headerLargeTitle` + `title: '이왜들'`(문구 E), 화면이 포커스를 받을 때마다 `readAllTables`를 다시 읽는다(`useFocusEffect`) — 가져오기에서 돌아오면 채워진다.
+- `homeModel`의 `banners`는 큐 id 순서 그대로이고 `backup` 칸은 `null`이다(백업 배너 없음). 큐 자체(`queue`)도 내보내 테스트가 직접 본다.
+- 웹과 다른 점은 PLAN 그대로: `backupStale` 늘 `false` · 저장소 위험 배너 없음 · `actions`는 `dismiss`·`returnChoice` · 카드 버튼 자리는 문구 B · `pickedDayId`는 늘 `null`(Day 변경은 v2.2).
+- `WEB_FINAL` 태그는 레포에 아직 없다(PLAN: 지휘자가 PR 1 머지 직전에 만든다). 한 번 대조는 `d87ef6d`로 돌렸다.
+
+**하지 않은 것:** 실기기 확인(`home-empty`·`home`·`home-end`·`home-banners-open`·`home-largetext`, F3~F5) → 화면 검증 단계 · 시작·Day 변경·디로드 시작·Phase 전환(v2.2) · 식단 줄 탭(v2.3).

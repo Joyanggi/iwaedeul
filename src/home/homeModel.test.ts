@@ -1,0 +1,329 @@
+// VV8 — 홈 조립. "웹과 같은 답": 웹 HomeScreen이 부르던 코어 함수를 같은 인자로 직접 불러 homeModel과 맞춘다.
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+import type { BackupTables } from '../core/backup'
+import { bannerQueue } from '../core/bannerQueue'
+import { bannerWatches, compensationWatches } from '../core/compensationWatch'
+import { deloadState, lastSessionOf, muscleBars, phase0Progress, strengthCountThisWeek, weekDots } from '../core/dashboard'
+import { formatDateTimeLocal } from '../core/dates'
+import { homeCardState, returnChoiceReason } from '../core/dayChoice'
+import { dayGapNotice, dayLastDone, staleDaysLine } from '../core/dayGap'
+import { phaseReadiness } from '../core/phaseReadiness'
+import { progressionSuggestions } from '../core/progression'
+import { BUNDLED_DIET_PLANS, BUNDLED_EXERCISES, BUNDLED_ROUTINE } from '../core/seed'
+import { suggestNextDay } from '../core/suggestNextDay'
+import { completedSession } from '../core/testFixtures'
+import type { DietDay, Session, SettingRow } from '../core/types'
+import { buildScaleMap } from '../core/weightScale'
+import { CARD_NOTE, homeModel, type HomeModel } from './homeModel'
+
+const TODAY = '2026-11-27' // 금요일
+const NOW = new Date('2026-11-27T09:00:00.000Z')
+
+const tables = (over: Partial<BackupTables> = {}): BackupTables => ({
+  routines: [BUNDLED_ROUTINE],
+  exercises: BUNDLED_EXERCISES,
+  sessions: [],
+  settings: [],
+  exerciseNotes: [],
+  dietPlans: BUNDLED_DIET_PLANS,
+  dietDays: [],
+  ...over,
+})
+
+function model(t: BackupTables, over: { applyReturn?: boolean; dismissed?: Record<string, true> } = {}): HomeModel {
+  const m = homeModel({ tables: t, today: TODAY, now: NOW, applyReturn: over.applyReturn ?? true, dismissed: over.dismissed ?? {} })
+  if (m.empty) throw new Error('empty')
+  return m
+}
+
+/** 같은 날짜에 끝난 세션 여럿 — 날짜 문자열 → 세션 */
+const done = (dayId: string, date: string, extra: Parameters<typeof completedSession>[0] extends infer A ? Partial<A> : never = {}) =>
+  completedSession({ dayId, date, ...extra })
+
+/** 최근 `weeks`주(이번 주 앞)를 주 3회씩 채운다 — 디로드·Phase 0 카운터가 차는 기록 */
+function weeklyHistory(weeks: number): Session[] {
+  const out: Session[] = []
+  const monday = new Date('2026-11-23T00:00:00Z')
+  for (let w = 1; w <= weeks; w++) {
+    for (const [i, dayId] of ['d1', 'd2', 'd3'].entries()) {
+      const d = new Date(monday.getTime() - w * 7 * 86_400_000 + i * 2 * 86_400_000)
+      out.push(done(dayId, d.toISOString().slice(0, 10)))
+    }
+  }
+  return out
+}
+
+/** 웹 홈이 부르던 코어 함수를 같은 인자로 직접 부른 값 (HomeScreen.tsx:123-298) */
+function webAnswer(t: BackupTables, applyReturn: boolean, dismissed: Record<string, boolean> = {}) {
+  const routine = BUNDLED_ROUTINE
+  const sessions = t.sessions
+  const currentPhase = (t.settings.find((r) => r.key === 'currentPhase')?.value as 0 | 1 | 2 | 3 | undefined) ?? 0
+  const exerciseSettings = t.exerciseNotes
+  const catalog = new Map(t.exercises.map((e) => [e.id, e]))
+  const last = lastSessionOf(sessions)
+  const suggestion = suggestNextDay({ sessions, routine, today: TODAY, now: NOW })
+  const deload = deloadState(sessions, routine, TODAY)
+  const progressions = last ? progressionSuggestions(last, routine, currentPhase, buildScaleMap(exerciseSettings, routine.rules.weightIncrementKg), catalog) : []
+  const phase = phaseReadiness(sessions, routine, currentPhase, TODAY)
+  const watches = bannerWatches(compensationWatches(sessions))
+  const lastDone = dayLastDone(sessions, routine, TODAY)
+  const open = sessions.filter((s) => !s.endedAt).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0]
+  const card = homeCardState({
+    routine,
+    suggested: suggestion.day,
+    suggestionReason: returnChoiceReason({ suggestionReason: suggestion.reason, gapDays: suggestion.gapDays, hasReturnStep: Boolean(suggestion.returnStep), applyReturn }),
+    pickedDayId: null,
+    openDayId: open?.dayId ?? null,
+  })
+  const displayed = card.day
+  return {
+    cardDayId: displayed.id,
+    reason: card.reason,
+    gapNotice: card.resuming ? undefined : dayGapNotice({ sessions, routine, day: displayed, today: TODAY, returnSuggested: Boolean(suggestion.returnStep) }),
+    staleLine: card.resuming ? undefined : staleDaysLine(lastDone, sessions, TODAY, displayed),
+    dots: weekDots(sessions, TODAY),
+    strengthWeek: strengthCountThisWeek(sessions, TODAY),
+    volume: muscleBars(sessions, routine, TODAY),
+    deload,
+    phase0: phase0Progress(sessions, routine, TODAY),
+    queue: bannerQueue(
+      {
+        hasReturn: Boolean(suggestion.returnStep),
+        deloadDue: deload.due || deload.earlySignal,
+        backupStale: false,
+        phaseReady: phase.allMet && phase.to !== null,
+        hasWatches: watches.length > 0,
+        hasProgressions: progressions.length > 0,
+      },
+      dismissed,
+    ),
+  }
+}
+
+function expectSameAsWeb(t: BackupTables, applyReturn = true) {
+  const m = model(t, { applyReturn })
+  const w = webAnswer(t, applyReturn)
+  expect(m.card.dayId).toBe(w.cardDayId)
+  expect(m.card.reason).toBe(w.reason)
+  expect(m.card.gapNotice).toBe(w.gapNotice)
+  expect(m.card.staleLine).toBe(w.staleLine)
+  expect(m.week.dots).toEqual(w.dots)
+  expect(m.week.strengthCount).toBe(w.strengthWeek)
+  expect(m.volume.bars).toEqual(w.volume.bars)
+  expect(m.cycle.deload).toEqual(w.deload)
+  expect(m.cycle.phase0).toEqual(w.phase0)
+  expect(m.queue).toEqual(w.queue)
+  return m
+}
+
+const withComp = (s: Session, note: string): Session => ({ ...s, entries: s.entries.map((e, i) => (i === 0 ? { ...e, compensation: note } : e)) })
+const dietDay = (over: Partial<DietDay> = {}): DietDay => ({ date: TODAY, planId: 'cut-1800-u', isTrainingDay: true, slots: {}, ...over })
+
+describe('VV8 웹과 같은 답 — 코어 함수를 같은 인자로 직접 부른 값과 같다', () => {
+  it('정상 주중', () => {
+    expectSameAsWeb(tables({ sessions: [done('d1', '2026-11-23'), done('d2', '2026-11-25')] }))
+  })
+  it('14일+ 공백 — applyReturn true', () => {
+    const m = expectSameAsWeb(tables({ sessions: [done('d1', '2026-10-20')] }), true)
+    expect(m.queue).toEqual(['return'])
+  })
+  it('14일+ 공백 — applyReturn false', () => {
+    expectSameAsWeb(tables({ sessions: [done('d1', '2026-10-20')] }), false)
+  })
+  it('디로드 도달', () => {
+    const m = expectSameAsWeb(tables({ sessions: weeklyHistory(9) }))
+    expect(m.cycle.deload.due).toBe(true)
+    expect(m.queue).toContain('deload')
+  })
+  it('Phase 0 달성', () => {
+    const m = expectSameAsWeb(tables({ sessions: weeklyHistory(9) }))
+    expect(m.cycle.phase0.achieved).toBe(true)
+  })
+  it('보상작용 연속', () => {
+    const sessions = ['2026-11-18', '2026-11-20', '2026-11-22'].map((d) => withComp(done('d1', d), '허리 반동'))
+    const m = expectSameAsWeb(tables({ sessions }))
+    expect(m.queue).toContain('compensation')
+  })
+  it('진행 중 세션이 있는 날 — 진행 중 · n분 · 완료 a/b세트', () => {
+    const open = done('d2', '2026-11-27', { startedAt: '2026-11-27T08:00:00.000Z' })
+    delete open.endedAt
+    const total = open.entries.reduce((n, e) => n + e.sets.length, 0)
+    open.entries[0].sets = open.entries[0].sets.map((s, i) => (i === 0 ? s : { ...s, done: false }))
+    const done0 = open.entries[0].sets.filter((s) => s.done).length + open.entries.slice(1).reduce((n, e) => n + e.sets.length, 0)
+    const m = expectSameAsWeb(tables({ sessions: [done('d1', '2026-11-25'), open] }))
+    expect(m.card.resuming).toBe(true)
+    expect(m.card.reason).toBe('진행 중인 세션이 있어요')
+    expect(m.card.subtitle).toBe(`진행 중 · 60분 · 완료 ${done0}/${total}세트`)
+  })
+  it('대체 종목과 어시스티드 종목이 든 주', () => {
+    const a = done('d1', '2026-11-24')
+    // 대체(T8): 랫풀다운을 어시스티드 풀업(inverseWeight)으로 — 원 종목 키는 substituteFor
+    const b = done('d2', '2026-11-25')
+    const i = b.entries.findIndex((e) => e.recordKey === 'lat-pulldown@d2')
+    expect(i).toBeGreaterThanOrEqual(0)
+    b.entries[i] = { ...b.entries[i], recordKey: 'assisted-pullup@d2', substituteFor: b.entries[i].recordKey }
+    const m = expectSameAsWeb(tables({ sessions: [a, b] }))
+    expect(BUNDLED_EXERCISES.find((e) => e.id === 'assisted-pullup')?.inverseWeight).toBe(true)
+    expect(m.week.dots.reduce((n, d) => n + d.count, 0)).toBe(2)
+  })
+  it('식단 옛 플랜을 쓰는 날', () => {
+    const t = tables({ sessions: [done('d1', '2026-11-26')], dietDays: [dietDay({ planId: 'cut-1800', isTrainingDay: false })] })
+    const m = model(t)
+    expect(m.diet).not.toBeNull()
+    expect(m.diet?.value).toMatch(/^단백질 \d+\/\d+g$/)
+  })
+  it('루틴은 있고 세션 0건 — progressions [], 증량 배너 없음', () => {
+    const m = expectSameAsWeb(tables())
+    expect(m.queue).not.toContain('progression')
+    expect(m.banners.map((b) => b.id)).not.toContain('progression')
+  })
+})
+
+describe('VV8 손으로 적은 기대값 (docs/DESIGN.md 4절 — 부위 볼륨 예산·14일+ 복귀)', () => {
+  it('정상 주중(월 Day1·수 Day2): 다음은 Day 4, 도트·큐', () => {
+    const m = model(tables({ sessions: [done('d1', '2026-11-23'), done('d2', '2026-11-25')] }))
+    expect(m.card.dayId).toBe('d4')
+    expect(m.card.reason).toBe('광배·상부가슴 2회차가 남았어요')
+    expect(m.card.gapNotice).toBeUndefined()
+    expect(m.card.staleLine).toBeUndefined()
+    expect(m.week.dots.map((d) => d.count)).toEqual([1, 0, 1, 0, 0, 0, 0])
+    expect(m.queue).toEqual([])
+  })
+  it('14일+ 공백, 복귀 적용: Day 1, 이유 줄·오래된 줄·큐', () => {
+    const m = model(tables({ sessions: [done('d1', '2026-10-20')] }), { applyReturn: true })
+    expect(m.card.dayId).toBe('d1')
+    expect(m.card.reason).toBe('38일 공백 — Day 1로 가볍게 복귀합니다')
+    expect(m.card.staleLine).toBe('오래 안 한 Day — Day 2 Pull 기록 없음 · Day 3 하체 + 코어 기록 없음 · Day 4 피지크 보완 기록 없음')
+    expect(m.card.gapNotice).toBeUndefined()
+    expect(m.queue).toEqual(['return'])
+  })
+  it('14일+ 공백, 복귀 안 함: 카드 이유 줄이 바뀐다(R11)', () => {
+    const m = model(tables({ sessions: [done('d1', '2026-10-20')] }), { applyReturn: false })
+    expect(m.card.reason).toBe('38일 공백 — 복귀 프로토콜 없이 평소 강도로 시작합니다')
+    expect(m.queue).toEqual(['return'])
+  })
+})
+
+describe('VV8 카드 줄·식단 줄·제안 근거 — 글이 그대로 나온다', () => {
+  const week = [done('d1', '2026-11-23'), done('d2', '2026-11-25')]
+  it('종목 줄은 plannedOrder 순으로 짧은 이름을 ` · `로 잇는다', () => {
+    expect(model(tables({ sessions: week })).card.exerciseLine).toBe('뉴트럴 랫풀 · 인클라인 프레스 · 레터럴 레이즈 · 리어델트 · 시티드 로우 · 컬 · 푸쉬다운')
+  })
+  it('식단 줄 — 아직 안 먹은 날은 다음 끼니와 0/목표', () => {
+    expect(model(tables({ sessions: week })).diet).toEqual({ label: '다음 식단 아침 07:30', value: '단백질 0/166g' })
+  })
+  it('식단 줄 — 그날 기록의 planId를 따르고(기본 플랜이 아니라), 다 기록했으면 판정 마크', () => {
+    const plan = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1500-u')!
+    const slots = Object.fromEntries(plan.slots.map((s) => [s.id, { checkedItemIds: s.items.map((i) => i.id) }]))
+    const m = model(tables({ sessions: week, dietDays: [dietDay({ planId: 'cut-1500-u', slots: slots as never })] }))
+    expect(m.diet).toEqual({ label: '오늘 식단 ●', value: '단백질 162/162g' })
+  })
+  it('식단 줄 — 다른 날짜의 기록은 오늘 줄에 쓰지 않는다', () => {
+    const m = model(tables({ sessions: week, dietDays: [dietDay({ date: '2026-11-26', planId: 'cut-1500-u' })] }))
+    expect(m.diet).toEqual({ label: '다음 식단 아침 07:30', value: '단백질 0/166g' })
+  })
+  it('식단 플랜이 하나도 없으면 줄이 없다', () => {
+    expect(model(tables({ dietPlans: [] })).diet).toBeNull()
+  })
+  it('제안 근거는 코어 점수 순서 그대로, 이름·기여 부위·★·점수 한 자리', () => {
+    const m = model(tables({ sessions: week }))
+    expect(m.scores.map((x) => x.dayId)).toEqual(['d4', 'd3', 'd2', 'd1'])
+    expect(m.scores[0]).toEqual({ dayId: 'd4', name: 'Day 4 — 피지크 보완', penalized: false, detail: '광배 6 · 상부가슴 3 · 측면어깨 2 · 후면어깨 1', scoreText: '10.5' })
+    expect(m.scores[1].detail).toBe('하체 9★ · 코어 5★ · 내전근 3★')
+    expect(m.scores.map((x) => x.scoreText)).toEqual(['10.5', '9.7', '7.8', '5.4'])
+  })
+})
+
+describe('VV8 배너 글 — 다섯 종류의 제목·설명', () => {
+  it('복귀', () => {
+    const b = model(tables({ sessions: [done('d1', '2026-10-20')] })).banners[0]
+    expect(b).toEqual({
+      id: 'return',
+      tone: 'info',
+      title: '38일 공백 — 세트 −40% · 무게 한 단계 내림 · 반복 3회 남기기로 복귀할까요?',
+      message: '복귀 조정은 이번 세션에만 적용',
+      actions: ['returnChoice'],
+    })
+  })
+  it('디로드(도달)', () => {
+    const b = model(tables({ sessions: weeklyHistory(9) })).banners.find((x) => x.id === 'deload')
+    expect(b).toMatchObject({ tone: 'warning', title: '디로드 권장 — 세트 50%, 무게 유지', message: '수행 9주 도달', actions: ['dismiss'] })
+  })
+  it('Phase 전환 가능', () => {
+    const t = tables({ sessions: weeklyHistory(9), settings: [{ key: 'currentPhase', value: 0 } as SettingRow] })
+    const phase = model(t, { dismissed: { deload: true } }).banners.find((x) => x.id === 'phase')
+    expect(phase?.tone).toBe('success')
+    expect(phase?.title).toBe('Phase 0 조건을 모두 충족했어요')
+    expect(phase?.actions).toEqual(['dismiss'])
+    expect(phase?.message).toBe('8/8주')
+  })
+  it('보상작용', () => {
+    const sessions = ['2026-11-18', '2026-11-20', '2026-11-22'].map((d) => withComp(done('d1', d), '허리 반동'))
+    const b = model(tables({ sessions })).banners.find((x) => x.id === 'compensation')
+    expect(b).toMatchObject({ tone: 'warning', title: '보상작용 반복 — 무게 하향 검토', message: '인클라인 프레스 3회 연속', actions: ['dismiss'] })
+  })
+  it('증량 제안은 단추가 없다', () => {
+    const sessions = [done('d1', '2026-11-25', { fullReps: true, weight: 40 })]
+    const b = model(tables({ sessions })).banners.find((x) => x.id === 'progression')
+    expect(b?.title).toBe('증량 제안')
+    expect(b?.tone).toBe('info')
+    expect(b?.actions).toEqual([])
+    expect(b?.message).toBe('인클라인 프레스 40 → 42.5kg · 체스트프레스 40 → 42.5kg · 숄더프레스 40 → 42.5kg')
+  })
+})
+
+describe('VV8 머리 시각·큐 규칙', () => {
+  it('머리 글 — 루틴 이름·Phase·누적 세션, 화면은 큐 순서 그대로 배너를 만든다', () => {
+    const m = model(tables({ sessions: weeklyHistory(9), settings: [{ key: 'currentPhase', value: 1 } as SettingRow] }))
+    expect(m.header).toMatchObject({ routineName: '피지크형 상체 루틴 v2.4', phaseLabel: 'Phase 1', doneLabel: '누적 27세션' })
+    expect(m.banners.map((b) => b.id)).toEqual(m.queue)
+  })
+  it('importedAt이 UTC 15:30이면 머리 글은 formatDateTimeLocal의 결과 — UTC를 잘라 쓰지 않는다', () => {
+    const iso = '2026-11-26T15:30:00.000Z'
+    const m = model(tables({ settings: [{ key: 'nativeImport', value: { exportedAt: iso } } as SettingRow] }))
+    expect(m.header.importedLabel).toBe(`웹 기록 ${formatDateTimeLocal(iso)} 기준`)
+    expect(m.header.importedLabel).not.toContain('2026-11-26 15:30')
+  })
+  it('nativeImport가 없으면 머리 시각 글이 없다', () => {
+    expect(model(tables()).header.importedLabel).toBeNull()
+  })
+  it('dismissed에 든 배너는 큐에 없다', () => {
+    const t = tables({ sessions: weeklyHistory(9) })
+    expect(model(t).queue).toContain('deload')
+    expect(model(t, { dismissed: { deload: true } }).queue).not.toContain('deload')
+  })
+  it('backup은 큐에 없다 — 백업 배너가 없는 v2.1(backupStale 늘 false)', () => {
+    for (const s of [[], weeklyHistory(9), [done('d1', '2026-10-20')]]) expect(model(tables({ sessions: s })).queue).not.toContain('backup')
+  })
+  it('actions에는 dismiss·returnChoice 말고 없다', () => {
+    const t = tables({ sessions: weeklyHistory(9) })
+    const all = [...model(t).banners, ...model(tables({ sessions: [done('d1', '2026-10-20')] })).banners]
+    for (const b of all) for (const a of b.actions) expect(['dismiss', 'returnChoice']).toContain(a)
+  })
+  it('루틴 없는 표 → { empty: true }', () => {
+    expect(homeModel({ tables: tables({ routines: [] }), today: TODAY, now: NOW, applyReturn: true, dismissed: {} })).toEqual({ empty: true })
+  })
+  it('카드 아래 문구는 문구 B', () => {
+    expect(model(tables()).card.note).toBe(CARD_NOTE)
+    expect(CARD_NOTE).toBe('기록은 아직 웹에서 합니다 — 여기서는 보기만 합니다')
+  })
+  it('식단 줄 글에 ▸가 없다', () => {
+    expect(model(tables()).diet?.value).not.toContain('▸')
+  })
+})
+
+describe('VV8 속성 — 세션 배열 순서를 섞어도 결과가 같다', () => {
+  it('startedAt이 다른 세션들을 어떤 순서로 줘도 homeModel이 같다', () => {
+    const pool = [...weeklyHistory(3), done('d4', '2026-11-26')]
+    fc.assert(
+      fc.property(fc.shuffledSubarray(pool, { minLength: 1 }), fc.integer({ min: 0, max: 1000 }), (subset, seed) => {
+        const shuffled = [...subset].sort((a, b) => ((a.id.length * 31 + seed) % 7) - ((b.id.length * 17 + seed) % 7) || (a.id < b.id ? 1 : -1))
+        const a = homeModel({ tables: tables({ sessions: subset }), today: TODAY, now: NOW, applyReturn: true, dismissed: {} })
+        const b = homeModel({ tables: tables({ sessions: shuffled }), today: TODAY, now: NOW, applyReturn: true, dismissed: {} })
+        expect(b).toEqual(a)
+      }),
+      { numRuns: 100 },
+    )
+  })
+})

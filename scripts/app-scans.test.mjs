@@ -104,3 +104,21 @@ describe('app-scans: 토큰 (VV7)', () => {
     expect(tokenToConsole([{ path: 'src/x.ts', text: 'console.log(token)' }])).toHaveLength(1)
   })
 })
+
+// ── VV8: 홈 조립은 순수하다 ──
+/** `import … from '<spec>'`·`export … from '<spec>'`의 spec 목록 (주석 밖) */
+export function importSpecs(text) {
+  return [...stripComments(text).matchAll(/\bfrom\s+['"]([^'"]+)['"]|\bimport\s+['"]([^'"]+)['"]/g)].map((m) => m[1] ?? m[2])
+}
+
+describe('app-scans: 홈 (VV8)', () => {
+  it('src/home/homeModel.ts는 ../core/…만 import한다 (순수 TS — RN·DB·ui가 없다)', () => {
+    const spec = importSpecs(readFileSync(new URL('src/home/homeModel.ts', ROOT), 'utf8'))
+    expect(spec.length).toBeGreaterThan(10)
+    expect(spec.filter((s) => !s.startsWith('../core/'))).toEqual([])
+  })
+  it('스캔이 실제로 위반을 잡는다 (헛도는 스캔 막이)', () => {
+    expect(importSpecs("import { a } from '../core/x'\nimport b from 'react-native'\nimport '../ui'")).toEqual(['../core/x', 'react-native', '../ui'])
+    expect(importSpecs("// import x from 'expo-sqlite'\nconst s = 1")).toEqual([])
+  })
+})
