@@ -102,16 +102,67 @@ export function stripSecrets(rows: SettingRow[]): SettingRow[] {
  * 달라져 **불필요한 업로드**가 생긴다. (반대 방향 — 내용이 달라도 같아 보이는 것 — 만
  * 위험하므로 순서 흔들림은 안전한 실패지만, 굳이 남길 이유가 없다)
  */
-const SYNC_BOOKKEEPING_KEYS = ['gistId', 'lastBackupAt', 'lastBackupHash'];
+// 'nativeImport': 앱이 가져오기 뒤 남기는 부기 행(VV5) — 지문·내용 지문에서 뺀다
+export const SYNC_BOOKKEEPING_KEYS = ['gistId', 'lastBackupAt', 'lastBackupHash', 'nativeImport'];
+
+/** 동기화 부기 키를 뺀 설정 행. 지문과 내용 지문이 같은 식을 쓴다 */
+function withoutBookkeeping(rows: SettingRow[]): SettingRow[] {
+  return rows.filter((r) => !SYNC_BOOKKEEPING_KEYS.includes(r.key));
+}
 
 export function fingerprintPayload(file: BackupFile): string {
   const { exportedAt: _ignored, ...rest } = file;
   return JSON.stringify({
     ...rest,
-    settings: [...rest.settings]
-      .filter((r) => !SYNC_BOOKKEEPING_KEYS.includes(r.key))
-      .sort((a, b) => a.key.localeCompare(b.key)),
+    settings: withoutBookkeeping([...rest.settings]).sort((a, b) =>
+      a.key.localeCompare(b.key),
+    ),
   });
+}
+
+/** 백업에서 `app`·`schemaVersion`·`exportedAt`을 뺀 일곱 테이블 (VV5) */
+export type BackupTables = Required<
+  Omit<BackupFile, "app" | "schemaVersion" | "exportedAt">
+>;
+
+/** 옛 백업에 없는 세 테이블을 []로 (웹 restoreBackup의 `?? []`와 같다). 재기·지문은 늘 이 값에 */
+export function toTables(file: BackupFile): BackupTables {
+  return {
+    routines: file.routines,
+    exercises: file.exercises,
+    sessions: file.sessions,
+    settings: file.settings,
+    exerciseNotes: file.exerciseNotes ?? [],
+    dietPlans: file.dietPlans ?? [],
+    dietDays: file.dietDays ?? [],
+  };
+}
+
+function byKey<T>(rows: T[], key: (r: T) => string): T[] {
+  return [...rows].sort((a, b) => {
+    const x = key(a);
+    const y = key(b);
+    return x < y ? -1 : x > y ? 1 : 0;
+  });
+}
+
+/** 각 테이블을 기본키로 정렬 */
+export function sortTables(t: BackupTables): BackupTables {
+  return {
+    routines: byKey(t.routines, (r) => r.id),
+    exercises: byKey(t.exercises, (r) => r.id),
+    sessions: byKey(t.sessions, (r) => r.id),
+    settings: byKey(t.settings, (r) => r.key),
+    exerciseNotes: byKey(t.exerciseNotes, (r) => r.recordKey),
+    dietPlans: byKey(t.dietPlans, (r) => r.id),
+    dietDays: byKey(t.dietDays, (r) => r.date),
+  };
+}
+
+/** 내용 지문 원본: 정렬하고 부기 키를 뺀 JSON. 해시하지 않는다 (VV5) */
+export function contentDigest(t: BackupTables): string {
+  const sorted = sortTables(t);
+  return JSON.stringify({ ...sorted, settings: withoutBookkeeping(sorted.settings) });
 }
 
 export interface BackupSummary {

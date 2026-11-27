@@ -3,6 +3,8 @@
 // 실패하면 fast-check가 가장 작은 반례를 찍어 준다. 그 반례를 이름 붙은 예시 테스트로 옮겨 고정한다.
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
+import { contentDigest, sortTables, type BackupTables } from './backup'
+import { recordTotals } from './recordTotals'
 import { addDays, daysBetween, parseDateStr, weekDates, weekStart } from './dates'
 import { STEP_PRESETS, snapDownToScale, stepBelow, stepDown, stepUp } from './weightScale'
 import { pickActiveRoutine, pickOpenSession } from './readModel'
@@ -179,5 +181,61 @@ describe('속성: 읽기 모델 (readModel — VV2)', () => {
         },
       ),
     )
+  })
+})
+
+describe('속성: 기록 합계·내용 지문 (VV5)', () => {
+  const mkSession = (id: string, w: number, reps: number): Session =>
+    ({ id, date: '2026-11-10', dayId: 'd1', routineId: 'r', mode: 'normal', startedAt: 's', entries: [{ recordKey: 'x@d1', plannedOrder: 1, performedOrder: 1, firstSetAt: 's', compensation: '없음', skipped: false, sets: [{ weight: w, reps, done: true, doneAt: 's' }] }] }) as unknown as Session
+  const tablesOf = (sessions: Session[]): BackupTables => ({ routines: [], exercises: [], sessions, settings: [], exerciseNotes: [], dietPlans: [], dietDays: [] })
+  const sess = fc.uniqueArray(fc.tuple(fc.integer({ min: 0, max: 999 }), weight, fc.integer({ min: 1, max: 15 })), { selector: (t) => t[0], maxLength: 12 })
+  const shuffled = <T>(a: T[]) => fc.shuffledSubarray(a, { minLength: a.length, maxLength: a.length })
+  const build = (rows: [number, number, number][], tag = 'a') => rows.map(([i, w, r]) => mkSession(`${tag}${i}`, w, r))
+
+  it('recordTotals·contentDigest는 행 순서를 섞어도 같다', () => {
+    fc.assert(
+      fc.property(sess.chain((a) => fc.tuple(fc.constant(a), shuffled(a))), ([a, b]) => {
+        expect(recordTotals(tablesOf(build(b)))).toEqual(recordTotals(tablesOf(build(a))))
+        expect(contentDigest(tablesOf(build(b)))).toBe(contentDigest(tablesOf(build(a))))
+      }),
+    )
+  })
+
+  it('서로 다른 id의 두 묶음 A·B에서 recordTotals(A∪B)의 sessions·sets·volumeKg는 합이다', () => {
+    fc.assert(
+      fc.property(sess, sess, (a, b) => {
+        const ra = recordTotals(tablesOf(build(a, 'a')))
+        const rb = recordTotals(tablesOf(build(b, 'b')))
+        const rab = recordTotals(tablesOf([...build(a, 'a'), ...build(b, 'b')]))
+        expect(ra.sets).toBe(a.length) // 픽스처 세션마다 완료 세트 1개 — 합이 부호까지 맞아야 한다
+        expect(ra.volumeKg).toBeCloseTo(a.reduce((v, [, w, r]) => v + w * r, 0), 6)
+        expect(rab.sessions).toBe(ra.sessions + rb.sessions)
+        expect(rab.sets).toBe(ra.sets + rb.sets)
+        expect(rab.volumeKg).toBeCloseTo(ra.volumeKg + rb.volumeKg, 6)
+      }),
+    )
+  })
+
+  it('세트 하나의 reps를 바꾸면 contentDigest가 바뀐다', () => {
+    fc.assert(
+      fc.property(weight, fc.integer({ min: 1, max: 15 }), (w, reps) => {
+        expect(contentDigest(tablesOf([mkSession('s', w, reps)]))).not.toBe(contentDigest(tablesOf([mkSession('s', w, reps + 1)])))
+      }),
+    )
+  })
+
+  it('sortTables는 일곱 테이블을 각각 기본키 오름차순으로 놓는다', () => {
+    const t = {
+      routines: [{ id: 'b' }, { id: 'a' }],
+      exercises: [{ id: 'y' }, { id: 'x' }],
+      sessions: [{ id: 's2' }, { id: 's1' }],
+      settings: [{ key: 'k2' }, { key: 'k1' }],
+      exerciseNotes: [{ recordKey: 'n2' }, { recordKey: 'n1' }],
+      dietPlans: [{ id: 'p2' }, { id: 'p1' }],
+      dietDays: [{ date: '2026-11-02' }, { date: '2026-11-01' }],
+    } as unknown as BackupTables
+    const out = sortTables(t) as unknown as Record<string, Record<string, string>[]>
+    const keys = Object.values(out).map((rows) => rows.map((r) => Object.values(r)[0]))
+    expect(keys).toEqual([['a', 'b'], ['x', 'y'], ['s1', 's2'], ['k1', 'k2'], ['n1', 'n2'], ['p1', 'p2'], ['2026-11-01', '2026-11-02']])
   })
 })

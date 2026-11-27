@@ -405,3 +405,55 @@ PLAN ①~⑤ 중 PR 1 몫 **전부 확인**(⑥~⑲는 PR 2). 상세는 VV2 6)·
 변이: 대상 없음(`src/core` 안 바뀜).
 **knip `ignoreDependencies`**(임시): `drizzle-orm` `@react-native-segmented-control/segmented-control` `better-sqlite3` `@types/better-sqlite3`는 VV5·VV6·VV7이 쓰기 시작할 때 지운다. `expo-updates`는 knip이 `app.config.ts`에서 unlisted로 읽어 넣었다.
 **하지 않은 것:** 실기기 확인(`npx expo run:ios --device`, 아이콘·자리표시, `boot-light.png`) — 아이폰·`APPLE_TEAM_ID` 필요, 화면 검증 단계 몫. `drizzle/` 마이그레이션 폴더(스키마가 VV5). 네이티브 빌드 시간·`APPLE_TEAM_ID`.
+
+## VV5. SQLite 스키마와 가져오기 엔진
+
+| 항목 | 내용 |
+|---|---|
+| 커밋 | (최종 보고) |
+| 바뀐 파일 | `src/db/{schema,rows,readAll,importBackup}.ts`·`importBackup.test.ts`(새) · `drizzle/0000_calm_master_chief.sql`+`meta`+`migrations.js`(`npm run db:generate`) · `src/core/{recordTotals.ts(새),backup.ts,properties.test.ts}` · `scripts/mutation.mjs`·`mutation.test.mjs`·`stryker.config.json`(대상을 `src/db`·`src/home`으로) · `package.json`·lock(`drizzle-orm` · dev `better-sqlite3` `@types/better-sqlite3`) · README · 이 문서 |
+| 테스트 | 65 파일 / 1402 (VV5가 더한 것: importBackup 13 · properties 4 · mutation 대상 4행) |
+| `npm run check` | 흔적·경계·린트·knip·타입·테스트·번들 전부 통과. knip `ignoreDependencies` 없음 |
+| `git rev-list --count main..HEAD` | 커밋 전 2(VV4 + 반려 반영) → 이 커밋 포함 3 |
+
+설계 노트:
+- `body` 열 도우미는 `jsonBody`다 — `body`로 두면 `quality-scan`이 `src/core/gist.ts`의 `body`와 중복 정의로 막는다.
+- 롤백 판별은 `e instanceof TransactionRollbackError`(`drizzle-orm`)다 — 이 클래스는 `name`을 `'Error'`로 두어 이름 비교로는 못 잡는다.
+- `SYNC_BOOKKEEPING_KEYS`를 export하고 `nativeImport`를 더했다. 거르는 식은 `withoutBookkeeping` 하나를 `fingerprintPayload`와 `contentDigest`가 같이 쓴다(지문 출력은 `nativeImport` 없는 입력에서 그대로 — `dietBackup.test.ts` 통과).
+
+| PLAN 검증 | 테스트 |
+|---|---|
+| 가져오기 ok·before=after·`legacyEmpty` 키 없음 | `가져오면 ok: true이고 before = after, legacyEmpty …` |
+| v1 백업 | `v1 백업(세 테이블 없음) → …` |
+| 두 번 가져오기 | `두 번 가져와도 readAllTables가 같다` |
+| 승격 열 6개 | `모든 sessions 행에서 승격 열 6개가 …` |
+| gistToken | `gistToken 행이 든 파일 → 들어가지 않는다` |
+| 되돌리기 | `되돌리기: A를 넣고 무게 NaN인 B를 …` |
+| 예외 ①② | `예외: 같은 id 세션 둘` · `예외: startedAt 없는 세션` |
+| 인덱스 | `PRAGMA index_list(sessions)에 …` |
+| 차등 | `차등: 가져와 다시 읽은 표와 원래 표에서 …` |
+| 속성 | `속성: 임의의 BackupTables를 …`(importBackup) · `속성: 기록 합계·내용 지문 (VV5)` 3개(properties) |
+| (더함) | `전체 교체 …` · `합계: before가 … 실제 값으로 센다` · `sortTables는 일곱 테이블을 …` |
+
+| 결함 복원 | 실패한 테스트 |
+|---|---|
+| ⑦ `sessionRow`의 `endedAt`을 `''` | 승격 열 6개 |
+| ⑧a `settingsRow` body에 `value ?? null` | 가져오기가 `ok: false`(지문) — 7건 실패 |
+| ⑧b 위 + `digestMatch` 조건 제거 | `legacyEmpty` 단언만(+속성) — 지문이 보는 것을 숫자는 못 본다 |
+| ⑨ `tx.rollback()` 제거 | NaN 되돌리기 |
+| ⑩ `stripSecrets` 호출 제거 | gistToken |
+| ⑪ 바깥 `catch`를 다시 던지게 | 예외 ①② |
+| 원상복구 | 매번 `cmp` 일치, 마지막 `git status`에 의도 밖 변경 없음 |
+
+변이(`npm run mutation`, 이번에 바꾼 파일):
+
+| 파일 | 점수 | 살아남음 — 이유 |
+|---|---|---|
+| `src/core/recordTotals.ts` | 100% | 0 (처음엔 `n - …`·`v - …` 2건 — 합이 부호까지 맞는 단언을 더해 잡음) |
+| `src/db/rows.ts` | 100% | 0 (처음엔 `dietPlanRow` 2건 — 픽스처에 식단 플랜을 더해 잡음) |
+| `src/db/readAll.ts` | 100% | 0 |
+| `src/db/importBackup.ts` | 86% | 8: `:20 slice→rows`(100행 쪼개기 — 메모리 DB는 변수 한도가 커서 같은 결과, 기기 한도를 위한 것) · `:30` `digestMatch` 초기값(곧 덮어씀, 동등) · `:56` 지문 비교를 `true`로(숫자가 같고 지문만 다른 입력을 자연 데이터로 못 만든다 — ⑧a·⑧b가 이 줄을 본다) · `:67`·`:70` 오류 분류 보조 조건·메시지 폴백 |
+| `src/core/backup.ts` | 79% | 28: 대부분 이번에 안 건드린 `repairLegacyRoutine`·`parseBackup`·`summarizeBackup`. 이번 줄: `:117` 기존 지문 정렬(출력 불변), `:145` `byKey` 비교의 동치 변이(`<`↔`<=`, 같은 키는 없다) |
+| `src/db/schema.ts` | — | 문자열(테이블·열 이름)만 바뀌는 변이라 표에서 제외 |
+
+하지 않은 것: 쓰기 API · `sync_ledger` · `CardioRecord` 시각 · 번들 시드 넣기(PLAN 범위 제외) · `useMigrations` 호출·`client.ts`(앱이 DB를 여는 곳 — VV7) · 실기기 확인(VV5는 화면이 없다).
