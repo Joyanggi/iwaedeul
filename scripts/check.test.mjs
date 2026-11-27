@@ -11,4 +11,8 @@ describe('check: CI와 같은 목록', () => {
   it('ci.yml의 run 단계가 STEPS와 같은 명령, 같은 순서다', () => {
     expect(ciRuns).toEqual(STEPS.map((s) => s.cmd))
   })
+
+  it('번들만 --fast에서 빠진다', () => {
+    expect(STEPS.filter((s) => s.slow).map((s) => s.cmd)).toEqual(['npx expo export --platform ios --output-dir dist'])
+  })
 })

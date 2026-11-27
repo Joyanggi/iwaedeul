@@ -2,7 +2,7 @@
 
 > 16개월간 기록이 없었던 것이 문제였다. 그래서 "기록하는 마찰"을 최소화하는 것만을 목표로 만든 1인용 운동 기록 앱.
 
-`TypeScript` · `Expo (React Native)` · `SQLite + Drizzle` · `Vitest (fast-check)` · `ESLint` · `Knip` · `StrykerJS`
+`Expo` · `React Native` · `TypeScript` · `expo-sqlite + Drizzle` · `expo-secure-store`
 
 헬스장에서 세트별 반복수, 감각 점수, 보상작용, 실제 수행 순서를 실시간으로 입력하고,
 그 기록을 Markdown으로 내보내 LLM에게 바로 분석시키는 것까지를 한 흐름으로 묶은 앱입니다.
@@ -312,7 +312,9 @@ suggestNextDay(sessions, routine, today):
 - 언어: TypeScript
 - 테스트: Vitest + fast-check(속성 테스트). 개수는 `npm test`가 말해줍니다
 - 검사: `npm run check` 하나가 CI와 같은 목록을 돕니다 — 흔적 검사(자체 스크립트), 경계 검사(`src/core`가 순수한지), ESLint, Knip(안 쓰는 파일·의존성), 타입, 테스트. 변이 테스트(StrykerJS, `npm run mutation`)는 로컬에서 돌리고, CodeQL·OSV-Scanner는 별도 워크플로로 돕니다
-- 앱: 전환 중 — VV4
+- 런타임: Expo SDK(버전은 `package.json`이 말합니다) · 화면: Expo Router · 저장: expo-sqlite + Drizzle · 비밀값: expo-secure-store
+- 테스트: Vitest(node) + better-sqlite3 · 검사: `npm run check`(흔적·경계·린트·knip·타입·테스트·번들)
+- 배포: 맥북 Xcode → 아이폰(무료 계정이라 7일마다 재설치)
 
 ## 프로젝트 구조
 
@@ -324,7 +326,24 @@ src/
                 phaseReadiness · pr · weightScale · substitute
                 compensationWatch · bGroupGuide
   data/         시드 JSON (routine-v2.4.json · exercises.json · diet-plans.json)
+  app/          Expo Router — 라우트 파일만(_layout · index · import)
+  db/           schema · client · 가져오기 엔진 (VV5·VV7)
+  platform/     기기 모듈을 부르는 곳(secureToken — VV7)
+  ui/           테마 토큰 · 부품 (VV6)
+  home/         홈 화면의 모델·구역 부품 (VV8)
 scripts/        검사·하네스 도구
+```
+
+`app/`은 라우트만 둡니다(파일마다 라우트가 되므로 부품·테스트를 두지 않는다). 화면의 모델·구역 부품은 `src/<화면>/`에.
+`core`는 아무것도 모르고, 기기 모듈은 `platform`만, 플랫폼 분기는 `ui`만 부릅니다(`scripts/boundary.mjs`).
+
+### Architecture
+
+```
+src/app ─▶ src/home · src/ui ─▶ src/core
+              │
+              └─▶ src/db (SQLite) ◀── 가져오기 ◀── Gist
+                  src/platform (Keychain)
 ```
 
 로직을 `core/`의 순수 함수로 몰아두고 화면은 그것을 호출만 합니다. Day 제안, 증량 판정,
@@ -335,6 +354,8 @@ scripts/        검사·하네스 도구
 
 ```bash
 npm install
+echo 'APPLE_TEAM_ID=<Xcode Personal Team ID>' > .env.local   # 커밋하지 않는다
+npx expo run:ios --device                                    # 아이폰에 구워 설치
 npm test          # 전체 스위트
 npm run check     # CI와 같은 검사 전부
 ```

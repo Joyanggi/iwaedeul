@@ -370,3 +370,36 @@ PLAN ①~⑤ 중 PR 1 몫 **전부 확인**(⑥~⑲는 PR 2). 상세는 VV2 6)·
 ### 하지 않은 것
 
 `src`·`package.json`(버전 1.21.0 그대로) · `WEB_FINAL` 태그(지휘자가 PR 1 머지 직전에 같은 `gh run list` 첫 줄을 확인하고 만든다) · 위 "PR 2가 채운다" 목록 · ⑤·⑥~⑲ 확인 · 실기기 확인(PR 1에 앱이 없다).
+
+---
+
+# PR 2
+
+## VV4. Expo 앱을 레포 뿌리에
+
+**환경 사실:** `npx expo --version` 58.1.22 · `package.json` — expo ~58.1.0 · react 19.3.0 · react-native 0.88.1 · expo-router ~58.0.33. `react-dom 19.3.0`은 expo-router의 peer라 직접 넣었다(없으면 `expo install`이 ERESOLVE). `babel-preset-expo`도 `expo` 안에 중첩돼 Babel이 못 찾아 직접 넣었다. typescript는 `^5.6.3` 그대로(템플릿은 6.0).
+
+| 항목 | 내용 |
+|---|---|
+| 커밋 | (아래 커밋 해시는 최종 보고) |
+| 바뀐 파일 | 뿌리 설정(`app.config.ts` `metro.config.js` `babel.config.js` `drizzle.config.ts` `vitest.config.mts` `tsconfig.json` `eslint.config.js`→`.mjs` `knip.json` `.gitignore`) · `assets/` · `src/app/{_layout,index}.tsx` · `scripts/{boundary,check,ci}` · `scripts/app-scans.test.mjs`(새) · README |
+| 테스트 | 64 파일 / 1378 (VV4가 더한 것: boundary 레이어 11행+1, check `번들만 --fast에서 빠진다`, app-scans 2) |
+| `npm run check` | 흔적·경계·린트·knip·타입·테스트·번들 전부 통과 (번들 8초) |
+| `dist` | `_expo/static/js/ios/entry-*.hbc` 1개, `du -sh dist` 2.5M |
+
+| PLAN 검증 | 테스트/명령 |
+|---|---|
+| `checkLayers` 8항 | `boundary.test.mjs` "boundary: 레이어 규칙 (VV4)" |
+| `type` 없음 · 설정 읽힘 | `node -p "require('./package.json').type"` → `undefined`; `npx expo config --type public` → `iwaedeul`·`com.joyanggi.iwaedeul` |
+| 번들 단언 | `check.test.mjs` "번들만 --fast에서 빠진다" |
+
+| 결함 복원 ⑥ | 결과 |
+|---|---|
+| `src/app/index.tsx`에 `import … 'expo-sqlite'` | `boundary --check` 종료 1 |
+| `src/home/x.ts`에 `Platform.OS` | 종료 1 |
+| `src/core/dates.ts`에 안 쓰는 변수 | `npm run lint` 종료 1(`eslint.config.mjs`가 읽힌다) |
+| 원상복구 | `cmp` 일치, `git status`에 없음 |
+
+변이: 대상 없음(`src/core` 안 바뀜).
+**knip `ignoreDependencies`**(임시): `drizzle-orm` `@react-native-segmented-control/segmented-control` `better-sqlite3` `@types/better-sqlite3`는 VV5·VV6·VV7이 쓰기 시작할 때 지운다. `expo-updates`는 knip이 `app.config.ts`에서 unlisted로 읽어 넣었다.
+**하지 않은 것:** 실기기 확인(`npx expo run:ios --device`, 아이콘·자리표시, `boot-light.png`) — 아이폰·`APPLE_TEAM_ID` 필요, 화면 검증 단계 몫. `drizzle/` 마이그레이션 폴더(스키마가 VV5). 네이티브 빌드 시간·`APPLE_TEAM_ID`.

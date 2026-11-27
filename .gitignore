@@ -15,3 +15,11 @@ debug.log
 # 변이 테스트(Stryker) 결과와 임시 폴더
 reports/
 .stryker-tmp/
+
+# Expo 앱
+ios
+android
+.expo
+.env*.local
+*.db
+expo-env.d.ts

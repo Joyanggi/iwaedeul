@@ -1,7 +1,7 @@
 // scripts/boundary.mjs — 코어(src/core)가 허용 목록 밖을 import하거나 금지 전역을 쓰면 잡는지 잠근다. (v2.1 VV3)
 import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
-import { checkCore, render } from './boundary.mjs'
+import { checkCore, checkLayers, render } from './boundary.mjs'
 
 const core = (text, path = 'src/core/derive.ts') => checkCore([{ path, text }])
 const imp = (spec, path) => core(`import x from '${spec}'\n`, path)
@@ -86,8 +86,31 @@ describe('boundary: 금지 전역', () => {
   })
 })
 
+const layer = (path, text) => checkLayers([{ path, text }])
+
+describe('boundary: 레이어 규칙 (VV4)', () => {
+  it.each([
+    ['src/app/index.tsx', "import { openDatabaseSync } from 'expo-sqlite'\n", 1],
+    ['src/db/client.ts', "import { openDatabaseSync } from 'expo-sqlite'\n", 0],
+    ['src/db/client.ts', "import { drizzle } from 'drizzle-orm/expo-sqlite'\n", 0],
+    ['src/home/x.ts', "import { drizzle } from 'drizzle-orm/expo-sqlite'\n", 1],
+    ['src/home/x.ts', "import * as H from 'expo-haptics'\n", 1],
+    ['src/platform/secureToken.ts', "import * as S from 'expo-secure-store'\n", 0],
+    ['src/home/x.tsx', 'const a = Platform.OS\n', 1],
+    ['src/ui/Button.tsx', 'const a = Platform.select({ ios: 1 })\n', 0],
+    ['src/home/x.tsx', '// Platform.OS는 ui만\nconst a = 1\n', 0],
+    ['src/app/x.test.ts', 'export {}\n', 1],
+    ['src/home/x.test.ts', 'export {}\n', 0],
+  ])('%s: %s → 위반 %i건', (path, text, n) => {
+    expect(layer(path, text)).toHaveLength(n)
+  })
+  it('코어는 checkLayers가 보지 않는다(checkCore 몫)', () => {
+    expect(layer('src/core/a.ts', "import x from 'expo-sqlite'\n")).toEqual([])
+  })
+})
+
 describe('boundary: 지금 레포', () => {
-  it('src/core 전체에 위반 0 — 종료 코드 0', () => {
+  it('src 전체에 위반 0 — 종료 코드 0', () => {
     expect(() => execFileSync('node', ['scripts/boundary.mjs', '--check'], { stdio: 'pipe' })).not.toThrow()
   })
 })

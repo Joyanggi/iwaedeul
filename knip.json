@@ -1,6 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["scripts/*.mjs", "src/core/*.ts"],
+  "entry": ["scripts/*.mjs", "src/core/*.ts", "src/app/**/*.tsx"],
   "project": ["src/**/*.{ts,tsx}", "scripts/**/*.mjs"],
+  "ignoreDependencies": ["@react-native-segmented-control/segmented-control", "drizzle-orm", "better-sqlite3", "@types/better-sqlite3", "expo-updates"],
   "ignoreBinaries": ["plutil"]
 }
