@@ -111,6 +111,23 @@ export function importSpecs(text) {
   return [...stripComments(text).matchAll(/\bfrom\s+['"]([^'"]+)['"]|\bimport\s+['"]([^'"]+)['"]/g)].map((m) => m[1] ?? m[2])
 }
 
+describe('app-scans: 가져오기 화면 입력·닫기 (VV7 반려)', () => {
+  const read = (f) => readFileSync(new URL(f, ROOT), 'utf8')
+  it('토큰 입력칸에 접근성 라벨이 있고 iOS 자동완성 속성(textContentType)을 안 쓴다', () => {
+    const src = stripComments(read('src/app/import.tsx'))
+    expect(src).toMatch(/<TextField[\s\S]*?accessibilityLabel=/)
+    expect(src).not.toMatch(/textContentType/)
+  })
+  it('Screen의 ScrollView는 키보드가 열려도 탭을 통과시킨다', () => {
+    expect(read('src/ui/Screen.tsx')).toMatch(/keyboardShouldPersistTaps="handled"/)
+  })
+  it('닫기 머리글은 _layout에 정적으로 있다 (화면 안에서 headerShown을 켜지 않는다)', () => {
+    const layout = stripComments(read('src/app/_layout.tsx'))
+    expect(layout).toMatch(/name="import"[\s\S]*?headerShown: true[\s\S]*?headerLeft/)
+    expect(stripComments(read('src/app/import.tsx'))).not.toMatch(/Stack\.Screen/)
+  })
+})
+
 describe('app-scans: 홈 (VV8)', () => {
   it('src/home/homeModel.ts는 ../core/…만 import한다 (순수 TS — RN·DB·ui가 없다)', () => {
     const spec = importSpecs(readFileSync(new URL('src/home/homeModel.ts', ROOT), 'utf8'))

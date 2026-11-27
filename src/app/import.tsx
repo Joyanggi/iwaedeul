@@ -1,4 +1,4 @@
-import { Stack, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, View } from 'react-native'
 import type { RecordTotals } from '../core/recordTotals'
@@ -98,7 +98,6 @@ export default function ImportScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ headerShown: true, title: 'Gist에서 가져오기', headerLeft: () => <Button title="닫기" variant="plain" onPress={() => router.back()} /> }} />
       <Section title="GitHub 토큰">
         {showInput ? (
           <View style={{ padding: t.space[3] }}>
@@ -107,8 +106,7 @@ export default function ImportScreen() {
               onChangeText={setSecret}
               placeholder="토큰 붙여 넣기"
               secureTextEntry
-              textContentType="none"
-              autoComplete="off"
+              accessibilityLabel="GitHub 토큰"
               autoCorrect={false}
               autoCapitalize="none"
               spellCheck={false}

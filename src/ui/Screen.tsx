@@ -7,6 +7,7 @@ export function Screen({ children }: { children: ReactNode }) {
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
       style={{ flex: 1, backgroundColor: t.colors.bgBody }}
       contentContainerStyle={{ paddingHorizontal: t.space[4], paddingVertical: t.space[4], gap: t.space[4] }}
     >
