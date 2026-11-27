@@ -22,6 +22,7 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-sqlite',
     'expo-secure-store',
+    'expo-status-bar',
     ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 76, backgroundColor: '#ffffff' }],
   ],
 }

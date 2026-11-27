@@ -1,5 +1,18 @@
+import { DarkTheme, DefaultTheme, ThemeProvider, type Theme as NavTheme } from '@react-navigation/native'
 import { Stack } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { useTheme } from '../ui'
 
 export default function RootLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />
+  const t = useTheme()
+  const nav: NavTheme = {
+    ...(t.scheme === 'dark' ? DarkTheme : DefaultTheme),
+    colors: { primary: t.colors.accent, background: t.colors.bgBody, card: t.colors.bgCard, text: t.colors.textPrimary, border: t.colors.border, notification: t.colors.error.text },
+  }
+  return (
+    <ThemeProvider value={nav}>
+      <StatusBar style="auto" />
+      <Stack screenOptions={{ headerShown: false }} />
+    </ThemeProvider>
+  )
 }

@@ -403,7 +403,6 @@ PLAN ①~⑤ 중 PR 1 몫 **전부 확인**(⑥~⑲는 PR 2). 상세는 VV2 6)·
 | 원상복구 | `cmp` 일치, `git status`에 없음 |
 
 변이: 대상 없음(`src/core` 안 바뀜).
-**knip `ignoreDependencies`**(임시): `drizzle-orm` `@react-native-segmented-control/segmented-control` `better-sqlite3` `@types/better-sqlite3`는 VV5·VV6·VV7이 쓰기 시작할 때 지운다. `expo-updates`는 knip이 `app.config.ts`에서 unlisted로 읽어 넣었다.
 **하지 않은 것:** 실기기 확인(`npx expo run:ios --device`, 아이콘·자리표시, `boot-light.png`) — 아이폰·`APPLE_TEAM_ID` 필요, 화면 검증 단계 몫. `drizzle/` 마이그레이션 폴더(스키마가 VV5). 네이티브 빌드 시간·`APPLE_TEAM_ID`.
 
 ## VV5. SQLite 스키마와 가져오기 엔진
@@ -459,3 +458,42 @@ PLAN ①~⑤ 중 PR 1 몫 **전부 확인**(⑥~⑲는 PR 2). 상세는 VV2 6)·
 리뷰 반영(VV5): 백업에 `nativeImport` 행(settings 키)이 이미 있으면 마지막 삽입이 `UNIQUE constraint failed: settings.key`로 error가 되던 것을 `onConflictDoUpdate`(덮어쓰기)로 고쳤다. 재현 테스트 1개 추가(importBackup 14개, 되돌리면 실패 확인). 지문·합계 판정은 삽입 앞에서 끝나므로 그대로.
 
 하지 않은 것: 쓰기 API · `sync_ledger` · `CardioRecord` 시각 · 번들 시드 넣기(PLAN 범위 제외) · `useMigrations` 호출·`client.ts`(앱이 DB를 여는 곳 — VV7) · 실기기 확인(VV5는 화면이 없다).
+
+## VV6. 테마 토큰 한 벌 (라이트·다크) + `ui` 부품
+
+**Astryx: A로 했다**(dev 의존성 고정 0.7.13). `npx expo install react-dom`이 `react-dom`을 `19.3.0`으로 맞춘 뒤(`^19.3.0`이 19.3.1로 풀려 React 19.3.0과 부딪혔다) `npm i -D -E @astryxdesign/core@0.7.13 @astryxdesign/theme-neutral@0.7.13`이 ERESOLVE 없이 깔렸다. `--legacy-peer-deps`·`overrides` 안 씀. 그래서 "생성물이 생성 결과와 같다" 테스트가 있다.
+
+| 항목 | 내용 |
+|---|---|
+| 커밋 | (최종 보고) |
+| 바뀐 파일 | `scripts/theme-tokens.mjs`·`theme-tokens.test.mjs`(새) · `scripts/app-scans.test.mjs` · `src/ui/`(새 — `palette.generated.ts` `theme.ts` 부품 12 `index.ts` `palette.test.ts`) · `src/app/{_layout,index}.tsx` · `app.config.ts`(`expo-status-bar` 플러그인) · `package.json`·lock · README · 이 문서(+VV4 절의 낡은 "knip `ignoreDependencies`(임시)" 줄 삭제) |
+| 의존성 | dev `@astryxdesign/core` `@astryxdesign/theme-neutral`(0.7.13 고정) · `@react-native-segmented-control/segmented-control` 2.5.7 · `@react-navigation/native` ^7.5.2 · `expo-status-bar` ~58.0.5 · `react-dom` 19.3.0(고정). knip `ignoreDependencies` 없음 |
+| 테스트 | 67 파일 / 1433 (65/1403 → +2 파일 · +30: palette 22 · theme-tokens 4 · app-scans 4) |
+| `npm run check` | 흔적·경계·린트·knip·타입·테스트·번들 전부 통과. `dist` 2.7M(VV4 2.5M), `entry-*.hbc` 1개 |
+
+설계 노트(PLAN과 다른 곳·정한 곳):
+- `neutralTheme.tokens`가 이미 `light-dark(#라이트, #다크)` hex라 팔레트를 거치지 않고 그 문자열에서 풀었다. 앱 강조색 넷과 다크 처방 셋만 `neutralPalettes` 단계로 적는다(스크립트의 `APP_ACCENT`·`DARK_FIX`).
+- `@astryxdesign/core`의 `tokens.stylex.js`·`uikitTypography.js`는 패키지 `exports` 표에 없어 파일 경로(`pathToFileURL`)로 연다.
+- `uikitTypography.js`에 있는 iOS 텍스트 스타일은 PLAN이 말한 11개가 아니라 **8개**(`largeTitle` `title1~3` `body` `footnote` `caption1~2`)다. 그 8개로 `type`을 만들었다. 라이트 `fillNeutral`·`border`는 Astryx 값 그대로 반투명 `#RRGGBBAA`이고 테스트가 카드에 합성해 잰다.
+- `Segmented`는 라이브러리 `.d.ts`(옛 클래스 컴포넌트 모양)가 JSX로 안 읽혀(TS2786) 같은 props의 컴포넌트로 한 번만 단언한다(주석에 이유).
+- 부품 12개는 `src/ui/index.ts`로 모은다 — 쓰는 화면이 VV7·VV8이라 이 커밋에서는 knip이 개별 파일을 "안 쓰는 파일"로 보지 않게 하는 길이다(`app-scans`가 "모든 부품이 index에 있다"를 잠근다). `src/app/index.tsx` 자리표시는 `Screen`·`Section`·`ListRow`·`Text`로 바꿔 새 번들에서 부품이 실제로 묶인다.
+- `ProgressBar`의 `success`·`warning` 채움은 상태 `text` 색을 쓴다(상태 면 토큰에 채움용 단색이 없다).
+
+| PLAN 검증 | 테스트 |
+|---|---|
+| 다크 ①②③④ | `palette.test.ts` "palette: 다크 면 구분 (VV6)" 4개 |
+| 두 모드 대비(본문·보조·onAccent·textAccent·상태 `onMuted` 넷·`fillNeutral` 위 글) | `palette.test.ts` "palette: light·dark 글자 대비 (VV6)" 2×9 |
+| 라이트 값 그대로 | `theme-tokens.test.mjs` "라이트 bgCard·fillNeutral·border가 neutralTheme 라이트 값 그대로다" |
+| 생성물 = 생성 결과 (A) | `theme-tokens.test.mjs` "palette.generated.ts가 생성 결과와 같다 …" (+머리 주석 · 다크 처방 셋만 다름) |
+| 스캔 | `app-scans.test.mjs` "src/app·src/home에 # hex 색, rgb(, 숫자 fontSize 리터럴이 없다" (+ui 부품 hex 없음 · 헛도는 스캔 막이 · 부품이 index에 모두 있음) |
+
+| 결함 복원 | 실패한 것 |
+|---|---|
+| ⑫ `bgCard` 처방 줄 삭제 → 재생성 | `palette.test.ts` ① (1 실패 / 21 통과) |
+| `border`를 `neutral.dark[30]`으로 → 재생성 | `palette.test.ts` ④ |
+| 생성물의 `bgCard` 한 글자를 손으로 고침 | `theme-tokens.test.mjs` "생성 결과와 같다" |
+| ⑬ `src/home/x.ts`에 `color: '#ffffff'` | `app-scans` "src/app·src/home에 …" |
+| 원상복구 | 매번 `cmp` 일치(스크립트·생성물), `src/home` 지움, `git status`에 의도 밖 변경 없음 |
+
+변이: 대상 없음(`src/core` 안 바뀜).
+**하지 않은 것:** 실기기에서 라이트·다크 확인(홈이 아직 없다 — 화면 검증 단계) · 테마 선택 UI(v2.3) · 부품의 시각 스냅샷(RTL 없음 — 소스 스캔과 순수 팔레트 테스트까지).
