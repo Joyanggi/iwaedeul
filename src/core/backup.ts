@@ -159,6 +159,17 @@ export function sortTables(t: BackupTables): BackupTables {
   };
 }
 
+export function makeBackup(tables: BackupTables): BackupFile {
+  const sorted = sortTables(tables);
+  return {
+    ...sorted,
+    app: APP_ID,
+    schemaVersion: SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    settings: withoutBookkeeping(stripSecrets(sorted.settings)),
+  };
+}
+
 /** 내용 지문 원본: 정렬하고 부기 키를 뺀 JSON. 해시하지 않는다 (VV5) */
 export function contentDigest(t: BackupTables): string {
   const sorted = sortTables(t);

@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { AppState } from 'react-native'
-import { APP_ID, SCHEMA_VERSION, SYNC_BOOKKEEPING_KEYS, contentDigest, parseBackup, sortTables, stripSecrets, toTables, type BackupFile, type BackupTables } from '../core/backup'
+import { SYNC_BOOKKEEPING_KEYS, contentDigest, makeBackup, parseBackup, toTables, type BackupFile } from '../core/backup'
 import { createGist, findBackupGist, GistError, readGist, updateGist } from '../core/gist'
 import { pickOpenSession, settingValue } from '../core/readModel'
 import { writeGistLink, type GistLink } from '../db/backupState'
@@ -29,14 +29,6 @@ function publishBackupStatus(next: BackupStatus) {
 
 export function useBackupStatus() {
   return useSyncExternalStore(subscribeBackupStatus, () => status)
-}
-
-export function makeBackup(tables: BackupTables): BackupFile {
-  const sorted = sortTables(tables)
-  return {
-    ...sorted, app: APP_ID, schemaVersion: SCHEMA_VERSION, exportedAt: new Date().toISOString(),
-    settings: stripSecrets(sorted.settings).filter((row) => !SYNC_BOOKKEEPING_KEYS.includes(row.key)),
-  }
 }
 
 export function isBackupRunning() {

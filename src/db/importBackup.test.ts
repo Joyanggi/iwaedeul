@@ -4,7 +4,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { APP_ID, SCHEMA_VERSION, contentDigest, toTables, type BackupFile, type BackupTables } from '../core/backup'
+import { APP_ID, SCHEMA_VERSION, contentDigest, makeBackup, parseBackup, toTables, type BackupFile, type BackupTables } from '../core/backup'
 import { GYMBOX_ID, GYMBOX_ROUTINE } from '../core/gymbox'
 import { e1rm, weeklyVolume } from '../core/derive'
 import { phaseReadiness } from '../core/phaseReadiness'
@@ -283,9 +283,12 @@ describe('네이티브 기록과 짐박스 전환', () => {
       const rows = readAllTables(db)
       const { sessions } = rows
       expect(sessions[0].entries[0].sets[0]).toMatchObject({ weight: 17.5, reps: 10, rir: 2, done: true })
-      const file = backup(rows)
-      const outcome = importBackup(other.db, file, NOW)
-      expect(outcome.ok && outcome.after).toMatchObject({ sessions: 1, sets: 1, volumeKg: 175, dietDays: 1 })
+      const parsed = parseBackup(JSON.stringify(makeBackup(rows)))
+      if ('problems' in parsed) throw new Error(parsed.problems.join('\n'))
+      const outcome = importBackup(other.db, parsed.file, NOW)
+      if (!outcome.ok) throw new Error(`복원 실패: ${outcome.reason}`)
+      expect(outcome.before).toMatchObject({ sessions: 1, sets: 1, volumeKg: 175, dietDays: 1 })
+      expect(outcome.after).toEqual(outcome.before)
       expect(contentDigest(readAllTables(other.db))).toBe(contentDigest(rows))
     } finally {
       sqlite.close()
