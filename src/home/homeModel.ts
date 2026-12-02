@@ -13,9 +13,10 @@ import {
   type Phase0Progress,
   type WeekDot,
 } from '../core/dashboard'
-import { formatDateTimeLocal } from '../core/dates'
+import { daysBetween, formatDateTimeLocal, localDateOf } from '../core/dates'
 import { homeCardState, returnChoiceReason } from '../core/dayChoice'
 import { dayGapNotice, dayLastDone, staleDaysLine } from '../core/dayGap'
+import { gymboxNextDay, type GymboxFrequency } from '../core/gymbox'
 import { ADHERENCE_MARK, nextUnloggedSlot, summarizeDietDay } from '../core/diet'
 import { completedSessions, doneSetsAll, findDayForRecord } from '../core/derive'
 import { phaseReadiness } from '../core/phaseReadiness'
@@ -26,21 +27,14 @@ import { suggestNextDay } from '../core/suggestNextDay'
 import { parseRecordKey, type Phase } from '../core/types'
 import { buildScaleMap, formatProgression } from '../core/weightScale'
 
-/*
- * 홈 조립 (VV8). 웹 `HomeScreen.tsx:123-298`이 부르던 코어 함수를 같은 인자·같은 지역 변수 이름으로 부른다.
- * 웹과 다른 점(PLAN VV8): backupStale은 늘 false(백업 배너 없음) · 배너 actions는 'dismiss'·'returnChoice'뿐 ·
- * 카드 버튼 자리는 문구 B · 저장소 위험 배너 없음. 순수 TS — ../core 만 import한다.
- */
-
-/** 문구 B — 홈 카드 아래(시작 버튼 자리) */
-export const CARD_NOTE = '기록은 아직 웹에서 합니다 — 여기서는 보기만 합니다'
-
+// 홈에서 보여주는 Day와 운동 시작 버튼이 같은 선택을 사용한다.
 export interface HomeInput {
   tables: BackupTables
   today: string
   now: Date
   /** 복귀 배너의 적용/안 함 (화면 상태) */
   applyReturn: boolean
+  pickedDayId?: string | null
   /** "나중에" (화면 상태 — 저장 안 함) */
   dismissed: Partial<Record<BannerId, true>>
 }
@@ -66,8 +60,8 @@ export interface HomeModel {
     gapNotice: string | undefined
     staleLine: string | undefined
     exerciseLine: string
-    note: string
     resuming: boolean
+    cta: string
   }
   /** 큐의 id 순서 (우선순위) — 화면은 첫 번째만 펼친다 */
   queue: BannerId[]
@@ -81,17 +75,20 @@ export interface HomeModel {
 
 export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const { tables, today, now, applyReturn, dismissed } = input
-  const { sessions, settings } = tables
+  const { settings } = tables
   const activeRoutine = pickActiveRoutine(tables.routines, settingValue<string | null>(settings, 'activeRoutineId', null))
   if (!activeRoutine) return { empty: true }
   const bundle = buildRoutineBundle(activeRoutine, tables.exercises)
   const currentPhase = settingValue<Phase>(settings, 'currentPhase', 0)
-  const openSession = pickOpenSession(sessions)
+  const openSession = pickOpenSession(tables.sessions)
   const exerciseSettings = tables.exerciseNotes
   const { routine, catalog } = bundle
+  const gymbox = routine.program === 'gymbox-v3'
+  const sessions = gymbox ? tables.sessions.filter((s) => s.routineId === routine.id) : tables.sessions
+  const frequency = settingValue<GymboxFrequency>(settings, 'gymboxFrequency', 4)
 
   // ── 식단 한 줄 (웹 dietChip) ──
-  const diet = buildDietData({ plans: tables.dietPlans, rawDays: tables.dietDays, settings, sessions })
+  const diet = buildDietData({ plans: tables.dietPlans, rawDays: tables.dietDays, settings, sessions: tables.sessions })
   const stored = diet.days.find((d) => d.date === today)
   const plan = findPlan(diet.plans, stored?.planId ?? diet.defaultPlanId)
   const dietChip = plan ? { next: nextUnloggedSlot(plan, stored, stored?.isTrainingDay ?? false), summary: summarizeDietDay(plan, stored) } : null
@@ -105,6 +102,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   // ── 대시보드 (웹 dash) ──
   const last = lastSessionOf(sessions)
   const suggestion = suggestNextDay({ sessions, routine, today, now })
+  const scheduled = gymbox ? gymboxNextDay(routine, sessions, today, frequency) : null
   const lastDone = dayLastDone(sessions, routine, today)
   const deload = deloadState(sessions, routine, today)
   const phase0 = phase0Progress(sessions, routine, today)
@@ -122,26 +120,29 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     : ''
   const card = homeCardState({
     routine,
-    suggested: suggestion.day,
-    suggestionReason: returnChoiceReason({
+    suggested: scheduled?.day ?? suggestion.day,
+    suggestionReason: scheduled?.reason ?? returnChoiceReason({
       suggestionReason: suggestion.reason,
       gapDays: suggestion.gapDays,
       hasReturnStep: Boolean(suggestion.returnStep),
       applyReturn,
     }),
-    pickedDayId: null,
+    pickedDayId: input.pickedDayId ?? null,
     openDayId: openSession?.dayId ?? null,
   })
   const displayed = card.day
   const gapNotice = card.resuming ? undefined : dayGapNotice({ sessions, routine, day: displayed, today, returnSuggested: Boolean(suggestion.returnStep) })
   const staleLine = card.resuming ? undefined : staleDaysLine(lastDone, sessions, today, displayed)
 
-  // ── 배너 큐 — 백업 배너는 v2.1에 없다(backupStale 늘 false) ──
+  const autoBackup = settingValue(settings, 'gistAutoBackup', false)
+  const lastBackup = settingValue<string | null>(settings, 'lastBackupAt', null)
+  const backupStale = autoBackup && (!lastBackup || daysBetween(localDateOf(lastBackup), today) >= 7)
+  // ── 배너 큐 ──
   const queue = bannerQueue(
     {
       hasReturn: Boolean(suggestion.returnStep),
       deloadDue: deload.due || deload.earlySignal,
-      backupStale: false,
+      backupStale,
       phaseReady: phase.allMet && phase.to !== null,
       hasWatches: watches.length > 0,
       hasProgressions: progressions.length > 0,
@@ -163,7 +164,11 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       message: deload.due ? `수행 ${deload.performedWeeks}주 도달` : `조기 신호: ${deload.earlyDetail}`,
       actions: ['dismiss'],
     },
-    backup: null,
+    backup: {
+      id: 'backup', tone: 'warning', title: 'Gist 백업을 확인하세요',
+      message: lastBackup ? `마지막 업로드 ${formatDateTimeLocal(lastBackup)}` : '이 기기에서 올린 백업이 없습니다.',
+      actions: ['dismiss'],
+    },
     phase: {
       id: 'phase',
       tone: 'success',
@@ -182,7 +187,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       id: 'progression',
       tone: 'info',
       title: '증량 제안',
-      message: progressions.map((p) => `${exerciseLabel(catalog, p.exerciseId)} ${formatProgression(p.from, p.to, p.inverse)}`).join(' · '),
+      message: progressions.map((p) => `${exerciseLabel(catalog, p.exerciseId)} ${gymbox ? `${p.from}kg에서 최소 단위 검토` : formatProgression(p.from, p.to, p.inverse)}`).join(' · '),
       actions: [],
     },
   }
@@ -209,16 +214,16 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
         .sort((a, b) => a.plannedOrder - b.plannedOrder)
         .map((ex) => exerciseLabel(catalog, ex.exerciseId))
         .join(' · '),
-      note: CARD_NOTE,
       resuming: card.resuming,
+      cta: card.cta,
     },
     queue,
     banners,
     diet: dietChip ? { label: dietLabel, value: dietValue } : null,
-    week: { dots: weekDots(sessions, today), target: routine.days.length, strengthCount: strengthCountThisWeek(sessions, today) },
+    week: { dots: weekDots(sessions, today), target: gymbox ? frequency : routine.days.length, strengthCount: strengthCountThisWeek(sessions, today) },
     volume: { bars: volume.bars, sessionCount: volume.sessionCount, minSessionsToJudge: routine.rules.deloadMinSessionsPerWeek },
     cycle: { currentPhase, phase0, deload, minSessionsPerWeek: routine.rules.deloadMinSessionsPerWeek },
-    scores: suggestion.scores.map((s) => ({
+    scores: (gymbox ? [] : suggestion.scores).map((s) => ({
       dayId: s.dayId,
       name: findDayForRecord(routine, s.dayId)?.name ?? s.dayId,
       penalized: s.penalized,

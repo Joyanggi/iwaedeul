@@ -1,11 +1,14 @@
-import { Stack, useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useMemo, useState } from 'react'
-import { View } from 'react-native'
-import type { BackupTables } from '../core/backup'
+import { Stack, useRouter } from 'expo-router'
+import { useMemo, useState, type ReactNode } from 'react'
+import { ActivityIndicator, Alert, View } from 'react-native'
 import type { BannerId } from '../core/bannerQueue'
 import { todayLocal } from '../core/dates'
-import { db, dbReady } from '../db/client'
-import { readAllTables } from '../db/readAll'
+import { GYMBOX_START, gymboxAdaptation, gymboxPlan, gymboxSchedule, type GymboxFrequency } from '../core/gymbox'
+import { pickActiveRoutine, pickOpenSession, settingValue } from '../core/readModel'
+import { stopRest } from '../session/rest'
+import { startWorkout } from '../session/startWorkout'
+import { changeSession, currentRecords, removeSession, startFresh, useRecords } from '../state/store'
+import { ButtonRow } from '../ui/Fields'
 import { homeModel, type BannerView, type HomeModel } from '../home/homeModel'
 import { MuscleVolumeBars } from '../home/MuscleVolumeBars'
 import { WeekDots } from '../home/WeekDots'
@@ -13,7 +16,7 @@ import { Badge, Banner, Button, Collapsible, Divider, ListRow, ProgressBar, Scre
 
 // 문구 E·F
 const TITLE = '이왜들'
-const EMPTY_HINT = '웹 앱의 기록을 가져오면 홈이 채워집니다.'
+const EMPTY_HINT = '웹앱 기록을 가져오거나 새 운동 기록을 시작하세요.'
 
 function BannerCard({ banner, applyReturn, setApplyReturn, dismiss }: { banner: BannerView; applyReturn: boolean; setApplyReturn: (v: boolean) => void; dismiss: (id: BannerId) => void }) {
   return (
@@ -24,7 +27,7 @@ function BannerCard({ banner, applyReturn, setApplyReturn, dismiss }: { banner: 
   )
 }
 
-function Home({ m, applyReturn, setApplyReturn, dismiss }: { m: HomeModel; applyReturn: boolean; setApplyReturn: (v: boolean) => void; dismiss: (id: BannerId) => void }) {
+function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet }: { m: HomeModel; applyReturn: boolean; setApplyReturn: (v: boolean) => void; dismiss: (id: BannerId) => void; actions: ReactNode; openDiet: () => void }) {
   const t = useTheme()
   const [bannersOpen, setBannersOpen] = useState(false)
   const { header, card, banners, cycle } = m
@@ -58,9 +61,7 @@ function Home({ m, applyReturn, setApplyReturn, dismiss }: { m: HomeModel; apply
           <Text variant="footnote" tone="secondary">
             {card.exerciseLine}
           </Text>
-          <Text variant="footnote" tone="secondary" style={{ paddingTop: t.space[2] }}>
-            {card.note}
-          </Text>
+          {actions}
         </View>
       </Section>
 
@@ -71,7 +72,7 @@ function Home({ m, applyReturn, setApplyReturn, dismiss }: { m: HomeModel; apply
 
       {m.diet ? (
         <Section>
-          <ListRow title={m.diet.label} value={m.diet.value} divider={false} />
+          <ListRow title={m.diet.label} value={m.diet.value} divider={false} onPress={openDiet} />
         </Section>
       ) : null}
 
@@ -137,45 +138,105 @@ function Home({ m, applyReturn, setApplyReturn, dismiss }: { m: HomeModel; apply
 export default function Index() {
   const router = useRouter()
   const t = useTheme()
-  const [tables, setTables] = useState<BackupTables | null>(null)
+  const { tables, failed } = useRecords()
   const [applyReturn, setApplyReturn] = useState(true)
+  const [pickedDayId, setPickedDayId] = useState<string | null>(null)
+  const [picking, setPicking] = useState(false)
   const [dismissed, setDismissed] = useState<Partial<Record<BannerId, true>>>({})
+  const today = todayLocal()
+  const model = useMemo(() => (tables ? homeModel({ tables, today, now: new Date(), applyReturn, dismissed, pickedDayId }) : null), [tables, today, applyReturn, dismissed, pickedDayId])
+  const routine = tables && pickActiveRoutine(tables.routines, settingValue<string | null>(tables.settings, 'activeRoutineId', null))
+  const gymbox = routine?.program === 'gymbox-v3'
+  const frequency = tables ? settingValue<GymboxFrequency>(tables.settings, 'gymboxFrequency', 4) : 4
+  const days = routine ? [...routine.days, ...routine.fallbackDays] : []
+  const selected = model && !model.empty ? days.find((d) => d.id === model.card.dayId) : undefined
 
-  // 화면에 올 때마다 다시 읽는다 — 가져오기 화면에서 돌아오면 홈이 채워진다
-  useFocusEffect(
-    useCallback(() => {
-      let live = true
-      dbReady.then(() => {
-        if (live) setTables(readAllTables(db))
-      })
-      return () => {
-        live = false
+  function begin(deload = false) {
+    if (!model || model.empty) return
+    const latest = currentRecords()
+    if (!latest) return
+    const open = pickOpenSession(latest.sessions)
+    const launch = () => {
+      try {
+        if (startWorkout(currentRecords() ?? latest, model.card.dayId, deload, applyReturn)) {
+          setPickedDayId(null)
+          setPicking(false)
+          router.push('/workout')
+        }
+      } catch {
+        Alert.alert('운동을 시작하지 못했습니다.')
       }
-    }, []),
-  )
+    }
+    if (open && model.card.resuming && !deload) {
+      router.push('/workout')
+      return
+    }
+    if (!open) {
+      launch()
+      return
+    }
+    Alert.alert('진행 중인 운동', '새 운동을 시작하기 전에 현재 운동을 정리하세요.', [
+      { text: '이어서 하기', style: 'cancel', onPress: () => router.push('/workout') },
+      { text: '마치고 시작', onPress: () => {
+        try {
+          changeSession(open.id, (s) => ({ ...s, endedAt: new Date().toISOString() }))
+          stopRest(open.id)
+          launch()
+        } catch { Alert.alert('운동을 저장하지 못했습니다.') }
+      } },
+      { text: '버리고 시작', style: 'destructive', onPress: () => {
+        Alert.alert('진행 중인 기록을 삭제할까요?', '이 운동에 입력한 세트가 삭제됩니다.', [
+          { text: '취소', style: 'cancel' },
+          { text: '삭제하고 시작', style: 'destructive', onPress: () => {
+            try { removeSession(open.id); stopRest(open.id); launch() } catch { Alert.alert('운동을 삭제하지 못했습니다.') }
+          } },
+        ])
+      } },
+    ])
+  }
 
-  const model = useMemo(() => (tables ? homeModel({ tables, today: todayLocal(), now: new Date(), applyReturn, dismissed }) : null), [tables, applyReturn, dismissed])
+  const adaptation = gymboxAdaptation(today)
+  const setCount = gymbox && selected && tables
+    ? [...gymboxPlan(selected, today, settingValue(tables.settings, 'gymboxHipThrust', false)).values()].reduce((sum, n) => sum + n, 0)
+    : null
 
   return (
     <Screen>
-      <Stack.Screen
-        options={{
-          headerShown: true,
-          headerLargeTitle: true,
-          title: TITLE,
-          headerRight: () => <Button title="가져오기" variant="plain" onPress={() => router.push('/import')} />,
-        }}
-      />
-      {model === null ? null : model.empty ? (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: t.space[4], paddingTop: t.space[12] }}>
-          <Text variant="title2" strong>
-            {TITLE}
-          </Text>
+      <Stack.Screen options={{ headerShown: true, headerLargeTitle: true, title: TITLE,
+        headerRight: () => <Button title="설정" variant="plain" onPress={() => router.push('/settings')} /> }} />
+      {failed ? <Banner tone="warning" title="기록을 열 수 없습니다." message="앱을 종료한 뒤 다시 열어 주세요." /> : model === null ? <ActivityIndicator /> : model.empty ? (
+        <View style={{ alignItems: 'stretch', gap: t.space[4], paddingTop: t.space[12] }}>
+          <Text variant="title2" strong>{TITLE}</Text>
           <Text tone="secondary">{EMPTY_HINT}</Text>
           <Button title="Gist에서 가져오기" onPress={() => router.push('/import')} />
+          <Button title="새로 시작" variant="secondary" onPress={() => {
+            try { startFresh() } catch { Alert.alert('초기 설정을 저장하지 못했습니다.') }
+          }} />
         </View>
       ) : (
-        <Home m={model} applyReturn={applyReturn} setApplyReturn={setApplyReturn} dismiss={(id) => setDismissed((d) => ({ ...d, [id]: true }))} />
+        <>
+          <ButtonRow items={[
+            { title: '식단', onPress: () => router.push('/diet') },
+            { title: '기록', onPress: () => router.push('/history') },
+            { title: '분석', onPress: () => router.push('/analysis') },
+            { title: '루틴', onPress: () => router.push('/routines') },
+          ]} />
+          <Home m={model} openDiet={() => router.push('/diet')} applyReturn={applyReturn} setApplyReturn={setApplyReturn} dismiss={(id) => setDismissed((d) => ({ ...d, [id]: true }))}
+            actions={<>
+              {gymbox && !model.card.resuming && <Text variant="footnote" tone="secondary">
+                {adaptation === 0 ? `정식 적응 시작 ${GYMBOX_START} · 미리 기록 가능` : adaptation === 1 ? '1주차 적응 · 종목당 1~2세트 · RIR 3~4' : adaptation === 2 ? '2주차 적응 · 정규 세트의 약 75%' : '정규 루틴'}{setCount === null ? '' : ` · 오늘 ${setCount}세트`}
+              </Text>}
+              <Button title={model.card.cta} onPress={() => begin()} />
+              <ButtonRow items={[
+                { title: picking ? '운동 선택 닫기' : '운동 변경', onPress: () => setPicking(!picking) },
+                { title: '디로드로 시작', onPress: () => begin(true), disabled: model.card.resuming },
+              ]} />
+              {picking && <>
+                {gymbox && routine ? <Text variant="footnote" tone="secondary">{gymboxSchedule(routine, frequency).map(({ day }) => day.name).join(' → ')}</Text> : null}
+                <ButtonRow items={[{ title: '자동 제안', onPress: () => setPickedDayId(null) }, ...days.map((day) => ({ title: day.name, onPress: () => setPickedDayId(day.id) }))]} />
+              </>}
+            </>} />
+        </>
       )}
     </Screen>
   )

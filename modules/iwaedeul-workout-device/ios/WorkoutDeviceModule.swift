@@ -1,0 +1,166 @@
+import AVFoundation
+import ExpoModulesCore
+import UIKit
+import UniformTypeIdentifiers
+import UserNotifications
+
+public final class WorkoutDeviceModule: Module {
+  private var player: AVAudioPlayer?
+  private var picker: JsonPicker?
+
+  public func definition() -> ModuleDefinition {
+    Name("IwaedeulWorkoutDevice")
+
+    AsyncFunction("scheduleRest") { (id: String, at: Double, title: String, promise: Promise) in
+      let center = UNUserNotificationCenter.current()
+      center.requestAuthorization(options: [.alert, .sound]) { allowed, _ in
+        let remaining = at / 1000 - Date().timeIntervalSince1970
+        guard allowed && remaining > 0 else {
+          promise.resolve(false)
+          return
+        }
+        let content = UNMutableNotificationContent()
+        content.title = "휴식 끝"
+        content.body = title
+        content.sound = .default
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, remaining), repeats: false)
+        center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger)) { error in
+          promise.resolve(error == nil)
+        }
+      }
+    }
+
+    Function("cancelRest") { (id: String) in
+      let center = UNUserNotificationCenter.current()
+      center.removePendingNotificationRequests(withIdentifiers: [id])
+      center.removeDeliveredNotifications(withIdentifiers: [id])
+    }
+
+    Function("playTone") { (frequency: Double, duration: Double, volume: Double, ignoreSilent: Bool) in
+      DispatchQueue.main.async {
+        self.playTone(frequency: frequency, seconds: duration, volume: volume, ignoreSilent: ignoreSilent)
+      }
+    }
+
+    Function("stopTone") {
+      DispatchQueue.main.async { self.stopTone() }
+    }
+
+    Function("setAwake") { (awake: Bool) in
+      DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = awake }
+    }
+
+    AsyncFunction("shareFile") { (name: String, content: String, promise: Promise) in
+      guard let presenter = self.appContext?.utilities?.currentViewController() else {
+        promise.reject("E_NO_VIEW", "공유 화면을 열 수 없습니다.")
+        return
+      }
+      let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+      do {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let url = directory.appendingPathComponent(URL(fileURLWithPath: name).lastPathComponent)
+        try content.write(to: url, atomically: true, encoding: .utf8)
+        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = presenter.view
+        sheet.completionWithItemsHandler = { _, _, _, error in
+          try? FileManager.default.removeItem(at: directory)
+          if let error { promise.reject(error) } else { promise.resolve(nil) }
+        }
+        presenter.present(sheet, animated: true)
+      } catch {
+        try? FileManager.default.removeItem(at: directory)
+        promise.reject(error)
+      }
+    }.runOnQueue(.main)
+
+    AsyncFunction("pickJson") { (promise: Promise) in
+      guard self.picker == nil, let presenter = self.appContext?.utilities?.currentViewController() else {
+        promise.reject("E_NO_VIEW", "파일 선택 화면을 열 수 없습니다.")
+        return
+      }
+      let controller = UIDocumentPickerViewController(forOpeningContentTypes: [.json, .plainText], asCopy: true)
+      let delegate = JsonPicker(promise: promise) { self.picker = nil }
+      self.picker = delegate
+      controller.delegate = delegate
+      presenter.present(controller, animated: true)
+    }.runOnQueue(.main)
+  }
+
+  private func playTone(frequency: Double, seconds: Double, volume: Double, ignoreSilent: Bool) {
+    guard frequency.isFinite, seconds.isFinite, frequency > 0, seconds > 0 else { return }
+    do {
+      let audio = AVAudioSession.sharedInstance()
+      let category: AVAudioSession.Category = ignoreSilent ? .playback : .ambient
+      try audio.setCategory(category, options: ignoreSilent ? [.mixWithOthers] : [])
+      try audio.setActive(true)
+      let data = wave(frequency: frequency, seconds: min(seconds, 4))
+      player = try AVAudioPlayer(data: data)
+      player?.volume = Float(min(max(0, volume), 1))
+      player?.play()
+    } catch {
+      player = nil
+    }
+  }
+
+  private func stopTone() {
+    player?.stop()
+    player = nil
+    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+  }
+
+  private func wave(frequency: Double, seconds: Double) -> Data {
+    let rate = 22_050
+    let samples = Int(Double(rate) * seconds)
+    var data = Data()
+    func append<T: FixedWidthInteger>(_ value: T) {
+      var little = value.littleEndian
+      withUnsafeBytes(of: &little) { data.append(contentsOf: $0) }
+    }
+    data.append(contentsOf: "RIFF".utf8)
+    append(UInt32(36 + samples * 2))
+    data.append(contentsOf: "WAVEfmt ".utf8)
+    append(UInt32(16))
+    append(UInt16(1))
+    append(UInt16(1))
+    append(UInt32(rate))
+    append(UInt32(rate * 2))
+    append(UInt16(2))
+    append(UInt16(16))
+    data.append(contentsOf: "data".utf8)
+    append(UInt32(samples * 2))
+    for tick in 0..<samples {
+      let t = Double(tick) / Double(rate)
+      let envelope = min(1, t / 0.015, (seconds - t) / 0.05)
+      append(Int16(sin(2 * .pi * frequency * t) * envelope * 22_000))
+    }
+    return data
+  }
+}
+
+private final class JsonPicker: NSObject, UIDocumentPickerDelegate {
+  let promise: Promise
+  let finish: () -> Void
+
+  init(promise: Promise, finish: @escaping () -> Void) {
+    self.promise = promise
+    self.finish = finish
+  }
+
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    defer { finish() }
+    guard let url = urls.first else { promise.resolve(nil); return }
+    let access = url.startAccessingSecurityScopedResource()
+    defer { if access { url.stopAccessingSecurityScopedResource() } }
+    do {
+      let text = try String(contentsOf: url, encoding: .utf8)
+      promise.resolve(text)
+    } catch {
+      promise.reject(error)
+    }
+  }
+
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    promise.resolve(nil)
+    finish()
+  }
+}

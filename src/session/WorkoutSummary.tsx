@@ -1,0 +1,44 @@
+import { compensationEntriesOf } from '../core/compensationWatch'
+import { orderDeviations } from '../core/derive'
+import { PR_LABEL, detectPrs, topPrPerRecord } from '../core/pr'
+import { holdReasonText, progressionVerdicts } from '../core/progression'
+import { exerciseLabel } from '../core/readModel'
+import { parseRecordKey, type Exercise, type Phase, type RoutineTemplate, type Session } from '../core/types'
+import { formatProgression, isInverseKey, type WeightScaleMap } from '../core/weightScale'
+import { ListRow, Section, Text } from '../ui'
+import { Panel } from '../ui/Panel'
+
+export function WorkoutSummary({ session, sessions, routine, catalog, phase, scales }: {
+  session: Session
+  sessions: Session[]
+  routine: RoutineTemplate
+  catalog: Map<string, Exercise>
+  phase: Phase
+  scales: WeightScaleMap
+}) {
+  const name = (key: string) => exerciseLabel(catalog, parseRecordKey(key).exerciseId)
+  const inverse = (key: string) => isInverseKey(catalog, key)
+  const milestones = topPrPerRecord(detectPrs(sessions, session, inverse))
+  const verdicts = progressionVerdicts(session, routine, phase, scales, catalog)
+  const changes = orderDeviations(session).filter((item) => item.shift !== 0)
+  const order = session.entries.filter((e) => e.performedOrder !== null).sort((a, b) => (a.performedOrder ?? 0) - (b.performedOrder ?? 0))
+
+  return <>
+    {order.length > 0 && <Section title="수행 순서"><Panel>
+      <Text>{order.map((e) => name(e.recordKey)).join(' → ')}</Text>
+      {changes.length > 0 && <Text variant="footnote" tone="secondary">{changes.map(({ entry, shift }) => `${name(entry.recordKey)} ${Math.abs(shift)}칸 ${shift < 0 ? '앞' : '뒤'}`).join(' · ')}</Text>}
+    </Panel></Section>}
+    {milestones.length > 0 && <Section title="개인 최고 기록">
+      {milestones.map((row) => <ListRow key={row.recordKey} title={name(row.recordKey)} value={PR_LABEL[row.kind]} />)}
+    </Section>}
+    {verdicts.size > 0 && <Section title="다음 운동">
+      {[...verdicts].map(([key, verdict]) => <ListRow key={key} title={name(key)}
+        description={verdict.kind === 'hold' ? holdReasonText(verdict.reason) : routine.program === 'gymbox-v3'
+          ? '반복수·RIR 조건 충족 · 기구와 발 상태를 확인해 증량 검토'
+          : formatProgression(verdict.from, verdict.to, inverse(key))} />)}
+    </Section>}
+    {compensationEntriesOf(session).length > 0 && <Section title="보상작용">
+      {compensationEntriesOf(session).map((entry) => <ListRow key={entry.recordKey} title={name(entry.recordKey)} description={entry.note} />)}
+    </Section>}
+  </>
+}

@@ -1,9 +1,23 @@
 import { DarkTheme, DefaultTheme, ThemeProvider, type Theme as NavTheme } from '@react-navigation/native'
 import { Stack, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
+import { settingValue } from '../core/readModel'
+import { useAutoBackup } from '../state/backups'
+import { useRecords } from '../state/store'
+import { useRestSignal } from '../session/rest'
 import { Button, useTheme } from '../ui'
+import { ThemePreferenceContext, type ThemePreference } from '../ui/theme'
 
 export default function RootLayout() {
+  const { tables } = useRecords()
+  const theme = settingValue<ThemePreference>(tables?.settings ?? [], 'themePreference', 'system')
+  const selected = theme === 'light' || theme === 'dark' ? theme : 'system'
+  useRestSignal()
+  useAutoBackup()
+  return <ThemePreferenceContext.Provider value={selected}><Navigation /></ThemePreferenceContext.Provider>
+}
+
+function Navigation() {
   const t = useTheme()
   const router = useRouter()
   const nav: NavTheme = {
@@ -12,7 +26,7 @@ export default function RootLayout() {
   }
   return (
     <ThemeProvider value={nav}>
-      <StatusBar style="auto" />
+      <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen
           name="import"

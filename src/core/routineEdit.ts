@@ -1,3 +1,4 @@
+import { exerciseMuscles } from './types'
 import type { Exercise, MuscleKey, MuscleTarget, RoutineDay, RoutineExercise, RoutineRules, RoutineTemplate, Session } from './types'
 import { parseRecordKey, recordDayIdOf } from './types'
 
@@ -21,7 +22,9 @@ export const OPEN_SESSION_BLOCK = {
 /** 부위별 sets 합. muscleSets를 만드는 유일한 자리 */
 export function deriveMuscleSets(exercises: RoutineExercise[]): Record<MuscleKey, number> {
   const out: Record<MuscleKey, number> = {}
-  for (const ex of exercises) out[ex.muscle] = (out[ex.muscle] ?? 0) + ex.sets
+  for (const ex of exercises) {
+    for (const muscle of exerciseMuscles(ex)) out[muscle] = (out[muscle] ?? 0) + ex.sets
+  }
   return out
 }
 
@@ -51,7 +54,7 @@ export function usedKeys(sessions: Session[]): UsedKeys {
 export function resolveMuscleTargets(draft: RoutineTemplate): Record<MuscleKey, MuscleTarget> {
   const planSum = deriveMuscleSets(draft.days.flatMap((d) => d.exercises))
   const used = new Set<MuscleKey>(
-    [...draft.days, ...draft.fallbackDays].flatMap((d) => d.exercises.map((e) => e.muscle)),
+    [...draft.days, ...draft.fallbackDays].flatMap((d) => d.exercises.flatMap(exerciseMuscles)),
   )
   const out: Record<MuscleKey, MuscleTarget> = {}
   for (const muscle of used) {
@@ -63,9 +66,13 @@ export function resolveMuscleTargets(draft: RoutineTemplate): Record<MuscleKey, 
   return out
 }
 
+function cloneRoutine(routine: RoutineTemplate): RoutineTemplate {
+  return JSON.parse(JSON.stringify(routine)) as RoutineTemplate
+}
+
 /** 저장된 루틴에서 편집 초안을 만드는 유일한 자리. 종목을 plannedOrder 순으로 정렬한 복사본 */
 export function toDraft(routine: RoutineTemplate): RoutineTemplate {
-  const copy = structuredClone(routine)
+  const copy = cloneRoutine(routine)
   for (const day of [...copy.days, ...copy.fallbackDays]) {
     day.exercises.sort((a, b) => a.plannedOrder - b.plannedOrder)
   }
@@ -92,7 +99,7 @@ export function finalizeRoutine(
   saved: RoutineTemplate | undefined,
   used: UsedKeys,
 ): RoutineTemplate {
-  const out = structuredClone(draft)
+  const out = cloneRoutine(draft)
   const savedDays = saved ? [...saved.days, ...saved.fallbackDays] : []
 
   // 1. plannedOrder를 배열 순서대로 1부터. 여기서 정렬하지 않는다 (▲▼로 바꾼 순서가 되돌아간다)
@@ -127,6 +134,11 @@ export function finalizeRoutine(
   // 4. 하한 모드 맞춤 — 정규 Day의 종목·반복수·부위·그룹을 따른다
   const fallbackDays: RoutineDay[] = []
   for (const fb of out.fallbackDays) {
+    if (out.program === 'gymbox-v3' && !fb.recordDayId) {
+      if (fb.exercises.length > 0) fallbackDays.push(fb)
+      else retireDay(fb)
+      continue
+    }
     const twin = out.days.find((d) => d.id === fb.recordDayId)
     if (!twin) {
       retireDay(fb)
@@ -136,7 +148,7 @@ export function finalizeRoutine(
     const removed = fb.exercises.filter((e) => !twinOf(e.exerciseId))
     const exercises = fb.exercises.flatMap((e) => {
       const t = twinOf(e.exerciseId)
-      return t ? [{ ...e, repMin: t.repMin, repMax: t.repMax, muscle: t.muscle, group: t.group }] : []
+      return t ? [{ ...e, repMin: t.repMin, repMax: t.repMax, muscle: t.muscle, secondaryMuscles: t.secondaryMuscles, group: t.group }] : []
     })
     const next: RoutineDay = { ...fb, exercises }
     const retired = mergeRetired(fb.retiredExercises, keepUsed(removed, recordDayIdOf(fb), used))

@@ -3,15 +3,17 @@ import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, View } from 'react-native'
 import type { RecordTotals } from '../core/recordTotals'
 import { findBackupGist, readGist } from '../core/gist'
-import { db, dbReady } from '../db/client'
-import { importBackup } from '../db/importBackup'
-import { countSessions } from '../db/readAll'
+import { dbReady } from '../db/client'
+import { currentRecords } from '../state/store'
+import { isBackupRunning, restoreFile } from '../state/backups'
+import type { GistLink } from '../db/backupState'
+import { pickOpenSession, settingValue } from '../core/readModel'
 import { MESSAGE_MISMATCH, runImport, type ImportResult } from '../db/runImport'
 import { getGistToken, setGistToken } from '../platform/secureToken'
 import { Banner, Button, Collapsible, ListRow, Screen, Section, Text, TextField, useTheme } from '../ui'
 
 // 문구 A
-const INTRO = '웹 앱이 올려 둔 Gist 백업을 읽어 이 기기에 넣습니다. 토큰은 gist 권한만 있으면 되고, 이 기기의 키체인에만 저장됩니다.'
+const INTRO = '이왜들 Gist 백업을 읽어 이 기기에 넣습니다. 토큰은 gist 권한만 있으면 되고, 이 기기의 키체인에만 저장됩니다.'
 
 const confirmReplace = (label: string) =>
   new Promise<boolean>((resolve) => {
@@ -42,7 +44,7 @@ function ResultRows({ result }: { result: Extract<ImportResult, { kind: 'result'
         })}
       </Section>
       <Text variant="footnote" tone={result.digestMatch ? 'success' : 'error'} style={{ paddingHorizontal: t.space[4] }}>
-        {result.digestMatch ? '내용 지문 일치 ✓' : '내용 지문 불일치 ✗'} · 웹 백업 {result.exportedAtLabel} 기준
+        {result.digestMatch ? '내용 지문 일치 ✓' : '내용 지문 불일치 ✗'} · 백업 {result.exportedAtLabel} 기준
       </Text>
       <Section>
         <Collapsible title="테이블별 행 수">
@@ -73,17 +75,33 @@ export default function ImportScreen() {
   const canRun = !running && (!showInput || secret.trim() !== '' || (saved && !changing))
 
   async function start() {
+    if (isBackupRunning() || pickOpenSession(currentRecords()?.sessions ?? [])) {
+      Alert.alert('운동이나 백업을 마친 뒤 가져올 수 있습니다.')
+      return
+    }
     setResult(null)
     await dbReady
+    let link: GistLink | undefined
     const outcome = await runImport({
       input: showInput ? secret : '',
       getStoredToken: getGistToken,
       saveToken: setGistToken,
-      findBackupGist,
-      readGist,
-      sessionCount: () => countSessions(db),
+      findBackupGist: async (token) => {
+        const settings = currentRecords()?.settings ?? []
+        const known = showInput ? null : settingValue<GistLink | null>(settings, 'nativeGistSync', null)
+        return known ? { id: known.id, updatedAt: known.updatedAt } : findBackupGist(token)
+      },
+      readGist: async (token, id) => {
+        const result = await readGist(token, id)
+        link = { id: result.info.gistId, updatedAt: result.info.updatedAt, version: result.info.version }
+        return result
+      },
+      sessionCount: () => {
+        const tables = currentRecords()
+        return (tables?.sessions.length ?? 0) + (tables?.dietDays.length ?? 0) + (tables?.routines.length ?? 0)
+      },
       confirmReplace,
-      importBackup: (file, now) => importBackup(db, file, now),
+      importBackup: (file) => restoreFile(file, link),
       yieldFrame: () => new Promise<void>((r) => requestAnimationFrame(() => r())),
       setStep,
       setRunning,

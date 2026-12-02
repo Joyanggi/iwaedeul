@@ -1,0 +1,50 @@
+import { useState } from 'react'
+import { View } from 'react-native'
+import { Button } from './Button'
+import { Text } from './Text'
+import { TextField } from './TextField'
+import { useTheme } from './theme'
+
+export function LabeledField({ label, value, onChange, multiline, numeric }: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  multiline?: boolean
+  numeric?: boolean
+}) {
+  const t = useTheme()
+  return (
+    <View style={{ gap: t.space[1] }}>
+      <Text variant="footnote" tone="secondary">{label}</Text>
+      <TextField accessibilityLabel={label} value={value} onChangeText={onChange} multiline={multiline}
+        keyboardType={numeric ? 'decimal-pad' : 'default'} autoComplete="off" textContentType="none"
+        style={multiline ? { minHeight: 84, paddingVertical: t.space[2], textAlignVertical: 'top' } : undefined} />
+    </View>
+  )
+}
+
+export function NumberField({ label, value, onChange, whole = false, blank = false }: {
+  label: string
+  value: number
+  onChange: (value: number) => void
+  whole?: boolean
+  blank?: boolean
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  return <TextField accessibilityLabel={label} value={draft ?? (blank ? '' : String(value))} placeholder={blank ? '–' : undefined} keyboardType={whole ? 'number-pad' : 'decimal-pad'}
+    autoComplete="off" textContentType="none" selectTextOnFocus
+    onBlur={() => setDraft(null)} onChangeText={(text) => {
+      const normalized = text.replace(',', '.')
+      if (!(whole ? /^\d*$/ : /^\d*(\.\d*)?$/).test(normalized)) return
+      setDraft(text)
+      const n = Number(normalized)
+      if (normalized !== '' && Number.isFinite(n)) onChange(n)
+    }} style={{ minWidth: 55, textAlign: 'center' }} />
+}
+
+export function ButtonRow({ items }: { items: { title: string; onPress: () => void; disabled?: boolean }[] }) {
+  const t = useTheme()
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
+    {items.map(({ title, ...item }) => <Button key={title} title={title} variant="secondary" {...item} />)}
+  </View>
+}

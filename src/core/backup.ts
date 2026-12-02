@@ -63,7 +63,7 @@ export interface BackupFile {
  * 마이그레이션 shim은 이런 파싱 경계에 두는 것이 맞다.
  */
 function repairLegacyRoutine(routine: RoutineTemplate): RoutineTemplate {
-  if (routine.id !== BUNDLED_ROUTINE.id) return routine;
+  if (routine?.id !== BUNDLED_ROUTINE.id) return routine;
   if (!Array.isArray(routine.fallbackDays)) return routine;
   if (routine.fallbackDays.every((d) => Boolean(d.recordDayId))) return routine;
 
@@ -103,7 +103,7 @@ export function stripSecrets(rows: SettingRow[]): SettingRow[] {
  * 위험하므로 순서 흔들림은 안전한 실패지만, 굳이 남길 이유가 없다)
  */
 // 'nativeImport': 앱이 가져오기 뒤 남기는 부기 행(VV5) — 지문·내용 지문에서 뺀다
-export const SYNC_BOOKKEEPING_KEYS = ['gistId', 'lastBackupAt', 'lastBackupHash', 'nativeImport'];
+export const SYNC_BOOKKEEPING_KEYS = ['gistId', 'lastBackupAt', 'lastBackupHash', 'nativeImport', 'nativeGistSync', 'nativeRestTimer', 'gistBackupPending'];
 
 /** 동기화 부기 키를 뺀 설정 행. 지문과 내용 지문이 같은 식을 쓴다 */
 function withoutBookkeeping(rows: SettingRow[]): SettingRow[] {
@@ -206,6 +206,9 @@ export function parseBackup(
     };
   }
 
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { problems: ['백업 파일은 JSON 객체여야 합니다'] };
+  }
   const problems: string[] = [];
   const obj = raw as Partial<BackupFile>;
 
@@ -261,9 +264,14 @@ export function parseBackup(
     const routines = (obj.routines as RoutineTemplate[]).map(repairLegacyRoutine);
     file = { ...(raw as BackupFile), routines };
     const exercises = obj.exercises as Exercise[];
-    for (const routine of routines) {
-      for (const p of validateRoutine(routine, exercises)) {
-        problems.push(`routines/${routine.id}: ${p}`);
+    for (const [i, routine] of routines.entries()) {
+      try {
+        if (!routine || typeof routine.id !== 'string' || typeof routine.name !== 'string') throw new Error();
+        for (const p of validateRoutine(routine, exercises)) {
+          problems.push(`routines/${routine.id}: ${p}`);
+        }
+      } catch {
+        problems.push(`routines[${i}]의 형태가 올바르지 않습니다`);
       }
     }
   }

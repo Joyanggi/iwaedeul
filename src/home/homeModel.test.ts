@@ -17,7 +17,7 @@ import { suggestNextDay } from '../core/suggestNextDay'
 import { completedSession } from '../core/testFixtures'
 import type { DietDay, Session, SettingRow } from '../core/types'
 import { buildScaleMap } from '../core/weightScale'
-import { CARD_NOTE, homeModel, type HomeModel } from './homeModel'
+import { homeModel, type HomeModel } from './homeModel'
 
 const TODAY = '2026-11-27' // 금요일
 const NOW = new Date('2026-11-27T09:00:00.000Z')
@@ -305,7 +305,7 @@ describe('VV8 머리 시각·큐 규칙', () => {
     expect(model(t).queue).toContain('deload')
     expect(model(t, { dismissed: { deload: true } }).queue).not.toContain('deload')
   })
-  it('backup은 큐에 없다 — 백업 배너가 없는 v2.1(backupStale 늘 false)', () => {
+  it('자동 백업을 설정하지 않으면 백업 배너가 없다', () => {
     for (const s of [[], weeklyHistory(9), [done('d1', '2026-10-20')]]) expect(model(tables({ sessions: s })).queue).not.toContain('backup')
   })
   it('actions에는 dismiss·returnChoice 말고 없다', () => {
@@ -316,9 +316,12 @@ describe('VV8 머리 시각·큐 규칙', () => {
   it('루틴 없는 표 → { empty: true }', () => {
     expect(homeModel({ tables: tables({ routines: [] }), today: TODAY, now: NOW, applyReturn: true, dismissed: {} })).toEqual({ empty: true })
   })
-  it('카드 아래 문구는 문구 B', () => {
-    expect(model(tables()).card.note).toBe(CARD_NOTE)
-    expect(CARD_NOTE).toBe('기록은 아직 웹에서 합니다 — 여기서는 보기만 합니다')
+  it('운동 시작과 이어서 하기를 카드에 표시한다', () => {
+    const empty = model(tables())
+    expect(empty.card.cta).toBe(`${empty.card.dayName} 시작`)
+    const open = done('d2', TODAY)
+    delete open.endedAt
+    expect(model(tables({ sessions: [open] })).card.cta).toBe('이어서 하기')
   })
   it('식단 줄 글에 ▸가 없다', () => {
     expect(model(tables()).diet?.value).not.toContain('▸')

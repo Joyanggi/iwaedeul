@@ -30,6 +30,7 @@ export const RECENT_SESSIONS_FOR_PREFILL = 3
 export interface SetRef {
   weight: number
   reps: number
+  rir?: number
 }
 
 export interface RecordPrefill {
@@ -174,7 +175,7 @@ export function buildPrefill(args: {
 
   const lastEntry = history[0]?.entries.find((e) => e.recordKey === recordKey)
   const lastSets = lastEntry
-    ? doneSets(lastEntry).map((s) => ({ weight: s.weight, reps: s.reps }))
+    ? doneSets(lastEntry).map((s) => ({ weight: s.weight, reps: s.reps, ...(s.rir === undefined ? {} : { rir: s.rir }) }))
     : []
 
   const scale: WeightScale = {
@@ -191,6 +192,8 @@ export function buildPrefill(args: {
     compensation: lastEntry?.compensation,
     pain: trail !== undefined,
     mode: history[0]?.mode,
+    date: history[0]?.date,
+    plannedSets: routine.program === 'gymbox-v3' ? lastEntry?.plannedSets : undefined,
     scale,
   })
 
@@ -206,7 +209,7 @@ export function buildPrefill(args: {
       startWeightPctBW,
       scale,
     }),
-    bGroup: bGroupGuide({ history, recordKey, routineExercise, phase }),
+    bGroup: routine.program === 'gymbox-v3' ? undefined : bGroupGuide({ history, recordKey, routineExercise, phase }),
     lastVerdict,
     lastPain: trail,
     progression: lastVerdict?.kind === 'up' ? { from: lastVerdict.from, to: lastVerdict.to } : undefined,

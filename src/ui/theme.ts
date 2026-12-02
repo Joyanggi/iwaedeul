@@ -1,7 +1,10 @@
+import { createContext, useContext } from 'react'
 import { useColorScheme } from 'react-native'
 import { colors, duration, radius, space, type, weight } from './palette.generated'
 
 export type Scheme = 'light' | 'dark'
+export type ThemePreference = Scheme | 'system'
+export const ThemePreferenceContext = createContext<ThemePreference>('system')
 export type Theme = {
   scheme: Scheme
   colors: (typeof colors)[Scheme]
@@ -22,7 +25,8 @@ const themes: Record<Scheme, Theme> = {
 
 export const themeFor = (scheme: Scheme): Theme => themes[scheme]
 
-/** 시스템 라이트·다크를 따른다 — 선택 UI는 v2.3 */
 export function useTheme(): Theme {
-  return themes[useColorScheme() === 'dark' ? 'dark' : 'light']
+  const preference = useContext(ThemePreferenceContext)
+  const system = useColorScheme()
+  return themes[preference === 'system' ? system === 'dark' ? 'dark' : 'light' : preference]
 }

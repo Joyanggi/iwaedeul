@@ -1,3 +1,4 @@
+import { exerciseMuscles } from './types'
 import type { Exercise, RoutineDay, RoutineTemplate } from './types'
 
 /**
@@ -19,8 +20,8 @@ export function validateRoutine(routine: RoutineTemplate, catalog: Exercise[]): 
       if (!catalogIds.has(ex.exerciseId)) {
         problems.push(`${label}: 카탈로그에 없는 종목 "${ex.exerciseId}"`)
       }
-      if (!targetKeys.has(ex.muscle)) {
-        problems.push(`${label}/${ex.exerciseId}: muscleTargets에 없는 부위 "${ex.muscle}"`)
+      for (const muscle of exerciseMuscles(ex)) {
+        if (!targetKeys.has(muscle)) problems.push(`${label}/${ex.exerciseId}: muscleTargets에 없는 부위 "${muscle}"`)
       }
       if (ex.repMin > ex.repMax) {
         problems.push(`${label}/${ex.exerciseId}: repMin(${ex.repMin}) > repMax(${ex.repMax})`)
@@ -43,7 +44,7 @@ export function validateRoutine(routine: RoutineTemplate, catalog: Exercise[]): 
     // 4. muscleSets == Σ(종목별 sets)
     const derived: Record<string, number> = {}
     for (const ex of day.exercises) {
-      derived[ex.muscle] = (derived[ex.muscle] ?? 0) + ex.sets
+      for (const muscle of exerciseMuscles(ex)) derived[muscle] = (derived[muscle] ?? 0) + ex.sets
     }
     const keys = new Set([...Object.keys(derived), ...Object.keys(day.muscleSets)])
     for (const k of keys) {
@@ -83,6 +84,7 @@ export function validateRoutine(routine: RoutineTemplate, catalog: Exercise[]): 
   // 없으면 프리필·증량 판단이 존재하지 않는 기록 라인을 가리키게 된다.
   for (const fb of routine.fallbackDays) {
     if (!fb.recordDayId) {
+      if (routine.program === 'gymbox-v3') continue
       problems.push(`fallbackDays/${fb.id}: recordDayId 없음 — 기록을 얹을 정규 Day 미지정`)
       continue
     }

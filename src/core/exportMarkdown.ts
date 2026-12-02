@@ -180,8 +180,13 @@ function entryLine(
       (entry.extra ? ' (추가 — 계획 외)' : ''),
   )
   lines.push(sets.map((s) => s.reps).join(' / '))
+  if (routine.program === 'gymbox-v3' && sets.some((s) => s.rir !== undefined)) {
+    lines.push(`RIR: ${sets.map((s) => s.rir ?? '—').join(' / ')}`)
+  }
   // 복귀·디로드 세션만 — 앱이 줄였는지 사용자가 줄였는지 구분한다 (JJ2)
-  const setPlan = session.mode !== 'normal' ? entrySetPlan(entry, routine, adjust) : undefined
+  const setPlan = session.mode !== 'normal' || (entry.generatedSets !== undefined && entry.plannedSets !== entry.generatedSets)
+    ? entrySetPlan(entry, routine, adjust)
+    : undefined
   const setLine = setPlan ? entrySetLine(setPlan, session.mode) : undefined
   if (setLine) lines.push(setLine)
   const weightLine = entryWeightLine(entry, session.mode)
@@ -217,7 +222,7 @@ function entryLine(
   // 증량 판단은 더블 프로그레션 규칙으로 자동 산출 (§6). A그룹만 판단 대상이다.
   // 증량 폭은 종목별 무게 단위(T9)를 따른다 — 5kg 머신에 +2.5를 적어 보내면
   // LLM 분석도 존재하지 않는 무게를 전제하게 된다.
-  if (routineExercise?.group === 'A' && sets.length > 0) {
+  if ((routineExercise?.group === 'A' || routine.program === 'gymbox-v3' && routineExercise?.group === 'B') && sets.length > 0) {
     const verdict = verdicts.get(entry.recordKey)
     if (!verdict || verdict.kind === 'hold') {
       // 유지는 사유를 같은 줄 괄호로 적는다 (GG1) — 판정 대상 밖이면 사유 없이 현행 그대로
@@ -226,6 +231,8 @@ function entryLine(
           ? `다음: ${formatWeight(weight)}kg 유지 (${holdReasonText(verdict.reason)})`
           : `다음: ${formatWeight(weight)}kg 유지`,
       )
+    } else if (routine.program === 'gymbox-v3') {
+      lines.push('다음: 반복수·RIR 조건 충족 — 기구 최소 단위와 목표 RIR 확인 후 증량 검토')
     } else {
       lines.push(
         verdict.to === null

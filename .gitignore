@@ -17,8 +17,8 @@ reports/
 .stryker-tmp/
 
 # Expo 앱
-ios
-android
+/ios
+/android
 .expo
 .env*.local
 *.db

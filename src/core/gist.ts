@@ -30,6 +30,7 @@ export interface GistInfo {
   gistId: string
   updatedAt: string
   htmlUrl: string
+  version?: string
 }
 
 interface GistFile {
@@ -43,6 +44,7 @@ interface GistResponse {
   updated_at: string
   html_url: string
   files: Record<string, GistFile | undefined>
+  history?: { version: string }[]
 }
 
 function headers(token: string): HeadersInit {
@@ -104,7 +106,8 @@ async function send<T = GistResponse>(
 }
 
 function toInfo(res: GistResponse): GistInfo {
-  return { gistId: res.id, updatedAt: res.updated_at, htmlUrl: res.html_url }
+  const version = res.history?.[0]?.version
+  return { gistId: res.id, updatedAt: res.updated_at, htmlUrl: res.html_url, ...(version ? { version } : {}) }
 }
 
 function body(content: string): string {

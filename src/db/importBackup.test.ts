@@ -5,14 +5,18 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { APP_ID, SCHEMA_VERSION, contentDigest, toTables, type BackupFile, type BackupTables } from '../core/backup'
+import { GYMBOX_ID, GYMBOX_ROUTINE } from '../core/gymbox'
 import { e1rm, weeklyVolume } from '../core/derive'
 import { phaseReadiness } from '../core/phaseReadiness'
 import { progressionSuggestions } from '../core/progression'
 import { BUNDLED_EXERCISES, BUNDLED_ROUTINE } from '../core/seed'
+import { buildSession } from '../core/sessionFactory'
+import { applyPatchSet, applyToggleDone } from '../core/sessionOps'
 import { suggestNextDay } from '../core/suggestNextDay'
 import { completedSession } from '../core/testFixtures'
 import type { DietDay, Session, SettingRow } from '../core/types'
 import { importBackup, type AppDb } from './importBackup'
+import { insertSession, installGymbox, seedNewInstall, updateSession, writeDietDay, writeSetting } from './records'
 import { readAllTables } from './readAll'
 import * as schema from './schema'
 
@@ -240,5 +244,52 @@ describe('VV5 가져오기 엔진', () => {
       }),
       { numRuns: 40 },
     )
+  })
+})
+
+describe('네이티브 기록과 짐박스 전환', () => {
+  it('기존 웹 백업을 복원하고 짐박스 루틴을 추가해도 기존 기록과 활성 루틴을 보존한다', () => {
+    const { sqlite, db } = freshDb()
+    try {
+      const source = backup({ settings: [{ key: 'currentPhase', value: 1 }] })
+      expect(importBackup(db, source, NOW, { id: 'source-gist', updatedAt: '2026-11-26T10:01:00Z' }).ok).toBe(true)
+      const before = readAllTables(db)
+      installGymbox(db)
+      const after = readAllTables(db)
+      expect(after.routines.some((routine) => routine.id === GYMBOX_ID)).toBe(true)
+      expect(after.settings.find((row) => row.key === 'activeRoutineId')?.value).toBe(BUNDLED_ROUTINE.id)
+      expect(after.settings.find((row) => row.key === 'gistId')?.value).toBe('source-gist')
+      expect(after.sessions).toEqual(before.sessions)
+      expect(after.dietDays).toEqual(before.dietDays)
+      expect(after.sessions.length).toBe(source.sessions.length)
+    } finally {
+      sqlite.close()
+    }
+  })
+
+  it('세트 쓰기를 영속화하고 진행 중 세션을 한 번만 만들며 복원 결과를 대조한다', () => {
+    const { sqlite, db } = freshDb()
+    const other = freshDb()
+    try {
+      seedNewInstall(db)
+      const { session } = buildSession({ routine: GYMBOX_ROUTINE, day: GYMBOX_ROUTINE.days[0], mode: 'normal', phase: 0, today: '2026-12-21', now: NOW, sessions: [], sessionId: 'native-workout' })
+      expect(insertSession(db, session)).toBe(true)
+      expect(insertSession(db, { ...session, id: 'another' })).toBe(false)
+      const key = session.entries[0].recordKey
+      updateSession(db, session.id, (current) => applyPatchSet(current, key, 0, { weight: 17.5, reps: 10, rir: 2 }))
+      updateSession(db, session.id, (current) => ({ ...applyToggleDone(current, key, 0, NOW), endedAt: NOW.toISOString() }))
+      writeDietDay(db, '2026-12-21', () => dietDay('2026-12-21'))
+      expect(() => writeSetting(db, 'gistToken', 'sample-non-secret')).toThrow()
+      const rows = readAllTables(db)
+      const { sessions } = rows
+      expect(sessions[0].entries[0].sets[0]).toMatchObject({ weight: 17.5, reps: 10, rir: 2, done: true })
+      const file = backup(rows)
+      const outcome = importBackup(other.db, file, NOW)
+      expect(outcome.ok && outcome.after).toMatchObject({ sessions: 1, sets: 1, volumeKg: 175, dietDays: 1 })
+      expect(contentDigest(readAllTables(other.db))).toBe(contentDigest(rows))
+    } finally {
+      sqlite.close()
+      other.sqlite.close()
+    }
   })
 })

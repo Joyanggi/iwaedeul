@@ -162,6 +162,7 @@ export interface EntrySetPlan {
   planned: number // P — entry.plannedSets ?? routineExercise.sets
   plannedFrom: 'stored' | 'routine'
   given: number | null // G — none이면 planned, known이면 adjustedSetCount(P, setPct), unknown이면 null
+  givenFrom?: 'stored'
   done: number // D — doneSets(entry).length
   workRows: number // R — workSetRows(entry)
 }
@@ -175,16 +176,17 @@ export function entrySetPlan(
   if (entry.extra) return undefined
   const planned = entry.plannedSets ?? routineExerciseOfEntry(routine, entry)?.sets
   if (planned === undefined) return undefined
-  const given =
+  const given = entry.generatedSets ?? (
     adjust.kind === 'none'
       ? planned
       : adjust.kind === 'known'
         ? adjustedSetCount(planned, adjust.setPct)
-        : null
+        : null)
   return {
     planned,
     plannedFrom: entry.plannedSets !== undefined ? 'stored' : 'routine',
     given,
+    ...(entry.generatedSets === undefined ? {} : { givenFrom: 'stored' as const }),
     done: doneSets(entry).length,
     workRows: workSetRows(entry),
   }
@@ -273,9 +275,13 @@ export function sessionAdjustText(
   return `${head} — ${plan.routinePlanned ? '현재 루틴 계획' : '계획'} ${plan.planned}세트${generated} · 완료 ${plan.done}세트`
 }
 
-/** 종목 한 줄 (JJ2). normal이면 `undefined` */
+/** 종목 한 줄. 일반 세션은 기록된 생성값이 계획과 다를 때만 표시한다. */
 export function entrySetLine(plan: EntrySetPlan, mode: SessionMode): string | undefined {
-  if (mode === 'normal') return undefined
+  if (mode === 'normal') {
+    return plan.givenFrom === 'stored' && plan.given !== null && plan.given !== plan.planned
+      ? `세트: 계획 ${plan.planned} → ${plan.given}세트 생성 · 완료 ${plan.done}`
+      : undefined
+  }
   if (plan.given === null || plan.given === plan.planned) {
     return `세트: 계획 ${plan.planned} · 완료 ${plan.done}`
   }
