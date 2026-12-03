@@ -1,12 +1,15 @@
+import { addNetworkStateListener, getNetworkStateAsync, type NetworkState } from 'expo-network'
 import { useEffect, useSyncExternalStore } from 'react'
 import { AppState } from 'react-native'
 import { cloudConfig, CloudError, createCloudApi, type CloudSession } from '../core/cloudApi'
+import type { SocialProvider } from '../core/cloudOAuth'
 import { pickOpenSession } from '../core/readModel'
 import { receiveAccountRecords, runSyncCycle } from '../core/syncEngine'
 import { hasUserData, joinCase } from '../core/syncPlan'
 import { db, dbReady } from '../db/client'
 import { seedNewInstall } from '../db/records'
 import { approveSyncDeletions, createSyncStore, forgetSyncAccount, linkSyncAccount, readSyncMeta } from '../db/syncStore'
+import { openSocialSignIn } from '../platform/cloudBrowser'
 import { getCloudSession, setCloudSession } from '../platform/secureToken'
 import { hashRecord } from '../platform/sha256'
 import { currentRecords, refreshRecords, useRecords } from './store'
@@ -16,20 +19,25 @@ const api = config && createCloudApi(config)
 export const cloudAvailable = api !== null
 
 type CloudStatus =
-  | { kind: 'signedOut'; message?: string; email?: string }
+  | { kind: 'signedOut'; message?: string; email?: string; verifyEmail?: boolean; confirmationResent?: boolean }
   | { kind: 'foreign'; email: string }
   | { kind: 'ask'; email: string; localSessions: number; serverSessions: number; message?: string }
   | { kind: 'active'; email: string; lastSyncAt: string | null; message: string; deletes?: number }
 
-let state: { status: CloudStatus; busy: boolean } = { status: { kind: 'signedOut' }, busy: false }
+type SyncPhase = 'idle' | 'checking' | 'uploading' | 'done' | 'offline' | 'error'
+
+let state: { status: CloudStatus; busy: boolean; phase: SyncPhase } = {
+  status: { kind: 'signedOut' }, busy: false, phase: 'idle',
+}
 let session: CloudSession | null = null
 let pendingJoin: CloudSession | null = null
 let cloudTimer: ReturnType<typeof setTimeout> | undefined
 let busy: Promise<void> | null = null
+let networkReachable: boolean | undefined
 const cloudListeners = new Set<() => void>()
 
-function publishCloudStatus(status = state.status, loading = state.busy) {
-  state = { status, busy: loading }
+function publishCloudStatus(status = state.status, loading = state.busy, phase = state.phase) {
+  state = { status, busy: loading, phase: status.kind === 'active' ? phase : 'idle' }
   for (const listener of cloudListeners) listener()
 }
 
@@ -46,8 +54,12 @@ export function isCloudBusy() {
   return busy !== null
 }
 
-function publishActiveCloudStatus(message: string, deletes?: number) {
-  if (session) publishCloudStatus({ kind: 'active', email: session.email, lastSyncAt: readSyncMeta(db)?.lastSyncAt ?? null, message, deletes })
+function publishActiveCloudStatus(message: string, phase: SyncPhase, deletes?: number) {
+  if (session) publishCloudStatus({ kind: 'active', email: session.email, lastSyncAt: readSyncMeta(db)?.lastSyncAt ?? null, message, deletes }, state.busy, phase)
+}
+
+function publishOffline() {
+  publishActiveCloudStatus('오프라인 · 기록은 기기에 저장돼요. 연결되면 동기화합니다.', 'offline')
 }
 
 class SyncStateError extends Error {}
@@ -62,7 +74,10 @@ function run(job: () => Promise<void>) {
       await setCloudSession(null).catch(() => undefined)
       publishCloudStatus({ kind: 'signedOut', email, message })
     } else if (session) {
-      publishActiveCloudStatus(message, state.status.kind === 'active' ? state.status.deletes : undefined)
+      const deletes = state.status.kind === 'active' ? state.status.deletes : undefined
+      const offline = deletes === undefined && error instanceof CloudError && error.kind === 'network' && networkReachable === false
+      if (offline) publishOffline()
+      else publishActiveCloudStatus(message, 'error', deletes)
       if (error instanceof CloudError && (error.kind === 'network' || error.kind === 'rateLimit')) scheduleSync(30_000)
     } else if (pendingJoin && state.status.kind === 'ask') {
       publishCloudStatus({ ...state.status, message })
@@ -88,9 +103,11 @@ async function readySession(client: NonNullable<typeof api>) {
 }
 
 async function sync(client: NonNullable<typeof api>) {
+  if (!session) return
+  if (networkReachable === false) { publishOffline(); return }
+  publishActiveCloudStatus('계정 기록을 확인하는 중…', 'checking')
   const current = await readySession(client)
   if (!current) return
-  publishActiveCloudStatus('맞추는 중…')
   const store = createSyncStore(db, current.userId)
   let changed = false
   try {
@@ -104,10 +121,14 @@ async function sync(client: NonNullable<typeof api>) {
       digest: hashRecord,
       now: () => new Date(),
       pull: (since) => client.pullRecords(current.accessToken, since),
-      push: (rows) => client.upsertRecords(current.accessToken, current.userId, rows),
+      push: (rows) => {
+        publishActiveCloudStatus('서버에 기록을 저장하는 중…', 'uploading')
+        return client.upsertRecords(current.accessToken, current.userId, rows)
+      },
     })
-    if (result.status === 'held') publishActiveCloudStatus('계정에 있는 기록을 지울지 확인해 주세요.', result.deletes)
-    else publishActiveCloudStatus(result.pulled || result.pushed ? `맞춤 완료 · 받기 ${result.pulled}건 · 올리기 ${result.pushed}건` : '변경 없음')
+    if (result.status === 'held') publishActiveCloudStatus('계정에 있는 기록을 지울지 확인해 주세요.', 'idle', result.deletes)
+    else if (result.pulled || result.pushed) publishActiveCloudStatus('기기와 계정의 기록을 동기화했어요.', 'done')
+    else publishActiveCloudStatus('변경 사항이 없어요.', 'idle')
   } finally {
     if (changed) refreshRecords()
   }
@@ -144,7 +165,7 @@ async function connect(client: NonNullable<typeof api>, current: CloudSession, r
   await setCloudSession(current)
   pendingJoin = null
   session = current
-  if (replace) publishActiveCloudStatus('계정 기록을 받았습니다.')
+  if (replace) publishActiveCloudStatus('계정 기록을 받았어요.', 'done')
   else await sync(client)
 }
 
@@ -152,27 +173,62 @@ export function authenticate(email: string, password: string, signup: boolean) {
   return run(async () => {
     if (!api || session) return
     await dbReady
-    const current = await (signup ? api.signUp(email.trim(), password) : api.signIn(email.trim(), password))
-    const tables = currentRecords()
-    if (!tables) throw new CloudError('unknown')
-    const linked = readSyncMeta(db)
-    if (linked && linked.accountId !== current.userId && (hasUserData(tables) || pickOpenSession(tables.sessions))) {
-      await api.signOut(current.accessToken).catch(() => undefined)
-      publishCloudStatus({ kind: 'foreign', email: linked.email })
-      return
-    }
-    const connectCase = joinCase({
-      linkedAccountId: linked?.accountId ?? null,
-      accountId: current.userId,
-      localHasUserData: hasUserData(tables),
-      serverHasData: linked?.accountId !== current.userId && await api.hasUserRecords(current.accessToken),
+    const address = email.trim()
+    const current = await (signup ? api.signUp(address, password) : api.signIn(address, password)).catch((error: unknown) => {
+      if (!(error instanceof CloudError) || error.kind !== 'confirmRequired') throw error
+      publishCloudStatus({ kind: 'signedOut', email: address, verifyEmail: true })
+      return null
     })
-    if (connectCase === 'ask' || (connectCase === 'download' && pickOpenSession(tables.sessions))) {
-      const serverSessions = await api.countSessions(current.accessToken)
-      pendingJoin = current
-      publishCloudStatus({ kind: 'ask', email: current.email, localSessions: tables.sessions.filter((row) => row.endedAt).length, serverSessions })
-    } else {
-      await connect(api, current, connectCase === 'download')
+    if (!current) return
+    await joinAuthenticatedAccount(api, current)
+  })
+}
+
+async function joinAuthenticatedAccount(client: NonNullable<typeof api>, current: CloudSession) {
+  const tables = currentRecords()
+  if (!tables) throw new CloudError('unknown')
+  const linked = readSyncMeta(db)
+  if (linked && linked.accountId !== current.userId && (hasUserData(tables) || pickOpenSession(tables.sessions))) {
+    await client.signOut(current.accessToken).catch(() => undefined)
+    publishCloudStatus({ kind: 'foreign', email: linked.email })
+    return
+  }
+  const connectCase = joinCase({
+    linkedAccountId: linked?.accountId ?? null,
+    accountId: current.userId,
+    localHasUserData: hasUserData(tables),
+    serverHasData: linked?.accountId !== current.userId && await client.hasUserRecords(current.accessToken),
+  })
+  if (connectCase === 'ask' || (connectCase === 'download' && pickOpenSession(tables.sessions))) {
+    const serverSessions = await client.countSessions(current.accessToken)
+    pendingJoin = current
+    publishCloudStatus({ kind: 'ask', email: current.email, localSessions: tables.sessions.filter((row) => row.endedAt).length, serverSessions })
+  } else {
+    await connect(client, current, connectCase === 'download')
+  }
+}
+
+export function authenticateWithProvider(provider: SocialProvider) {
+  return run(async () => {
+    if (!api || !config || session) return
+    await dbReady
+    if (!await api.supportsProvider(provider)) throw new CloudError('socialUnavailable')
+    const authorization = await openSocialSignIn(config.url, provider)
+    if (!authorization) return
+    const current = await api.exchangeAuthorizationCode(authorization.code, authorization.verifier)
+    await joinAuthenticatedAccount(api, current)
+  })
+}
+
+export function resendConfirmation(email: string) {
+  return run(async () => {
+    if (!api || session) return
+    try {
+      await api.resendConfirmation(email)
+      publishCloudStatus({ kind: 'signedOut', email, verifyEmail: true, confirmationResent: true })
+    } catch (error) {
+      const message = error instanceof CloudError ? error.message : '확인 메일을 다시 보내지 못했습니다.'
+      publishCloudStatus({ kind: 'signedOut', email, verifyEmail: true, message })
     }
   })
 }
@@ -207,7 +263,7 @@ export function resolveCloudHold(choice: 'push' | 'download') {
       await sync(api)
     } else {
       await download(api, current)
-      publishActiveCloudStatus('계정 기록을 받았습니다.')
+      publishActiveCloudStatus('계정 기록을 받았어요.', 'done')
     }
   })
 }
@@ -233,6 +289,11 @@ export function signOutCloud(deleteAccount = false) {
 function scheduleSync(delay: number) {
   if (!session || state.status.kind !== 'active' || state.status.deletes !== undefined) return
   clearTimeout(cloudTimer)
+  cloudTimer = undefined
+  if (networkReachable === false) {
+    if (state.phase !== 'offline' && !busy) publishOffline()
+    return
+  }
   cloudTimer = setTimeout(() => {
     cloudTimer = undefined
     if (busy) void busy.finally(() => scheduleSync(0))
@@ -240,11 +301,23 @@ function scheduleSync(delay: number) {
   }, delay)
 }
 
+function onNetworkChange(network: NetworkState) {
+  const reachable = network.isInternetReachable ?? network.isConnected
+  if (reachable === undefined || reachable === networkReachable) return
+  networkReachable = reachable
+  scheduleSync(0)
+}
+
 export function useCloudLifecycle() {
   const { revision } = useRecords()
   useEffect(() => {
     if (!api) return
     const client = api
+    let mounted = true
+    const network = addNetworkStateListener(onNetworkChange)
+    void getNetworkStateAsync().then((initial) => {
+      if (mounted && networkReachable === undefined) onNetworkChange(initial)
+    }).catch(() => undefined)
     void run(async () => {
       await dbReady
       const saved = await getCloudSession()
@@ -261,7 +334,9 @@ export function useCloudLifecycle() {
       else if (cloudTimer !== undefined) scheduleSync(0)
     })
     return () => {
+      mounted = false
       clearTimeout(cloudTimer)
+      network.remove()
       listener.remove()
     }
   }, [])

@@ -53,8 +53,8 @@ export default function RoutinesScreen() {
             { title: r.id === active?.id ? '사용 중 ✓' : '이 루틴 사용', disabled: blocked || r.id === active?.id, onPress: () => {
               try { saveRoutine(r) } catch { Alert.alert('루틴을 변경하지 못했습니다.') }
             } },
-            { title: '편집', disabled: blocked, onPress: () => setEditor(r) },
-            ...(r.id !== active?.id && r.id !== BUNDLED_ROUTINE.id && r.id !== GYMBOX_ROUTINE.id ? [{ title: '삭제', onPress: () => Alert.alert('루틴을 삭제할까요?', r.name, [
+            { title: `${r.name} 편집`, icon: 'edit', iconOnly: true, disabled: blocked, onPress: () => setEditor(r) },
+            ...(r.id !== active?.id && r.id !== BUNDLED_ROUTINE.id && r.id !== GYMBOX_ROUTINE.id ? [{ title: `${r.name} 삭제`, icon: 'trash' as const, iconOnly: true, onPress: () => Alert.alert('루틴을 삭제할까요?', r.name, [
               { text: '취소', style: 'cancel' },
               { text: '삭제', style: 'destructive', onPress: () => {
                 try { removeRoutine(r.id) } catch (e) { Alert.alert('루틴을 삭제하지 못했습니다.', e instanceof Error ? e.message : undefined) }
@@ -62,11 +62,11 @@ export default function RoutinesScreen() {
             ]) }] : []),
           ]} />
         </Panel>)}
-        <Button title="새 루틴" disabled={blocked} onPress={() => setEditor('new')} />
+        <Button title="새 루틴" icon="add" disabled={blocked} onPress={() => setEditor('new')} />
       </Panel></Section>
       {gymbox && <GymboxProgram routine={gymbox} settings={tables.settings} catalog={catalog} disabled={blocked} />}
       <Section title="루틴 JSON"><Panel>
-        {active && <Button title="활성 루틴 내보내기" variant="secondary" onPress={() => {
+        {active && <Button title="내보내기" accessibilityLabel="활성 루틴 내보내기" icon="share" variant="secondary" onPress={() => {
           void shareTextFile('routine.json', JSON.stringify(active, null, 2)).catch(() => Alert.alert('루틴 파일을 공유하지 못했습니다.'))
         }} />}
         {!blocked && <JsonInput title="루틴 가져오기" onLoad={stage} />}

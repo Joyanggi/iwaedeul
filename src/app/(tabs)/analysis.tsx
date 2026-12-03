@@ -51,24 +51,24 @@ export default function AnalysisScreen() {
         </Collapsible>
         <Segmented values={METRICS.map((m) => m.label)} selectedIndex={metricIndex} onChange={setMetricIndex} />
         <BarChart rows={points.map((p) => ({ label: p.date.slice(5), value: p[metric.key] }))} unit={metric.unit} />
-        {points.length > 0 && <Text variant="footnote" tone="secondary">최근 {points[points.length - 1].date} · {points[points.length - 1].topWeight}kg × {points[points.length - 1].maxReps}회</Text>}
+        {points.length > 0 && <Text variant="footnote" tone="secondary">{points[points.length - 1].date.slice(5)} · {points[points.length - 1].topWeight}kg × {points[points.length - 1].maxReps}회</Text>}
       </> : <Text tone="secondary">완료한 세트가 없습니다.</Text>}
     </Panel></Section>
     <Section title="주간 운동 횟수"><Panel>
       <Text variant="footnote" tone="secondary">목표 주 {routine.rules.deloadMinSessionsPerWeek}회</Text>
       <BarChart rows={weekly.map((row) => ({ label: row.label, value: row.count }))} unit="회" target={routine.rules.deloadMinSessionsPerWeek} />
     </Panel></Section>
-    <Section title="감각 점수 · 4주 평균"><Panel>
+    <Section><Collapsible title="감각 점수 · 4주 평균"><Panel>
       {sensory.recordKeys.length === 0 && <Text tone="secondary">감각 점수 기록이 없습니다.</Text>}
       {sensory.recordKeys.map((key) => <View key={key}>
         <Text variant="footnote" tone="secondary" strong>{label(key)}</Text>
         <ScoreCells cells={sensory.buckets.map((b) => ({ label: b.label, score: b.scores[key], count: b.counts[key] }))} />
       </View>)}
       {sensory.weak.map((row) => <Text key={row.recordKey} tone="secondary">{label(row.recordKey)} · 평균 {row.average}점 ({row.count}회)</Text>)}
-    </Panel></Section>
-    <Section title="대체 운동 수행">
+    </Panel></Collapsible></Section>
+    <Section><Collapsible title="대체 운동">
       {substitutions.length === 0 ? <Panel><Text tone="secondary">대체 운동 기록이 없습니다.</Text></Panel> : substitutions.map((s) => <ListRow
         key={`${s.recordKey}/${s.originRecordKey}`} title={label(s.recordKey)} description={`원 종목 ${label(s.originRecordKey)}`} value={`${s.count}회`} />)}
-    </Section>
+    </Collapsible></Section>
   </Screen>
 }

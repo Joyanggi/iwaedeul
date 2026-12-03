@@ -226,7 +226,7 @@ describe('TT1 SQLite 두 기기 동기화', () => {
     const local = dietDay(date, 'restored')
     const remoteOnly = '2026-12-02'
     const before = readAllTables(db)
-    expect(importBackup(db, makeBackup({ ...before, dietDays: [local] }), cloud.now(), undefined, account).ok).toBe(true)
+    expect(importBackup(db, makeBackup({ ...before, dietDays: [local] }), cloud.now(), account).ok).toBe(true)
     await cloud.push([{ tbl: 'dietDays', pk: remoteOnly, deleted: false, data: dietDay(remoteOnly) }])
 
     const reject = vi.fn(async () => { throw new Error('offline') })

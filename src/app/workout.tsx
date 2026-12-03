@@ -43,7 +43,7 @@ function RestPanel({ session, rest }: { session: Session; rest: RestState | null
         { title: '−30초', disabled: remaining === 0, onPress: () => startRest(session.id, rest.id, Math.max(1, remaining - 30), rest.label) },
         { title: '+30초', onPress: () => startRest(session.id, rest.id, remaining + 30, rest.label) },
       ]} />
-      <Button title={remaining === 0 ? '확인' : '휴식 건너뛰기'} variant="secondary" onPress={() => stopRest(session.id)} />
+      <Button title={remaining === 0 ? '확인' : '휴식 건너뛰기'} icon={remaining === 0 ? 'done' : 'skip'} iconOnly variant="secondary" onPress={() => stopRest(session.id)} />
     </> : null}
     <Button title={manual ? '직접 시작 닫기' : '휴식 시간 직접 설정'} variant="plain" onPress={() => setManual(!manual)} />
     {manual && <>
@@ -133,6 +133,7 @@ export default function WorkoutScreen() {
     const pain = lastPainChipText(prefill?.lastPain, prefill?.lastVerdict, workout.mode)
     const bodyWeightKg = settingValue<number | undefined>(tables?.settings ?? [], 'bodyWeightKg', undefined)
     const past = tables?.sessions ?? []
+    const previousNote = !editing ? lastNote(past, key)?.note : undefined
     const previousSet = (id: string) => exerciseHistory(past, id)[0]?.sets.reduce<SetRecord | undefined>((best, set) => !best || (isInverseKey(catalog, id) ? set.weight < best.weight : set.weight > best.weight) ? set : best, undefined)
     const alternatives = previewSubstitutes({
       originalRecordKey: originKey,
@@ -153,13 +154,11 @@ export default function WorkoutScreen() {
     return <Section key={key}>
       <Collapsible title={`${exercise?.shortName ?? key} · ${entry.skipped ? '건너뜀' : `${doneSetsAll(entry).length}/${entry.sets.length}`}`} defaultOpen={entryIndex === 0}>
         <Panel>
-          {exercise && <Text tone="secondary">{exercise.name} · {exercise.cueTip}</Text>}
           {line && <Text variant="footnote">{line.repMin}~{line.repMax}회 · 휴식 {mmss(line.restSec)}{rirHint ? ` · ${rirHint}` : ''}</Text>}
           {sessionReturnRirText(workout, entry) && <Text variant="footnote" tone="secondary">{sessionReturnRirText(workout, entry)}</Text>}
           {line?.note ? <Text variant="footnote" tone="secondary">{line.note}</Text> : null}
           {entry.substituteFor && origin ? <Badge label={`${origin.shortName} 대체`} /> : null}
           {entry.extra ? <Badge label="추가 종목" /> : null}
-          {entry.performedOrder !== null && <Text variant="footnote">수행 순서 {entry.performedOrder}</Text>}
           {!editing && !!prefill?.lastSets.length && <Text variant="footnote" tone="secondary">직전 {prefill.lastSets.map((s) => `${s.weight}kg×${s.reps}`).join(' · ')}</Text>}
           {!editing && pain && <Text variant="footnote" tone="error">{pain}</Text>}
           {!editing && watch && <Text variant="footnote" tone="error">보상작용 {watch.streak}회 연속</Text>}
@@ -169,7 +168,6 @@ export default function WorkoutScreen() {
           </Text>}
           {!editing && prefill?.bGroup?.kind === 'recover' && <Text variant="footnote" tone="accent">감각 유지 · 다음 무게 회복 검토</Text>}
           {!editing && prefill?.bGroup?.kind === 'revert' && <Text variant="footnote" tone="error">감각 저하 · 이전 무게 {prefill.bGroup.to}kg</Text>}
-          {!editing && lastNote(past, key)?.note && <Text variant="footnote" tone="secondary">지난 메모 · {lastNote(past, key)?.note}</Text>}
           {entry.sets.map((set, i) => {
             const ordinal = entry.sets.slice(0, i + 1).filter((s) => Boolean(s.warmup) === Boolean(set.warmup)).length
             const patch = (p: Partial<SetRecord>) => save((s) => applyPatchSet(s, key, i, p))
@@ -195,8 +193,8 @@ export default function WorkoutScreen() {
             </View>
           })}
           <ButtonRow items={[
-            { title: '세트 추가', onPress: () => save((s) => applyAddSet(s, key)) },
-            { title: '워밍업 추가', onPress: () => { stopRest(workout.id); save((s) => applyAddSet(s, key, { warmup: true })) } },
+            { title: '세트 추가', icon: 'add', onPress: () => save((s) => applyAddSet(s, key)) },
+            { title: '워밍업', accessibilityLabel: '워밍업 추가', onPress: () => { stopRest(workout.id); save((s) => applyAddSet(s, key, { warmup: true })) } },
             { title: entry.skipped ? '건너뛰기 해제' : '건너뛰기', onPress: () => save((s) => applySkipped(s, key, !entry.skipped)), disabled: entry.sets.some((s) => s.done) },
             ...(!editing && (alternatives.length || entry.substituteFor) ? [{ title: '대체 운동', onPress: () => setSubstituting(substituting === key ? null : key), disabled: entry.sets.some((s) => s.done) }] : []),
           ]} />
@@ -212,7 +210,12 @@ export default function WorkoutScreen() {
               setSubstituting(null)
             }} />}
           </View>}
-          <Collapsible title="기구 설정 · 통증 · 감각 · 자세">
+          {(exercise || previousNote || entry.performedOrder !== null) && <Collapsible title="자세·지난 메모"><Panel>
+            {exercise && <Text tone="secondary">{exercise.name}{exercise.cueTip ? ` · ${exercise.cueTip}` : ''}</Text>}
+            {previousNote && <Text variant="footnote" tone="secondary">{previousNote}</Text>}
+            {entry.performedOrder !== null && <Text variant="footnote" tone="secondary">수행 순서 {entry.performedOrder}</Text>}
+          </Panel></Collapsible>}
+          <Collapsible title="기구·컨디션">
             <Panel>
               <LabeledField label="기구 설정 메모" value={settings?.note ?? ''} onChange={(note) => setNote({ note })} multiline />
               <NumberField label="무게 증감 단위(kg)" value={settings?.weightStepKg ?? defaultStep} onChange={(weightStepKg) => { if (weightStepKg > 0) setNote({ weightStepKg }) }} />

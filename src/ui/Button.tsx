@@ -1,11 +1,22 @@
 import { Pressable, StyleSheet, View } from 'react-native'
+import type { ReactNode } from 'react'
+import { Icon, type IconName } from './Icon'
 import { Text } from './Text'
 import { MIN_TOUCH, useTheme } from './theme'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'plain' | 'destructive'
-type Props = { title: string; onPress: () => void; variant?: ButtonVariant; disabled?: boolean }
+type Props = {
+  title: string
+  onPress: () => void
+  variant?: ButtonVariant
+  disabled?: boolean
+  accessibilityLabel?: string
+  icon?: IconName
+  iconOnly?: boolean
+  leading?: ReactNode
+}
 
-export function Button({ title, onPress, variant = 'primary', disabled }: Props) {
+export function Button({ title, onPress, variant = 'primary', disabled, accessibilityLabel, icon, iconOnly = false, leading }: Props) {
   const t = useTheme()
   const variants = {
     primary: { face: disabled ? t.colors.fillNeutral : t.colors.accent, ink: t.colors.onAccent },
@@ -14,20 +25,22 @@ export function Button({ title, onPress, variant = 'primary', disabled }: Props)
     destructive: { face: 'transparent', ink: t.colors.error.text },
   }
   const { face, ink } = variants[variant]
+  const color = disabled ? t.colors.textDisabled : ink
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={{ minHeight: variant === 'primary' ? t.space[12] : MIN_TOUCH, minWidth: MIN_TOUCH, borderRadius: t.radius.element, backgroundColor: face, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: t.space[4], paddingVertical: t.space[2] }}
+      style={{ minHeight: variant === 'primary' ? t.space[12] : MIN_TOUCH, minWidth: MIN_TOUCH, borderRadius: t.radius.element, backgroundColor: face, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: t.space[2], paddingHorizontal: iconOnly ? t.space[2] : t.space[4], paddingVertical: t.space[2] }}
     >
       {({ pressed }) => (
         <>
           {pressed ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.overlayPressed }]} /> : null}
-          <Text strong style={{ color: disabled ? t.colors.textDisabled : ink, textAlign: 'center' }}>
-            {title}
-          </Text>
+          {icon && <Icon name={icon} color={color} />}
+          {leading}
+          {!iconOnly && <Text strong style={{ color, textAlign: 'center', flexShrink: 1 }}>{title}</Text>}
         </>
       )}
     </Pressable>

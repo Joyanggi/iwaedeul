@@ -78,10 +78,10 @@ export default function HistoryScreen() {
           })}
         </View>)}
       </View>
-      <Panel>
-        <Text variant="footnote" tone="secondary">날짜 아래 막대는 근력 운동, 점은 유산소 운동</Text>
-        <Text variant="footnote" tone="secondary">식단 목표 달성 {stats.good}/{stats.logged}일 · {dietMarkLegend().join(' · ')}</Text>
-      </Panel>
+      <Collapsible title={`식단 목표 ${stats.good}/${stats.logged}일 · 표시 안내`}><Panel>
+        <Text variant="footnote" tone="secondary">막대는 근력, 점은 유산소</Text>
+        <Text variant="footnote" tone="secondary">{dietMarkLegend().join(' · ')}</Text>
+      </Panel></Collapsible>
     </Section>
     <Section title={date}><Panel>
       {selected.length === 0 && <Text tone="secondary">운동 기록이 없습니다.</Text>}
@@ -93,7 +93,7 @@ export default function HistoryScreen() {
           description={[`${Math.round(summary.volume)}kg`, summary.durationMin === null ? '' : `${summary.durationMin}분`, s.cardio ? cardioText(s.cardio) : ''].filter(Boolean).join(' · ')}
           onPress={() => router.push({ pathname: '/workout', params: { id: s.id } })} />
       })}
-      <Button title={`식단 기록 열기 ${ADHERENCE_MARK[stats.byDate.get(date) ?? 'unlogged']}`} variant="secondary" onPress={() => router.navigate({ pathname: '/diet', params: { date } })} />
+      <Button title={`식단 ${ADHERENCE_MARK[stats.byDate.get(date) ?? 'unlogged']}`} accessibilityLabel="선택한 날의 식단 기록" icon="food" variant="secondary" onPress={() => router.navigate({ pathname: '/diet', params: { date } })} />
     </Panel></Section>
     <Section><Collapsible title="종목별 기록"><Panel>
       {keys.length === 0 && <Text tone="secondary">완료한 세트가 없습니다.</Text>}

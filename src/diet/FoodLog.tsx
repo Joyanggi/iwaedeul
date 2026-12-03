@@ -58,7 +58,7 @@ export function FoodLog({ day, history, plans, foods, mutate }: {
         <LabeledField label="음식 검색" value={search} onChange={setSearch} />
         {choices.map((choice) => <ListRow key={foodKey(choice.name, choice.qty)} title={choice.name} description={choice.qty}
           onPress={() => setEntry({ id: newId(), time: hhmm(), name: choice.name, qty: choice.qty, kcal: choice.kcal, proteinG: choice.proteinG, count: 1 })} />)}
-        <Button title="직접 입력" variant="secondary" onPress={() => setEntry({ id: newId(), time: hhmm(), name: '', qty: '', count: 1 })} />
+        <Button title="직접 입력" icon="add" variant="secondary" onPress={() => setEntry({ id: newId(), time: hhmm(), name: '', qty: '', count: 1 })} />
       </Panel></Collapsible>
       {entry && <>
         {!day.log?.some((item) => item.id === entry.id) && <>
@@ -74,7 +74,7 @@ export function FoodLog({ day, history, plans, foods, mutate }: {
               : applyAddLog(current, { ...entry, name: entry.name.trim(), qty: entry.qty.trim() }))
             setEntry(null)
           }} />
-        {day.log?.some((item) => item.id === entry.id) && <Button title="먹은 것 줄 삭제" variant="plain" onPress={() => { mutate((d) => applyRemoveLog(d, entry.id)); setEntry(null) }} />}
+        {day.log?.some((item) => item.id === entry.id) && <Button title="먹은 것 줄 삭제" icon="trash" iconOnly variant="plain" onPress={() => { mutate((d) => applyRemoveLog(d, entry.id)); setEntry(null) }} />}
         <Button title="취소" variant="plain" onPress={() => setEntry(null)} />
       </>}
     </Panel></Section>

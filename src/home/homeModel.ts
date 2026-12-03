@@ -41,7 +41,7 @@ export interface HomeInput {
 }
 
 export type BannerTone = 'info' | 'success' | 'warning'
-export type BannerAction = 'dismiss' | 'returnChoice'
+export type BannerAction = 'dismiss' | 'returnChoice' | 'openAccount'
 export interface BannerView {
   id: BannerId
   tone: BannerTone
@@ -135,17 +135,13 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const gapNotice = card.resuming ? undefined : dayGapNotice({ sessions, routine, day: displayed, today, returnSuggested: Boolean(suggestion.returnStep) })
   const staleLine = card.resuming ? undefined : staleDaysLine(lastDone, sessions, today, displayed)
 
-  const autoBackup = settingValue(settings, 'gistAutoBackup', false)
-  const lastBackup = settingValue<string | null>(settings, 'lastBackupAt', null)
   const signedIntoCloud = input.cloudBackup?.signedIn === true
-  const backupAt = signedIntoCloud ? input.cloudBackup?.lastSyncAt ?? null : lastBackup
-  const accountUnset = input.cloudBackup?.available && !signedIntoCloud && !autoBackup && !lastBackup
-  const backupStale = (signedIntoCloud || autoBackup) && (!backupAt || daysBetween(localDateOf(backupAt), today) >= 7)
+  const backupAt = input.cloudBackup?.lastSyncAt ?? null
+  const accountUnset = input.cloudBackup?.available && !signedIntoCloud
+  const backupStale = signedIntoCloud && (!backupAt || daysBetween(localDateOf(backupAt), today) >= 7)
   const backupMessage = accountUnset
-    ? '설정에서 로그인하면 같은 계정으로 기록을 이어갈 수 있습니다.'
-    : signedIntoCloud
-      ? (backupAt ? `마지막 동기화 ${formatDateTimeLocal(backupAt)}` : '설정에서 계정 동기화 상태를 확인하세요.')
-      : (lastBackup ? `마지막 업로드 ${formatDateTimeLocal(lastBackup)}` : '이 기기에서 올린 백업이 없습니다.')
+    ? '설정에서 로그인하면 다른 기기에서도 기록을 이어갈 수 있어요.'
+    : backupAt ? `마지막 동기화 ${formatDateTimeLocal(backupAt)}` : '설정에서 계정 동기화 상태를 확인해 주세요.'
   // ── 배너 큐 ──
   const queue = bannerQueue(
     {
@@ -174,10 +170,10 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       actions: ['dismiss'],
     },
     backup: {
-      id: 'backup', tone: 'warning',
-      title: accountUnset ? '백업이 설정되지 않았어요' : signedIntoCloud ? '계정 동기화를 확인하세요' : 'Gist 백업을 확인하세요',
+      id: 'backup', tone: accountUnset ? 'info' : 'warning',
+      title: accountUnset ? '계정에 기록 백업하기' : '계정 동기화를 확인해 주세요',
       message: backupMessage,
-      actions: ['dismiss'],
+      actions: ['openAccount', 'dismiss'],
     },
     phase: {
       id: 'phase',

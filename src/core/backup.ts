@@ -9,7 +9,7 @@ import type {
 } from "./types";
 import { validateRoutine } from "./validateRoutine";
 import { BUNDLED_ROUTINE } from "./seed";
-import { isSecretSettingKey } from "./secrets";
+import { isSecretSettingKey, LEGACY_GIST_SETTINGS } from "./secrets";
 
 /**
  * JSON 백업/복원 (DESIGN.md §5.5 · §6).
@@ -81,7 +81,7 @@ function repairLegacyRoutine(routine: RoutineTemplate): RoutineTemplate {
  * settings에서 비밀 키를 걸러낸다.
  *
  * db.setSetting이 이미 비밀 키를 거부하지만, **내보내기 쪽에서도 한 번 더 막는다.**
- * 백업 파일은 공유 시트로 나가고 Gist(§5.5)에 올라가므로, 과거 버전이 남긴 데이터나
+ * 백업 파일은 공유 시트로 나가므로, 과거 버전이 남긴 데이터나
  * 수동 조작으로 들어온 값이 있어도 유출되지 않아야 한다.
  */
 export function stripSecrets(rows: SettingRow[]): SettingRow[] {
@@ -103,7 +103,7 @@ export function stripSecrets(rows: SettingRow[]): SettingRow[] {
  * 위험하므로 순서 흔들림은 안전한 실패지만, 굳이 남길 이유가 없다)
  */
 // 'nativeImport': 앱이 가져오기 뒤 남기는 부기 행(VV5) — 지문·내용 지문에서 뺀다
-export const SYNC_BOOKKEEPING_KEYS = ['gistId', 'lastBackupAt', 'lastBackupHash', 'nativeImport', 'nativeGistSync', 'nativeRestTimer', 'gistBackupPending'];
+export const SYNC_BOOKKEEPING_KEYS: readonly string[] = [...LEGACY_GIST_SETTINGS, 'nativeImport', 'nativeRestTimer'];
 
 /** 동기화 부기 키를 뺀 설정 행. 지문과 내용 지문이 같은 식을 쓴다 */
 function withoutBookkeeping(rows: SettingRow[]): SettingRow[] {

@@ -9,7 +9,7 @@ import { Panel } from './Panel'
 export function JsonInput({ title, onLoad }: { title: string; onLoad: (text: string) => void }) {
   const [text, setText] = useState('')
   return <Collapsible title={title}><Panel>
-    {supportsFilePicker && <Button title="JSON 파일 선택" variant="secondary" onPress={() => {
+    {supportsFilePicker && <Button title="파일 선택" accessibilityLabel="JSON 파일 선택" variant="secondary" onPress={() => {
       void pickJson().then((content) => { if (content !== null) onLoad(content) }, () => Alert.alert('파일을 읽지 못했습니다.'))
     }} />}
     <LabeledField label="JSON 붙여넣기" value={text} onChange={setText} multiline />

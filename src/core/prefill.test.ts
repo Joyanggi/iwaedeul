@@ -1,11 +1,60 @@
 import { describe, expect, it } from 'vitest'
 import { buildPrefill, computeProgression, defaultSetFor } from './prefill'
+import { forkRoutine } from './routineEdit'
 import { buildSession } from './sessionFactory'
 import { ROUTINE, completedSession } from './testFixtures'
 import type { Session } from './types'
 
 const INCLINE_D1 = 'incline-chest-press@d1'
 const inclineD1 = ROUTINE.days[0].exercises.find((e) => e.exerciseId === 'incline-chest-press')!
+
+describe('프로그램과 사이클 사이의 벤치프레스 기록', () => {
+  const line = { ...inclineD1, exerciseId: 'smith-bench-press' }
+  const day = { ...ROUTINE.days[0], exercises: [line] }
+  const program = { ...ROUTINE, days: [day, ...ROUTINE.days.slice(1)] }
+  const original = buildSession({
+    routine: program, day, sessions: [], mode: 'normal', phase: 0, today: '2026-11-02',
+    now: new Date('2026-11-02T11:00:00Z'), sessionId: 'first-day-1',
+  }).session
+  const previous: Session = {
+    ...original,
+    endedAt: '2026-11-02T12:00:00Z',
+    entries: original.entries.map((entry) => ({
+      ...entry, sets: entry.sets.map((set) => ({ ...set, weight: 60, reps: line.repMin, done: true })),
+    })),
+  }
+
+  it('사이클을 돌아 같은 Day로 돌아오면 완료한 벤치프레스 기록을 채운다', () => {
+    const intervening = ROUTINE.days.slice(1).map((next, index) => completedSession({
+      dayId: next.id, date: `2026-11-0${3 + index}`,
+    }))
+    const { session } = buildSession({
+      routine: program, day, sessions: [previous, ...intervening], mode: 'normal', phase: 0,
+      today: '2026-11-09', sessionId: 'next-day-1',
+    })
+    expect(session.entries[0].sets[0]).toMatchObject({ weight: 60, reps: line.repMin, done: false })
+  })
+
+  it('별도로 만든 프로그램의 Day는 벤치프레스 종목 ID가 같아도 기록을 자동으로 물려받지 않는다', () => {
+    const otherDay = { ...day, id: 'program-2-day-1' }
+    const { session } = buildSession({
+      routine: { ...program, id: 'program-2', days: [otherDay] }, day: otherDay, sessions: [previous],
+      mode: 'normal', phase: 0, today: '2026-11-09', sessionId: 'other-day-1',
+    })
+    expect(session.entries[0].recordKey).not.toBe(previous.entries[0].recordKey)
+    expect(session.entries[0].sets[0]).toMatchObject({ weight: 0, reps: line.repMin, done: false })
+  })
+
+  it('Day ID를 유지한 프로그램 복제본은 기존 기록 라인을 이어 쓴다', () => {
+    const copy = forkRoutine(program, 'program-copy', '2026-11-09T09:00:00Z')
+    const { session } = buildSession({
+      routine: copy, day: copy.days[0], sessions: [previous], mode: 'normal', phase: 0,
+      today: '2026-11-09', sessionId: 'copied-day-1',
+    })
+    expect(session.entries[0].recordKey).toBe(previous.entries[0].recordKey)
+    expect(session.entries[0].sets[0].weight).toBe(60)
+  })
+})
 
 /** 특정 recordKey의 세트를 직접 지정한 완료 세션 */
 function sessionWith(args: {

@@ -29,7 +29,7 @@ export function DietSlotCard({ slot, record, choices, onToggle, onVariant, onAll
   }
   return <Section title={`${slot.timeHint} · ${slot.name} ${SLOT_MARK[slotGrade(slotScore(slot, record))]}`}>
     <Collapsible title={`품목 ${record?.checkedItemIds.length ?? 0}/${slot.items.length}`}>
-      <Button title="계획대로 모두 먹음" variant="plain" onPress={onAll} />
+      <Button title="모두 먹음" accessibilityLabel="계획대로 모두 먹음" icon="done" variant="plain" onPress={onAll} />
       {slot.items.map((item) => {
         const choice = choices[item.id] ?? 0
         const variant = itemVariant(item, choice)
@@ -43,10 +43,10 @@ export function DietSlotCard({ slot, record, choices, onToggle, onVariant, onAll
         </View>
       })}
       <Panel><ButtonRow items={[
-        { title: '대체 섭취', onPress: () => edit('substitution') },
-        { title: '추가 섭취', onPress: () => edit('addition') },
+        { title: '대체', accessibilityLabel: '대체 섭취', onPress: () => edit('substitution') },
+        { title: '추가', accessibilityLabel: '추가 섭취', icon: 'add', onPress: () => edit('addition') },
         { title: '끼니 건너뜀', onPress: onSkip },
-        { title: '끼니 기록 지우기', onPress: onClear, disabled: !record },
+        { title: '끼니 기록 지우기', icon: 'trash', iconOnly: true, onPress: onClear, disabled: !record },
       ]} /></Panel>
     </Collapsible>
     {(record?.substitution || record?.addition || record?.skipped || kind) && <View style={{ padding: t.space[4], gap: t.space[2] }}>

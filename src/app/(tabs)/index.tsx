@@ -12,27 +12,43 @@ import { changeSession, currentRecords, removeSession, startFresh, useRecords } 
 import { ButtonRow } from '../../ui/Fields'
 import { homeModel, type BannerView, type HomeModel } from '../../home/homeModel'
 import { MuscleVolumeBars } from '../../home/MuscleVolumeBars'
+import { SyncNotice } from '../../home/SyncNotice'
 import { WeekDots } from '../../home/WeekDots'
 import { Banner, Button, Collapsible, Divider, ListRow, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 
-const EMPTY_HINT = '웹앱 기록을 가져오거나 새 운동 기록을 시작하세요.'
-
-function BannerCard({ banner, dismiss }: { banner: BannerView; dismiss: (id: BannerId) => void }) {
+function BannerCard({ banner, dismiss, openAccount }: {
+  banner: BannerView
+  dismiss: (id: BannerId) => void
+  openAccount: () => void
+}) {
+  const t = useTheme()
   return (
     <Banner tone={banner.tone} title={banner.title} message={banner.message}>
-      {banner.actions.includes('dismiss') ? <Button title="나중에" variant="plain" onPress={() => dismiss(banner.id)} /> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] }}>
+        {banner.actions.includes('openAccount') && <Button title="계정 설정" variant="secondary" onPress={openAccount} />}
+        {banner.actions.includes('dismiss') && <Button title="알림 닫기" icon="close" iconOnly variant="plain" onPress={() => dismiss(banner.id)} />}
+      </View>
     </Banner>
   )
 }
 
-function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, openRoutines }: { m: HomeModel; applyReturn: boolean; setApplyReturn: (v: boolean) => void; dismiss: (id: BannerId) => void; actions: ReactNode; openDiet: () => void; openRoutines: () => void }) {
+function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, openRoutines, openAccount }: {
+  m: HomeModel
+  applyReturn: boolean
+  setApplyReturn: (v: boolean) => void
+  dismiss: (id: BannerId) => void
+  actions: ReactNode
+  openDiet: () => void
+  openRoutines: () => void
+  openAccount: () => void
+}) {
   const t = useTheme()
   const [bannersOpen, setBannersOpen] = useState(false)
   const { header, card, banners, cycle } = m
   const returnChoice = banners.find((banner) => banner.actions.includes('returnChoice'))
   const notices = banners.filter((banner) => banner !== returnChoice)
   const shown = bannersOpen ? notices : notices.slice(0, 1)
-  const notes = [!returnChoice && card.reason, card.gapNotice, card.staleLine].filter(Boolean).join(' · ')
+  const details = [!returnChoice && card.reason, card.staleLine].filter(Boolean)
   return (
     <>
       <Section>
@@ -52,12 +68,15 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
             </View>
           </>}
           {actions}
-          {notes && <Text variant="footnote" tone="secondary">{notes}</Text>}
+          {card.gapNotice && <Text variant="footnote" tone="secondary">{card.gapNotice}</Text>}
+          {details.length > 0 && <Collapsible title="추천 근거">
+            <Text variant="footnote" tone="secondary">{details.join(' · ')}</Text>
+          </Collapsible>}
         </Panel>
       </Section>
 
       {shown.map((b) => (
-        <BannerCard key={b.id} banner={b} dismiss={dismiss} />
+        <BannerCard key={b.id} banner={b} dismiss={dismiss} openAccount={openAccount} />
       ))}
       {notices.length > 1 ? <Button title={bannersOpen ? '알림 접기' : `다른 알림 ${notices.length - 1}개`} variant="secondary" onPress={() => setBannersOpen(!bannersOpen)} /> : null}
 
@@ -204,27 +223,30 @@ export default function Index() {
 
   return (
     <Screen title="오늘">
+      <SyncNotice />
       {failed ? <Banner tone="warning" title="기록을 열 수 없습니다." message="앱을 종료한 뒤 다시 열어 주세요." /> : model === null ? <ActivityIndicator /> : model.empty ? (
         <View style={{ alignItems: 'stretch', gap: t.space[4], paddingVertical: t.space[6] }}>
           <Text variant="title2" strong>운동 기록 시작하기</Text>
-          <Text tone="secondary">{EMPTY_HINT}</Text>
-          <Button title="Gist에서 가져오기" onPress={() => router.push('/import')} />
-          <Button title="새로 시작" variant="secondary" onPress={() => {
+          <Text tone="secondary">운동과 식단 기록은 인터넷이 없어도 이 기기에 저장돼요.</Text>
+          <Button title="새로 시작" onPress={() => {
             try { startFresh() } catch { Alert.alert('초기 설정을 저장하지 못했습니다.') }
           }} />
+          <Button title={cloudAvailable ? '로그인 또는 백업 복원' : '백업 파일 복원'} variant="secondary"
+            onPress={() => router.navigate('/settings')} />
         </View>
       ) : (
         <>
           <Home m={model} openDiet={() => router.navigate({ pathname: '/diet', params: { date: today } })}
+            openAccount={() => router.navigate('/settings')}
             openRoutines={() => router.push('/routines')} applyReturn={applyReturn} setApplyReturn={setApplyReturn} dismiss={(id) => setDismissed((d) => ({ ...d, [id]: true }))}
             actions={<>
               {gymbox && !model.card.resuming && <Text variant="footnote" tone="secondary">
                 {adaptation === 0 ? `정식 적응 시작 ${GYMBOX_START} · 미리 기록 가능` : adaptation === 1 ? '1주차 적응 · 종목당 1~2세트 · RIR 3~4' : adaptation === 2 ? '2주차 적응 · 정규 세트의 약 75%' : '정규 루틴'}{setCount === null ? '' : ` · 오늘 ${setCount}세트`}
               </Text>}
-              <Button title={model.card.cta} onPress={() => begin()} />
+              <Button title={model.card.cta} icon="play" onPress={() => begin()} />
               <ButtonRow items={[
-                { title: picking ? '운동 선택 닫기' : '운동 변경', onPress: () => setPicking(!picking) },
-                { title: '디로드로 시작', onPress: () => begin(true), disabled: model.card.resuming },
+                { title: picking ? '선택 닫기' : '운동 변경', onPress: () => setPicking(!picking) },
+                { title: '디로드', accessibilityLabel: '디로드로 시작', icon: 'lighter', onPress: () => begin(true), disabled: model.card.resuming },
               ]} />
               {picking && <>
                 {gymbox && routine ? <Text variant="footnote" tone="secondary">{gymboxSchedule(routine, frequency).map(({ day }) => day.name).join(' → ')}</Text> : null}

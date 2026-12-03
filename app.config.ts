@@ -1,4 +1,9 @@
 import type { ExpoConfig } from 'expo/config'
+import { AndroidConfig, withStringsXml } from 'expo/config-plugins'
+
+const displayName = '이왜들'
+const launchBackgroundColor = '#B44303'
+const launchMark = './assets/splash-icon.png'
 
 // 식별자는 PLAN v2.0 17절. 번들 ID를 바꾸면 무료 계정 7일 App ID 한도(10개)를 먹는다.
 const config: ExpoConfig = {
@@ -14,17 +19,29 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: 'com.joyanggi.iwaedeul',
     supportsTablet: false,
-    infoPlist: { CFBundleDisplayName: '이왜들' },
+    infoPlist: { CFBundleDisplayName: displayName },
     ...(process.env.APPLE_TEAM_ID ? { appleTeamId: process.env.APPLE_TEAM_ID } : {}),
   },
-  android: { package: 'com.joyanggi.iwaedeul' },
+  android: {
+    package: 'com.joyanggi.iwaedeul',
+    adaptiveIcon: {
+      backgroundColor: launchBackgroundColor,
+      foregroundImage: launchMark,
+      monochromeImage: launchMark,
+    },
+  },
   plugins: [
     'expo-router',
     'expo-sqlite',
     'expo-secure-store',
     'expo-status-bar',
-    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 76, backgroundColor: '#ffffff' }],
+    'expo-web-browser',
+    ['expo-splash-screen', { image: launchMark, imageWidth: 160, backgroundColor: launchBackgroundColor }],
   ],
 }
 
-export default config
+export default withStringsXml(config, (config) => {
+  const appName = AndroidConfig.Resources.buildResourceItem({ name: 'app_name', value: displayName })
+  config.modResults = AndroidConfig.Strings.setStringItem([appName], config.modResults)
+  return config
+})

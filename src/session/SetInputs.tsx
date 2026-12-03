@@ -16,8 +16,7 @@ export function SetInputs({ set, label, scale, patch, toggle, remove, guide, rir
 }) {
   const t = useTheme()
   return <View style={{ gap: t.space[1], borderRadius: t.radius.element, backgroundColor: t.colors.bgSurface }}>
-    <ListRow title={label} value={set.done ? '완료' : '완료 표시'} valueTone={set.done ? 'accent' : 'secondary'}
-      checked={set.done} onPress={toggle} divider={false} />
+    <ListRow title={label} checked={set.done} onPress={toggle} divider={false} />
     <View style={{ paddingHorizontal: t.space[3], paddingBottom: t.space[2], gap: t.space[1] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: t.space[2] }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
@@ -34,10 +33,10 @@ export function SetInputs({ set, label, scale, patch, toggle, remove, guide, rir
         </View>}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
-        <Button title="− 무게" variant="plain" onPress={() => patch({ weight: stepDown(set.weight, scale) })} />
-        <Button title="+ 무게" variant="plain" onPress={() => patch({ weight: stepUp(set.weight, scale) })} />
-        {guide && <Button title="템포" variant="plain" onPress={guide} />}
-        {remove && <Button title="삭제" variant="destructive" onPress={remove} />}
+        <Button title={`${label} 무게 줄이기`} icon="remove" iconOnly variant="plain" onPress={() => patch({ weight: stepDown(set.weight, scale) })} />
+        <Button title={`${label} 무게 올리기`} icon="add" iconOnly variant="plain" onPress={() => patch({ weight: stepUp(set.weight, scale) })} />
+        {guide && <Button title={`${label} 템포 가이드`} icon="timer" iconOnly variant="plain" onPress={guide} />}
+        {remove && <Button title={`${label} 삭제`} icon="trash" iconOnly variant="destructive" onPress={remove} />}
       </View>
     </View>
   </View>
