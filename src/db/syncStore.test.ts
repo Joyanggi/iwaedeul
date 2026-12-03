@@ -1,0 +1,253 @@
+import { createHash } from 'node:crypto'
+import Database from 'better-sqlite3'
+import { drizzle } from 'drizzle-orm/better-sqlite3'
+import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
+import fc from 'fast-check'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { makeBackup } from '../core/backup'
+import { GYMBOX_ROUTINE } from '../core/gymbox'
+import { BUNDLED_EXERCISES, BUNDLED_ROUTINE } from '../core/seed'
+import { receiveAccountRecords, runSyncCycle } from '../core/syncEngine'
+import { hasUserData, isSyncedRow, joinCase, rowKey, stableStringify, type RemoteChange, type RemoteSyncRow } from '../core/syncPlan'
+import { completedSession } from '../core/testFixtures'
+import type { DietDay } from '../core/types'
+import { importBackup, type AppDb } from './importBackup'
+import { readAllTables } from './readAll'
+import { deleteDietDay, insertSession, seedNewInstall, updateSession, writeDietDay, writeExerciseNote, writeSetting } from './records'
+import * as schema from './schema'
+import { createSyncStore, linkSyncAccount, readSyncMeta } from './syncStore'
+
+const connections: Database.Database[] = []
+const account = 'account-a'
+const date = '2026-12-01'
+const digest = async (text: string) => createHash('sha256').update(text).digest('hex')
+
+function device() {
+  const sqlite = new Database(':memory:')
+  connections.push(sqlite)
+  const db = drizzle(sqlite, { schema }) as unknown as AppDb
+  migrate(drizzle(sqlite), { migrationsFolder: 'drizzle' })
+  seedNewInstall(db)
+  linkSyncAccount(db, account, 'a@example.test')
+  return { db, store: createSyncStore(db, account) }
+}
+
+afterEach(() => {
+  for (const db of connections.splice(0)) db.close()
+})
+
+function server() {
+  let time = Date.UTC(2026, 11, 3, 12)
+  const rows = new Map<string, RemoteSyncRow>()
+  const push = vi.fn(async (changes: readonly RemoteChange[]) => {
+    for (const row of changes) {
+      time += 1000
+      rows.set(rowKey(row), { ...row, updatedAt: new Date(time).toISOString() })
+    }
+  })
+  const pull = vi.fn(async (since: string | null) => [...rows.values()].filter((row) => since === null || row.updatedAt >= since))
+  return {
+    digest, now: () => new Date(time), rows, push, pull,
+    advance(ms: number) { time += ms },
+  }
+}
+
+function dietDay(day: string, planId = 'a'): DietDay {
+  return { date: day, planId, isTrainingDay: false, slots: {} }
+}
+
+describe('TT1 행과 계정 판정', () => {
+  it('웹·짐박스 번들, 앱 부기, 설정 비밀값과 진행 중 운동을 제외한다', () => {
+    expect(isSyncedRow('routines', BUNDLED_ROUTINE)).toBe(false)
+    expect(isSyncedRow('routines', GYMBOX_ROUTINE)).toBe(false)
+    expect(isSyncedRow('routines', { ...GYMBOX_ROUTINE, id: 'copy' })).toBe(true)
+    expect(isSyncedRow('exercises', { ...BUNDLED_EXERCISES[0], custom: true })).toBe(false)
+    expect(isSyncedRow('exercises', { id: 'mine', custom: true })).toBe(true)
+    expect(isSyncedRow('settings', { key: 'cloudSession' })).toBe(false)
+    expect(isSyncedRow('settings', { key: 'gistToken' })).toBe(false)
+    expect(isSyncedRow('settings', { key: 'nativeRestTimer' })).toBe(false)
+    expect(isSyncedRow('settings', { key: 'themePreference' })).toBe(false)
+    expect(isSyncedRow('settings', { key: 'currentPhase' })).toBe(true)
+    expect(isSyncedRow('sessions', { id: 'open' })).toBe(false)
+    expect(isSyncedRow('sessions', { id: 'done', endedAt: '2026-12-01T08:00:00Z' })).toBe(true)
+  })
+
+  it.each([
+    [account, true, true, 'resume'],
+    ['another', true, true, 'foreign'],
+    ['another', true, false, 'download'],
+    [null, false, true, 'upload'],
+    [null, true, false, 'download'],
+    [null, true, true, 'ask'],
+  ] as const)('장부 %s, 계정 기록 %s, 기기 기록 %s → %s', (linkedAccountId, serverHasData, localHasUserData, expected) => {
+    expect(joinCase({ linkedAccountId, accountId: account, serverHasData, localHasUserData })).toBe(expected)
+  })
+
+  it('JSON 객체의 키 순서만 달라져도 지문 원문은 같고 배열 순서는 보존한다', () => {
+    fc.assert(fc.property(fc.dictionary(fc.string(), fc.jsonValue()), (record) => {
+      const reversed = Object.fromEntries(Object.entries(record).reverse())
+      expect(stableStringify(record)).toBe(stableStringify(reversed))
+      expect(JSON.parse(stableStringify(record))).toEqual(JSON.parse(JSON.stringify(record)))
+    }))
+    expect(stableStringify({ b: undefined, a: [2, undefined, 1] })).toBe('{"a":[2,null,1]}')
+  })
+})
+
+describe('TT1 SQLite 두 기기 동기화', () => {
+  it('신규 기기의 시드만으로는 사용자 기록이 있다고 보지 않고 장부를 백업에서 뺀다', () => {
+    const { db } = device()
+    expect(hasUserData(readAllTables(db))).toBe(false)
+    expect(makeBackup(readAllTables(db))).not.toHaveProperty('syncLedger')
+    expect(JSON.stringify(makeBackup(readAllTables(db)))).not.toContain('a@example.test')
+    expect(() => writeSetting(db, 'cloudSession', 'secret')).toThrow()
+  })
+
+  it('오프라인 양쪽 편집 후 마지막에 올린 값으로 수렴하고 두 번째 바퀴에서 다시 올리지 않는다', async () => {
+    const a = device()
+    const b = device()
+    const cloud = server()
+    writeDietDay(a.db, date, () => dietDay(date, 'first'))
+    writeDietDay(b.db, date, () => dietDay(date, 'last'))
+
+    await runSyncCycle({ ...a.store, ...cloud })
+    await runSyncCycle({ ...b.store, ...cloud })
+    await runSyncCycle({ ...a.store, ...cloud })
+
+    expect(readAllTables(a.db).dietDays).toEqual([dietDay(date, 'last')])
+    expect(readAllTables(b.db).dietDays).toEqual([dietDay(date, 'last')])
+    cloud.push.mockClear()
+    await expect(runSyncCycle({ ...a.store, ...cloud })).resolves.toMatchObject({ pulled: 0, pushed: 0 })
+    expect(cloud.push).not.toHaveBeenCalled()
+  })
+
+  it('서버 삭제 표시를 반영하고 삭제된 행을 재업로드하지 않는다', async () => {
+    const a = device()
+    const b = device()
+    const cloud = server()
+    writeDietDay(a.db, date, () => dietDay(date))
+    await runSyncCycle({ ...a.store, ...cloud })
+    await runSyncCycle({ ...b.store, ...cloud })
+    deleteDietDay(a.db, date)
+    await runSyncCycle({ ...a.store, ...cloud })
+    expect(cloud.rows.get(rowKey({ tbl: 'dietDays', pk: date }))).toMatchObject({ deleted: true, data: null })
+    await expect(runSyncCycle({ ...b.store, ...cloud })).resolves.toMatchObject({ pulled: 1, pushed: 0 })
+    expect(readAllTables(b.db).dietDays).toEqual([])
+  })
+
+  it('받을 계획 뒤의 로컬 편집을 덮지 않고 새 값을 올린다', async () => {
+    const a = device()
+    const b = device()
+    const cloud = server()
+    writeDietDay(a.db, date, () => dietDay(date, 'baseline'))
+    await runSyncCycle({ ...a.store, ...cloud })
+    await runSyncCycle({ ...b.store, ...cloud })
+    writeDietDay(a.db, date, () => dietDay(date, 'remote'))
+    await runSyncCycle({ ...a.store, ...cloud })
+
+    const applyPull = (...args: Parameters<typeof b.store.applyPull>) => {
+      writeDietDay(b.db, date, () => dietDay(date, 'during-pull'))
+      return b.store.applyPull(...args)
+    }
+    await expect(runSyncCycle({ ...b.store, ...cloud, applyPull })).resolves.toMatchObject({ pulled: 0, conflicts: 1, pushed: 1 })
+    expect(readAllTables(b.db).dietDays[0].planId).toBe('during-pull')
+  })
+
+  it('11개 삭제를 보류하고 계정이 바뀌지 않은 상태에서 1회 승인하면 업로드한다', async () => {
+    const { db, store } = device()
+    const cloud = server()
+    const dates = Array.from({ length: 11 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`)
+    for (const day of dates) writeDietDay(db, day, () => dietDay(day))
+    await runSyncCycle({ ...store, ...cloud })
+    for (const day of dates) deleteDietDay(db, day)
+    cloud.push.mockClear()
+    await expect(runSyncCycle({ ...store, ...cloud })).resolves.toEqual({ status: 'held', deletes: 11 })
+    expect(cloud.push).not.toHaveBeenCalled()
+    const { cursor, lastSyncAt } = store.readSnapshot().meta
+    store.finishCycle(account, { cursor, lastSyncAt, allowMassDelete: true })
+    await expect(runSyncCycle({ ...store, ...cloud })).resolves.toMatchObject({ status: 'done', pushed: 11 })
+    expect(readSyncMeta(db)?.allowMassDelete).toBe(false)
+  })
+
+  it('진행 중 운동을 올리지 않고 다른 기기의 같은 키도 적용하지 않는다', async () => {
+    const { db, store } = device()
+    const cloud = server()
+    const finished = completedSession({ dayId: 'd1', date })
+    const active = { ...finished, endedAt: undefined }
+    insertSession(db, active)
+    await cloud.push([{ tbl: 'sessions', pk: active.id, deleted: false, data: finished }])
+    cloud.push.mockClear()
+    await expect(runSyncCycle({ ...store, ...cloud })).resolves.toMatchObject({ pulled: 0, pushed: 1 })
+    expect(cloud.push.mock.calls.flat(2).some((row) => row.tbl === 'sessions')).toBe(false)
+    expect(readAllTables(db).sessions[0].endedAt).toBeUndefined()
+    cloud.advance(6 * 60_000)
+    updateSession(db, active.id, () => finished)
+    await expect(runSyncCycle({ ...store, ...cloud })).resolves.toMatchObject({ status: 'done' })
+    expect(readAllTables(db).sessions[0].endedAt).toBe(finished.endedAt)
+  })
+
+  it('커서보다 2분 일찍 갱신된 행을 겹침 구간에서 받는다', async () => {
+    const { db, store } = device()
+    const cloud = server()
+    await cloud.push([{ tbl: 'dietDays', pk: date, deleted: false, data: dietDay(date) }])
+    await runSyncCycle({ ...store, ...cloud })
+    // 첫 바퀴에서 기기 설정을 올렸으므로 한 번 더 받아 커서를 먼저 맞춘다.
+    await runSyncCycle({ ...store, ...cloud })
+    const previous = store.readSnapshot().meta.cursor!
+    cloud.rows.set(rowKey({ tbl: 'dietDays', pk: '2026-12-02' }), {
+      tbl: 'dietDays', pk: '2026-12-02', deleted: false, data: dietDay('2026-12-02'),
+      updatedAt: new Date(Date.parse(previous) - 120_000).toISOString(),
+    })
+    await expect(runSyncCycle({ ...store, ...cloud })).resolves.toMatchObject({ pulled: 1 })
+    expect(readAllTables(db).dietDays).toHaveLength(2)
+    expect(store.readSnapshot().meta.cursor).toBe(previous)
+  })
+
+  it('계정 기록 받기는 사용자 행만 교체하고 기기 전용 설정과 번들 시드는 보존한다', async () => {
+    const { db, store } = device()
+    const cloud = server()
+    writeExerciseNote(db, { recordKey: 'mine', note: 'old' })
+    writeSetting(db, 'soundVolume', 'max')
+    await cloud.push([
+      { tbl: 'routines', pk: GYMBOX_ROUTINE.id, deleted: true, data: null },
+      { tbl: 'settings', pk: 'soundVolume', deleted: false, data: { key: 'soundVolume', value: 'normal' } },
+      { tbl: 'dietDays', pk: date, deleted: false, data: dietDay(date) },
+    ])
+    await expect(receiveAccountRecords(account, { ...store, ...cloud })).resolves.toBe(1)
+    const tables = readAllTables(db)
+    expect(tables.exerciseNotes).toEqual([])
+    expect(tables.dietDays).toEqual([dietDay(date)])
+    expect(tables.routines).toContainEqual(GYMBOX_ROUTINE)
+    expect(tables.settings).toContainEqual({ key: 'soundVolume', value: 'max' })
+  })
+
+  it('명시한 전체 복원은 장부에 없던 계정 행도 교체하고 실패한 업로드를 다시 시도한다', async () => {
+    const { db, store } = device()
+    const cloud = server()
+    const local = dietDay(date, 'restored')
+    const remoteOnly = '2026-12-02'
+    const before = readAllTables(db)
+    expect(importBackup(db, makeBackup({ ...before, dietDays: [local] }), cloud.now(), undefined, account).ok).toBe(true)
+    await cloud.push([{ tbl: 'dietDays', pk: remoteOnly, deleted: false, data: dietDay(remoteOnly) }])
+
+    const reject = vi.fn(async () => { throw new Error('offline') })
+    await expect(runSyncCycle({ ...store, ...cloud, push: reject })).rejects.toThrow('offline')
+    expect(store.readSnapshot().meta.replaceRemote).toBe(true)
+    expect(readAllTables(db).dietDays).toEqual([local])
+    await expect(runSyncCycle({ ...store, ...cloud })).resolves.toMatchObject({ status: 'done', pulled: 0 })
+    expect(cloud.rows.get(rowKey({ tbl: 'dietDays', pk: remoteOnly }))).toMatchObject({ deleted: true, data: null })
+    expect(cloud.rows.get(rowKey({ tbl: 'dietDays', pk: date }))?.data).toEqual(local)
+    expect(store.readSnapshot().meta.replaceRemote).toBe(false)
+  })
+
+  it('같은 계정 연결은 장부를 유지하고 다른 계정에는 기기 기록을 연결하지 않는다', async () => {
+    const { db, store } = device()
+    const cloud = server()
+    writeDietDay(db, date, () => dietDay(date))
+    await runSyncCycle({ ...store, ...cloud })
+    const snapshot = store.readSnapshot()
+    linkSyncAccount(db, account, 'updated@example.test')
+    expect(store.readSnapshot().entries).toEqual(snapshot.entries)
+    expect(() => linkSyncAccount(db, 'another', 'b@example.test')).toThrow()
+    expect(readAllTables(db).dietDays).toEqual([dietDay(date)])
+  })
+})

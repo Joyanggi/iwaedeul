@@ -1,4 +1,6 @@
 import { index, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import type { SyncMeta } from '../core/syncEngine'
+import type { SyncedEntry } from '../core/syncPlan'
 import type { DietDay, DietPlan, Exercise, ExerciseSetting, RoutineTemplate, Session, SettingRow } from '../core/types'
 
 // 행 = 기본키 + 승격 열(쿼리에 쓸 값) + body(원래 객체 JSON). 읽기는 body만 쓴다.
@@ -25,3 +27,14 @@ export const settings = sqliteTable('settings', { key: text('key').primaryKey(),
 export const exerciseNotes = sqliteTable('exercise_notes', { recordKey: text('record_key').primaryKey(), body: jsonBody<ExerciseSetting>() })
 export const dietPlans = sqliteTable('diet_plans', { id: text('id').primaryKey(), body: jsonBody<DietPlan>() })
 export const dietDays = sqliteTable('diet_days', { date: text('date').primaryKey(), body: jsonBody<DietDay>() })
+
+// 동기화 장부는 SQLite에만 보관한다. readAllTables와 JSON/Gist 백업 대상에 포함하지 않는다.
+export const syncLedger = sqliteTable('sync_ledger', {
+  key: text('key').primaryKey().notNull(),
+  body: jsonBody<SyncedEntry>(),
+})
+
+export const syncMeta = sqliteTable('sync_meta', {
+  id: text('id').primaryKey().notNull(),
+  body: jsonBody<SyncMeta>(),
+})

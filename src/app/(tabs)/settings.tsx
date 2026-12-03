@@ -15,6 +15,8 @@ import { newId } from '../../platform/id'
 import { clearGistToken, getGistToken, setGistToken } from '../../platform/secureToken'
 import { shareTextFile } from '../../platform/workoutDevice'
 import { backUpNow, isBackupRunning, restoreFile, useBackupStatus } from '../../state/backups'
+import { AccountPanel } from '../../settings/AccountPanel'
+import { cloudRestoreAccount, isCloudBusy, useCloudStatus } from '../../state/cloudSync'
 import { currentRecords, saveDietPlan, saveSetting, useRecords } from '../../state/store'
 import { Button, Collapsible, Divider, ListRow, Screen, Section, Segmented, Text, TextField, useTheme } from '../../ui'
 import { LabeledField } from '../../ui/Fields'
@@ -34,6 +36,7 @@ export default function SettingsScreen() {
   const t = useTheme()
   const { tables } = useRecords()
   const backup = useBackupStatus()
+  const cloud = useCloudStatus()
   const [token, setToken] = useState('')
   const [savingToken, setSavingToken] = useState(false)
   const [tokenStatus, setTokenStatus] = useState('')
@@ -52,7 +55,7 @@ export default function SettingsScreen() {
   const usesTempo = settingValue(settings, 'tempoGuide', false)
   const ignoresSilent = settingValue(settings, 'ignoreSilent', false)
   const gistAuto = settingValue(settings, 'gistAutoBackup', false)
-  const blocked = Boolean(pickOpenSession(sessions)) || backup.kind === 'running'
+  const blocked = Boolean(pickOpenSession(sessions)) || backup.kind === 'running' || cloud.busy
   const lastGistAt = settingValue<string | null>(settings, 'lastBackupAt', null)
 
   function set(key: string, value: unknown) {
@@ -88,8 +91,8 @@ export default function SettingsScreen() {
   }
 
   function applyBackup() {
-    if (!stagedBackup || blocked || isBackupRunning()) return
-    Alert.alert('이 기기의 기록을 복원할까요?', '선택한 백업의 세션·식단·루틴·설정으로 기기의 기록 전체를 교체합니다.', [
+    if (!stagedBackup || blocked || isBackupRunning() || isCloudBusy()) return
+    Alert.alert('이 기기의 기록을 복원할까요?', `선택한 백업의 세션·식단·루틴·설정으로 기기의 기록 전체를 교체합니다.${cloudRestoreAccount() ? ' 동기화하면 계정의 기록도 바뀝니다.' : ''}`, [
       { text: '취소', style: 'cancel' },
       { text: '교체', style: 'destructive', onPress: () => {
         try {
@@ -203,6 +206,7 @@ export default function SettingsScreen() {
       {bodyWeight !== null && <Button title="체중 저장" variant="secondary" disabled={bodyWeight.trim() !== '' && !(Number(bodyWeight.replace(',', '.')) > 0 && Number(bodyWeight.replace(',', '.')) <= 500)}
         onPress={() => { set('bodyWeightKg', bodyWeight.trim() ? Number(bodyWeight.replace(',', '.')) : null); setBodyWeight(null) }} />}
     </Panel></Section>}
+    <AccountPanel />
     <Section title="Gist 백업">
       {toggle('운동·식단 자동 백업', gistAuto, (v) => set('gistAutoBackup', v))}
       <Panel>

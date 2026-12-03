@@ -6,6 +6,7 @@ import { findBackupGist, readGist } from '../core/gist'
 import { dbReady } from '../db/client'
 import { currentRecords } from '../state/store'
 import { isBackupRunning, restoreFile } from '../state/backups'
+import { cloudRestoreAccount, isCloudBusy } from '../state/cloudSync'
 import type { GistLink } from '../db/backupState'
 import { pickOpenSession, settingValue } from '../core/readModel'
 import { MESSAGE_MISMATCH, runImport, type ImportResult } from '../db/runImport'
@@ -17,7 +18,7 @@ const INTRO = '이왜들 Gist 백업을 읽어 이 기기에 넣습니다. 토�
 
 const confirmReplace = (label: string) =>
   new Promise<boolean>((resolve) => {
-    Alert.alert('이 기기의 기록을 교체할까요?', `Gist 백업(${label})으로 이 기기의 기록을 모두 교체합니다.`, [
+    Alert.alert('이 기기의 기록을 교체할까요?', `Gist 백업(${label})으로 이 기기의 기록을 모두 교체합니다.${cloudRestoreAccount() ? ' 동기화하면 계정의 기록도 바뀝니다.' : ''}`, [
       { text: '취소', style: 'cancel', onPress: () => resolve(false) },
       { text: '교체', style: 'destructive', onPress: () => resolve(true) },
     ], { onDismiss: () => resolve(false) })
@@ -75,7 +76,7 @@ export default function ImportScreen() {
   const canRun = !running && (!showInput || secret.trim() !== '' || (saved && !changing))
 
   async function start() {
-    if (isBackupRunning() || pickOpenSession(currentRecords()?.sessions ?? [])) {
+    if (isBackupRunning() || isCloudBusy() || pickOpenSession(currentRecords()?.sessions ?? [])) {
       Alert.alert('운동이나 백업을 마친 뒤 가져올 수 있습니다.')
       return
     }
@@ -98,7 +99,7 @@ export default function ImportScreen() {
       },
       sessionCount: () => {
         const tables = currentRecords()
-        return (tables?.sessions.length ?? 0) + (tables?.dietDays.length ?? 0) + (tables?.routines.length ?? 0)
+        return Number(Boolean(cloudRestoreAccount())) + (tables?.sessions.length ?? 0) + (tables?.dietDays.length ?? 0) + (tables?.routines.length ?? 0)
       },
       confirmReplace,
       importBackup: (file) => restoreFile(file, link),

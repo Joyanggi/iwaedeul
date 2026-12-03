@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { Appearance } from 'react-native'
 import { settingValue } from '../core/readModel'
 import { useAutoBackup } from '../state/backups'
+import { useCloudLifecycle } from '../state/cloudSync'
 import { useRecords } from '../state/store'
 import { useRestSignal } from '../session/rest'
 import { Button, useTheme } from '../ui'
@@ -16,6 +17,7 @@ export default function RootLayout() {
   useEffect(() => { Appearance.setColorScheme(selected === 'system' ? 'unspecified' : selected) }, [selected])
   useRestSignal()
   useAutoBackup()
+  useCloudLifecycle()
   return <ThemePreferenceContext.Provider value={selected}><Navigation /></ThemePreferenceContext.Provider>
 }
 

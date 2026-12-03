@@ -35,6 +35,7 @@ export interface HomeInput {
   /** 복귀 배너의 적용/안 함 (화면 상태) */
   applyReturn: boolean
   pickedDayId?: string | null
+  cloudBackup?: { available: boolean; signedIn: boolean; lastSyncAt: string | null }
   /** "나중에" (화면 상태 — 저장 안 함) */
   dismissed: Partial<Record<BannerId, true>>
 }
@@ -136,13 +137,21 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
 
   const autoBackup = settingValue(settings, 'gistAutoBackup', false)
   const lastBackup = settingValue<string | null>(settings, 'lastBackupAt', null)
-  const backupStale = autoBackup && (!lastBackup || daysBetween(localDateOf(lastBackup), today) >= 7)
+  const signedIntoCloud = input.cloudBackup?.signedIn === true
+  const backupAt = signedIntoCloud ? input.cloudBackup?.lastSyncAt ?? null : lastBackup
+  const accountUnset = input.cloudBackup?.available && !signedIntoCloud && !autoBackup && !lastBackup
+  const backupStale = (signedIntoCloud || autoBackup) && (!backupAt || daysBetween(localDateOf(backupAt), today) >= 7)
+  const backupMessage = accountUnset
+    ? '설정에서 로그인하면 같은 계정으로 기록을 이어갈 수 있습니다.'
+    : signedIntoCloud
+      ? (backupAt ? `마지막 동기화 ${formatDateTimeLocal(backupAt)}` : '설정에서 계정 동기화 상태를 확인하세요.')
+      : (lastBackup ? `마지막 업로드 ${formatDateTimeLocal(lastBackup)}` : '이 기기에서 올린 백업이 없습니다.')
   // ── 배너 큐 ──
   const queue = bannerQueue(
     {
       hasReturn: Boolean(suggestion.returnStep),
       deloadDue: deload.due || deload.earlySignal,
-      backupStale,
+      backupStale: backupStale || Boolean(accountUnset),
       phaseReady: phase.allMet && phase.to !== null,
       hasWatches: watches.length > 0,
       hasProgressions: progressions.length > 0,
@@ -165,8 +174,9 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       actions: ['dismiss'],
     },
     backup: {
-      id: 'backup', tone: 'warning', title: 'Gist 백업을 확인하세요',
-      message: lastBackup ? `마지막 업로드 ${formatDateTimeLocal(lastBackup)}` : '이 기기에서 올린 백업이 없습니다.',
+      id: 'backup', tone: 'warning',
+      title: accountUnset ? '백업이 설정되지 않았어요' : signedIntoCloud ? '계정 동기화를 확인하세요' : 'Gist 백업을 확인하세요',
+      message: backupMessage,
       actions: ['dismiss'],
     },
     phase: {
