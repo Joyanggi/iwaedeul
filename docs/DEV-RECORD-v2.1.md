@@ -370,3 +370,233 @@ PLAN ①~⑤ 중 PR 1 몫 **전부 확인**(⑥~⑲는 PR 2). 상세는 VV2 6)·
 ### 하지 않은 것
 
 `src`·`package.json`(버전 1.21.0 그대로) · `WEB_FINAL` 태그(지휘자가 PR 1 머지 직전에 같은 `gh run list` 첫 줄을 확인하고 만든다) · 위 "PR 2가 채운다" 목록 · ⑤·⑥~⑲ 확인 · 실기기 확인(PR 1에 앱이 없다).
+
+---
+
+# PR 2
+
+## VV4. Expo 앱을 레포 뿌리에
+
+**환경 사실:** `npx expo --version` 58.1.22 · `package.json` — expo ~58.1.0 · react 19.3.0 · react-native 0.88.1 · expo-router ~58.0.33. `react-dom 19.3.0`은 expo-router의 peer라 직접 넣었다(없으면 `expo install`이 ERESOLVE). `babel-preset-expo`도 `expo` 안에 중첩돼 Babel이 못 찾아 직접 넣었다. typescript는 `^5.6.3` 그대로(템플릿은 6.0).
+
+| 항목 | 내용 |
+|---|---|
+| 커밋 | (아래 커밋 해시는 최종 보고) |
+| 바뀐 파일 | 뿌리 설정(`app.config.ts` `metro.config.js` `babel.config.js` `drizzle.config.ts` `vitest.config.mts` `tsconfig.json` `eslint.config.js`→`.mjs` `knip.json` `.gitignore`) · `assets/` · `src/app/{_layout,index}.tsx` · `scripts/{boundary,check,ci}` · `scripts/app-scans.test.mjs`(새) · README |
+| 테스트 | 64 파일 / 1378 (VV4가 더한 것: boundary 레이어 11행+1, check `번들만 --fast에서 빠진다`, app-scans 2) |
+| `npm run check` | 흔적·경계·린트·knip·타입·테스트·번들 전부 통과 (번들 8초) |
+| `dist` | `_expo/static/js/ios/entry-*.hbc` 1개, `du -sh dist` 2.5M |
+
+| PLAN 검증 | 테스트/명령 |
+|---|---|
+| `checkLayers` 8항 | `boundary.test.mjs` "boundary: 레이어 규칙 (VV4)" |
+| `type` 없음 · 설정 읽힘 | `node -p "require('./package.json').type"` → `undefined`; `npx expo config --type public` → `iwaedeul`·`com.joyanggi.iwaedeul` |
+| 번들 단언 | `check.test.mjs` "번들만 --fast에서 빠진다" |
+
+- PLAN 4) 설치 시점을 쓰는 작업으로 옮김 — 이유: knip. `drizzle-orm`·`better-sqlite3`·`@types/better-sqlite3`는 VV5 커밋에서, `@react-native-segmented-control/segmented-control`은 처음 import하는 작업 커밋에서 설치한다(Astryx 선례). `expo-updates` 경고는 `app.config.ts`에 `updates: { enabled: false }`로 원인을 없앴다. `knip.json`의 `ignoreDependencies`는 없다.
+
+| 결함 복원 ⑥ | 결과 |
+|---|---|
+| `src/app/index.tsx`에 `import … 'expo-sqlite'` | `boundary --check` 종료 1 |
+| `src/home/x.ts`에 `Platform.OS` | 종료 1 |
+| `src/core/dates.ts`에 안 쓰는 변수 | `npm run lint` 종료 1(`eslint.config.mjs`가 읽힌다) |
+| 원상복구 | `cmp` 일치, `git status`에 없음 |
+
+변이: 대상 없음(`src/core` 안 바뀜).
+**하지 않은 것:** 실기기 확인(`npx expo run:ios --device`, 아이콘·자리표시, `boot-light.png`) — 아이폰·`APPLE_TEAM_ID` 필요, 화면 검증 단계 몫. `drizzle/` 마이그레이션 폴더(스키마가 VV5). 네이티브 빌드 시간·`APPLE_TEAM_ID`.
+
+## VV5. SQLite 스키마와 가져오기 엔진
+
+| 항목 | 내용 |
+|---|---|
+| 커밋 | (최종 보고) |
+| 바뀐 파일 | `src/db/{schema,rows,readAll,importBackup}.ts`·`importBackup.test.ts`(새) · `drizzle/0000_calm_master_chief.sql`+`meta`+`migrations.js`(`npm run db:generate`) · `src/core/{recordTotals.ts(새),backup.ts,properties.test.ts}` · `scripts/mutation.mjs`·`mutation.test.mjs`·`stryker.config.json`(대상을 `src/db`·`src/home`으로) · `package.json`·lock(`drizzle-orm` · dev `better-sqlite3` `@types/better-sqlite3`) · README · 이 문서 |
+| 테스트 | 65 파일 / 1403 (VV5가 더한 것: importBackup 14 · properties 4 · mutation 대상 4행) |
+| `npm run check` | 흔적·경계·린트·knip·타입·테스트·번들 전부 통과. knip `ignoreDependencies` 없음 |
+| `git rev-list --count main..HEAD` | 커밋 전 2(VV4 + 반려 반영) → 이 커밋 포함 3 |
+
+설계 노트:
+- `body` 열 도우미는 `jsonBody`다 — `body`로 두면 `quality-scan`이 `src/core/gist.ts`의 `body`와 중복 정의로 막는다.
+- 롤백 판별은 `e instanceof TransactionRollbackError`(`drizzle-orm`)다 — 이 클래스는 `name`을 `'Error'`로 두어 이름 비교로는 못 잡는다.
+- `SYNC_BOOKKEEPING_KEYS`를 export하고 `nativeImport`를 더했다. 거르는 식은 `withoutBookkeeping` 하나를 `fingerprintPayload`와 `contentDigest`가 같이 쓴다(지문 출력은 `nativeImport` 없는 입력에서 그대로 — `dietBackup.test.ts` 통과).
+
+| PLAN 검증 | 테스트 |
+|---|---|
+| 가져오기 ok·before=after·`legacyEmpty` 키 없음 | `가져오면 ok: true이고 before = after, legacyEmpty …` |
+| v1 백업 | `v1 백업(세 테이블 없음) → …` |
+| 두 번 가져오기 | `두 번 가져와도 readAllTables가 같다` |
+| 승격 열 6개 | `모든 sessions 행에서 승격 열 6개가 …` |
+| gistToken | `gistToken 행이 든 파일 → 들어가지 않는다` |
+| 되돌리기 | `되돌리기: A를 넣고 무게 NaN인 B를 …` |
+| 예외 ①② | `예외: 같은 id 세션 둘` · `예외: startedAt 없는 세션` |
+| 인덱스 | `PRAGMA index_list(sessions)에 …` |
+| 차등 | `차등: 가져와 다시 읽은 표와 원래 표에서 …` |
+| 속성 | `속성: 임의의 BackupTables를 …`(importBackup) · `속성: 기록 합계·내용 지문 (VV5)` 3개(properties) |
+| (더함) | `전체 교체 …` · `합계: before가 … 실제 값으로 센다` · `sortTables는 일곱 테이블을 …` |
+
+| 결함 복원 | 실패한 테스트 |
+|---|---|
+| ⑦ `sessionRow`의 `endedAt`을 `''` | 승격 열 6개 |
+| ⑧a `settingsRow` body에 `value ?? null` | 가져오기가 `ok: false`(지문) — 7건 실패 |
+| ⑧b 위 + `digestMatch` 조건 제거 | `legacyEmpty` 단언만(+속성) — 지문이 보는 것을 숫자는 못 본다 |
+| ⑨ `tx.rollback()` 제거 | NaN 되돌리기 |
+| ⑩ `stripSecrets` 호출 제거 | gistToken |
+| ⑪ 바깥 `catch`를 다시 던지게 | 예외 ①② |
+| 원상복구 | 매번 `cmp` 일치, 마지막 `git status`에 의도 밖 변경 없음 |
+
+변이(`npm run mutation`, 이번에 바꾼 파일):
+
+| 파일 | 점수 | 살아남음 — 이유 |
+|---|---|---|
+| `src/core/recordTotals.ts` | 100% | 0 (처음엔 `n - …`·`v - …` 2건 — 합이 부호까지 맞는 단언을 더해 잡음) |
+| `src/db/rows.ts` | 100% | 0 (처음엔 `dietPlanRow` 2건 — 픽스처에 식단 플랜을 더해 잡음) |
+| `src/db/readAll.ts` | 100% | 0 |
+| `src/db/importBackup.ts` | 86% | 8: `:20 slice→rows`(100행 쪼개기 — 메모리 DB는 변수 한도가 커서 같은 결과, 기기 한도를 위한 것) · `:30` `digestMatch` 초기값(곧 덮어씀, 동등) · `:56` 지문 비교를 `true`로(숫자가 같고 지문만 다른 입력을 자연 데이터로 못 만든다 — ⑧a·⑧b가 이 줄을 본다) · `:67`·`:70` 오류 분류 보조 조건·메시지 폴백 |
+| `src/core/backup.ts` | 79% | 28: 대부분 이번에 안 건드린 `repairLegacyRoutine`·`parseBackup`·`summarizeBackup`. 이번 줄: `:117` 기존 지문 정렬(출력 불변), `:145` `byKey` 비교의 동치 변이(`<`↔`<=`, 같은 키는 없다) |
+| `src/db/schema.ts` | — | 문자열(테이블·열 이름)만 바뀌는 변이라 표에서 제외 |
+
+리뷰 반영(VV5): 백업에 `nativeImport` 행(settings 키)이 이미 있으면 마지막 삽입이 `UNIQUE constraint failed: settings.key`로 error가 되던 것을 `onConflictDoUpdate`(덮어쓰기)로 고쳤다. 재현 테스트 1개 추가(importBackup 14개, 되돌리면 실패 확인). 지문·합계 판정은 삽입 앞에서 끝나므로 그대로.
+
+하지 않은 것: 쓰기 API · `sync_ledger` · `CardioRecord` 시각 · 번들 시드 넣기(PLAN 범위 제외) · `useMigrations` 호출·`client.ts`(앱이 DB를 여는 곳 — VV7) · 실기기 확인(VV5는 화면이 없다).
+
+## VV6. 테마 토큰 한 벌 (라이트·다크) + `ui` 부품
+
+**Astryx: A로 했다**(dev 의존성 고정 0.7.13). `npx expo install react-dom`이 `react-dom`을 `19.3.0`으로 맞춘 뒤(`^19.3.0`이 19.3.1로 풀려 React 19.3.0과 부딪혔다) `npm i -D -E @astryxdesign/core@0.7.13 @astryxdesign/theme-neutral@0.7.13`이 ERESOLVE 없이 깔렸다. `--legacy-peer-deps`·`overrides` 안 씀. 그래서 "생성물이 생성 결과와 같다" 테스트가 있다.
+
+| 항목 | 내용 |
+|---|---|
+| 커밋 | (최종 보고) |
+| 바뀐 파일 | `scripts/theme-tokens.mjs`·`theme-tokens.test.mjs`(새) · `scripts/app-scans.test.mjs` · `src/ui/`(새 — `palette.generated.ts` `theme.ts` 부품 12 `index.ts` `palette.test.ts`) · `src/app/{_layout,index}.tsx` · `app.config.ts`(`expo-status-bar` 플러그인) · `package.json`·lock · README · 이 문서(+VV4 절의 낡은 "knip `ignoreDependencies`(임시)" 줄 삭제) |
+| 의존성 | dev `@astryxdesign/core` `@astryxdesign/theme-neutral`(0.7.13 고정) · `@react-native-segmented-control/segmented-control` 2.5.7 · `@react-navigation/native` ^7.5.2 · `expo-status-bar` ~58.0.5 · `react-dom` 19.3.0(고정). knip `ignoreDependencies` 없음 |
+| 테스트 | 67 파일 / 1433 (65/1403 → +2 파일 · +30: palette 22 · theme-tokens 4 · app-scans 4) |
+| `npm run check` | 흔적·경계·린트·knip·타입·테스트·번들 전부 통과. `dist` 2.7M(VV4 2.5M), `entry-*.hbc` 1개 |
+
+설계 노트(PLAN과 다른 곳·정한 곳):
+- `neutralTheme.tokens`가 이미 `light-dark(#라이트, #다크)` hex라 팔레트를 거치지 않고 그 문자열에서 풀었다. 앱 강조색 넷과 다크 처방 셋만 `neutralPalettes` 단계로 적는다(스크립트의 `APP_ACCENT`·`DARK_FIX`).
+- `@astryxdesign/core`의 `tokens.stylex.js`·`uikitTypography.js`는 패키지 `exports` 표에 없어 파일 경로(`pathToFileURL`)로 연다.
+- `uikitTypography.js`에 있는 iOS 텍스트 스타일은 PLAN이 말한 11개가 아니라 **8개**(`largeTitle` `title1~3` `body` `footnote` `caption1~2`)다. 그 8개로 `type`을 만들었다. 라이트 `fillNeutral`·`border`는 Astryx 값 그대로 반투명 `#RRGGBBAA`이고 테스트가 카드에 합성해 잰다.
+- `Segmented`는 라이브러리 `.d.ts`(옛 클래스 컴포넌트 모양)가 JSX로 안 읽혀(TS2786) 같은 props의 컴포넌트로 한 번만 단언한다(주석에 이유).
+- 부품 12개는 `src/ui/index.ts`로 모은다 — 쓰는 화면이 VV7·VV8이라 이 커밋에서는 knip이 개별 파일을 "안 쓰는 파일"로 보지 않게 하는 길이다(`app-scans`가 "모든 부품이 index에 있다"를 잠근다). `src/app/index.tsx` 자리표시는 `Screen`·`Section`·`ListRow`·`Text`로 바꿔 새 번들에서 부품이 실제로 묶인다.
+- `ProgressBar`의 `success`·`warning` 채움은 상태 `text` 색을 쓴다(상태 면 토큰에 채움용 단색이 없다).
+
+| PLAN 검증 | 테스트 |
+|---|---|
+| 다크 ①②③④ | `palette.test.ts` "palette: 다크 면 구분 (VV6)" 4개 |
+| 두 모드 대비(본문·보조·onAccent·textAccent·상태 `onMuted` 넷·`fillNeutral` 위 글) | `palette.test.ts` "palette: light·dark 글자 대비 (VV6)" 2×9 |
+| 라이트 값 그대로 | `theme-tokens.test.mjs` "라이트 bgCard·fillNeutral·border가 neutralTheme 라이트 값 그대로다" |
+| 생성물 = 생성 결과 (A) | `theme-tokens.test.mjs` "palette.generated.ts가 생성 결과와 같다 …" (+머리 주석 · 다크 처방 셋만 다름) |
+| 스캔 | `app-scans.test.mjs` "src/app·src/home에 # hex 색, rgb(, 숫자 fontSize 리터럴이 없다" (+ui 부품 hex 없음 · 헛도는 스캔 막이 · 부품이 index에 모두 있음) |
+
+| 결함 복원 | 실패한 것 |
+|---|---|
+| ⑫ `bgCard` 처방 줄 삭제 → 재생성 | `palette.test.ts` ① (1 실패 / 21 통과) |
+| `border`를 `neutral.dark[30]`으로 → 재생성 | `palette.test.ts` ④ |
+| 생성물의 `bgCard` 한 글자를 손으로 고침 | `theme-tokens.test.mjs` "생성 결과와 같다" |
+| ⑬ `src/home/x.ts`에 `color: '#ffffff'` | `app-scans` "src/app·src/home에 …" |
+| 원상복구 | 매번 `cmp` 일치(스크립트·생성물), `src/home` 지움, `git status`에 의도 밖 변경 없음 |
+
+변이: 대상 없음(`src/core` 안 바뀜).
+**하지 않은 것:** 실기기에서 라이트·다크 확인(홈이 아직 없다 — 화면 검증 단계) · 테마 선택 UI(v2.3) · 부품의 시각 스냅샷(RTL 없음 — 소스 스캔과 순수 팔레트 테스트까지).
+
+
+## VV7. Gist에서 가져오기 (화면 · 토큰 · Gist 찾기)
+
+| 항목 | 내용 |
+|---|---|
+| 커밋 | (최종 보고) — 리뷰 반려 반영은 별도 새 커밋 |
+| 바뀐 파일 | `src/core/gist.ts`(`findBackupGist`·`BackupGist`) · `src/platform/secureToken.ts`(새) · `src/db/{runImport.ts,runImport.test.ts,client.ts}`(새) · `src/db/readAll.ts`(`countSessions`) · `src/app/{import.tsx(새),_layout.tsx,index.tsx}` · `src/ui/ListRow.tsx`(`valueTone`) · `src/core/v21.test.ts`(VV7) · `scripts/app-scans.test.mjs` · README(네이티브 앱 절 토큰 규칙) · 이 문서 |
+| 테스트 | 68 파일 / 1456 (67/1433 → +1 파일 · +23: `runImport.test.ts` 13 · `v21.test.ts` VV7 5 · `app-scans` 5) — `npm test` 출력과 같다 |
+| `npm run check` | 전부 통과 |
+
+| PLAN 검증 | 테스트 |
+|---|---|
+| `findBackupGist`: 늦은 것 · `notFound` · `auth` · `rateLimit` · `network` · `per_page=100`·토큰 헤더 | `v21.test.ts` describe `VV7` |
+| `auth` 실패 → 저장 안 함 / `parseBackup` 문제 → DB 그대로·저장 안 함 / 받기 성공 → 저장 | `runImport.test.ts` 앞 세 개 |
+| 세션 있고 취소 → DB 그대로 / 엔진 `error` → 문구 G / 가짜가 던짐 → 같은 표시·도는 중 꺼짐 | `runImport.test.ts` "세션이 있고 취소" · "엔진 error" · "던짐 (finally)" |
+| `truncated: true` → `raw_url` 전체 (R4) | `runImport.test.ts` "실제 findBackupGist·readGist·엔진을 이은 흐름" |
+| `runImport.ts`에 `requestAnimationFrame` 없음 | `runImport.test.ts` 마지막 단언 |
+| 스캔 넷 (`api.github.com`·`expo-secure-store` 단일 출처, JSX `token`, `console`) | `app-scans.test.mjs` "토큰 (VV7)" 5개(헛도는 스캔 막이 포함) |
+
+| 결함 복원 | 실패한 것 |
+|---|---|
+| ⑭ 받기 전에 `saveToken` 호출 | `runImport.test.ts` "auth 실패 → 저장 안 함" 외 2 (3 실패) |
+| ⑮ `import.tsx`에 `<Text>{secret}{token}</Text>` | `app-scans` "JSX 안에 token 식별자가 없다" (1 실패 / 10 통과) |
+| ⑯ `runImport`의 `finally` 지움 | `runImport.test.ts` "던짐 (finally)" 외 4 (도는 중·단계 글 단언, 5 실패) |
+| 원상복구 | 매번 `cmp` 일치, `git status`에 의도 밖 변경 없음 |
+
+설계 노트:
+- `src/db/client.ts`는 VV5가 넘긴 것이다(DB 한 개 + 열기). `useMigrations` 훅 대신 모듈 `migrate`를 써 `dbReady` 프라미스로 둔 이유: 훅은 화면 안에서만 돌아 `runImport`가 부르는 DB 경로와 분리돼 있고, 모듈 한 번 실행이면 화면 수와 무관하게 한 번만 돈다.
+- `countSessions`(`readAll.ts`): "기기에 세션 1건 이상이면 확인"(PLAN 3절 4)을 위한 `count()` 한 줄.
+- `src/app/index.tsx`의 머리 `가져오기` 버튼은 자리표시 홈에 임시로 단 것이다 — VV8이 홈으로 바꾸면서 바꾼다.
+- 입력 상태 이름이 `token`이 아니라 `secret`인 이유: `app-scans`가 JSX 안 `token` 식별자를 막는다(토큰이 화면에 그려지는 것을 소스 수준에서 막으려는 장치).
+- 리뷰 반려 반영: 결과 표 ✓/✗를 `ListRow`의 새 선택 속성 `valueTone`(기본 `secondary`)으로 색칠. `src/app/import.tsx:41`의 `valueTone={same ? 'success' : 'error'}`가 같음/다름으로 갈린다. 화면 파일에 색 값은 없다.
+
+변이: 이 커밋에서는 돌리지 않는다 — `gist.ts` `findBackupGist`의 변이는 PLAN "구현 순서와 검증"대로 기록·버전 커밋의 변이 표에서.
+**하지 않은 것:** 실기기 확인(`import-empty`·`import-done`·`import-error`, ✓ 성공 색·되돌림 ✗ 오류 색 포함) → 화면 검증 단계 · 변이 테스트(위) · Gist 올리기(v2.2).
+
+## VV8. 홈 화면 + `docs/FEATURE-MAP.md`
+
+| 항목 | 내용 |
+|---|---|
+| 커밋 | (최종 보고) |
+| 바뀐 파일 | `src/home/{homeModel.ts,homeModel.test.ts,WeekDots.tsx,MuscleVolumeBars.tsx}`(새) · `src/app/index.tsx`(홈으로 교체) · `scripts/app-scans.test.mjs`(VV8) · `docs/FEATURE-MAP.md`(새) · README(네이티브 앱 절 한 줄) · 이 문서 |
+| 테스트 | 69 파일 / 1492 (68/1456 → +1 파일 · +36: `homeModel.test.ts` 34 · `app-scans` 2) — `npm test` 출력과 같다 |
+| `npm run check` | 전부 통과 |
+
+| PLAN 검증 | 테스트 (`homeModel.test.ts`) |
+|---|---|
+| 웹과 같은 답 — 아홉 경우 | describe `웹과 같은 답`: 정상 주중 · 14일+ 공백(true/false) · 디로드 도달 · Phase 0 달성 · 보상작용 연속 · 진행 중 세션 · 대체(랫풀다운→어시스티드 풀업) · 식단 옛 플랜 · 세션 0건 |
+| 손으로 적은 기대값(리터럴, 근거 `docs/DESIGN.md` 4절) | describe `손으로 적은 기대값` 셋 — 카드 Day id·이유 줄·오래된 줄·도트 배열·큐 id |
+| 배너 글 다섯 | describe `배너 글` 다섯 |
+| `importedAt` UTC 15:30 → `formatDateTimeLocal` | `머리 시각·큐 규칙` 첫 두 개 |
+| `dismissed` · `backup` 없음 · `actions` · `{ empty: true }` | 같은 describe |
+| 속성: 세션 배열 순서 | describe `속성` (fast-check 100회) |
+| 소스 스캔 | `app-scans.test.mjs` "홈 (VV8)" — `homeModel.ts`는 `../core/…`만 import · 헛도는 스캔 막이 |
+
+| 결함 복원 | 실패한 것 |
+|---|---|
+| ⑰ `bannerQueue`에 `backupStale: true` | `homeModel.test.ts` 12개 실패(웹 답과 큐 불일치·`backup` 없음 등) |
+| ⑱ `homeModel.ts`에 `export function suggestNextDay() {}` | `quality-scan --ci` "중복 정의 suggestNextDay" 막음 |
+| ⑲ `deload.due \|\| deload.earlySignal` → `deload.due` | 한 번 대조 첫 줄 `웹 1 \| 앱 0` |
+| 원상복구 | 매번 `cmp` 일치 |
+
+**한 번 대조** (`WEB_FINAL` 태그가 이 레포에 아직 없어 위 "WEB_FINAL" 절의 커밋 `d87ef6d`로 — 같은 코드):
+```
+deload.due || deload.earlySignal | 웹 1 | 앱 1
+phase.allMet && phase.to !== null | 웹 1 | 앱 1
+watches.length > 0 | 웹 1 | 앱 1
+progressions.length > 0 | 웹 1 | 앱 1
+card.resuming | 웹 1 | 앱 1
+bannerWatches(compensationWatches( | 웹 1 | 앱 1
+buildScaleMap(exerciseSettings, routine.rules.weightIncrementKg) | 웹 1 | 앱 1
+hasReturnStep: Boolean(suggestion.returnStep) | 웹 1 | 앱 1
+일 공백 —  | 웹 1 | 앱 1
+디로드 권장 — 세트 50%, 무게 유지 | 웹 1 | 앱 1
+조건을 모두 충족했어요 | 웹 1 | 앱 1
+보상작용 반복 — 무게 하향 검토 | 웹 1 | 앱 1
+증량 제안 | 웹 1 | 앱 1
+WeekDots: 이번 주 · 유산소만 한 날도 … 근력  · 회로 셉니다. | 웹 1 | 앱 1 (셋 모두)
+MuscleVolumeBars: 주간 부위별 볼륨 · 회부터 빈도 미달을 표시합니다 · 노란 뱃지 = … 1회 이하 | 웹 1 | 앱 1 (셋 모두)
+```
+(`grep -c`는 한 줄로 합친 본문에서 센다 — "1"은 "있다"이고 "0"은 "없다"다.)
+
+변이 (`npm run mutation src/home/homeModel.ts`): **86%** (잡음 118 · 살아남음 17 · 테스트 없음 2). 첫 돌림 67%에서 식단 줄·종목 줄·제안 근거·배너 글·머리 글 단언을 더해 올렸다. 남은 것:
+
+| 줄 | 변이 | 남긴 이유 |
+|---|---|---|
+| 85·102·103·122·155·163·171·178 | 글자·구분자 문자열 | 문구만 바뀜(PLAN 허용). 배너 글은 한 번 대조가 웹과 한 글자 단위로 묶는다 |
+| 97 | `?? false`의 `false` → `true` · `?? false` → `&& false` | 세 번째 인자 전체를 `true`로 바꾼 변이(`stored?.isTrainingDay ?? false` → `true`)는 `식단 옛 플랜을 쓰는 날` 테스트가 잡는다(손으로 복원해 실패 확인). 남은 둘은 **오늘 기록이 없을 때만** 값이 달라지는데, 그때 플랜은 기본 플랜(새 플랜, 구성이 안 갈림)이고 옛 플랜이어도 휴식일·훈련일 첫 끼니(아침 07:30)가 같아 같은 답이다 |
+| 145 | `phase.to !== null` 조건 | `to === null`은 마지막 Phase(3)뿐이고 그때 `allMet`이 거짓이라 같은 답 |
+| 189 | `?? []` | `backup` 칸이 `null`인 줄 때문에 있는 방어 — 큐에 `backup`이 없으니 도달하지 않는다 |
+| 207·209 | `slice()`·정렬 비교 | 시드의 종목은 이미 `plannedOrder` 순이라 같은 답 |
+| 223·225 | 옵셔널 체이닝·`목표 충족` 갈래 | 시드 Day는 모두 코어에 있고 점수 기여가 0인 Day가 시드에 없다 |
+
+설계 노트·판단:
+- **`headline` 변형이 없다.** VV6 리뷰: 팔레트 `type`이 Astryx 출처대로 8개(`largeTitle`·`title1~3`·`body`·`footnote`·`caption1~2`)다. PLAN의 "제안 이유(headline accent)"는 **`body` + `strong` + `tone="accent"`**로 대응했다(웹의 `weight="semibold"` accent와 같은 모양). 변형을 더하지 않아 생성물(`palette.generated.ts`)은 그대로다.
+- 임시 `가져오기` 버튼(VV7)은 큰 제목 오른쪽 `Button`(plain)으로 대체됐다. 빈 기기에서는 가운데 `Gist에서 가져오기`(primary)가 같은 `/import`로 간다.
+- 홈 큰 제목은 `headerLargeTitle` + `title: '이왜들'`(문구 E), 화면이 포커스를 받을 때마다 `readAllTables`를 다시 읽는다(`useFocusEffect`) — 가져오기에서 돌아오면 채워진다.
+- `homeModel`의 `banners`는 큐 id 순서 그대로이고 `backup` 칸은 `null`이다(백업 배너 없음). 큐 자체(`queue`)도 내보내 테스트가 직접 본다.
+- 웹과 다른 점은 PLAN 그대로: `backupStale` 늘 `false` · 저장소 위험 배너 없음 · `actions`는 `dismiss`·`returnChoice` · 카드 버튼 자리는 문구 B · `pickedDayId`는 늘 `null`(Day 변경은 v2.2).
+- `WEB_FINAL` 태그는 레포에 아직 없다(PLAN: 지휘자가 PR 1 머지 직전에 만든다). 한 번 대조는 `d87ef6d`로 돌렸다.
+
+**하지 않은 것:** 실기기 확인(`home-empty`·`home`·`home-end`·`home-banners-open`·`home-largetext`, F3~F5) → 화면 검증 단계 · 시작·Day 변경·디로드 시작·Phase 전환(v2.2) · 식단 줄 탭(v2.3).

@@ -1,0 +1,303 @@
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
+import { useCallback, useState } from 'react'
+import { ActivityIndicator, Alert, View } from 'react-native'
+import { cardioText } from '../core/cardio'
+import { parseCompensation, serializeCompensation } from '../core/compensation'
+import { compensationWatches, watchFor } from '../core/compensationWatch'
+import { mmss } from '../core/dates'
+import { applyDayChange, planDayChange } from '../core/dayChange'
+import { doneSets, doneSetsAll, findDayForRecord, routineExerciseOfEntry, totalDoneSets, totalVolume } from '../core/derive'
+import { gymboxAdaptation, gymboxManualWeight } from '../core/gymbox'
+import { exerciseHistory } from '../core/history'
+import { lastNote } from '../core/noteHistory'
+import { lastPainChipText } from '../core/pain'
+import { buildPrefill } from '../core/prefill'
+import { holdReasonText } from '../core/progression'
+import { buildRoutineBundle, exerciseLabel, pickOpenSession, settingValue } from '../core/readModel'
+import { applyAddExercise, applyAddSet, applyCompensation, applyPain, applyPatchSet, applyRemoveSet, applySensoryNote, applySensoryScore, applySkipped, applySubstitute, applyToggleDone } from '../core/sessionOps'
+import { partialEntries, resolveSessionAdjust, sessionAdjustText, sessionReturnRirText, sessionSetPlan } from '../core/setPlan'
+import { zeroWeightHint } from '../core/setRowState'
+import { previewSubstitutes } from '../core/substitute'
+import { DEFAULT_A_ECCENTRIC, DEFAULT_COUNT_IN_SEC, tempoPhasesFor, type AEccentricSec, type CountInSec } from '../core/tempo'
+import { makeRecordKey, parseRecordKey, recordDayIdOf, type Phase, type Session, type SessionEntry, type SetRecord } from '../core/types'
+import { buildScaleMap, formatLadder, isInverseKey, parseLadder, scaleFor } from '../core/weightScale'
+import { changeSession, removeSession, saveExerciseNote, useRecords } from '../state/store'
+import { Badge, Button, Collapsible, ListRow, Screen, Section, Text, useTheme } from '../ui'
+import { ButtonRow, LabeledField, NumberField } from '../ui/Fields'
+import { Panel } from '../ui/Panel'
+import { CardioFields } from '../session/CardioFields'
+import { restFor, startRest, stopRest, useRestCountdown, type RestState } from '../session/rest'
+import { SetInputs } from '../session/SetInputs'
+import { TempoGuide, type GuideRequest } from '../session/TempoGuide'
+import { WorkoutSummary } from '../session/WorkoutSummary'
+
+function RestPanel({ session, rest }: { session: Session; rest: RestState | null }) {
+  const [manual, setManual] = useState(false)
+  const [seconds, setSeconds] = useState(90)
+  const remaining = useRestCountdown(rest)
+  return <Section title="휴식"><Panel>
+    {rest && remaining !== null ? <>
+      <Text variant="title2" strong numeric>{remaining === 0 ? '휴식 끝' : mmss(remaining)}</Text>
+      <Text tone="secondary">{rest.label}{remaining > 0 && rest.alerts === 'off' ? ' · 화면 밖 알림을 사용할 수 없습니다' : ''}</Text>
+      <ButtonRow items={[
+        { title: '−30초', disabled: remaining === 0, onPress: () => startRest(session.id, rest.id, Math.max(1, remaining - 30), rest.label) },
+        { title: '+30초', onPress: () => startRest(session.id, rest.id, remaining + 30, rest.label) },
+      ]} />
+      <Button title={remaining === 0 ? '확인' : '휴식 건너뛰기'} variant="secondary" onPress={() => stopRest(session.id)} />
+    </> : null}
+    <Button title={manual ? '직접 시작 닫기' : '휴식 시간 직접 설정'} variant="plain" onPress={() => setManual(!manual)} />
+    {manual && <>
+      <NumberField value={seconds} label="휴식 시간(초)" whole onChange={setSeconds} />
+      <Button title="휴식 시작" disabled={seconds < 1 || seconds > 3600} onPress={() => { startRest(session.id, `${session.id}:manual`, seconds, '직접 설정'); setManual(false) }} />
+    </>}
+  </Panel></Section>
+}
+
+export default function WorkoutScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>()
+  const router = useRouter()
+  const t = useTheme()
+  const { tables } = useRecords()
+  const session = tables && (id ? tables.sessions.find((s) => s.id === id) : pickOpenSession(tables.sessions))
+  const routine = session && tables?.routines.find((r) => r.id === session.routineId)
+  const [guide, setGuide] = useState<GuideRequest | null>(null)
+  const closeGuide = useCallback(() => setGuide(null), [])
+  const [finishedId, setFinishedId] = useState<string | null>(null)
+  const [finishing, setFinishing] = useState(false)
+  const [substituting, setSubstituting] = useState<string | null>(null)
+  const [remap, setRemap] = useState(false)
+
+  const shown = finishedId ? tables?.sessions.find((s) => s.id === finishedId) : session
+  const shownRoutine = routine ?? (shown && tables?.routines.find((r) => r.id === shown.routineId))
+  if (!tables) return <Screen><ActivityIndicator /></Screen>
+  if (!shown) return <Screen><Stack.Screen options={{ headerShown: true, title: '운동' }} /><Text>열려 있는 운동이 없습니다.</Text></Screen>
+
+  const workout = shown
+  const editing = Boolean(workout.endedAt)
+  const { catalog, allDays } = shownRoutine ? buildRoutineBundle(shownRoutine, tables.exercises) : { catalog: new Map(tables.exercises.map((e) => [e.id, e])), allDays: [] }
+  const day = shownRoutine && findDayForRecord(shownRoutine, workout.dayId)
+  const title = day?.name ?? workout.dayId
+  const gymbox = shownRoutine?.program === 'gymbox-v3'
+  const defaultStep = shownRoutine?.rules.weightIncrementKg ?? 2.5
+  const scales = buildScaleMap(tables.exerciseNotes, defaultStep)
+  const phase = settingValue<Phase>(tables.settings, 'currentPhase', 0)
+  const watches = compensationWatches(tables.sessions)
+  const rest = restFor(tables.settings)
+  const adjust = shownRoutine ? resolveSessionAdjust(workout, shownRoutine, tables.sessions) : null
+  const adjustment = shownRoutine && adjust ? sessionAdjustText(workout, sessionSetPlan(workout, shownRoutine, adjust), adjust) : undefined
+  const missing = finishing ? workout.entries.filter((e) => !e.skipped && doneSets(e).length === 0) : []
+  const partial = finishing ? partialEntries(workout) : []
+  const exerciseName = (key: string) => exerciseLabel(catalog, parseRecordKey(key).exerciseId)
+
+  function save(change: (s: Session) => Session) {
+    try { return changeSession(workout.id, change) } catch { Alert.alert('운동을 저장하지 못했습니다.'); return undefined }
+  }
+
+  function finish() {
+    if (!save((s) => s.endedAt ? s : { ...s, endedAt: new Date().toISOString() })) return
+    stopRest(workout.id)
+    setFinishedId(workout.id)
+    setFinishing(false)
+  }
+
+  function replaceSet(entry: SessionEntry, index: number, reps?: number) {
+    const key = entry.recordKey
+    const next = save((s) => {
+      const row = s.entries.find((e) => e.recordKey === key)?.sets[index]
+      if (!row) return s
+      const patched = reps === undefined ? s : applyPatchSet(s, key, index, { reps })
+      return reps !== undefined && row.done ? patched : applyToggleDone(patched, key, index, new Date())
+    })
+    if (!next || editing) return
+    const owner = `${workout.id}:${key}:${index}`
+    const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry)
+    if (next.entries.find((e) => e.recordKey === key)?.sets[index]?.done) startRest(workout.id, owner, line?.restSec ?? 90, exerciseLabel(catalog, parseRecordKey(key).exerciseId))
+    else stopRest(workout.id, owner)
+  }
+
+  function renderEntry(entry: SessionEntry, entryIndex: number) {
+    const key = entry.recordKey
+    const exercise = catalog.get(parseRecordKey(key).exerciseId)
+    const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry)
+    const originKey = entry.substituteFor ?? key
+    const origin = catalog.get(parseRecordKey(originKey).exerciseId)
+    const settings = tables?.exerciseNotes.find((s) => s.recordKey === key)
+    const inverse = isInverseKey(catalog, key)
+    const scale = scaleFor(scales, key, defaultStep)
+    const signs = exercise?.compensationSigns ?? []
+    const comp = parseCompensation(entry.compensation, signs)
+    const prefill = line && shownRoutine ? buildPrefill({
+      sessions: tables?.sessions ?? [], routine: shownRoutine, recordKey: key, routineExercise: line, phase, scales, inverse,
+    }) : undefined
+    const watch = watchFor(watches, key)
+    const pain = lastPainChipText(prefill?.lastPain, prefill?.lastVerdict, workout.mode)
+    const bodyWeightKg = settingValue<number | undefined>(tables?.settings ?? [], 'bodyWeightKg', undefined)
+    const past = tables?.sessions ?? []
+    const previousSet = (id: string) => exerciseHistory(past, id)[0]?.sets.reduce<SetRecord | undefined>((best, set) => !best || (isInverseKey(catalog, id) ? set.weight < best.weight : set.weight > best.weight) ? set : best, undefined)
+    const alternatives = previewSubstitutes({
+      originalRecordKey: originKey,
+      originalBest: previousSet(originKey),
+      originalRepMax: line?.repMax ?? 12,
+      options: origin?.substitutes ?? [],
+      catalog,
+      lastRecordOf: (candidate) => previousSet(candidate),
+      bodyWeightKg,
+    })
+    const setNote = (patch: { note?: string; weightStepKg?: number; weightLadderKg?: number[] }) => {
+      try { saveExerciseNote({ recordKey: key, ...settings, ...patch }) } catch { Alert.alert('기구 설정을 저장하지 못했습니다.') }
+    }
+    const rirHint = gymbox && line && line.group !== 'core'
+      ? gymboxAdaptation(workout.date) <= 1 ? 'RIR 3~4' : gymboxManualWeight(line) ? (line.group === 'A' ? 'RIR 3 이상 · 하체 중량 제한 우선' : 'RIR 2~3 · 하체 중량 제한 우선') : 'RIR 1~2'
+      : undefined
+
+    return <Section key={key}>
+      <Collapsible title={`${exercise?.shortName ?? key} · ${entry.skipped ? '건너뜀' : `${doneSetsAll(entry).length}/${entry.sets.length}`}`} defaultOpen={entryIndex === 0}>
+        <Panel>
+          {exercise && <Text tone="secondary">{exercise.name} · {exercise.cueTip}</Text>}
+          {line && <Text variant="footnote">{line.repMin}~{line.repMax}회 · 휴식 {mmss(line.restSec)}{rirHint ? ` · ${rirHint}` : ''}</Text>}
+          {sessionReturnRirText(workout, entry) && <Text variant="footnote" tone="secondary">{sessionReturnRirText(workout, entry)}</Text>}
+          {line?.note ? <Text variant="footnote" tone="secondary">{line.note}</Text> : null}
+          {entry.substituteFor && origin ? <Badge label={`${origin.shortName} 대체`} /> : null}
+          {entry.extra ? <Badge label="추가 종목" /> : null}
+          {entry.performedOrder !== null && <Text variant="footnote">수행 순서 {entry.performedOrder}</Text>}
+          {!editing && !!prefill?.lastSets.length && <Text variant="footnote" tone="secondary">직전 {prefill.lastSets.map((s) => `${s.weight}kg×${s.reps}`).join(' · ')}</Text>}
+          {!editing && pain && <Text variant="footnote" tone="error">{pain}</Text>}
+          {!editing && watch && <Text variant="footnote" tone="error">보상작용 {watch.streak}회 연속</Text>}
+          {!editing && prefill?.lastVerdict?.kind === 'hold' && <Text variant="footnote" tone="secondary">{holdReasonText(prefill.lastVerdict.reason)}</Text>}
+          {!editing && prefill?.lastVerdict?.kind === 'up' && gymbox && <Text variant="footnote" tone="success">
+            {line && gymboxManualWeight(line) ? '반복수·RIR 조건 충족 · 하체 중량 제한과 발 상태 우선' : '반복수·RIR 조건 충족 · 기구 최소 단위로 증량 검토'}
+          </Text>}
+          {!editing && prefill?.bGroup?.kind === 'recover' && <Text variant="footnote" tone="accent">감각 유지 · 다음 무게 회복 검토</Text>}
+          {!editing && prefill?.bGroup?.kind === 'revert' && <Text variant="footnote" tone="error">감각 저하 · 이전 무게 {prefill.bGroup.to}kg</Text>}
+          {!editing && lastNote(past, key)?.note && <Text variant="footnote" tone="secondary">지난 메모 · {lastNote(past, key)?.note}</Text>}
+          {entry.sets.map((set, i) => {
+            const ordinal = entry.sets.slice(0, i + 1).filter((s) => Boolean(s.warmup) === Boolean(set.warmup)).length
+            const patch = (p: Partial<SetRecord>) => save((s) => applyPatchSet(s, key, i, p))
+            return <View key={i} style={{ gap: t.space[1] }}>
+              <SetInputs set={set} label={`${set.warmup ? '워밍업' : '세트'} ${ordinal}`} scale={scale} patch={patch}
+                toggle={() => replaceSet(entry, i)} rir={gymbox && line?.group !== 'core'}
+                guide={!editing && line && settingValue(tables?.settings ?? [], 'tempoGuide', false) ? () => {
+                  stopRest(workout.id)
+                  setGuide({
+                    phases: tempoPhasesFor(exercise?.tempo, line.group, settingValue<AEccentricSec>(tables?.settings ?? [], 'aEccentricSec', DEFAULT_A_ECCENTRIC)),
+                    max: line.repMax,
+                    countIn: settingValue<CountInSec>(tables?.settings ?? [], 'tempoCountInSec', DEFAULT_COUNT_IN_SEC),
+                    onDone: (reps) => { setGuide(null); replaceSet(entry, i, reps) },
+                  })
+                } : undefined}
+                remove={entry.sets.length <= 1 ? undefined : () => Alert.alert('세트를 삭제할까요?', undefined, [
+                  { text: '취소', style: 'cancel' }, { text: '삭제', style: 'destructive', onPress: () => {
+                    stopRest(workout.id)
+                    save((s) => applyRemoveSet(s, key, i))
+                  } },
+                ])} />
+              {zeroWeightHint(set, inverse, exercise?.allowZeroWeight) && <Text variant="footnote" tone="error">무게가 0kg으로 기록됐어요.</Text>}
+            </View>
+          })}
+          <ButtonRow items={[
+            { title: '세트 추가', onPress: () => save((s) => applyAddSet(s, key)) },
+            { title: '워밍업 추가', onPress: () => { stopRest(workout.id); save((s) => applyAddSet(s, key, { warmup: true })) } },
+            { title: entry.skipped ? '건너뛰기 해제' : '건너뛰기', onPress: () => save((s) => applySkipped(s, key, !entry.skipped)), disabled: entry.sets.some((s) => s.done) },
+            ...(!editing && (alternatives.length || entry.substituteFor) ? [{ title: '대체 운동', onPress: () => setSubstituting(substituting === key ? null : key), disabled: entry.sets.some((s) => s.done) }] : []),
+          ]} />
+          {substituting === key && <View style={{ gap: t.space[2] }}>
+            {alternatives.filter((option) => option.recordKey !== key).map((option) => <Button key={option.recordKey} variant="secondary"
+              title={`${option.exercise.shortName}${option.startWeight === undefined ? ' · 무게 직접 입력' : ` · ${option.startWeight}kg`}`}
+              onPress={() => {
+                save((s) => applySubstitute(s, key, { recordKey: option.recordKey, setCount: entry.sets.filter((x) => !x.warmup).length || 1, weight: option.startWeight ?? 0, reps: line?.repMin ?? 12 }))
+                setSubstituting(null)
+              }} />)}
+            {entry.substituteFor && <Button title="원래 종목으로" variant="plain" onPress={() => {
+              save((s) => applySubstitute(s, key, { recordKey: originKey, setCount: entry.sets.filter((x) => !x.warmup).length || 1, weight: previousSet(originKey)?.weight ?? 0, reps: line?.repMin ?? 12 }))
+              setSubstituting(null)
+            }} />}
+          </View>}
+          <Collapsible title="기구 설정 · 통증 · 감각 · 자세">
+            <Panel>
+              <LabeledField label="기구 설정 메모" value={settings?.note ?? ''} onChange={(note) => setNote({ note })} multiline />
+              <NumberField label="무게 증감 단위(kg)" value={settings?.weightStepKg ?? defaultStep} onChange={(weightStepKg) => { if (weightStepKg > 0) setNote({ weightStepKg }) }} />
+              <LadderField value={formatLadder(settings?.weightLadderKg ?? [])} onSave={(weightLadderKg) => setNote({ weightLadderKg })} />
+              <Button title={entry.pain ? '통증 있음 ✓' : '통증 기록'} variant="secondary" onPress={() => save((s) => applyPain(s, key, entry.pain ? undefined : { note: '' }))} />
+              {entry.pain && <LabeledField label="통증 메모" value={entry.pain.note} onChange={(note) => save((s) => applyPain(s, key, { note }))} />}
+              {line?.group === 'B' && <ButtonRow items={([0, 1, 2, 3] as const).map((score) => ({
+                title: `감각 ${score}${entry.sensoryScore === score ? ' ✓' : ''}`,
+                onPress: () => save((s) => applySensoryScore(s, key, score)),
+              }))} />}
+              <LabeledField label="운동 메모" value={entry.sensoryNote ?? ''} onChange={(note) => save((s) => applySensoryNote(s, key, note))} />
+              <ButtonRow items={signs.map((sign) => ({
+                title: `${comp.signs.includes(sign) ? '✓ ' : ''}${sign}`,
+                onPress: () => save((s) => applyCompensation(s, key, serializeCompensation({ ...comp, signs: comp.signs.includes(sign) ? comp.signs.filter((x) => x !== sign) : [...comp.signs, sign] }))),
+              }))} />
+              <LabeledField label="보상작용 직접 입력" value={comp.free} onChange={(free) => save((s) => applyCompensation(s, key, serializeCompensation({ ...comp, free })))} />
+            </Panel>
+          </Collapsible>
+        </Panel>
+      </Collapsible>
+    </Section>
+  }
+
+  return <Screen>
+    <Stack.Screen options={{ headerShown: true, title: editing ? '운동 기록' : '운동 중', headerRight: !editing ? () => <Button title="종료" variant="plain" onPress={() => setFinishing(!finishing)} /> : undefined }} />
+    <Text variant="title2" strong>{title}</Text>
+    <Text tone="secondary">{workout.date} · {workout.mode === 'normal' ? '일반' : workout.mode === 'deload' ? '디로드' : '복귀'} · 완료 {totalDoneSets(workout)}세트 · {Math.round(totalVolume(workout, (key) => isInverseKey(catalog, key)) * 10) / 10}kg</Text>
+    {workout.cardio && <Text tone="secondary">{cardioText(workout.cardio)}</Text>}
+    {!editing && <RestPanel key={rest?.at ?? workout.id} session={workout} rest={rest?.sessionId === workout.id ? rest : null} />}
+    {(editing || finishing) && <>
+      {adjustment && <Text variant="footnote" tone="secondary">{adjustment}</Text>}
+      {missing.length > 0 && <Text tone="warning">미수행 · {missing.map((entry) => exerciseName(entry.recordKey)).join(' · ')}</Text>}
+      {partial.length > 0 && <Text tone="warning">세트 남음 · {partial.map((row) => `${exerciseName(row.recordKey)} ${row.done}/${row.rows}`).join(' · ')}</Text>}
+      <LabeledField label="세션 메모" value={workout.sessionNote ?? ''} onChange={(sessionNote) => save((s) => ({ ...s, sessionNote }))} multiline />
+      <CardioFields cardio={workout.cardio} gymbox={gymbox} onChange={(cardio) => save((s) => ({ ...s, cardio }))} />
+      {!editing && <Button title="운동 마치고 저장" onPress={finish} />}
+    </>}
+    {editing && shownRoutine && <WorkoutSummary session={workout} sessions={tables.sessions} routine={shownRoutine} catalog={catalog} phase={phase} scales={scales} />}
+    {workout.entries.map(renderEntry)}
+    {!editing && shownRoutine && <Section><Collapsible title="다른 Day 종목 추가"><Panel>
+      {shownRoutine.days.flatMap((candidate) => candidate.exercises.map((line) => {
+        const key = makeRecordKey(line.exerciseId, recordDayIdOf(candidate))
+        if (workout.entries.some((e) => e.recordKey === key)) return null
+        return <Button key={key} title={`${exerciseLabel(catalog, line.exerciseId)} · ${candidate.name}`} variant="plain" onPress={() => {
+          const prefill = buildPrefill({ sessions: tables.sessions, routine: shownRoutine, recordKey: key, routineExercise: line, phase, scales, inverse: isInverseKey(catalog, key) })
+          save((s) => applyAddExercise(s, { recordKey: key, setCount: line.sets, reps: prefill.best?.reps ?? line.repMin, weight: prefill.best?.weight ?? 0 }))
+        }} />
+      }))}
+    </Panel></Collapsible></Section>}
+    {editing && shownRoutine && <Section><Panel>
+      <Button title={remap ? 'Day 선택 닫기' : '기록의 Day 변경'} variant="secondary" onPress={() => setRemap(!remap)} />
+      {remap && allDays.filter((candidate) => candidate.id !== workout.dayId).map((candidate) => <ListRow key={candidate.id} title={candidate.name}
+        description={candidate.subtitle} onPress={() => {
+          const plan = planDayChange(workout, shownRoutine, candidate.id)
+          if (!plan) return
+          const keys = [...plan.remapped, ...plan.kept, ...plan.unchanged].map((row) => row.to)
+          if (new Set(keys).size !== keys.length) { Alert.alert('종목 기록이 겹쳐 Day를 변경할 수 없습니다.'); return }
+          Alert.alert(`${candidate.name}(으)로 변경할까요?`, `새 Day로 옮기는 종목 ${plan.remapped.length}개 · 현재 기록 줄을 유지하는 종목 ${plan.kept.length + plan.unchanged.length}개`, [
+            { text: '취소', style: 'cancel' },
+            { text: '변경', onPress: () => {
+              const next = save((s) => applyDayChange(s, shownRoutine, candidate.id))
+              if (next) setRemap(false)
+            } },
+          ])
+        }} />)}
+    </Panel></Section>}
+    {editing ? <Button title="완료" onPress={() => router.back()} /> : <Button title={finishing ? '종료 항목 닫기' : '운동 종료'} onPress={() => setFinishing(!finishing)} />}
+    <Button title={editing ? '이 운동 기록 삭제' : '진행 중 운동 버리기'} variant="plain" onPress={() =>
+      Alert.alert('이 운동을 삭제할까요?', '이 운동의 입력 내용이 삭제됩니다.', [
+        { text: '취소', style: 'cancel' },
+        { text: '삭제', style: 'destructive', onPress: () => {
+          try { removeSession(workout.id); stopRest(workout.id); router.back() } catch { Alert.alert('운동을 삭제하지 못했습니다.') }
+        } },
+      ])
+    } />
+    {guide && <TempoGuide request={guide} close={closeGuide} />}
+  </Screen>
+}
+
+function LadderField({ value, onSave }: { value: string; onSave: (ladder?: number[]) => void }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const parsed = parseLadder(draft ?? value)
+  return <>
+    <LabeledField label="실제 핀 무게(쉼표로 구분)" value={draft ?? value} onChange={setDraft} />
+    {parsed.error && <Text variant="footnote" tone="error">{parsed.error}</Text>}
+    {draft !== null && <Button title="핀 무게 저장" variant="secondary" disabled={Boolean(parsed.error)} onPress={() => { onSave(parsed.ladder); setDraft(null) }} />}
+  </>
+}

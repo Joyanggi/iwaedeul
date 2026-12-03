@@ -1,6 +1,7 @@
 import { parseRecordKey } from './types'
 import { hasCompensation } from './compensation'
 import { hasPain } from './pain'
+import { gymboxAdaptation, gymboxManualWeight } from './gymbox'
 import type {
   Exercise,
   Phase,
@@ -51,6 +52,9 @@ export interface ProgressionSuggestion {
 /** 증량하지 않는 이유. 판정 순서(위에서 처음 걸리는 것)가 곧 우선순위다. */
 export type HoldReason =
   | { kind: 'phase0' } // Phase 0 + allowProgressionInPhase0=false
+  | { kind: 'gymbox-adaptation' }
+  | { kind: 'rir'; minimum: number; maximum?: number }
+  | { kind: 'mixed-weight' }
   | { kind: 'pain' } // 통증 있음 (LL2)
   | { kind: 'compensation' } // 보상작용 있음
   | { kind: 'reps'; reached: number; total: number; repMax: number } // 상단 도달 세트 수 / 수행 세트 수
@@ -78,12 +82,15 @@ export function judgeProgression(args: {
   pain?: boolean
   mode?: SessionMode
   scale?: WeightScale
+  date?: string
+  plannedSets?: number
 }): ProgressionVerdict | undefined {
   const { routine, routineExercise, phase, sets } = args
-  if (routineExercise.group !== 'A' || sets.length === 0) return undefined
+  const gymbox = routine.program === 'gymbox-v3'
+  if (sets.length === 0 || (gymbox ? routineExercise.group === 'core' : routineExercise.group !== 'A')) return undefined
 
   const from = Math.max(...sets.map((s) => s.weight))
-  if (phase === 0 && !routine.rules.allowProgressionInPhase0) {
+  if (!gymbox && phase === 0 && !routine.rules.allowProgressionInPhase0) {
     return { kind: 'hold', from, reason: { kind: 'phase0' } }
   }
   if (args.pain) {
@@ -101,12 +108,26 @@ export function judgeProgression(args: {
     }
   }
   // 기준은 루틴 정의값(routineExercise.sets) — 디로드로 줄어든 세트 수가 아니다.
-  if (sets.length < routineExercise.sets) {
+  const planned = args.plannedSets ?? routineExercise.sets
+  const missingSets = args.plannedSets === undefined ? sets.length < routineExercise.sets : sets.length < args.plannedSets
+  if (missingSets) {
     return {
       kind: 'hold',
       from,
-      reason: { kind: 'sets', done: sets.length, planned: routineExercise.sets, mode: args.mode ?? 'normal' },
+      reason: { kind: 'sets', done: sets.length, planned, mode: args.mode ?? 'normal' },
     }
+  }
+  if (gymbox) {
+    if (!args.date || gymboxAdaptation(args.date) < 3 || args.mode === 'deload' || args.mode === 'return') {
+      return { kind: 'hold', from, reason: { kind: 'gymbox-adaptation' } }
+    }
+    const lower = gymboxManualWeight(routineExercise)
+    const minimum = lower ? (routineExercise.group === 'A' ? 3 : 2) : 1
+    const maximum = lower ? (routineExercise.group === 'A' ? undefined : 3) : 2
+    if (sets.some((s) => s.rir === undefined || s.rir < minimum || (maximum !== undefined && s.rir > maximum))) {
+      return { kind: 'hold', from, reason: { kind: 'rir', minimum, maximum } }
+    }
+    if (sets.some((s) => s.weight !== from)) return { kind: 'hold', from, reason: { kind: 'mixed-weight' } }
   }
   const scale = args.scale ?? { step: routine.rules.weightIncrementKg }
   return { kind: 'up', from, to: nextWeightForProgression(from, scale) }
@@ -121,6 +142,12 @@ const MODE_SUFFIX: Record<SessionMode, string> = {
 /** 보류 사유 문구 — 화면·내보내기가 쓰는 문구는 여기 한 곳에만 둔다 */
 export function holdReasonText(reason: HoldReason): string {
   switch (reason.kind) {
+    case 'gymbox-adaptation':
+      return '정규 루틴에서 증량 검토'
+    case 'rir':
+      return `모든 작업 세트에 RIR ${reason.maximum === undefined ? `${reason.minimum} 이상` : `${reason.minimum}~${reason.maximum}`} 기록 필요`
+    case 'mixed-weight':
+      return '계획 세트의 중량을 맞춰 증량 조건 확인'
     case 'phase0':
       return 'Phase 0 — 증량 판정 꺼짐'
     case 'pain':
@@ -180,6 +207,8 @@ export function progressionVerdicts(
       compensation: entry.compensation,
       pain: hasPain(entry),
       mode: session.mode,
+      date: session.date,
+      plannedSets: routine.program === 'gymbox-v3' ? entry.plannedSets : undefined,
       scale: { ...scaleFor(scales, entry.recordKey, routine.rules.weightIncrementKg), inverse },
     })
     if (verdict) out.set(entry.recordKey, verdict)

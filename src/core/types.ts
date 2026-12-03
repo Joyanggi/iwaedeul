@@ -29,6 +29,7 @@ export interface RoutineTemplate {
    */
   seedRevision: number
   createdAt: string // ISO
+  program?: 'gymbox-v3'
   isActive: boolean // 활성 루틴은 하나
   /**
    * DESIGN.md §3 인터페이스에는 없지만 §8 시드 JSON에는 존재한다.
@@ -82,6 +83,7 @@ export interface RoutineExercise {
    * 검증만 한다. (v2.4 전 Day에서 종목 1개 = 부위 1개로 합이 정확히 맞는다)
    */
   muscle: MuscleKey
+  secondaryMuscles?: MuscleKey[]
   sets: number
   repMin: number
   repMax: number
@@ -93,6 +95,10 @@ export interface RoutineExercise {
 }
 
 /** 복귀 무게 규칙 (KK1). 'keep' 그대로 · 'oneStep' 종목 무게 단위로 한 칸 · 'pctSnapDown' weightPct만큼 줄인 값 이하의 기구 무게 */
+export function exerciseMuscles(exercise: RoutineExercise): MuscleKey[] {
+  return [...new Set([exercise.muscle, ...(exercise.secondaryMuscles ?? [])])]
+}
+
 export type ReturnWeightRule = 'keep' | 'oneStep' | 'pctSnapDown'
 
 export interface ReturnProtocolStep {
@@ -230,6 +236,7 @@ export interface SetRecord {
   weight: number // kg
   reps: number
   done: boolean
+  rir?: number
   doneAt?: string
   /**
    * 워밍업 세트 (T7). 볼륨·증량 판정·PR·Phase 조건에서 **제외**된다.
@@ -286,6 +293,8 @@ export interface SessionEntry {
    * 대체·Day 변경은 entry를 펼쳐 복사하므로 그대로 따라간다. 얹은 종목·normal 세션·JJ 이전 기록에는 없다.
    */
   plannedSets?: number
+  /** 생성 후 세트를 추가하거나 제거해도 원래 생성 세트 수가 유지된다. */
+  generatedSets?: number
   /**
    * KK1. 복귀 감량이 실제로 걸린 루틴 종목 entry에만, 그리고 base > 0일 때만.
    * base = 생성 때 세트별 프리필 기준 무게 중 최댓값(최고 무게 기준), given = returnWeightFor(base).

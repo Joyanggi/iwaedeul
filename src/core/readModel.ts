@@ -84,6 +84,7 @@ export function pickOpenSession(sessions: Session[]): Session | undefined {
 // ─── 식단 (옛 useDiet.ts) ────────────────────────────────
 
 export interface DietReadModel {
+  trainedDates: Set<string>
   plans: DietPlan[]
   /** 그 달 범위 기록 — 캘린더 링(D3)과 연속 카운트가 같은 데이터를 쓴다 */
   days: DietDay[]
@@ -124,6 +125,7 @@ export function buildDietData(args: {
   const trained = strengthDates(sessions)
   return {
     plans,
+    trainedDates: trained,
     days: resolveTrainingDays(rawDays, trained, splitPlanIds(plans)),
     defaultPlanId: (defaultRow?.value as string | undefined) ?? null,
     variantDefaults: (variantRow?.value as Record<string, number> | undefined) ?? EMPTY_DEFAULTS,

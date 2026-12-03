@@ -5,7 +5,8 @@
  *   코어의 모든 파일: 상대 경로이고 풀면 src/core/ 안, 또는 src/data/의 .json
  *   테스트 파일(*.test.ts)만 추가로: vitest, fast-check
  * import 지정자는 원문에서, 전역은 주석·문자열을 지운 글에서 찾는다(quality-scan.mjs의 stripComments).
- * VV4가 레이어 규칙(checkLayers)을 여기에 더한다.
+ * 레이어 규칙(checkLayers, v2.0 15절 규칙 2·3)은 src 전체를 본다: DB 모듈은 src/db, 기기 모듈은 src/platform,
+ * 플랫폼 분기는 src/ui에서만, src/app에는 테스트 파일을 두지 않는다(Expo Router가 라우트로 만든다).
  *
  * 사용: node scripts/boundary.mjs [--check]   --check이면 위반이 있을 때 종료 코드 1
  */
@@ -78,24 +79,58 @@ const FIX = {
 }
 
 export function render(violations) {
-  return violations.map((v) => `${v.path}:${v.line} — ${v.kind === 'import' ? `허용되지 않는 import '${v.detail}'` : `금지된 전역 ${v.detail}`} — ${FIX[v.kind]}`).join('\n')
+  return violations
+    .map((v) => (v.kind === 'layer' ? `${v.path}:${v.line} — ${v.detail}` : `${v.path}:${v.line} — ${v.kind === 'import' ? `허용되지 않는 import '${v.detail}'` : `금지된 전역 ${v.detail}`} — ${FIX[v.kind]}`))
+    .join('\n')
 }
 
-function listCore(dir = join(ROOT, CORE)) {
+const DB_MODULE = /^(expo-sqlite|drizzle-orm\/expo-sqlite)(\/|$)/
+const DEVICE_MODULE = /^(expo-secure-store|expo-haptics|expo-audio|expo-notifications|expo-file-system|expo-sharing|expo-crypto)(\/|$)/
+const PLATFORM_USE = /(?<![\w$.])Platform\s*\.\s*(select|OS)\b/g
+
+/**
+ * 레이어 규칙을 검사한다. src/core는 checkCore가 따로 본다.
+ * @param {{ path: string, text: string }[]} files
+ * @returns {{ path: string, line: number, kind: 'layer', detail: string }[]}
+ */
+export function checkLayers(files) {
+  const out = []
+  for (const f of files) {
+    if (!f.path.startsWith('src/') || f.path.startsWith(CORE)) continue
+    const stripped = stripComments(f.text)
+    const layer = (m, detail) => out.push({ path: f.path, line: lineOf(f.text, m.index), kind: 'layer', detail })
+    for (const site of SPECIFIER_SITES) {
+      for (const m of stripped.matchAll(site)) {
+        const start = m.index + m[0].indexOf(m[1]) + 1
+        const spec = f.text.slice(start, start + m[2].length)
+        if (spec.includes('\\')) continue
+        if (DB_MODULE.test(spec) && !f.path.startsWith('src/db/')) layer(m, `'${spec}'는 src/db 밖에서 import할 수 없다 — DB는 src/db가 감싼다`)
+        if (DEVICE_MODULE.test(spec) && !f.path.startsWith('src/platform/')) layer(m, `'${spec}'는 src/platform 밖에서 import할 수 없다 — 기기 모듈은 platform이 감싼다`)
+      }
+    }
+    if (!f.path.startsWith('src/ui/')) {
+      for (const m of stripped.matchAll(PLATFORM_USE)) layer(m, `Platform.${m[1]}는 src/ui 밖에서 쓸 수 없다 — 플랫폼 분기는 ui 부품이 한다`)
+    }
+    if (f.path.startsWith('src/app/') && isTest(f.path)) out.push({ path: f.path, line: 1, kind: 'layer', detail: 'src/app에 테스트 파일을 둘 수 없다 — Expo Router가 라우트로 만든다' })
+  }
+  return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : a.line - b.line))
+}
+
+function listSrc(dir = join(ROOT, 'src')) {
   const files = []
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, e.name)
-    if (e.isDirectory()) files.push(...listCore(full))
+    if (e.isDirectory()) files.push(...listSrc(full))
     else if (/\.[cm]?[jt]sx?$/.test(e.name)) files.push({ path: full.slice(ROOT.length + 1).split('\\').join('/'), text: readFileSync(full, 'utf8') })
   }
   return files
 }
 
 function main() {
-  const files = listCore()
-  const violations = checkCore(files)
+  const files = listSrc()
+  const violations = [...checkCore(files), ...checkLayers(files)]
   if (violations.length === 0) {
-    console.log(`경계 검사: src/core ${files.length}개 파일, 위반 0`)
+    console.log(`경계 검사: src ${files.length}개 파일, 위반 0`)
     return
   }
   console.error(render(violations))

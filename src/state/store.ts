@@ -1,0 +1,117 @@
+import { useSyncExternalStore } from 'react'
+import { SYNC_BOOKKEEPING_KEYS, type BackupTables } from '../core/backup'
+import { db, dbReady } from '../db/client'
+import { readAllTables } from '../db/readAll'
+import * as records from '../db/records'
+
+type Snapshot = { tables: BackupTables | null; failed: boolean; revision: number }
+let snapshot: Snapshot = { tables: null, failed: false, revision: 0 }
+const listeners = new Set<() => void>()
+
+function publish(next: Omit<Snapshot, 'revision'>, changed = false) {
+  snapshot = { ...next, revision: snapshot.revision + (changed ? 1 : 0) }
+  for (const listener of listeners) listener()
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
+function replaceRow<K extends keyof BackupTables>(
+  table: K,
+  key: (row: BackupTables[K][number]) => string,
+  id: string,
+  row?: BackupTables[K][number],
+) {
+  if (!snapshot.tables) return
+  const rows = snapshot.tables[table].filter((item) => key(item) !== id)
+  if (row) rows.push(row)
+  publish({ tables: { ...snapshot.tables, [table]: rows }, failed: false }, table !== 'settings' || !SYNC_BOOKKEEPING_KEYS.includes(id))
+}
+
+export function refreshRecords(changed = false) {
+  let tables = readAllTables(db)
+  if (tables.routines.length > 0 && (!tables.routines.some((r) => r.program === 'gymbox-v3') || tables.dietPlans.length === 0)) {
+    records.installGymbox(db)
+    tables = readAllTables(db)
+  }
+  publish({ tables, failed: false }, changed)
+}
+
+void dbReady.then(() => refreshRecords()).catch(() => publish({ tables: null, failed: true }))
+
+export function useRecords() {
+  return useSyncExternalStore(subscribe, () => snapshot)
+}
+
+export function startFresh() {
+  records.seedNewInstall(db)
+  refreshRecords()
+}
+
+export function saveSetting(key: string, value: unknown) {
+  records.writeSetting(db, key, value)
+  replaceRow('settings', (r) => r.key, key, { key, value })
+}
+
+export function startSession(session: Parameters<typeof records.insertSession>[1]) {
+  if (!records.insertSession(db, session)) return false
+  replaceRow('sessions', (s) => s.id, session.id, session)
+  return true
+}
+
+export function changeSession(id: string, change: Parameters<typeof records.updateSession>[2]) {
+  const value = records.updateSession(db, id, change)
+  if (value) replaceRow('sessions', (s) => s.id, id, value)
+  return value
+}
+
+export function removeSession(id: string) {
+  records.deleteSession(db, id)
+  replaceRow('sessions', (s) => s.id, id)
+}
+
+export function changeDietDay(date: string, change: Parameters<typeof records.writeDietDay>[2]) {
+  const day = records.writeDietDay(db, date, change)
+  replaceRow('dietDays', (d) => d.date, date, day)
+}
+
+export function removeDietDay(date: string) {
+  records.deleteDietDay(db, date)
+  replaceRow('dietDays', (d) => d.date, date)
+}
+
+export function saveExerciseNote(note: Parameters<typeof records.writeExerciseNote>[1]) {
+  records.writeExerciseNote(db, note)
+  replaceRow('exerciseNotes', (n) => n.recordKey, note.recordKey, note)
+}
+
+export function saveDietPlan(plans: Parameters<typeof records.addDietPlans>[1]) {
+  records.addDietPlans(db, plans)
+  refreshRecords(true)
+}
+
+export function saveRoutine(routine: Parameters<typeof records.writeRoutine>[1], catalog?: Parameters<typeof records.writeRoutine>[2]) {
+  records.writeRoutine(db, routine, catalog)
+  refreshRecords(true)
+}
+
+export function removeRoutine(id: string) {
+  records.deleteRoutine(db, id)
+  refreshRecords(true)
+}
+
+export function currentRecords() {
+  return snapshot.tables
+}
+
+export function saveCustomExercise(exercise: Parameters<typeof records.writeCustomExercise>[1]) {
+  records.writeCustomExercise(db, exercise)
+  replaceRow('exercises', (e) => e.id, exercise.id, exercise)
+}
+
+export function removeCustomExercise(id: string) {
+  records.deleteCustomExercise(db, id)
+  replaceRow('exercises', (e) => e.id, id)
+}

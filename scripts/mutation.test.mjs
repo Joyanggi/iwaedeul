@@ -8,6 +8,10 @@ describe('mutation: 대상', () => {
     ['src/core/setPlan.test.ts', false],
     ['src/screens/HomeScreen.tsx', false],
     ['src/core/sub/deep.ts', false],
+    ['src/db/rows.ts', true],
+    ['src/db/importBackup.test.ts', false],
+    ['src/db/client.ts', false],
+    ['src/home/homeModel.ts', true],
     ['scripts/incidents.mjs', false],
   ])('%s → %s', (path, expected) => {
     expect(isTarget(path)).toBe(expected)

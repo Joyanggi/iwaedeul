@@ -2,15 +2,14 @@
 
 > 16개월간 기록이 없었던 것이 문제였다. 그래서 "기록하는 마찰"을 최소화하는 것만을 목표로 만든 1인용 운동 기록 앱.
 
-`TypeScript` · `Expo (React Native)` · `SQLite + Drizzle` · `Vitest (fast-check)` · `ESLint` · `Knip` · `StrykerJS`
+`Expo` · `React Native` · `TypeScript` · `expo-sqlite + Drizzle` · `expo-secure-store`
 
 헬스장에서 세트별 반복수, 감각 점수, 보상작용, 실제 수행 순서를 실시간으로 입력하고,
 그 기록을 Markdown으로 내보내 LLM에게 바로 분석시키는 것까지를 한 흐름으로 묶은 앱입니다.
 서버도 로그인도 없고, 데이터는 전부 기기 안에 있으며 Gist로 백업합니다.
 
-**지금 상태 (2026-11-27):** 웹앱(PWA, v1.21.0)에서 **iOS 네이티브 앱(Expo)으로 옮기는 중**입니다.
-레포에는 순수 TS 코어(`src/core`)와 검사 도구가 있고, 앱 골격(Expo·SQLite·Gist 가져오기·테마·홈)은
-[PLAN v2.1](docs/PLAN-v2.1.md) PR 2(VV4~VV8)가 만듭니다. 전체 단계는 [PLAN v2.0](docs/PLAN-v2.0.md) 10절.
+**iOS 네이티브 앱(Expo)**에서 운동과 식단을 기록합니다. 웹앱에서 만든 Gist 백업이나 JSON 백업을 가져올 수 있습니다.
+짐박스 분당정자점에서 사용할 피지크 v3.0은 **루틴** 화면에서 선택합니다. 기존 피지크 v2.4와 기록도 함께 열 수 있습니다.
 웹 소스는 레포에서 지웠고 커밋 `d87ef6d`(`WEB_FINAL`)에 있습니다. 레포 이름이 `workout-tracker`였던 시절의
 Pages 주소는 더 이상 유지하지 않습니다.
 
@@ -34,8 +33,7 @@ Pages 주소는 더 이상 유지하지 않습니다.
 
 ## 기능
 
-웹앱 v1.21.0(`WEB_FINAL`) 기준의 기능 목록이다. 네이티브 앱이 이 목록을 단계별로 다시 짓는다 —
-v2.1 홈(읽기 전용)·Gist 가져오기 → v2.2 세션·휴식 타이머·로컬 알림 → v2.3 나머지 화면(PLAN v2.0 10절).
+웹앱 v1.21.0(`WEB_FINAL`)에서 이어받은 기능입니다.
 
 | 탭 | 내용 |
 |---|---|
@@ -228,7 +226,7 @@ v2.1 홈(읽기 전용)·Gist 가져오기 → v2.2 세션·휴식 타이머·�
 ### 백업 · 비밀값
 
 - **Gist 토큰은 세 겹으로 백업에서 차단한다** (§11)
-  웹(WEB_FINAL)은 세 겹으로 막았다. 레포에는 백업 형식이 거르는 겹(stripSecrets·isSecretSettingKey, src/core/backup.ts·secrets.ts)이 남고, 네이티브의 토큰 저장은 VV7.
+  웹(WEB_FINAL)은 세 겹으로 막았다. 레포에는 백업 형식이 거르는 겹(stripSecrets·isSecretSettingKey, src/core/backup.ts·secrets.ts)이 남고, 네이티브의 토큰 저장은 → 네이티브 앱 절.
 
 - **Gist API가 1MB에서 응답을 자르므로 `truncated`면 `raw_url`로 다시 받는다**
   잘린 `content`를 그대로 파싱하면, 운 나쁘게 배열 경계에서 잘렸을 때 **파싱은 성공하고
@@ -242,6 +240,23 @@ v2.1 홈(읽기 전용)·Gist 가져오기 → v2.2 세션·휴식 타이머·�
   같은 상태 코드인데 사용자가 할 일이 정반대입니다. "권한을 고쳐라"와 "기다려라"를
   뒤집어 알려주면 잘 되던 토큰을 다시 발급하는 헛수고를 시킵니다. 네트워크 실패도
   분리합니다 — 헬스장 신호가 나쁜 것을 "토큰이 유효하지 않다"고 하면 설정을 지우게 됩니다.
+
+### 네이티브 앱 (v2.1~)
+
+- **SQLite 행은 기본키 + 승격 열 + 원래 객체(JSON) 하나다.** 판정 함수가 세션 객체를 통째로 받으므로 정규화하지 않는다. 읽기는 JSON만 쓰고, 승격 열은 한 변환 함수(`src/db/rows.ts`)가 JSON에서 만든다.
+- **가져오기는 넣고 다시 읽어 잰 뒤 다르면 되돌린다.** 세션·세트·총 볼륨·식단 일수와 테이블별 행 수, 내용 지문이 백업과 같아야 커밋된다. "들어갔다"가 아니라 "같다"가 조건이다.
+- **테마는 라이트·다크 두 벌을 같이 만들고, 값은 Astryx에서 생성한다.** 다크는 카드·보조 버튼 면·테두리를 팔레트 단계로 올린 값(v2.0 7절)으로 시작했고, 대비 하한을 테스트가 잰다. 생성물(`src/ui/palette.generated.ts`)은 손으로 고치지 않는다(`node scripts/theme-tokens.mjs`).
+- **Gist 토큰은 Keychain(`expo-secure-store`)에만 둔다.** SQLite 설정 쓰기와 백업 내보내기에서 비밀 키를 거릅니다.
+- 세트와 식단을 바꾸면 SQLite에 바로 기록합니다. 앱을 다시 열면 진행 중인 세션을 이어서 엽니다.
+- 휴식 타이머는 종료 시각을 저장합니다. iOS에서는 알림 권한을 허용하면 화면을 잠갔을 때도 로컬 알림을 받을 수 있습니다.
+- Gist를 업데이트하기 전에 마지막으로 읽은 원격 버전을 확인합니다. 다른 기기에서 갱신한 Gist가 있으면 기존 백업을 확인하거나 별도 Gist로 백업할 수 있습니다.
+
+### 짐박스 분당정자점 · 피지크 v3.0
+
+- 주 4회는 월 Push, 화 Pull, 목 Lower & Core, 토 Aesthetic Upper입니다. 주 3회는 Upper A, Lower, Upper B이며 주 2회는 전신 A, 전신 B입니다.
+- 12월 7~13일은 종목당 1~2세트, 14~20일은 정규 계획의 약 75%, 21일부터는 정규 세트가 생성됩니다. 힙 쓰러스트는 적응 후 루틴 화면에서 켤 수 있습니다.
+- 새 기구와 대체 기구에는 독립적인 기록 키를 씁니다. 12월 21일부터 웨이트 종목의 세트별 반복수·RIR과 자세 기록으로 증량 검토를 표시합니다. 하체는 사용자가 실제 기구에서 중량 제한과 발 상태를 확인해 결정합니다.
+- 이전 웹앱 백업을 iOS 앱으로 복원할 수 있습니다. 새 앱에서 만든 v3.0 백업은 v3.0의 종목·부위 데이터를 아는 앱에서 복원합니다.
 
 ## 데이터 모델
 
@@ -263,6 +278,7 @@ erDiagram
 무게 단위를 함께 담고, `dietDays`는 날짜가 PK라 "하루 하나"를 스키마가 강제합니다).
 웹은 IndexedDB(Dexie)에, 네이티브 앱은 같은 일곱 테이블을 SQLite(Drizzle)에 둡니다 — 세션 안의 중첩(`entries[].sets[]`)은
 JSON 열로 두고 쿼리에 쓰는 값만 열로 꺼냅니다(PLAN v2.0 4.1). 백업 JSON 형식은 웹과 같아서 Gist 백업을 그대로 가져옵니다.
+앱은 같은 일곱 테이블을 SQLite(`src/db/schema.ts`)에 둔다 — 행 = 기본키 + 승격 열 + body(JSON).
 직접 등록한 음식은 테이블을 늘리지 않고 settings의 userFoods 행 하나에 둡니다. 스키마 버전을 올리지 않아야 배포를 되돌릴 수 있기 때문입니다.
 dietDays의 행은 플랜 슬롯 기록(slots)과 시간별 먹은 것(log)을 함께 담습니다.
 루틴에서 뺀 Day·종목(retiredDays·retiredExercises)과 직접 만든 종목(exercises의 custom)도 테이블·스키마 버전을 늘리지 않는 선택 필드입니다.
@@ -310,9 +326,10 @@ suggestNextDay(sessions, routine, today):
 ## Tech Stack
 
 - 언어: TypeScript
-- 테스트: Vitest + fast-check(속성 테스트). 개수는 `npm test`가 말해줍니다
-- 검사: `npm run check` 하나가 CI와 같은 목록을 돕니다 — 흔적 검사(자체 스크립트), 경계 검사(`src/core`가 순수한지), ESLint, Knip(안 쓰는 파일·의존성), 타입, 테스트. 변이 테스트(StrykerJS, `npm run mutation`)는 로컬에서 돌리고, CodeQL·OSV-Scanner는 별도 워크플로로 돕니다
-- 앱: 전환 중 — VV4
+- 런타임: Expo SDK(버전은 `package.json`이 말합니다) · 화면: Expo Router · 저장: expo-sqlite + Drizzle · 비밀값: expo-secure-store
+- 테스트: Vitest(node) + fast-check(속성 테스트) + better-sqlite3. 개수는 `npm test`가 말해줍니다
+- 검사: `npm run check` 하나가 CI와 같은 목록을 돕니다 — 흔적·경계·린트·knip·타입·테스트·번들. 변이 테스트(StrykerJS, `npm run mutation`)는 로컬에서 돌리고, CodeQL·OSV-Scanner는 별도 워크플로로 돕니다
+- 배포: 맥북 Xcode → 아이폰(무료 계정이라 7일마다 재설치)
 
 ## 프로젝트 구조
 
@@ -324,7 +341,24 @@ src/
                 phaseReadiness · pr · weightScale · substitute
                 compensationWatch · bGroupGuide
   data/         시드 JSON (routine-v2.4.json · exercises.json · diet-plans.json)
+  app/          Expo Router — 라우트 파일만(_layout · index · import)
+  db/           schema · client · 가져오기 엔진 (VV5·VV7)
+  platform/     기기 모듈을 부르는 곳(secureToken — VV7)
+  ui/           테마 토큰 · 부품 (VV6)
+  home/         홈 화면의 모델·구역 부품 (VV8)
 scripts/        검사·하네스 도구
+```
+
+`app/`은 라우트만 둡니다(파일마다 라우트가 되므로 부품·테스트를 두지 않는다). 화면의 모델·구역 부품은 `src/<화면>/`에.
+`core`는 아무것도 모르고, 기기 모듈은 `platform`만, 플랫폼 분기는 `ui`만 부릅니다(`scripts/boundary.mjs`).
+
+### Architecture
+
+```
+src/app ─▶ src/home · src/ui ─▶ src/core
+              │
+              └─▶ src/db (SQLite) ◀── 가져오기 ◀── Gist
+                  src/platform (Keychain)
 ```
 
 로직을 `core/`의 순수 함수로 몰아두고 화면은 그것을 호출만 합니다. Day 제안, 증량 판정,
@@ -335,6 +369,8 @@ scripts/        검사·하네스 도구
 
 ```bash
 npm install
+echo 'APPLE_TEAM_ID=<Xcode Personal Team ID>' > .env.local   # 커밋하지 않는다
+npx expo run:ios --device                                    # 아이폰에 구워 설치
 npm test          # 전체 스위트
 npm run check     # CI와 같은 검사 전부
 ```
@@ -382,9 +418,9 @@ npm run check     # CI와 같은 검사 전부
 |---|---|---|
 | v1.0 ~ v1.21 | 웹앱(PWA) — 세션 기록·휴식 타이머·대시보드·기록·분석·식단·Gist 백업 | ✅ 완료, 동결(`WEB_FINAL`) |
 | v2.0 | 네이티브 전환 설계(Expo, DB 재설계) | ✅ 설계 |
-| v2.1 | 골격 — 웹 지우기·코어 이사(PR 1) ✅ · Expo 앱·SQLite·Gist 가져오기·테마·홈(PR 2) | 진행 중 |
-| v2.2 | 헬스장 경로 — 세션·세트 입력·휴식 타이머 + 로컬 알림·소리/햅틱·템포 가이드, 앱 → Gist 백업 | 예정 |
-| v2.3 | 나머지 화면 — 식단·기록·분석·루틴 편집·설정(테마 선택) | 예정 |
+| v2.1 | 웹 코어·Expo·SQLite·Gist 가져오기·테마·홈 | 소스 반영 |
+| v2.2 | 세션·세트 입력·휴식 타이머·iOS 로컬 알림·템포 가이드·Gist 백업 | 소스 반영 · 실기기 확인 필요 |
+| v2.3 | 식단·기록·분석·루틴 편집·설정 | 소스 반영 · 실기기 확인 필요 |
 | v2.4 | 계정·동기화 — Supabase([PLAN v1.22](docs/PLAN-v1.22.md) 설계 그대로, 저장 계층만 SQLite) | 예정 |
 | v2.5 | 출시 — 아이콘·스플래시·(유료 가입 후) TestFlight·안드로이드 빌드 | 예정 |
 
@@ -405,7 +441,7 @@ npm run check     # CI와 같은 검사 전부
 ## Limitations
 
 - **1인용입니다.** 다중 사용자, 로그인, 서버 동기화가 없습니다(동기화는 v2.4). 기기를 바꾸면 Gist 백업으로 옮깁니다.
-- 특정 루틴(피지크형 상체 루틴 v2.4)의 기록 방식에 맞춰 설계됐습니다. 루틴은 고치거나 JSON으로 교체할 수 있지만, 감각 점수·보상작용 같은 기록 항목 구조는 고정입니다. Day·종목 구성이 다른 루틴으로 바꾸면 새 루틴에 없는 Day·종목의 기록은 Day 이름·그룹 없이 보입니다(기록은 남고, 되돌리면 원래대로 보입니다. 그 루틴을 삭제하면 되돌릴 수 없습니다).
+- 루틴은 고치거나 JSON으로 추가할 수 있습니다. 완료한 운동은 기록에 연결된 루틴으로 표시하며, 세션이 연결된 루틴은 목록에서 삭제할 수 없습니다.
 - 직접 만든 종목에는 대체 종목·보상작용 체크리스트·시작 무게 추정이 없습니다. 루틴 JSON 내보내기에는 직접 만든 종목이 실리지 않으므로 기기를 옮길 때는 전체 백업을 씁니다.
 - 인바디·체중 추이는 기록하지 않습니다 (별도 앱으로 관리 중). 체중은 어시스티드 머신 보조 무게 역산용으로 현재 값 하나만 저장합니다.
 - 식단은 **정해진 플랜의 준수 여부**와, 플랜 밖에서 먹은 것의 **시간별 기록**을 받습니다. 음식 DB·칼로리 검색·사진 인식은 하지 않습니다 (과설계 + 입력 마찰).

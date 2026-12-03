@@ -1,0 +1,74 @@
+import { Stack } from 'expo-router'
+import { useState } from 'react'
+import { sensoryTrend, strengthRecordKeys, strengthTrend, substituteUses, weeklyBars } from '../core/analysis'
+import { findDayForRecord } from '../core/derive'
+import { todayLocal } from '../core/dates'
+import { exerciseLabel, pickActiveRoutine, settingValue } from '../core/readModel'
+import { parseRecordKey, type Phase } from '../core/types'
+import { BarChart, ScoreCells } from '../records/Charts'
+import { isInverseKey } from '../core/weightScale'
+import { useRecords } from '../state/store'
+import { Collapsible, ListRow, Screen, Section, Segmented, Text } from '../ui'
+import { Panel } from '../ui/Panel'
+
+const METRICS = [
+  { label: '무게×횟수', key: 'topLoad', unit: 'kg·회' },
+  { label: '볼륨', key: 'volume', unit: 'kg' },
+  { label: 'e1RM', key: 'e1rm', unit: 'kg' },
+] as const
+
+export default function AnalysisScreen() {
+  const { tables } = useRecords()
+  const [pickedRoutine, setPickedRoutine] = useState<string | null>(null)
+  const [pickedKey, setPickedKey] = useState<string | null>(null)
+  const [metricIndex, setMetricIndex] = useState(0)
+  const header = <Stack.Screen options={{ title: '분석', headerShown: true }} />
+  const routine = tables && pickActiveRoutine(tables.routines, pickedRoutine ?? settingValue<string | null>(tables.settings, 'activeRoutineId', null))
+  if (!tables || !routine) return <Screen>{header}<Text>분석할 기록이 없습니다.</Text></Screen>
+  const today = todayLocal()
+  const catalog = new Map(tables.exercises.map((exercise) => [exercise.id, exercise]))
+  const sessions = tables.sessions.filter((s) => s.routineId === routine.id)
+  const phase = settingValue<Phase>(tables.settings, 'currentPhase', 0)
+  const keys = strengthRecordKeys(sessions, routine, { includeB: phase >= 2 || routine.program === 'gymbox-v3', isInverse: (key) => isInverseKey(catalog, key) })
+  const recordKey = keys.find((k) => k.recordKey === pickedKey)?.recordKey ?? keys[0]?.recordKey
+  const points = recordKey ? strengthTrend(sessions, recordKey) : []
+  const metric = METRICS[metricIndex]
+  const weekly = weeklyBars(sessions, today, 8, routine.rules.deloadMinSessionsPerWeek)
+  const sensory = sensoryTrend(sessions, routine, today)
+  const substitutions = substituteUses(sessions)
+  const label = (key: string) => {
+    const { exerciseId, dayId } = parseRecordKey(key)
+    return `${exerciseLabel(catalog, exerciseId)} · ${findDayForRecord(routine, dayId)?.name ?? dayId}`
+  }
+
+  return <Screen>{header}
+    <Section><Collapsible title={routine.name}>
+      {tables.routines.map((r) => <ListRow key={r.id} title={r.name} value={r.id === routine.id ? '✓' : undefined} onPress={() => { setPickedRoutine(r.id); setPickedKey(null) }} />)}
+    </Collapsible></Section>
+    <Section title="종목별 추이"><Panel>
+      {recordKey ? <>
+        <Collapsible title={label(recordKey)}>
+          {keys.map((k) => <ListRow key={k.recordKey} title={label(k.recordKey)} onPress={() => setPickedKey(k.recordKey)} />)}
+        </Collapsible>
+        <Segmented values={METRICS.map((m) => m.label)} selectedIndex={metricIndex} onChange={setMetricIndex} />
+        <BarChart rows={points.map((p) => ({ label: p.date.slice(5), value: p[metric.key] }))} unit={metric.unit} />
+        {points.length > 0 && <Text variant="footnote" tone="secondary">최근 {points[points.length - 1].date} · {points[points.length - 1].topWeight}kg × {points[points.length - 1].maxReps}회</Text>}
+      </> : <Text tone="secondary">완료한 세트가 없습니다.</Text>}
+    </Panel></Section>
+    <Section title="주간 운동 횟수"><Panel>
+      <Text variant="footnote" tone="secondary">목표 주 {routine.rules.deloadMinSessionsPerWeek}회</Text>
+      <BarChart rows={weekly.map((row) => ({ label: row.label, value: row.count }))} unit="회" target={routine.rules.deloadMinSessionsPerWeek} />
+    </Panel></Section>
+    <Section title="감각 점수 · 4주 평균"><Panel>
+      {sensory.recordKeys.length === 0 && <Text tone="secondary">감각 점수 기록이 없습니다.</Text>}
+      {sensory.recordKeys.map((key) => <Section key={key} title={label(key)}>
+        <ScoreCells cells={sensory.buckets.map((b) => ({ label: b.label, score: b.scores[key], count: b.counts[key] }))} />
+      </Section>)}
+      {sensory.weak.map((row) => <Text key={row.recordKey} tone="secondary">{label(row.recordKey)} · 평균 {row.average}점 ({row.count}회)</Text>)}
+    </Panel></Section>
+    <Section title="대체 운동 수행">
+      {substitutions.length === 0 ? <Panel><Text tone="secondary">대체 운동 기록이 없습니다.</Text></Panel> : substitutions.map((s) => <ListRow
+        key={`${s.recordKey}/${s.originRecordKey}`} title={label(s.recordKey)} description={`원 종목 ${label(s.originRecordKey)}`} value={`${s.count}회`} />)}
+    </Section>
+  </Screen>
+}

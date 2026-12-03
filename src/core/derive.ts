@@ -1,3 +1,4 @@
+import { exerciseMuscles } from './types'
 import type {
   MuscleKey,
   RecordKey,
@@ -218,10 +219,12 @@ export function weeklyVolume(
       if (n === 0) continue
       // 대체 수행(T8)은 원 종목의 부위로 집계한다 — 자리가 없어 기계를 바꾼 것이
       // 그 부위를 하지 않은 것이 되면 §4 볼륨 예산이 같은 부위를 또 배정한다
-      const muscle = muscleOfEntry(routine, entry)
-      if (!muscle) continue // v2.5+ 루틴이 부위를 바꿔도 집계만 건너뛴다 (§3)
-      sets[muscle] = (sets[muscle] ?? 0) + n
-      touched.add(muscle)
+      const planned = routineExerciseOfEntry(routine, entry)
+      if (!planned) continue
+      for (const muscle of exerciseMuscles(planned)) {
+        sets[muscle] = (sets[muscle] ?? 0) + n
+        touched.add(muscle)
+      }
     }
     for (const muscle of touched) exposures[muscle] = (exposures[muscle] ?? 0) + 1
   }

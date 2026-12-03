@@ -2,6 +2,7 @@ import type {
   Phase,
   ReturnProtocolStep,
   RoutineDay,
+  RoutineExercise,
   RoutineTemplate,
   Session,
   SessionEntry,
@@ -38,6 +39,9 @@ export function buildSession(args: {
   phase: Phase
   today: string
   now?: Date
+  sessionId?: string
+  setLimits?: ReadonlyMap<string, number>
+  preventPrefillIncrease?: (exercise: RoutineExercise) => boolean
   returnStep?: ReturnProtocolStep
   /** 표시 무게가 클수록 쉬운 종목 (T8 어시스티드) — 프리필 기준 기록 비교 방향이 반대다 */
   isInverse?: (recordKey: string) => boolean
@@ -62,7 +66,7 @@ export function buildSession(args: {
 
   const prefills = new Map<string, RecordPrefill>()
   const entries: SessionEntry[] = day.exercises
-    .slice()
+    .filter((e) => !args.setLimits || args.setLimits.has(e.exerciseId))
     .sort((a, b) => a.plannedOrder - b.plannedOrder)
     .map((routineExercise) => {
       const recordKey = makeRecordKey(routineExercise.exerciseId, recordDayIdOf(day))
@@ -81,7 +85,7 @@ export function buildSession(args: {
       prefills.set(recordKey, prefill)
 
       // 세트 수 조절. 최소 1세트는 남긴다
-      const setCount = adjustedSetCount(routineExercise.sets, setPct)
+      const setCount = adjustedSetCount(args.setLimits?.get(routineExercise.exerciseId) ?? routineExercise.sets, setPct)
 
       /*
        * 복귀 무게 (KK1). 기구에 있는 무게만 쓴다. **기록 없는 종목(추정 시작 무게)에는 걸지 않는다** —
@@ -98,7 +102,7 @@ export function buildSession(args: {
       }
       let baseMax = 0
       const sets = Array.from({ length: setCount }, (_, i) => {
-        const base = defaultSetFor(prefill, i, routineExercise, mode)
+        const base = defaultSetFor(prefill, i, routineExercise, args.preventPrefillIncrease?.(routineExercise) ? 'return' : mode)
         baseMax = Math.max(baseMax, base.weight)
         return applies && modeAdjust
           ? { ...base, weight: returnWeightFor(base.weight, modeAdjust, scale) }
@@ -118,13 +122,14 @@ export function buildSession(args: {
         compensation: NO_COMPENSATION, // 빈칸 금지 규칙을 기본값으로 마찰 없이 충족 (§5.2)
         skipped: false,
         // normal이면 키를 만들지 않는다 (JJ1)
-        ...(modeAdjust ? { plannedSets: routineExercise.sets } : {}),
+        ...(modeAdjust || args.setLimits ? { plannedSets: routineExercise.sets } : {}),
+        ...(args.setLimits ? { generatedSets: setCount } : {}),
         ...(returnWeight ? { returnWeight } : {}),
       }
     })
 
   const session: Session = {
-    id: crypto.randomUUID(),
+    id: args.sessionId ?? crypto.randomUUID(),
     date: today,
     dayId: day.id,
     routineId: routine.id,
