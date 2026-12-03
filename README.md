@@ -439,7 +439,7 @@ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_<key>
 | v2.2 | 세션·세트 입력·휴식 타이머·iOS 로컬 알림·템포 가이드·Gist 백업 | 소스 반영 · 실기기 확인 필요 |
 | v2.3 | 식단·기록·분석·루틴 편집·설정 | 소스 반영 · 실기기 확인 필요 |
 | v2.4 | 계정·동기화 — Supabase([PLAN v1.22](docs/PLAN-v1.22.md), SQLite) | 소스 반영 · Supabase·두 기기 확인 필요 |
-| v2.5 | 출시 — 아이콘·스플래시·(유료 가입 후) TestFlight·안드로이드 빌드 | 예정 |
+| v2.5 | 출시 — 아이콘·스플래시·(유료 가입 후) TestFlight·안드로이드 빌드 | 아이콘·스플래시 소스 반영 · 출시 검증 필요 |
 
 웹 시절의 단계별 PLAN·구현 기록·실사용 보고·스크린샷은 레포에서 지웠고 태그 `archive/web-era`에 있습니다
 (`git show archive/web-era:docs/PLAN-v1.13.md`).
