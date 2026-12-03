@@ -5,7 +5,7 @@ PLAN v2.0의 4.3절과 PLAN v1.22의 TT1~TT3를 네이티브 앱에 적용했다
 | 작업 | 구현과 검증 |
 |---|---|
 | TT1 행 단위 동기화 | SQLite 장부·서버 커서, SHA-256, 마지막 업로드 우선, 대량 삭제 보류. 메모리 SQLite 두 대가 가짜 서버를 통해 같은 기록으로 수렴하고, 받을 도중 바뀐 기기 기록은 보존되는 것을 확인했다. |
-| TT2 서버와 인증 | `supabase/schema.sql`에 계정별 RLS, 서버 시각, 계정 삭제 함수. REST 모킹으로 페이지 경계·배치·오류·인증 헤더를 검사했다. 앱은 공개용 키를 사용하고 로그인 세션은 SecureStore에 둔다. |
+| TT2 서버와 인증 | `supabase/migrations/20261203064800_native_sync.sql`에 계정별 RLS, 서버 시각, 계정 삭제 함수. REST 모킹으로 페이지 경계·배치·오류·인증 헤더를 검사했다. 앱은 공개용 키를 사용하고 로그인 세션은 SecureStore에 둔다. |
 | TT3 앱에서 사용 | 설정 계정 카드, 로그인·가입, 처음 연결의 합치기/받기, 포그라운드 및 편집 뒤 동기화, 전체 백업 복원과 홈 안내를 연결했다. 사용자 결정에 따라 로그아웃은 로그인 세션만 지우며 기기 기록과 장부를 남긴다. |
 | TT4 Gist 제거 | 실제 계정과 두 기기로 확인한 뒤 별도 작업한다. |
 
@@ -22,3 +22,5 @@ PLAN v2.0에서 기기마다 다를 수 있는 테마를 동기화에서 제외�
 R1은 SQLite에 별도 테이블만 추가했다. R3은 비밀값을 SecureStore에서 읽고 SQLite 쓰기·가져오기·백업·동기화에서 차단한다. R5의 커서는 서버 UTC 시각으로 계산하며 운동·식단의 날짜 처리와 판정은 유지한다.
 
 인증 오류 매핑과 정책 근거는 [Supabase Auth 오류 코드](https://supabase.com/docs/guides/auth/debugging/error-codes)와 [Supabase Data API 보안](https://supabase.com/docs/guides/api/securing-your-api)을 참조했다.
+
+Supabase GitHub 연동이 읽도록 SQL을 시간순 마이그레이션에 두었다. 로컬 PostgreSQL에서 적용을 두 번 실행했고 익명 조회 거부, 두 계정의 읽기·쓰기 분리, 서버 갱신 시각, 자기 계정 삭제 후 다른 계정 기록 보존을 확인했다.

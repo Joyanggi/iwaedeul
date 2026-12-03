@@ -1,5 +1,3 @@
-begin;
-
 create table if not exists public.records (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   tbl text not null check (tbl in ('routines', 'exercises', 'sessions', 'settings', 'exerciseNotes', 'dietPlans', 'dietDays')),
@@ -42,5 +40,3 @@ create or replace function public.delete_my_account() returns void
 $$;
 revoke all on function public.delete_my_account() from public, anon, authenticated;
 grant execute on function public.delete_my_account() to authenticated;
-
-commit;

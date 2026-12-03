@@ -383,7 +383,7 @@ npm run check     # CI와 같은 검사 전부
 
 ### Supabase 연결
 
-Supabase SQL Editor에서 [supabase/schema.sql](supabase/schema.sql)을 적용하고 이메일과 비밀번호 로그인을 설정합니다. 가입 직후 앱에서 로그인하려면 Email 공급자의 확인 메일 설정을 꺼야 합니다. 로컬 빌드의 `.env.local`에 아래 두 값을 넣고 다시 빌드하면 설정 탭에 계정 카드가 나타납니다.
+Supabase GitHub 연동에서 운영 배포를 사용하면 운영 브랜치에 반영된 마이그레이션을 배포합니다. 수동으로 연결할 때는 Supabase SQL Editor에서 [supabase/migrations/20261203064800_native_sync.sql](supabase/migrations/20261203064800_native_sync.sql)을 적용하고 이메일과 비밀번호 로그인을 설정합니다. 가입 직후 앱에서 로그인하려면 Email 공급자의 확인 메일 설정을 꺼야 합니다. 로컬 빌드의 `.env.local`에 아래 두 값을 넣고 다시 빌드하면 설정 탭에 계정 카드가 나타납니다.
 
 ```dotenv
 EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
