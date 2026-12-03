@@ -291,11 +291,12 @@ describe('VV8 머리 시각·큐 규칙', () => {
     expect(m.header).toMatchObject({ routineName: '피지크형 상체 루틴 v2.4', phaseLabel: 'Phase 1', doneLabel: '누적 27세션' })
     expect(m.banners.map((b) => b.id)).toEqual(m.queue)
   })
-  it('importedAt이 UTC 15:30이면 머리 글은 formatDateTimeLocal의 결과 — UTC를 잘라 쓰지 않는다', () => {
-    const iso = '2026-11-26T15:30:00.000Z'
+  it.each([
+    '2026-11-26T15:30:00.000Z',
+    '2026-11-27T00:30:00+09:00',
+  ])('가져온 같은 시각 %s를 기기의 현지 시각으로 표시한다', (iso) => {
     const m = model(tables({ settings: [{ key: 'nativeImport', value: { exportedAt: iso } } as SettingRow] }))
-    expect(m.header.importedLabel).toBe(`웹 기록 ${formatDateTimeLocal(iso)} 기준`)
-    expect(m.header.importedLabel).not.toContain('2026-11-26 15:30')
+    expect(m.header.importedLabel).toBe(`웹 기록 ${formatDateTimeLocal('2026-11-26T15:30:00.000Z')} 기준`)
   })
   it('nativeImport가 없으면 머리 시각 글이 없다', () => {
     expect(model(tables()).header.importedLabel).toBeNull()
