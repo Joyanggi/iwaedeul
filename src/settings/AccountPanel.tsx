@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { ActivityIndicator, Alert, View } from 'react-native'
+import { ActivityIndicator, Alert, Image, View } from 'react-native'
+import googleMark from '../../assets/google-sign-in.png'
 import { formatDateTimeLocal } from '../core/dates'
 import {
-  authenticate, cloudAvailable, dismissCloudNotice, resolveCloudHold, resolveCloudJoin, signOutCloud, syncNow, useCloudStatus,
+  authenticate, authenticateWithProvider, cloudAvailable, dismissCloudNotice, resendConfirmation, resolveCloudHold, resolveCloudJoin, signOutCloud, syncNow, useCloudStatus,
 } from '../state/cloudSync'
 import { Banner, Button, Collapsible, Divider, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
 
@@ -13,11 +14,9 @@ function confirm(title: string, message: string, button: string, action: () => P
   ])
 }
 
-function AccountForm({ busy, message, knownEmail, verifyEmail }: {
+function AccountForm({ busy, knownEmail }: {
   busy: boolean
-  message?: string
   knownEmail?: string
-  verifyEmail?: boolean
 }) {
   const t = useTheme()
   const [email, setEmail] = useState(knownEmail ?? '')
@@ -33,8 +32,6 @@ function AccountForm({ busy, message, knownEmail, verifyEmail }: {
   }
 
   return <>
-    <Text tone="secondary">로그인하면 다른 기기에서도 운동과 식단 기록을 이어갈 수 있어요.</Text>
-    {verifyEmail && <Banner tone="info" title="이메일을 확인해 주세요" message="확인 링크를 누른 뒤 이 화면에서 로그인해 주세요." />}
     <Segmented label="계정 작업" values={['로그인', '가입']} selectedIndex={signup ? 1 : 0} onChange={(i) => {
       if (busy) return
       setSignup(i === 1)
@@ -54,26 +51,38 @@ function AccountForm({ busy, message, knownEmail, verifyEmail }: {
         <TextField accessibilityLabel="비밀번호" value={password} onChangeText={setPassword}
           style={{ flex: 1, minWidth: 0 }} editable={!busy} autoCapitalize="none" autoCorrect={false}
           secureTextEntry={!visible} autoComplete={signup ? 'new-password' : 'current-password'} onSubmitEditing={submit} />
-        <Button title={visible ? '숨기기' : '보기'} accessibilityLabel={visible ? '비밀번호 숨기기' : '비밀번호 보기'}
+        <Button title={visible ? '비밀번호 숨기기' : '비밀번호 보기'} icon={visible ? 'eyeOff' : 'eye'} iconOnly
           variant="plain" onPress={() => setVisible(!visible)} />
       </View>
     </View>
-    {message && <Text tone="error" accessibilityLiveRegion="polite">{message}</Text>}
     <Button title={busy ? '확인 중…' : signup ? '가입' : '로그인'} disabled={!canSubmit} onPress={submit} />
-    <Text variant="footnote" tone="secondary">서버에 저장된 기록은 앱 운영자가 볼 수 있습니다.</Text>
   </>
 }
 
 export function AccountPanel() {
   const t = useTheme()
   const { status, busy, phase } = useCloudStatus()
-  if (!cloudAvailable) return <Section title="계정 및 동기화"><Panel>
-    <Text tone="secondary">계정 동기화를 사용할 수 없어요. 기록은 기기에 저장되며 데이터 파일로 옮길 수 있습니다.</Text>
-  </Panel></Section>
+  if (!cloudAvailable) return null
 
   return <Section title="계정 및 동기화"><Panel>
-    {status.kind === 'signedOut' && <AccountForm key={`${status.email ?? ''}:${Boolean(status.verifyEmail)}`}
-      busy={busy} message={status.message} knownEmail={status.email} verifyEmail={status.verifyEmail} />}
+    {status.kind === 'signedOut' && <>
+      <Button title="Google로 로그인" variant="secondary" disabled={busy} onPress={() => { void authenticateWithProvider('google') }}
+        leading={<Image source={googleMark} accessible={false} style={{ width: t.space[5], height: t.space[5] }} />} />
+      <Button title="Apple로 로그인" icon="apple" variant="secondary" disabled={busy}
+        onPress={() => { void authenticateWithProvider('apple') }} />
+      {busy && <ActivityIndicator color={t.colors.accent} accessibilityLabel="로그인 확인 중" />}
+      {status.message && <Text tone="error" accessibilityLiveRegion="polite">{status.message}</Text>}
+      {status.verifyEmail && status.email && <Banner tone="info"
+        title={status.confirmationResent ? '확인 메일을 다시 보냈어요' : '이메일 확인이 필요해요'}
+        message="메일의 확인 링크를 누른 뒤 로그인해 주세요.">
+        <Button title="확인 메일 다시 보내기" variant="plain" disabled={busy}
+          onPress={() => { if (status.email) void resendConfirmation(status.email) }} />
+      </Banner>}
+      <Collapsible key={String(Boolean(status.verifyEmail))} title="이메일로 로그인" defaultOpen={status.verifyEmail}>
+        <Panel><AccountForm busy={busy} knownEmail={status.email} /></Panel>
+      </Collapsible>
+      <Text variant="caption1" tone="secondary">서버 기록은 앱 운영자가 볼 수 있어요.</Text>
+    </>}
     {status.kind === 'foreign' && <>
       <Banner tone="warning" title="다른 계정의 기록이 이 기기에 있습니다"
         message={`${status.email} 계정의 기록을 보호하기 위해 다른 계정으로 연결할 수 없습니다.`} />

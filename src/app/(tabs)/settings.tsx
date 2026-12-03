@@ -142,7 +142,7 @@ export default function SettingsScreen() {
     </Section>
     <Section title="운동 신호">
       {toggle('템포 가이드', usesTempo, (v) => set('tempoGuide', v))}
-      <Panel>
+      <Collapsible title="신호 세부 설정"><Panel>
         <View style={{ gap: t.space[1] }}>
           <Text variant="footnote" tone="secondary" strong>템포 준비 시간</Text>
           <Segmented label="템포 준비 시간" values={COUNT_IN_OPTIONS.map((s) => `${s}초`)} selectedIndex={COUNT_IN_OPTIONS.findIndex((s) => s === settingValue<number>(settings, 'tempoCountInSec', DEFAULT_COUNT_IN_SEC))}
@@ -158,7 +158,7 @@ export default function SettingsScreen() {
           <Segmented label="운동 신호 볼륨" values={['기본', '크게', '최대']} selectedIndex={volumes.findIndex((s) => s === settingValue<string>(settings, 'soundVolume', 'normal'))}
             onChange={(i) => { if (volumes[i]) set('soundVolume', volumes[i]) }} />
         </View>
-      </Panel>
+      </Panel></Collapsible>
       <Divider />
       {toggle('무음에서 운동 신호 재생', ignoresSilent, (v) => set('ignoreSilent', v), false)}
     </Section>
@@ -183,22 +183,22 @@ export default function SettingsScreen() {
         onPress={() => { set('bodyWeightKg', bodyWeight.trim() ? Number(bodyWeight.replace(',', '.')) : null); setBodyWeight(null) }} />}
     </Panel></Section>}
     <Section title="데이터 파일"><Panel>
-      <Button title="전체 백업 JSON 내보내기" variant="secondary" onPress={() => share('workout-tracker-backup.json', JSON.stringify(makeBackup(currentRecords() ?? all), null, 2))} />
-      <JsonInput title="전체 백업 JSON 복원" onLoad={stageBackup} />
+      <Button title="백업 내보내기" accessibilityLabel="전체 백업 JSON 내보내기" icon="share" variant="secondary" onPress={() => share('workout-tracker-backup.json', JSON.stringify(makeBackup(currentRecords() ?? all), null, 2))} />
+      <JsonInput title="백업 복원" onLoad={stageBackup} />
       {stagedBackup && <>
         <Text>{stagedBackup.exportedAt.slice(0, 10)} · 세션 {stagedBackup.sessions.length}건 · 식단 {stagedBackup.dietDays?.length ?? 0}일</Text>
         <Button title="확인 후 복원" disabled={blocked} onPress={applyBackup} />
         <Button title="취소" variant="plain" onPress={() => setStagedBackup(null)} />
       </>}
-      <Collapsible title="운동·식단 Markdown 내보내기"><Panel>
+      <Collapsible title="Markdown 내보내기"><Panel>
         <LabeledField label="시작일(YYYY-MM-DD)" value={from} onChange={setFrom} />
         <LabeledField label="종료일(YYYY-MM-DD)" value={to} onChange={setTo} />
         <Button title="Markdown 공유" disabled={!routine || !isDate(from) || !isDate(to) || from > to} onPress={markdown} />
       </Panel></Collapsible>
     </Panel></Section>
     <Section title="식단 플랜 JSON"><Panel>
-      <Button title="식단 플랜 내보내기" variant="secondary" onPress={() => share('diet-plans.json', JSON.stringify({ plans: all.dietPlans }, null, 2))} />
-      <JsonInput title="식단 플랜 가져오기" onLoad={stagePlans} />
+      <Button title="내보내기" accessibilityLabel="식단 플랜 내보내기" icon="share" variant="secondary" onPress={() => share('diet-plans.json', JSON.stringify({ plans: all.dietPlans }, null, 2))} />
+      <JsonInput title="가져오기" onLoad={stagePlans} />
       {stagedPlans.length > 0 && <>
         <Text>{stagedPlans.map((p) => p.name).join(' · ')}</Text>
         <Button title="식단 플랜 추가" onPress={applyPlans} />

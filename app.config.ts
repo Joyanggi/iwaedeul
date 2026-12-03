@@ -35,6 +35,7 @@ const config: ExpoConfig = {
     'expo-sqlite',
     'expo-secure-store',
     'expo-status-bar',
+    'expo-web-browser',
     ['expo-splash-screen', { image: launchMark, imageWidth: 160, backgroundColor: launchBackgroundColor }],
   ],
 }

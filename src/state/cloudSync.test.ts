@@ -13,6 +13,9 @@ const fixture = vi.hoisted(() => ({
   forgetAccount: vi.fn(),
   linkAccount: vi.fn(() => { fixture.linked = true }),
   signUp: vi.fn(),
+  supportsProvider: vi.fn<(provider: 'google' | 'apple') => Promise<boolean>>(),
+  social: vi.fn<() => Promise<{ code: string; verifier: string } | null>>(),
+  exchangeCode: vi.fn<() => Promise<CloudSession>>(),
   push: vi.fn<() => Promise<void>>(),
   cycle: vi.fn<typeof runSyncCycle>(async () => ({ status: 'done', pulled: 0, pushed: 0, conflicts: 0 })),
   effects: [] as (() => void | (() => void))[],
@@ -45,12 +48,15 @@ vi.mock('../db/syncStore', () => ({
 }))
 vi.mock('../core/syncEngine', () => ({ runSyncCycle: fixture.cycle }))
 vi.mock('../platform/secureToken', () => ({ getCloudSession: async () => null, setCloudSession: fixture.persistSession }))
+vi.mock('../platform/cloudBrowser', () => ({ openSocialSignIn: fixture.social }))
 vi.mock('./store', () => ({ currentRecords: () => fixture.records, refreshRecords: vi.fn(), useRecords: () => ({ revision: 0 }) }))
 vi.mock('../core/cloudApi', async (original) => ({
   ...await original<typeof import('../core/cloudApi')>(),
   createCloudApi: () => ({
     signIn: async () => fixture.account,
     signUp: fixture.signUp,
+    supportsProvider: fixture.supportsProvider,
+    exchangeAuthorizationCode: fixture.exchangeCode,
     hasUserRecords: async () => false,
     signOut: fixture.signOut,
     upsertRecords: fixture.push,
@@ -99,6 +105,33 @@ it('이메일 확인이 필요한 가입은 서버 기록과 기기를 연결하
   expect(useCloudStatus().status).toEqual({ kind: 'signedOut', email: 'a@example.test', verifyEmail: true })
   expect(fixture.linkAccount).not.toHaveBeenCalled()
   expect(fixture.persistSession).not.toHaveBeenCalled()
+})
+
+it('소셜 로그인에서 인증 코드를 교환한 뒤 기존 계정 동기화 흐름을 사용한다', async () => {
+  fixture.supportsProvider.mockResolvedValueOnce(true)
+  fixture.social.mockResolvedValueOnce({ code: 'fixture-code', verifier: 'fixture-verifier' })
+  fixture.exchangeCode.mockResolvedValueOnce(fixture.account)
+  const { authenticateWithProvider, useCloudStatus } = await import('./cloudSync')
+
+  await authenticateWithProvider('google')
+
+  expect(fixture.exchangeCode).toHaveBeenCalledWith('fixture-code', 'fixture-verifier')
+  expect(fixture.linkAccount).toHaveBeenCalledOnce()
+  expect(fixture.persistSession).toHaveBeenCalledWith(fixture.account)
+  expect(useCloudStatus().status.kind).toBe('active')
+})
+
+it('서버에서 꺼진 제공자와 브라우저에서 취소한 로그인은 세션을 연결하지 않는다', async () => {
+  fixture.supportsProvider.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+  fixture.social.mockResolvedValueOnce(null)
+  const { authenticateWithProvider, useCloudStatus } = await import('./cloudSync')
+
+  await authenticateWithProvider('apple')
+  expect(fixture.social).not.toHaveBeenCalled()
+  await authenticateWithProvider('google')
+  expect(useCloudStatus().status.kind).toBe('signedOut')
+  expect(fixture.exchangeCode).not.toHaveBeenCalled()
+  expect(fixture.linkAccount).not.toHaveBeenCalled()
 })
 
 it('오프라인에서는 기록을 기기에 두고 연결 이벤트 뒤에 업로드와 완료 상태를 알린다', async () => {

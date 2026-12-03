@@ -2,12 +2,14 @@ import { addNetworkStateListener, getNetworkStateAsync, type NetworkState } from
 import { useEffect, useSyncExternalStore } from 'react'
 import { AppState } from 'react-native'
 import { cloudConfig, CloudError, createCloudApi, type CloudSession } from '../core/cloudApi'
+import type { SocialProvider } from '../core/cloudOAuth'
 import { pickOpenSession } from '../core/readModel'
 import { receiveAccountRecords, runSyncCycle } from '../core/syncEngine'
 import { hasUserData, joinCase } from '../core/syncPlan'
 import { db, dbReady } from '../db/client'
 import { seedNewInstall } from '../db/records'
 import { approveSyncDeletions, createSyncStore, forgetSyncAccount, linkSyncAccount, readSyncMeta } from '../db/syncStore'
+import { openSocialSignIn } from '../platform/cloudBrowser'
 import { getCloudSession, setCloudSession } from '../platform/secureToken'
 import { hashRecord } from '../platform/sha256'
 import { currentRecords, refreshRecords, useRecords } from './store'
@@ -17,7 +19,7 @@ const api = config && createCloudApi(config)
 export const cloudAvailable = api !== null
 
 type CloudStatus =
-  | { kind: 'signedOut'; message?: string; email?: string; verifyEmail?: boolean }
+  | { kind: 'signedOut'; message?: string; email?: string; verifyEmail?: boolean; confirmationResent?: boolean }
   | { kind: 'foreign'; email: string }
   | { kind: 'ask'; email: string; localSessions: number; serverSessions: number; message?: string }
   | { kind: 'active'; email: string; lastSyncAt: string | null; message: string; deletes?: number }
@@ -178,26 +180,55 @@ export function authenticate(email: string, password: string, signup: boolean) {
       return null
     })
     if (!current) return
-    const tables = currentRecords()
-    if (!tables) throw new CloudError('unknown')
-    const linked = readSyncMeta(db)
-    if (linked && linked.accountId !== current.userId && (hasUserData(tables) || pickOpenSession(tables.sessions))) {
-      await api.signOut(current.accessToken).catch(() => undefined)
-      publishCloudStatus({ kind: 'foreign', email: linked.email })
-      return
-    }
-    const connectCase = joinCase({
-      linkedAccountId: linked?.accountId ?? null,
-      accountId: current.userId,
-      localHasUserData: hasUserData(tables),
-      serverHasData: linked?.accountId !== current.userId && await api.hasUserRecords(current.accessToken),
-    })
-    if (connectCase === 'ask' || (connectCase === 'download' && pickOpenSession(tables.sessions))) {
-      const serverSessions = await api.countSessions(current.accessToken)
-      pendingJoin = current
-      publishCloudStatus({ kind: 'ask', email: current.email, localSessions: tables.sessions.filter((row) => row.endedAt).length, serverSessions })
-    } else {
-      await connect(api, current, connectCase === 'download')
+    await joinAuthenticatedAccount(api, current)
+  })
+}
+
+async function joinAuthenticatedAccount(client: NonNullable<typeof api>, current: CloudSession) {
+  const tables = currentRecords()
+  if (!tables) throw new CloudError('unknown')
+  const linked = readSyncMeta(db)
+  if (linked && linked.accountId !== current.userId && (hasUserData(tables) || pickOpenSession(tables.sessions))) {
+    await client.signOut(current.accessToken).catch(() => undefined)
+    publishCloudStatus({ kind: 'foreign', email: linked.email })
+    return
+  }
+  const connectCase = joinCase({
+    linkedAccountId: linked?.accountId ?? null,
+    accountId: current.userId,
+    localHasUserData: hasUserData(tables),
+    serverHasData: linked?.accountId !== current.userId && await client.hasUserRecords(current.accessToken),
+  })
+  if (connectCase === 'ask' || (connectCase === 'download' && pickOpenSession(tables.sessions))) {
+    const serverSessions = await client.countSessions(current.accessToken)
+    pendingJoin = current
+    publishCloudStatus({ kind: 'ask', email: current.email, localSessions: tables.sessions.filter((row) => row.endedAt).length, serverSessions })
+  } else {
+    await connect(client, current, connectCase === 'download')
+  }
+}
+
+export function authenticateWithProvider(provider: SocialProvider) {
+  return run(async () => {
+    if (!api || !config || session) return
+    await dbReady
+    if (!await api.supportsProvider(provider)) throw new CloudError('socialUnavailable')
+    const authorization = await openSocialSignIn(config.url, provider)
+    if (!authorization) return
+    const current = await api.exchangeAuthorizationCode(authorization.code, authorization.verifier)
+    await joinAuthenticatedAccount(api, current)
+  })
+}
+
+export function resendConfirmation(email: string) {
+  return run(async () => {
+    if (!api || session) return
+    try {
+      await api.resendConfirmation(email)
+      publishCloudStatus({ kind: 'signedOut', email, verifyEmail: true, confirmationResent: true })
+    } catch (error) {
+      const message = error instanceof CloudError ? error.message : '확인 메일을 다시 보내지 못했습니다.'
+      publishCloudStatus({ kind: 'signedOut', email, verifyEmail: true, message })
     }
   })
 }

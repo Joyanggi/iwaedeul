@@ -21,10 +21,13 @@ function BannerCard({ banner, dismiss, openAccount }: {
   dismiss: (id: BannerId) => void
   openAccount: () => void
 }) {
+  const t = useTheme()
   return (
     <Banner tone={banner.tone} title={banner.title} message={banner.message}>
-      {banner.actions.includes('openAccount') && <Button title="계정 설정" variant="secondary" onPress={openAccount} />}
-      {banner.actions.includes('dismiss') ? <Button title="나중에" variant="plain" onPress={() => dismiss(banner.id)} /> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] }}>
+        {banner.actions.includes('openAccount') && <Button title="계정 설정" variant="secondary" onPress={openAccount} />}
+        {banner.actions.includes('dismiss') && <Button title="알림 닫기" icon="close" iconOnly variant="plain" onPress={() => dismiss(banner.id)} />}
+      </View>
     </Banner>
   )
 }
@@ -45,7 +48,7 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
   const returnChoice = banners.find((banner) => banner.actions.includes('returnChoice'))
   const notices = banners.filter((banner) => banner !== returnChoice)
   const shown = bannersOpen ? notices : notices.slice(0, 1)
-  const notes = [!returnChoice && card.reason, card.gapNotice, card.staleLine].filter(Boolean).join(' · ')
+  const details = [!returnChoice && card.reason, card.staleLine].filter(Boolean)
   return (
     <>
       <Section>
@@ -65,7 +68,10 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
             </View>
           </>}
           {actions}
-          {notes && <Text variant="footnote" tone="secondary">{notes}</Text>}
+          {card.gapNotice && <Text variant="footnote" tone="secondary">{card.gapNotice}</Text>}
+          {details.length > 0 && <Collapsible title="추천 근거">
+            <Text variant="footnote" tone="secondary">{details.join(' · ')}</Text>
+          </Collapsible>}
         </Panel>
       </Section>
 
@@ -237,10 +243,10 @@ export default function Index() {
               {gymbox && !model.card.resuming && <Text variant="footnote" tone="secondary">
                 {adaptation === 0 ? `정식 적응 시작 ${GYMBOX_START} · 미리 기록 가능` : adaptation === 1 ? '1주차 적응 · 종목당 1~2세트 · RIR 3~4' : adaptation === 2 ? '2주차 적응 · 정규 세트의 약 75%' : '정규 루틴'}{setCount === null ? '' : ` · 오늘 ${setCount}세트`}
               </Text>}
-              <Button title={model.card.cta} onPress={() => begin()} />
+              <Button title={model.card.cta} icon="play" onPress={() => begin()} />
               <ButtonRow items={[
-                { title: picking ? '운동 선택 닫기' : '운동 변경', onPress: () => setPicking(!picking) },
-                { title: '디로드로 시작', onPress: () => begin(true), disabled: model.card.resuming },
+                { title: picking ? '선택 닫기' : '운동 변경', onPress: () => setPicking(!picking) },
+                { title: '디로드', accessibilityLabel: '디로드로 시작', icon: 'lighter', onPress: () => begin(true), disabled: model.card.resuming },
               ]} />
               {picking && <>
                 {gymbox && routine ? <Text variant="footnote" tone="secondary">{gymboxSchedule(routine, frequency).map(({ day }) => day.name).join(' → ')}</Text> : null}

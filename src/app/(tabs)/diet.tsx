@@ -61,9 +61,9 @@ export default function DietScreen() {
     </Section>
     <Section title="식단 플랜"><Panel>
       <Text strong>{plan.name} · {formatPlanLabel(plan)}</Text>
-      <Text>단백질 추정 {summary.proteinG}/{summary.targetProteinG}g · {summary.kcal}/{summary.targetKcal}kcal</Text>
+      <Text accessibilityLabel={`추정 단백질 ${summary.proteinG}, 목표 ${summary.targetProteinG}그램. 열량 ${summary.kcal}, 목표 ${summary.targetKcal}킬로칼로리`}>단백질 {summary.proteinG}/{summary.targetProteinG}g · {summary.kcal}/{summary.targetKcal}kcal</Text>
       <ProgressBar value={summary.targetProteinG > 0 ? summary.proteinG / summary.targetProteinG : 0} />
-      <Text tone="secondary">{ADHERENCE_MARK[summary.adherence]} · {summary.loggedSlots}/{summary.totalSlots}끼니 기록</Text>
+      <Text tone="secondary">{ADHERENCE_MARK[summary.adherence]} · {summary.loggedSlots}/{summary.totalSlots}끼니</Text>
       {lowStreak >= LOW_KCAL_STREAK_WARN && <Text tone="error">저열량 플랜 {lowStreak}일 연속</Text>}
       {splitsByTrainingDay(plan) && <Segmented values={['휴식일', '훈련일']} selectedIndex={day.isTrainingDay ? 1 : 0}
         onChange={(i) => {
@@ -79,7 +79,7 @@ export default function DietScreen() {
               { text: '변경', onPress: () => mutate((d) => applyPlan(d, item.id)) },
             ])
           }} />)}
-        <Button title="이 플랜을 기본으로 설정" variant="secondary" onPress={() => {
+        <Button title="기본으로 설정" accessibilityLabel="이 식단 플랜을 기본으로 설정" variant="secondary" onPress={() => {
           try { saveSetting('defaultDietPlanId', plan.id) } catch { Alert.alert('기본 식단을 저장하지 못했습니다.') }
         }} />
       </Panel></Collapsible>

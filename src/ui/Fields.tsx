@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { Button } from './Button'
 import { Text } from './Text'
 import { TextField } from './TextField'
+import type { IconName } from './Icon'
 import { useTheme } from './theme'
 
 export function LabeledField({ label, value, onChange, multiline, numeric }: {
@@ -42,7 +43,14 @@ export function NumberField({ label, value, onChange, whole = false, blank = fal
     }} style={{ minWidth: 55, textAlign: 'center' }} />
 }
 
-export function ButtonRow({ items }: { items: { title: string; onPress: () => void; disabled?: boolean }[] }) {
+export function ButtonRow({ items }: { items: {
+  title: string
+  onPress: () => void
+  disabled?: boolean
+  accessibilityLabel?: string
+  icon?: IconName
+  iconOnly?: boolean
+}[] }) {
   const t = useTheme()
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
     {items.map(({ title, ...item }) => <Button key={title} title={title} variant="secondary" {...item} />)}

@@ -1,0 +1,31 @@
+import { SymbolView, type SymbolViewProps } from 'expo-symbols'
+import { useTheme } from './theme'
+
+const symbols = {
+  add: { ios: 'plus', android: 'add' },
+  remove: { ios: 'minus', android: 'remove' },
+  more: { ios: 'ellipsis', android: 'more_horiz' },
+  close: { ios: 'xmark', android: 'close' },
+  done: { ios: 'checkmark', android: 'check' },
+  play: { ios: 'play.fill', android: 'play_arrow' },
+  timer: { ios: 'timer', android: 'timer' },
+  calendar: { ios: 'calendar', android: 'calendar_today' },
+  food: { ios: 'fork.knife', android: 'restaurant' },
+  repeat: { ios: 'arrow.triangle.2.circlepath', android: 'sync' },
+  share: { ios: 'square.and.arrow.up', android: 'ios_share' },
+  eye: { ios: 'eye', android: 'visibility' },
+  eyeOff: { ios: 'eye.slash', android: 'visibility_off' },
+  apple: { ios: 'apple.logo' },
+  chart: { ios: 'chart.bar', android: 'bar_chart' },
+  edit: { ios: 'pencil', android: 'edit' },
+  lighter: { ios: 'arrow.down.circle', android: 'arrow_circle_down' },
+  trash: { ios: 'trash', android: 'delete_outline' },
+  skip: { ios: 'forward.end', android: 'skip_next' },
+} satisfies Record<string, SymbolViewProps['name']>
+
+export type IconName = keyof typeof symbols
+
+export function Icon({ name, color }: { name: IconName; color?: string }) {
+  const t = useTheme()
+  return <SymbolView name={symbols[name]} size={t.type.body} tintColor={color ?? t.colors.textSecondary} accessible={false} />
+}

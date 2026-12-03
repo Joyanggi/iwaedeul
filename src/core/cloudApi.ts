@@ -18,6 +18,8 @@ const messages = {
   exists: '이미 가입된 이메일입니다. 로그인해 주세요.',
   weakPassword: '비밀번호가 서버의 보안 기준을 충족하지 않습니다.',
   confirmRequired: '이메일의 확인 링크를 누른 뒤 로그인해 주세요.',
+  socialUnavailable: '이 로그인 방식은 아직 서버에 연결되지 않았어요.',
+  socialFailed: '소셜 로그인을 완료할 수 없습니다. 다시 시도해 주세요.',
   auth: '로그인이 만료됐습니다. 다시 로그인해 주세요.',
   rateLimit: '요청이 너무 많습니다. 잠시 후 다시 시도하세요.',
   network: '서버에 연결할 수 없습니다. 연결되면 다시 올립니다.',
@@ -126,6 +128,15 @@ export function createCloudApi(config: CloudConfig, send: typeof fetch = fetch, 
   return {
     signUp: (email: string, password: string) => authenticate('/auth/v1/signup', { email, password }, true),
     signIn: (email: string, password: string) => authenticate('/auth/v1/token?grant_type=password', { email, password }),
+    async resendConfirmation(email: string) {
+      await request('/auth/v1/resend', { method: 'POST', body: JSON.stringify({ type: 'signup', email }) })
+    },
+    async supportsProvider(provider: 'google' | 'apple') {
+      const body = object(await json(await request('/auth/v1/settings')))
+      return object(body.external)[provider] === true
+    },
+    exchangeAuthorizationCode: (code: string, verifier: string) =>
+      authenticate('/auth/v1/token?grant_type=pkce', { auth_code: code, code_verifier: verifier }),
     refresh: (refreshToken: string) => authenticate('/auth/v1/token?grant_type=refresh_token', { refresh_token: refreshToken }),
     async signOut(token: string) {
       await request('/auth/v1/logout?scope=local', { method: 'POST' }, token)

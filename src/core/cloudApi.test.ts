@@ -60,6 +60,29 @@ describe('TT2 Supabase REST', () => {
     await expect(api.pullRecords(token, null)).rejects.toMatchObject({ kind: 'network' })
   })
 
+  it('설정의 소셜 로그인 지원 여부를 읽고 코드는 PKCE POST 본문으로 교환한다', async () => {
+    const send = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ external: { google: true, apple: false } }))
+      .mockResolvedValueOnce(Response.json({ external: { google: true, apple: false } }))
+      .mockResolvedValueOnce(Response.json(session))
+    const api = createCloudApi(config, send)
+    await expect(api.supportsProvider('google')).resolves.toBe(true)
+    await expect(api.supportsProvider('apple')).resolves.toBe(false)
+    await expect(api.exchangeAuthorizationCode('fixture-code', 'fixture-verifier')).resolves.toMatchObject({ userId: 'id' })
+    const [url, init] = send.mock.calls[2]
+    expect(String(url)).toBe('https://example.test/auth/v1/token?grant_type=pkce')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(String(init?.body))).toEqual({ auth_code: 'fixture-code', code_verifier: 'fixture-verifier' })
+  })
+
+  it('확인 메일 재전송에는 가입 주소와 메일 유형만 전송한다', async () => {
+    const send = vi.fn<typeof fetch>().mockResolvedValue(Response.json({}))
+    await createCloudApi(config, send).resendConfirmation('a@example.test')
+    const [url, init] = send.mock.calls[0]
+    expect(String(url)).toBe('https://example.test/auth/v1/resend')
+    expect(JSON.parse(String(init?.body))).toEqual({ type: 'signup', email: 'a@example.test' })
+  })
+
   const remote = (i: number) => ({
     tbl: 'sessions', pk: String(i), data: null, deleted: true,
     updated_at: new Date(Date.UTC(2026, 11, 3, 12) + i * 10).toISOString(),
