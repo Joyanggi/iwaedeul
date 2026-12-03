@@ -6,6 +6,7 @@ import { writeGistLink, type GistLink } from './backupState'
 import { readAllTables } from './readAll'
 import { dietDayRow, dietPlanRow, exerciseNoteRow, exerciseRow, routineRow, sessionRow, settingsRow } from './rows'
 import * as schema from './schema'
+import { markSyncRestore } from './syncStore'
 
 // expo-sqlite·better-sqlite3 둘 다 'sync'
 export type AppDb = BaseSQLiteDatabase<'sync', unknown, typeof schema>
@@ -25,7 +26,7 @@ function insertChunked<R extends object>(rows: R[], insert: (chunk: R[]) => void
  * 백업을 기기에 넣고, 다시 읽어 잰 뒤 백업과 다르면 되돌린다. 던지지 않는다.
  * 입력은 parseBackup을 통과한 파일이다.
  */
-export function importBackup(db: AppDb, file: BackupFile, now: Date, link?: GistLink): ImportOutcome {
+export function importBackup(db: AppDb, file: BackupFile, now: Date, link?: GistLink, cloudAccountId?: string): ImportOutcome {
   let before: RecordTotals | undefined
   let after: RecordTotals | undefined
   let digestMatch = false
@@ -66,6 +67,7 @@ export function importBackup(db: AppDb, file: BackupFile, now: Date, link?: Gist
         .onConflictDoUpdate({ target: schema.settings.key, set: { body: importRow.body } })
         .run()
       if (link) writeGistLink(tx, link)
+      if (cloudAccountId) markSyncRestore(tx, cloudAccountId)
     })
     return { ok: true, before: before!, after: after! }
   } catch (e) {

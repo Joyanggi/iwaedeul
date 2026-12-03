@@ -7,6 +7,7 @@ import { writeGistLink, type GistLink } from '../db/backupState'
 import { db } from '../db/client'
 import { importBackup } from '../db/importBackup'
 import { getGistToken } from '../platform/secureToken'
+import { cloudRestoreAccount, isCloudBusy } from './cloudSync'
 import { currentRecords, refreshRecords, useRecords } from './store'
 
 type BackupStatus = { kind: 'idle' | 'running' | 'done' | 'error' | 'conflict'; message: string }
@@ -36,14 +37,15 @@ export function isBackupRunning() {
 }
 
 export function restoreFile(file: BackupFile, link?: GistLink) {
-  if (backupInFlight || restoring) throw new Error('백업이 끝난 뒤 가져오기를 다시 시작해 주세요.')
+  if (backupInFlight || restoring || isCloudBusy()) throw new Error('백업이 끝난 뒤 가져오기를 다시 시작해 주세요.')
   if (pickOpenSession(currentRecords()?.sessions ?? [])) throw new Error('운동을 마친 뒤 가져올 수 있습니다.')
   restoring = true
   try {
     const safe = { ...file, settings: file.settings.filter((row) => !SYNC_BOOKKEEPING_KEYS.includes(row.key)) }
-    const outcome = importBackup(db, safe, new Date(), link)
+    const account = cloudRestoreAccount()
+    const outcome = importBackup(db, safe, new Date(), link, account)
     if (outcome.ok) {
-      refreshRecords()
+      refreshRecords(Boolean(account))
       publishBackupStatus({ kind: 'idle', message: '' })
     }
     return outcome

@@ -1,3 +1,4 @@
+import { cloudAvailable, useCloudStatus } from '../../state/cloudSync'
 import { useRouter } from 'expo-router'
 import { useMemo, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Alert, View } from 'react-native'
@@ -134,12 +135,18 @@ export default function Index() {
   const router = useRouter()
   const t = useTheme()
   const { tables, failed } = useRecords()
+  const { status: cloud } = useCloudStatus()
   const [applyReturn, setApplyReturn] = useState(true)
   const [pickedDayId, setPickedDayId] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
   const [dismissed, setDismissed] = useState<Partial<Record<BannerId, true>>>({})
   const today = todayLocal()
-  const model = useMemo(() => (tables ? homeModel({ tables, today, now: new Date(), applyReturn, dismissed, pickedDayId }) : null), [tables, today, applyReturn, dismissed, pickedDayId])
+  const signedIn = cloud.kind === 'active'
+  const lastSyncAt = signedIn ? cloud.lastSyncAt : null
+  const model = useMemo(() => (tables ? homeModel({
+    tables, today, now: new Date(), applyReturn, dismissed, pickedDayId,
+    cloudBackup: { available: cloudAvailable, signedIn, lastSyncAt },
+  }) : null), [tables, today, applyReturn, dismissed, pickedDayId, signedIn, lastSyncAt])
   const routine = tables && pickActiveRoutine(tables.routines, settingValue<string | null>(tables.settings, 'activeRoutineId', null))
   const gymbox = routine?.program === 'gymbox-v3'
   const frequency = tables ? settingValue<GymboxFrequency>(tables.settings, 'gymboxFrequency', 4) : 4
