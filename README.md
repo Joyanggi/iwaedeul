@@ -381,7 +381,7 @@ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_<key>
 
 - Supabase **Authentication → URL Configuration → Redirect URLs**에 `iwaedeul://auth/callback`을 추가합니다.
 - Google Cloud에서 **웹 애플리케이션** OAuth 클라이언트를 만들고 승인된 리디렉션 URI에 `https://<project-ref>.supabase.co/auth/v1/callback`을 넣습니다. Supabase의 **Google** 공급자에 클라이언트 ID와 시크릿을 등록합니다. [Google 공급자 설정](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
-- iOS에서 Apple 로그인을 사용하려면 Apple의 Services ID와 서명 키로 Supabase **Apple** 공급자를 설정합니다. Apple에도 위 HTTPS 콜백을 등록합니다. [Apple 공급자 설정](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple)
+- Apple 로그인 버튼은 Apple Developer Program 가입과 공급자 설정을 마친 뒤 추가합니다. Apple의 Services ID와 서명 키로 Supabase **Apple** 공급자를 설정하고, Apple에도 위 HTTPS 콜백을 등록합니다. [Apple 공급자 설정](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple)
 - 앱은 시스템 브라우저에서 인증하고 PKCE 인증 코드로 세션을 교환합니다. 공급자 비밀번호와 서명 키는 서버에만 둡니다. 이메일 계정은 설정의 **이메일로 로그인**에서 사용할 수 있습니다.
 
 앱 운영자는 서버에 저장된 기록을 볼 수 있습니다. Supabase의 비밀 키는 앱 설정에 넣지 않습니다.

@@ -15,7 +15,6 @@ const symbols = {
   share: { ios: 'square.and.arrow.up', android: 'ios_share' },
   eye: { ios: 'eye', android: 'visibility' },
   eyeOff: { ios: 'eye.slash', android: 'visibility_off' },
-  apple: { ios: 'apple.logo' },
   chart: { ios: 'chart.bar', android: 'bar_chart' },
   edit: { ios: 'pencil', android: 'edit' },
   lighter: { ios: 'arrow.down.circle', android: 'arrow_circle_down' },

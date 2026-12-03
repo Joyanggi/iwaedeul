@@ -68,8 +68,6 @@ export function AccountPanel() {
     {status.kind === 'signedOut' && <>
       <Button title="Google로 로그인" variant="secondary" disabled={busy} onPress={() => { void authenticateWithProvider('google') }}
         leading={<Image source={googleMark} accessible={false} style={{ width: t.space[5], height: t.space[5] }} />} />
-      <Button title="Apple로 로그인" icon="apple" variant="secondary" disabled={busy}
-        onPress={() => { void authenticateWithProvider('apple') }} />
       {busy && <ActivityIndicator color={t.colors.accent} accessibilityLabel="로그인 확인 중" />}
       {status.message && <Text tone="error" accessibilityLiveRegion="polite">{status.message}</Text>}
       {status.verifyEmail && status.email && <Banner tone="info"
