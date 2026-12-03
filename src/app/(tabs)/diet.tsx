@@ -1,17 +1,17 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Alert } from 'react-native'
-import { addDays, todayLocal } from '../core/dates'
-import { ADHERENCE_MARK, formatPlanLabel, isReducedPlan, LOW_KCAL_STREAK_WARN, planDiffText, planStreak, slotsFor, splitsByTrainingDay, summarizeDietDay, todayVariantChoices, variantChoicesFor, variantDefaultKey, visiblePlans } from '../core/diet'
-import { applyAddition, applyCheckAllItems, applyClearAddition, applyClearSlot, applyClearSubstitution, applyNote, applyPlan, applySkipSlot, applySubstitution, applyToggleItem, applyVariantChoice, seedVariantChoices } from '../core/dietOps'
-import { buildDietData, dietDayFor, findPlan } from '../core/readModel'
-import type { DietDay } from '../core/types'
-import { DietSlotCard } from '../diet/DietSlotCard'
-import { FoodLog } from '../diet/FoodLog'
-import { changeDietDay, removeDietDay, saveSetting, useRecords } from '../state/store'
-import { Button, Collapsible, ListRow, ProgressBar, Screen, Section, Segmented, Text } from '../ui'
-import { ButtonRow, LabeledField } from '../ui/Fields'
-import { Panel } from '../ui/Panel'
+import { addDays, todayLocal } from '../../core/dates'
+import { ADHERENCE_MARK, formatPlanLabel, isReducedPlan, LOW_KCAL_STREAK_WARN, planDiffText, planStreak, slotsFor, splitsByTrainingDay, summarizeDietDay, todayVariantChoices, variantChoicesFor, variantDefaultKey, visiblePlans } from '../../core/diet'
+import { applyAddition, applyCheckAllItems, applyClearAddition, applyClearSlot, applyClearSubstitution, applyNote, applyPlan, applySkipSlot, applySubstitution, applyToggleItem, applyVariantChoice, seedVariantChoices } from '../../core/dietOps'
+import { buildDietData, dietDayFor, findPlan } from '../../core/readModel'
+import type { DietDay } from '../../core/types'
+import { DietSlotCard } from '../../diet/DietSlotCard'
+import { FoodLog } from '../../diet/FoodLog'
+import { changeDietDay, removeDietDay, saveSetting, useRecords } from '../../state/store'
+import { Button, Collapsible, DateStrip, ListRow, ProgressBar, Screen, Section, Segmented, Text } from '../../ui'
+import { LabeledField } from '../../ui/Fields'
+import { Panel } from '../../ui/Panel'
 
 export default function DietScreen() {
   const router = useRouter()
@@ -22,8 +22,7 @@ export default function DietScreen() {
   const diet = tables ? buildDietData({ plans: tables.dietPlans, rawDays: tables.dietDays, settings: tables.settings, sessions: tables.sessions }) : null
   const previous = diet?.days.find((d) => d.date === date)
   const plan = diet && findPlan(diet.plans, previous?.planId ?? diet.defaultPlanId)
-  const header = <Stack.Screen options={{ headerShown: true, title: '식단' }} />
-  if (!tables || !diet || !plan) return <Screen>{header}<Text>등록된 식단 플랜이 없습니다.</Text><Button title="식단 플랜 가져오기" onPress={() => router.push('/settings')} /></Screen>
+  if (!tables || !diet || !plan) return <Screen title="식단"><Text>등록된 식단 플랜이 없습니다.</Text><Button title="식단 플랜 가져오기" onPress={() => router.navigate('/settings')} /></Screen>
   const trained = diet.trainedDates.has(date)
   const day = dietDayFor(diet.days, date, plan.id, trained)
   const slots = slotsFor(plan, day.isTrainingDay)
@@ -53,14 +52,13 @@ export default function DietScreen() {
     } catch { Alert.alert('식단을 저장하지 못했습니다.') }
   }
 
-  return <Screen>
-    {header}
-    <Text variant="title2" strong>{date}</Text>
-    <ButtonRow items={[
-      { title: '이전 날', onPress: () => router.setParams({ date: addDays(date, -1) }) },
-      { title: '다음 날', onPress: () => router.setParams({ date: addDays(date, 1) }) },
-      { title: '오늘', onPress: () => router.setParams({ date: todayLocal() }) },
-    ]} />
+  return <Screen title="식단">
+    <Section>
+      <DateStrip label={date} previousLabel="이전 날" nextLabel="다음 날" resetLabel="오늘"
+        onPrevious={() => router.setParams({ date: addDays(date, -1) })}
+        onNext={() => router.setParams({ date: addDays(date, 1) })}
+        onReset={() => router.setParams({ date: todayLocal() })} />
+    </Section>
     <Section title="식단 플랜"><Panel>
       <Text strong>{plan.name} · {formatPlanLabel(plan)}</Text>
       <Text>단백질 추정 {summary.proteinG}/{summary.targetProteinG}g · {summary.kcal}/{summary.targetKcal}kcal</Text>
@@ -72,7 +70,7 @@ export default function DietScreen() {
           if (trained && i === 0) { Alert.alert('근력 운동 기록이 있는 날은 훈련일로 표시됩니다.'); return }
           mutate((d) => ({ ...d, isTrainingDay: i === 1 }))
         }} />}
-      <Collapsible title="오늘 플랜 변경"><Panel>
+      <Collapsible title="플랜 변경"><Panel>
         {configured.map((item) => <ListRow key={item.id} title={item.name} description={item.id === plan.id ? formatPlanLabel(item) : planDiffText(plan, item)}
           value={item.id === plan.id ? '✓' : undefined} onPress={() => {
             if (item.id === plan.id) return
@@ -105,7 +103,7 @@ export default function DietScreen() {
       onClearFlexible={(kind) => mutate((d) => kind === 'substitution' ? applyClearSubstitution(d, slot.id) : applyClearAddition(d, slot.id))} />)}
     <FoodLog key={date} day={day} history={diet.days} plans={diet.plans} foods={diet.userFoods} mutate={mutate} />
     <LabeledField label="식단 메모" value={day.note ?? ''} onChange={(note) => mutate((d) => applyNote(d, note))} multiline />
-    {previous && <Button title="이 날짜의 식단 기록 삭제" variant="plain" onPress={() => Alert.alert('식단 기록을 삭제할까요?', date, [
+    {previous && <Button title="이 날짜의 식단 기록 삭제" variant="destructive" onPress={() => Alert.alert('식단 기록을 삭제할까요?', date, [
       { text: '취소', style: 'cancel' },
       { text: '삭제', style: 'destructive', onPress: () => { try { removeDietDay(date) } catch { Alert.alert('식단을 삭제하지 못했습니다.') } } },
     ])} />}

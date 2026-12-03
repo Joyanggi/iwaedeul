@@ -1,6 +1,7 @@
 import { DarkTheme, DefaultTheme, ThemeProvider, type Theme as NavTheme } from '@react-navigation/native'
 import { Stack, useRouter } from 'expo-router'
-import { StatusBar } from 'expo-status-bar'
+import { useEffect } from 'react'
+import { Appearance } from 'react-native'
 import { settingValue } from '../core/readModel'
 import { useAutoBackup } from '../state/backups'
 import { useRecords } from '../state/store'
@@ -12,6 +13,7 @@ export default function RootLayout() {
   const { tables } = useRecords()
   const theme = settingValue<ThemePreference>(tables?.settings ?? [], 'themePreference', 'system')
   const selected = theme === 'light' || theme === 'dark' ? theme : 'system'
+  useEffect(() => { Appearance.setColorScheme(selected === 'system' ? 'unspecified' : selected) }, [selected])
   useRestSignal()
   useAutoBackup()
   return <ThemePreferenceContext.Provider value={selected}><Navigation /></ThemePreferenceContext.Provider>
@@ -22,12 +24,16 @@ function Navigation() {
   const router = useRouter()
   const nav: NavTheme = {
     ...(t.scheme === 'dark' ? DarkTheme : DefaultTheme),
-    colors: { primary: t.colors.accent, background: t.colors.bgBody, card: t.colors.bgCard, text: t.colors.textPrimary, border: t.colors.border, notification: t.colors.error.text },
+    colors: { primary: t.colors.textAccent, background: t.colors.bgBody, card: t.colors.bgCard, text: t.colors.textPrimary, border: t.colors.border, notification: t.colors.error.text },
   }
   return (
     <ThemeProvider value={nav}>
-      <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack screenOptions={{
+        headerShown: false,
+        headerBackButtonDisplayMode: 'minimal',
+        statusBarStyle: t.scheme === 'dark' ? 'light' : 'dark',
+      }}>
+        <Stack.Screen name="(tabs)" />
         <Stack.Screen
           name="import"
           options={{

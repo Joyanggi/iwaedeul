@@ -1,6 +1,7 @@
-// 팔레트 대비 하한 — palette.generated.ts만 import한다(theme.ts는 react-native를 읽어 node에서 못 돈다). 합성·대비 계산은 이 안에.
+// Node에서도 읽을 수 있는 팔레트에서 두 테마의 대비를 검사한다.
 import { describe, expect, it } from 'vitest'
 import { colors } from './palette.generated'
+import { colorsIOS } from './palette.ios'
 
 type Rgb = [number, number, number]
 const parse = (hex: string): { rgb: Rgb; a: number } => {
@@ -50,5 +51,31 @@ describe.each(['light', 'dark'] as const)('palette: %s 글자 대비 (VV6)', (mo
   })
   it('textPrimary vs fillNeutral(카드에 합성) ≥ 4.5', () => {
     expect(ratio(solid(c.textPrimary), over(c.fillNeutral, c.bgCard))).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+
+describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 가독성', (mode) => {
+  const c = colorsIOS[mode]
+  it.each(['bgCard', 'bgBody', 'bgSurface', 'fillNeutral', 'accentMuted'] as const)('%s에서 본문·보조·강조 글 ≥ 4.5', (surface) => {
+    for (const ink of [c.textPrimary, c.textSecondary, c.textAccent]) {
+      expect(ratio(solid(ink), solid(c[surface]))).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('주황 버튼과 선택 날짜의 글자 ≥ 4.5', () => {
+    expect(ratio(solid(c.onAccent), solid(c.accent))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('비활성 버튼 글자 ≥ 4.5 및 입력칸 테두리 ≥ 3', () => {
+    expect(ratio(solid(c.textDisabled), solid(c.fillNeutral))).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(solid(c.borderEmphasized), solid(c.bgSurface))).toBeGreaterThanOrEqual(3)
+  })
+
+  it.each(STATUS)('상태색 %s는 배경 및 자신의 옅은 면에서 ≥ 4.5', (status) => {
+    for (const surface of [c.bgBody, c.bgCard]) {
+      expect(ratio(solid(c[status].text), solid(surface))).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(solid(c[status].onMuted), over(c[status].muted, surface))).toBeGreaterThanOrEqual(4.5)
+    }
   })
 })

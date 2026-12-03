@@ -1,13 +1,14 @@
 import { createContext, useContext } from 'react'
 import { useColorScheme } from 'react-native'
-import { colors, duration, radius, space, type, weight } from './palette.generated'
+import { colorsIOS } from './palette.ios'
+import { duration, radius, space, type, weight } from './palette.generated'
 
 export type Scheme = 'light' | 'dark'
 export type ThemePreference = Scheme | 'system'
 export const ThemePreferenceContext = createContext<ThemePreference>('system')
 export type Theme = {
   scheme: Scheme
-  colors: (typeof colors)[Scheme]
+  colors: (typeof colorsIOS)[Scheme]
   space: typeof space
   radius: typeof radius
   type: typeof type
@@ -19,8 +20,8 @@ export type Theme = {
 export const MIN_TOUCH = 44
 
 const themes: Record<Scheme, Theme> = {
-  light: { scheme: 'light', colors: colors.light, space, radius, type, weight, duration },
-  dark: { scheme: 'dark', colors: colors.dark, space, radius, type, weight, duration },
+  light: { scheme: 'light', colors: colorsIOS.light, space, radius, type, weight, duration },
+  dark: { scheme: 'dark', colors: colorsIOS.dark, space, radius, type, weight, duration },
 }
 
 export const themeFor = (scheme: Scheme): Theme => themes[scheme]

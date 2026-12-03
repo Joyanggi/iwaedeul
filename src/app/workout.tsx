@@ -238,9 +238,11 @@ export default function WorkoutScreen() {
 
   return <Screen>
     <Stack.Screen options={{ headerShown: true, title: editing ? '운동 기록' : '운동 중', headerRight: !editing ? () => <Button title="종료" variant="plain" onPress={() => setFinishing(!finishing)} /> : undefined }} />
-    <Text variant="title2" strong>{title}</Text>
-    <Text tone="secondary">{workout.date} · {workout.mode === 'normal' ? '일반' : workout.mode === 'deload' ? '디로드' : '복귀'} · 완료 {totalDoneSets(workout)}세트 · {Math.round(totalVolume(workout, (key) => isInverseKey(catalog, key)) * 10) / 10}kg</Text>
-    {workout.cardio && <Text tone="secondary">{cardioText(workout.cardio)}</Text>}
+    <View style={{ gap: t.space[1] }}>
+      <Text variant="title1" strong accessibilityRole="header">{title}</Text>
+      <Text tone="secondary">{workout.date} · {workout.mode === 'normal' ? '일반' : workout.mode === 'deload' ? '디로드' : '복귀'} · 완료 {totalDoneSets(workout)}세트 · {Math.round(totalVolume(workout, (key) => isInverseKey(catalog, key)) * 10) / 10}kg</Text>
+      {workout.cardio && <Text tone="secondary">{cardioText(workout.cardio)}</Text>}
+    </View>
     {!editing && <RestPanel key={rest?.at ?? workout.id} session={workout} rest={rest?.sessionId === workout.id ? rest : null} />}
     {(editing || finishing) && <>
       {adjustment && <Text variant="footnote" tone="secondary">{adjustment}</Text>}
@@ -280,7 +282,7 @@ export default function WorkoutScreen() {
         }} />)}
     </Panel></Section>}
     {editing ? <Button title="완료" onPress={() => router.back()} /> : <Button title={finishing ? '종료 항목 닫기' : '운동 종료'} onPress={() => setFinishing(!finishing)} />}
-    <Button title={editing ? '이 운동 기록 삭제' : '진행 중 운동 버리기'} variant="plain" onPress={() =>
+    <Button title={editing ? '이 운동 기록 삭제' : '진행 중 운동 버리기'} variant="destructive" onPress={() =>
       Alert.alert('이 운동을 삭제할까요?', '이 운동의 입력 내용이 삭제됩니다.', [
         { text: '취소', style: 'cancel' },
         { text: '삭제', style: 'destructive', onPress: () => {

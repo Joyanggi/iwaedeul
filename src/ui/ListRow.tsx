@@ -1,38 +1,59 @@
+import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
+import { Chevron } from './Chevron'
 import { Text, type TextTone } from './Text'
 import { MIN_TOUCH, useTheme } from './theme'
 
-/** 왼쪽 이름·설명, 오른쪽 값. 마지막 줄은 divider={false} */
-export function ListRow({ title, description, value, valueTone = 'secondary', divider = true, onPress }: { title: string; description?: string; value?: string; valueTone?: TextTone; divider?: boolean; onPress?: () => void }) {
+type Props = {
+  title: string
+  description?: string
+  value?: string
+  valueTone?: TextTone
+  divider?: boolean
+  onPress?: () => void
+  control?: ReactNode
+  checked?: boolean
+}
+
+export function ListRow({ title, description, value, valueTone = 'secondary', divider = true, onPress, control, checked }: Props) {
   const t = useTheme()
   const row = (
-    <View
-      style={{
-        minHeight: MIN_TOUCH,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: t.space[3],
-        paddingHorizontal: t.space[4],
-        paddingVertical: t.space[2],
-        borderBottomWidth: divider ? StyleSheet.hairlineWidth : 0,
-        borderBottomColor: t.colors.border,
-      }}
-    >
-      <View style={{ flexShrink: 1 }}>
+    <View style={{
+      minHeight: MIN_TOUCH,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: t.space[3],
+      paddingHorizontal: t.space[4],
+      paddingVertical: t.space[2],
+    }}>
+      <View style={{ flex: 1, gap: t.space[0.5] }}>
         <Text>{title}</Text>
-        {description ? (
-          <Text variant="footnote" tone="secondary">
-            {description}
-          </Text>
-        ) : null}
+        {description && <Text variant="footnote" tone="secondary">{description}</Text>}
       </View>
-      {value !== undefined ? (
-        <Text numeric tone={valueTone}>
-          {value}
-        </Text>
-      ) : null}
+      {value !== undefined && <Text numeric tone={valueTone} style={{ flexShrink: 1, maxWidth: '46%', textAlign: 'right' }}>{value}</Text>}
+      {control}
+      {onPress && checked === undefined && <Chevron />}
+      {checked !== undefined && <View accessible={false} style={{
+        height: t.space[5], width: t.space[5], borderRadius: t.radius.page,
+        borderWidth: 1.5, borderColor: checked ? t.colors.accent : t.colors.borderEmphasized,
+        backgroundColor: checked ? t.colors.accent : 'transparent',
+        alignItems: 'center', justifyContent: 'center',
+      }}>
+        {checked && <View style={{
+          width: t.space[1.5], height: t.space[2], borderRightWidth: 2, borderBottomWidth: 2,
+          borderColor: t.colors.onAccent, transform: [{ rotate: '45deg' }],
+        }} />}
+      </View>}
     </View>
   )
-  return onPress ? <Pressable accessibilityRole="button" onPress={onPress}>{row}</Pressable> : row
+  const separator = divider && <View style={{ marginStart: t.space[4], height: StyleSheet.hairlineWidth, backgroundColor: t.colors.border }} />
+  return (
+    <View>
+      {onPress
+        ? <Pressable accessibilityRole={checked === undefined ? 'button' : 'checkbox'}
+            accessibilityState={checked === undefined ? undefined : { checked }} onPress={onPress} style={({ pressed }) => pressed && { backgroundColor: t.colors.overlayPressed }}>{row}</Pressable>
+        : row}
+      {separator}
+    </View>
+  )
 }

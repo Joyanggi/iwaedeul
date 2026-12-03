@@ -1,80 +1,75 @@
-import { Stack, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useMemo, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Alert, View } from 'react-native'
-import type { BannerId } from '../core/bannerQueue'
-import { todayLocal } from '../core/dates'
-import { GYMBOX_START, gymboxAdaptation, gymboxPlan, gymboxSchedule, type GymboxFrequency } from '../core/gymbox'
-import { pickActiveRoutine, pickOpenSession, settingValue } from '../core/readModel'
-import { stopRest } from '../session/rest'
-import { startWorkout } from '../session/startWorkout'
-import { changeSession, currentRecords, removeSession, startFresh, useRecords } from '../state/store'
-import { ButtonRow } from '../ui/Fields'
-import { homeModel, type BannerView, type HomeModel } from '../home/homeModel'
-import { MuscleVolumeBars } from '../home/MuscleVolumeBars'
-import { WeekDots } from '../home/WeekDots'
-import { Badge, Banner, Button, Collapsible, Divider, ListRow, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
+import type { BannerId } from '../../core/bannerQueue'
+import { todayLocal } from '../../core/dates'
+import { GYMBOX_START, gymboxAdaptation, gymboxPlan, gymboxSchedule, type GymboxFrequency } from '../../core/gymbox'
+import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
+import { stopRest } from '../../session/rest'
+import { startWorkout } from '../../session/startWorkout'
+import { changeSession, currentRecords, removeSession, startFresh, useRecords } from '../../state/store'
+import { ButtonRow } from '../../ui/Fields'
+import { homeModel, type BannerView, type HomeModel } from '../../home/homeModel'
+import { MuscleVolumeBars } from '../../home/MuscleVolumeBars'
+import { WeekDots } from '../../home/WeekDots'
+import { Banner, Button, Collapsible, Divider, ListRow, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 
-// 문구 E·F
-const TITLE = '이왜들'
 const EMPTY_HINT = '웹앱 기록을 가져오거나 새 운동 기록을 시작하세요.'
 
-function BannerCard({ banner, applyReturn, setApplyReturn, dismiss }: { banner: BannerView; applyReturn: boolean; setApplyReturn: (v: boolean) => void; dismiss: (id: BannerId) => void }) {
+function BannerCard({ banner, dismiss }: { banner: BannerView; dismiss: (id: BannerId) => void }) {
   return (
     <Banner tone={banner.tone} title={banner.title} message={banner.message}>
-      {banner.actions.includes('returnChoice') ? <Segmented values={['적용', '안 함']} selectedIndex={applyReturn ? 0 : 1} onChange={(i) => setApplyReturn(i === 0)} /> : null}
       {banner.actions.includes('dismiss') ? <Button title="나중에" variant="plain" onPress={() => dismiss(banner.id)} /> : null}
     </Banner>
   )
 }
 
-function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet }: { m: HomeModel; applyReturn: boolean; setApplyReturn: (v: boolean) => void; dismiss: (id: BannerId) => void; actions: ReactNode; openDiet: () => void }) {
+function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, openRoutines }: { m: HomeModel; applyReturn: boolean; setApplyReturn: (v: boolean) => void; dismiss: (id: BannerId) => void; actions: ReactNode; openDiet: () => void; openRoutines: () => void }) {
   const t = useTheme()
   const [bannersOpen, setBannersOpen] = useState(false)
   const { header, card, banners, cycle } = m
-  const shown = bannersOpen ? banners : banners.slice(0, 1)
+  const returnChoice = banners.find((banner) => banner.actions.includes('returnChoice'))
+  const notices = banners.filter((banner) => banner !== returnChoice)
+  const shown = bannersOpen ? notices : notices.slice(0, 1)
+  const notes = [!returnChoice && card.reason, card.gapNotice, card.staleLine].filter(Boolean).join(' · ')
   return (
     <>
-      <View style={{ gap: t.space[2] }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
-          <Badge label={header.routineName} tone="info" />
-          <Badge label={header.phaseLabel} />
-          <Badge label={header.doneLabel} />
-        </View>
-        {header.importedLabel ? (
-          <Text variant="footnote" tone="secondary">
-            {header.importedLabel}
-          </Text>
-        ) : null}
-      </View>
-
-      <Section title="다음 운동">
-        <View style={{ padding: t.space[4], gap: t.space[1] }}>
-          <Text variant="title2" strong>
-            {card.dayName}
-          </Text>
-          <Text tone="secondary">{card.subtitle}</Text>
-          <Text strong tone="accent">
-            {card.reason}
-          </Text>
-          {card.gapNotice ? <Text tone="secondary">{card.gapNotice}</Text> : null}
-          {card.staleLine ? <Text tone="secondary">{card.staleLine}</Text> : null}
-          <Text variant="footnote" tone="secondary">
-            {card.exerciseLine}
-          </Text>
+      <Section>
+        <Panel>
+          <View style={{ gap: t.space[1] }}>
+            <Text variant="footnote" tone="secondary">{card.resuming ? '진행 중인 운동' : '다음 운동'}</Text>
+            <Text variant="title1" strong accessibilityRole="header">{card.dayName}</Text>
+            <Text tone="secondary">{card.subtitle}</Text>
+            <Text variant="footnote" tone="secondary">{card.exerciseLine}</Text>
+          </View>
+          {returnChoice && <>
+            <Divider />
+            <View style={{ gap: t.space[2] }}>
+              <Text strong>{returnChoice.title}</Text>
+              {returnChoice.message && <Text variant="footnote" tone="secondary">{returnChoice.message}</Text>}
+              <Segmented label="복귀 조정" values={['적용', '안 함']} selectedIndex={applyReturn ? 0 : 1} onChange={(i) => setApplyReturn(i === 0)} />
+            </View>
+          </>}
           {actions}
-        </View>
+          {notes && <Text variant="footnote" tone="secondary">{notes}</Text>}
+        </Panel>
       </Section>
 
       {shown.map((b) => (
-        <BannerCard key={b.id} banner={b} applyReturn={applyReturn} setApplyReturn={setApplyReturn} dismiss={dismiss} />
+        <BannerCard key={b.id} banner={b} dismiss={dismiss} />
       ))}
-      {banners.length > 1 ? <Button title={bannersOpen ? '알림 접기 ▴' : `다른 알림 ${banners.length - 1}개 ▾`} variant="secondary" onPress={() => setBannersOpen(!bannersOpen)} /> : null}
+      {notices.length > 1 ? <Button title={bannersOpen ? '알림 접기' : `다른 알림 ${notices.length - 1}개`} variant="secondary" onPress={() => setBannersOpen(!bannersOpen)} /> : null}
 
       {m.diet ? (
         <Section>
           <ListRow title={m.diet.label} value={m.diet.value} divider={false} onPress={openDiet} />
         </Section>
       ) : null}
+
+      <Section>
+        <ListRow title={header.routineName} description={[header.phaseLabel, header.doneLabel, header.importedLabel].filter(Boolean).join(' · ')}
+          divider={false} onPress={openRoutines} />
+      </Section>
 
       <WeekDots dots={m.week.dots} target={m.week.target} strengthCount={m.week.strengthCount} />
       <MuscleVolumeBars bars={m.volume.bars} sessionCount={m.volume.sessionCount} minSessionsToJudge={m.volume.minSessionsToJudge} />
@@ -201,12 +196,10 @@ export default function Index() {
     : null
 
   return (
-    <Screen>
-      <Stack.Screen options={{ headerShown: true, headerLargeTitle: true, title: TITLE,
-        headerRight: () => <Button title="설정" variant="plain" onPress={() => router.push('/settings')} /> }} />
+    <Screen title="오늘">
       {failed ? <Banner tone="warning" title="기록을 열 수 없습니다." message="앱을 종료한 뒤 다시 열어 주세요." /> : model === null ? <ActivityIndicator /> : model.empty ? (
-        <View style={{ alignItems: 'stretch', gap: t.space[4], paddingTop: t.space[12] }}>
-          <Text variant="title2" strong>{TITLE}</Text>
+        <View style={{ alignItems: 'stretch', gap: t.space[4], paddingVertical: t.space[6] }}>
+          <Text variant="title2" strong>운동 기록 시작하기</Text>
           <Text tone="secondary">{EMPTY_HINT}</Text>
           <Button title="Gist에서 가져오기" onPress={() => router.push('/import')} />
           <Button title="새로 시작" variant="secondary" onPress={() => {
@@ -215,13 +208,8 @@ export default function Index() {
         </View>
       ) : (
         <>
-          <ButtonRow items={[
-            { title: '식단', onPress: () => router.push('/diet') },
-            { title: '기록', onPress: () => router.push('/history') },
-            { title: '분석', onPress: () => router.push('/analysis') },
-            { title: '루틴', onPress: () => router.push('/routines') },
-          ]} />
-          <Home m={model} openDiet={() => router.push('/diet')} applyReturn={applyReturn} setApplyReturn={setApplyReturn} dismiss={(id) => setDismissed((d) => ({ ...d, [id]: true }))}
+          <Home m={model} openDiet={() => router.navigate({ pathname: '/diet', params: { date: today } })}
+            openRoutines={() => router.push('/routines')} applyReturn={applyReturn} setApplyReturn={setApplyReturn} dismiss={(id) => setDismissed((d) => ({ ...d, [id]: true }))}
             actions={<>
               {gymbox && !model.card.resuming && <Text variant="footnote" tone="secondary">
                 {adaptation === 0 ? `정식 적응 시작 ${GYMBOX_START} · 미리 기록 가능` : adaptation === 1 ? '1주차 적응 · 종목당 1~2세트 · RIR 3~4' : adaptation === 2 ? '2주차 적응 · 정규 세트의 약 75%' : '정규 루틴'}{setCount === null ? '' : ` · 오늘 ${setCount}세트`}
