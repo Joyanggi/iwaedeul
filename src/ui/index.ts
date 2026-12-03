@@ -2,6 +2,8 @@
 export { Badge } from './Badge'
 export { Banner } from './Banner'
 export { Button } from './Button'
+export { Chevron } from './Chevron'
+export { DateStrip } from './DateStrip'
 export { Collapsible } from './Collapsible'
 export { Divider } from './Divider'
 export { ListRow } from './ListRow'

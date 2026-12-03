@@ -12,7 +12,7 @@ import { shareTextFile } from '../platform/workoutDevice'
 import { GymboxProgram } from '../routine/GymboxProgram'
 import { RoutineEditor } from '../routine/RoutineEditor'
 import { removeCustomExercise, removeRoutine, saveCustomExercise, saveRoutine, useRecords } from '../state/store'
-import { Button, Collapsible, ListRow, Screen, Section, Text } from '../ui'
+import { Button, Collapsible, Divider, ListRow, Screen, Section, Text } from '../ui'
 import { ButtonRow, LabeledField } from '../ui/Fields'
 import { JsonInput } from '../ui/JsonInput'
 import { Panel } from '../ui/Panel'
@@ -45,7 +45,8 @@ export default function RoutinesScreen() {
     {blocked && <Text tone="secondary">진행 중인 운동을 마치면 루틴을 변경할 수 있습니다.</Text>}
     {editor ? <RoutineEditor key={editor === 'new' ? 'new' : editor.id} saved={editor === 'new' ? undefined : editor} tables={tables} close={() => setEditor(null)} disabled={blocked} /> : <>
       <Section title="내 루틴"><Panel>
-        {tables.routines.map((r) => <Section key={r.id}><Panel>
+        {tables.routines.map((r, i) => <Panel key={r.id}>
+          {i > 0 && <Divider />}
           <Text strong>{r.name}</Text>
           <Text tone="secondary" variant="footnote">{r.days.length}개 정규 Day{r.fallbackDays.length > 0 ? ` · 축소안 ${r.fallbackDays.length}개` : ''}</Text>
           <ButtonRow items={[
@@ -60,7 +61,7 @@ export default function RoutinesScreen() {
               } },
             ]) }] : []),
           ]} />
-        </Panel></Section>)}
+        </Panel>)}
         <Button title="새 루틴" disabled={blocked} onPress={() => setEditor('new')} />
       </Panel></Section>
       {gymbox && <GymboxProgram routine={gymbox} settings={tables.settings} catalog={catalog} disabled={blocked} />}

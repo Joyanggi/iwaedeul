@@ -1,26 +1,26 @@
-import { Stack, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Alert } from 'react-native'
-import { makeBackup, parseBackup, type BackupFile } from '../core/backup'
-import { addDays, parseDateStr, todayLocal, toDateStr } from '../core/dates'
-import { formatPlanLabel } from '../core/diet'
-import { exportMarkdown } from '../core/exportMarkdown'
-import { verifyToken } from '../core/gist'
-import { phaseReadiness } from '../core/phaseReadiness'
-import { buildDietData, pickActiveRoutine, pickOpenSession, settingValue } from '../core/readModel'
-import { A_ECCENTRIC_OPTIONS, COUNT_IN_OPTIONS, DEFAULT_A_ECCENTRIC, DEFAULT_COUNT_IN_SEC } from '../core/tempo'
-import type { DietPlan, Phase } from '../core/types'
-import { validateDietPlan } from '../core/validateDietPlan'
-import { newId } from '../platform/id'
-import { clearGistToken, getGistToken, setGistToken } from '../platform/secureToken'
-import { shareTextFile } from '../platform/workoutDevice'
-import { backUpNow, isBackupRunning, restoreFile, useBackupStatus } from '../state/backups'
-import { currentRecords, saveDietPlan, saveSetting, useRecords } from '../state/store'
-import { Button, Collapsible, ListRow, Screen, Section, Segmented, Text, TextField } from '../ui'
-import { LabeledField } from '../ui/Fields'
-import { JsonInput } from '../ui/JsonInput'
-import { Panel } from '../ui/Panel'
-import type { ThemePreference } from '../ui/theme'
+import { Alert, Switch, View } from 'react-native'
+import { makeBackup, parseBackup, type BackupFile } from '../../core/backup'
+import { addDays, parseDateStr, todayLocal, toDateStr } from '../../core/dates'
+import { formatPlanLabel } from '../../core/diet'
+import { exportMarkdown } from '../../core/exportMarkdown'
+import { verifyToken } from '../../core/gist'
+import { phaseReadiness } from '../../core/phaseReadiness'
+import { buildDietData, pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
+import { A_ECCENTRIC_OPTIONS, COUNT_IN_OPTIONS, DEFAULT_A_ECCENTRIC, DEFAULT_COUNT_IN_SEC } from '../../core/tempo'
+import type { DietPlan, Phase } from '../../core/types'
+import { validateDietPlan } from '../../core/validateDietPlan'
+import { newId } from '../../platform/id'
+import { clearGistToken, getGistToken, setGistToken } from '../../platform/secureToken'
+import { shareTextFile } from '../../platform/workoutDevice'
+import { backUpNow, isBackupRunning, restoreFile, useBackupStatus } from '../../state/backups'
+import { currentRecords, saveDietPlan, saveSetting, useRecords } from '../../state/store'
+import { Button, Collapsible, Divider, ListRow, Screen, Section, Segmented, Text, TextField, useTheme } from '../../ui'
+import { LabeledField } from '../../ui/Fields'
+import { JsonInput } from '../../ui/JsonInput'
+import { Panel } from '../../ui/Panel'
+import type { ThemePreference } from '../../ui/theme'
 
 const themeChoices = ['system', 'light', 'dark'] as const
 const volumes = ['normal', 'loud', 'max'] as const
@@ -31,6 +31,7 @@ function isDate(value: string) {
 
 export default function SettingsScreen() {
   const router = useRouter()
+  const t = useTheme()
   const { tables } = useRecords()
   const backup = useBackupStatus()
   const [token, setToken] = useState('')
@@ -41,8 +42,7 @@ export default function SettingsScreen() {
   const [to, setTo] = useState(todayLocal)
   const [stagedBackup, setStagedBackup] = useState<BackupFile | null>(null)
   const [stagedPlans, setStagedPlans] = useState<DietPlan[]>([])
-  const header = <Stack.Screen options={{ title: '설정', headerShown: true }} />
-  if (!tables) return <Screen>{header}<Text>설정을 여는 중입니다.</Text></Screen>
+  if (!tables) return <Screen title="설정"><Text>설정을 여는 중입니다.</Text></Screen>
   const all = tables
   const { settings, sessions } = tables
   const routine = pickActiveRoutine(tables.routines, settingValue<string | null>(settings, 'activeRoutineId', null))
@@ -149,21 +149,40 @@ export default function SettingsScreen() {
     share(`iwaedeul-${from}-${to}.md`, chunks.join('\n\n'))
   }
 
-  return <Screen>{header}
-    <Section title="화면과 운동 신호"><Panel>
-      <Text strong>테마</Text>
-      <Segmented values={['시스템', '라이트', '다크']} selectedIndex={Math.max(0, themeChoices.indexOf(theme))} onChange={(i) => { if (themeChoices[i]) set('themePreference', themeChoices[i]) }} />
-      <Button title={usesTempo ? '템포 가이드 켜짐 ✓' : '템포 가이드 켜기'} variant="secondary" onPress={() => set('tempoGuide', !usesTempo)} />
-      <Text strong>템포 준비 시간</Text>
-      <Segmented values={COUNT_IN_OPTIONS.map((s) => `${s}초`)} selectedIndex={COUNT_IN_OPTIONS.findIndex((s) => s === settingValue<number>(settings, 'tempoCountInSec', DEFAULT_COUNT_IN_SEC))}
-        onChange={(i) => { if (COUNT_IN_OPTIONS[i]) set('tempoCountInSec', COUNT_IN_OPTIONS[i]) }} />
-      <Text strong>A그룹 이완 시간</Text>
-      <Segmented values={A_ECCENTRIC_OPTIONS.map((s) => `${s}초`)} selectedIndex={A_ECCENTRIC_OPTIONS.findIndex((s) => s === settingValue<number>(settings, 'aEccentricSec', DEFAULT_A_ECCENTRIC))}
-        onChange={(i) => { if (A_ECCENTRIC_OPTIONS[i]) set('aEccentricSec', A_ECCENTRIC_OPTIONS[i]) }} />
-      <Text strong>운동 신호 볼륨</Text>
-      <Segmented values={['기본', '크게', '최대']} selectedIndex={volumes.findIndex((s) => s === settingValue<string>(settings, 'soundVolume', 'normal'))} onChange={(i) => { if (volumes[i]) set('soundVolume', volumes[i]) }} />
-      <Button title={ignoresSilent ? '무음에서도 운동 신호 ✓' : '무음에서도 운동 신호 재생'} variant="secondary" onPress={() => set('ignoreSilent', !ignoresSilent)} />
-    </Panel></Section>
+  const toggle = (label: string, value: boolean, onValueChange: (next: boolean) => void, divider = true) => (
+    <ListRow title={label} divider={divider} control={<Switch accessibilityLabel={label}
+      value={value} onValueChange={onValueChange} trackColor={{ true: t.colors.accent }} />} />
+  )
+
+  return <Screen title="설정">
+    <Section title="화면">
+      <Panel>
+        <Segmented label="화면 테마" values={['시스템', '라이트', '다크']} selectedIndex={Math.max(0, themeChoices.indexOf(theme))}
+          onChange={(i) => { if (themeChoices[i]) set('themePreference', themeChoices[i]) }} />
+      </Panel>
+    </Section>
+    <Section title="운동 신호">
+      {toggle('템포 가이드', usesTempo, (v) => set('tempoGuide', v))}
+      <Panel>
+        <View style={{ gap: t.space[1] }}>
+          <Text variant="footnote" tone="secondary" strong>템포 준비 시간</Text>
+          <Segmented label="템포 준비 시간" values={COUNT_IN_OPTIONS.map((s) => `${s}초`)} selectedIndex={COUNT_IN_OPTIONS.findIndex((s) => s === settingValue<number>(settings, 'tempoCountInSec', DEFAULT_COUNT_IN_SEC))}
+            onChange={(i) => { if (COUNT_IN_OPTIONS[i]) set('tempoCountInSec', COUNT_IN_OPTIONS[i]) }} />
+        </View>
+        <View style={{ gap: t.space[1] }}>
+          <Text variant="footnote" tone="secondary" strong>A그룹 이완 시간</Text>
+          <Segmented label="A그룹 이완 시간" values={A_ECCENTRIC_OPTIONS.map((s) => `${s}초`)} selectedIndex={A_ECCENTRIC_OPTIONS.findIndex((s) => s === settingValue<number>(settings, 'aEccentricSec', DEFAULT_A_ECCENTRIC))}
+            onChange={(i) => { if (A_ECCENTRIC_OPTIONS[i]) set('aEccentricSec', A_ECCENTRIC_OPTIONS[i]) }} />
+        </View>
+        <View style={{ gap: t.space[1] }}>
+          <Text variant="footnote" tone="secondary" strong>운동 신호 볼륨</Text>
+          <Segmented label="운동 신호 볼륨" values={['기본', '크게', '최대']} selectedIndex={volumes.findIndex((s) => s === settingValue<string>(settings, 'soundVolume', 'normal'))}
+            onChange={(i) => { if (volumes[i]) set('soundVolume', volumes[i]) }} />
+        </View>
+      </Panel>
+      <Divider />
+      {toggle('무음에서 운동 신호 재생', ignoresSilent, (v) => set('ignoreSilent', v), false)}
+    </Section>
     {routine && <Section title="운동 설정"><Panel>
       <ListRow title={routine.name} value={`Phase ${phase}`} onPress={() => router.push('/routines')} />
       {readiness && <Collapsible title="Phase 조건">
@@ -184,7 +203,9 @@ export default function SettingsScreen() {
       {bodyWeight !== null && <Button title="체중 저장" variant="secondary" disabled={bodyWeight.trim() !== '' && !(Number(bodyWeight.replace(',', '.')) > 0 && Number(bodyWeight.replace(',', '.')) <= 500)}
         onPress={() => { set('bodyWeightKg', bodyWeight.trim() ? Number(bodyWeight.replace(',', '.')) : null); setBodyWeight(null) }} />}
     </Panel></Section>}
-    <Section title="Gist 백업"><Panel>
+    <Section title="Gist 백업">
+      {toggle('운동·식단 자동 백업', gistAuto, (v) => set('gistAutoBackup', v))}
+      <Panel>
       {lastGistAt && <Text variant="footnote" tone="secondary">마지막 업로드 {lastGistAt.slice(0, 10)}</Text>}
       <Button title="Gist에서 가져오기" variant="secondary" disabled={blocked} onPress={() => router.push('/import')} />
       <Button title="지금 Gist 백업" disabled={blocked || savingToken} onPress={() => { void backUpNow() }} />
@@ -194,12 +215,11 @@ export default function SettingsScreen() {
           { text: '취소', style: 'cancel' }, { text: '새 Gist에 백업', onPress: () => { void backUpNow(true) } },
         ])
       }} />}
-      <Button title={gistAuto ? '자동 백업 켜짐 ✓' : '운동·식단 변경 자동 백업 켜기'} variant="secondary" onPress={() => set('gistAutoBackup', !gistAuto)} />
       <Collapsible title="Gist 토큰 관리"><Panel>
         <TextField accessibilityLabel="Gist 토큰" placeholder="gist 권한 토큰" secureTextEntry autoCapitalize="none" autoComplete="off" textContentType="none" value={token} onChangeText={setToken} />
         <Button title={savingToken ? '토큰 확인 중…' : '토큰 확인 후 저장'} disabled={!token.trim() || savingToken || backup.kind === 'running'} onPress={() => { void storeToken() }} />
         {tokenStatus && <Text variant="footnote">{tokenStatus}</Text>}
-        <Button title="저장된 토큰 제거" variant="plain" disabled={savingToken || backup.kind === 'running'} onPress={() => {
+        <Button title="저장된 토큰 제거" variant="destructive" disabled={savingToken || backup.kind === 'running'} onPress={() => {
           Alert.alert('저장된 토큰을 제거할까요?', undefined, [
             { text: '취소', style: 'cancel' },
             { text: '제거', style: 'destructive', onPress: () => {

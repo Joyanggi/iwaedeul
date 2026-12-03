@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { View } from 'react-native'
 import { QUALITY_LABEL, SLOT_MARK, additionNote, itemVariant, nutritionText, slotGrade, slotScore, substitutionNote, variantsOf } from '../core/diet'
 import type { DietSlot, SlotQuality, SlotRecord } from '../core/types'
-import { Button, Collapsible, ListRow, Section, Text } from '../ui'
+import { Button, Collapsible, ListRow, Section, Text, useTheme } from '../ui'
 import { ButtonRow, LabeledField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
 
@@ -17,6 +18,7 @@ export function DietSlotCard({ slot, record, choices, onToggle, onVariant, onAll
   onFlexible: (kind: 'substitution' | 'addition', entry: { text: string; quality: SlotQuality }) => void
   onClearFlexible: (kind: 'substitution' | 'addition') => void
 }) {
+  const t = useTheme()
   const [kind, setKind] = useState<'substitution' | 'addition' | null>(null)
   const [text, setText] = useState('')
   const [quality, setQuality] = useState<SlotQuality>('similar')
@@ -25,39 +27,41 @@ export function DietSlotCard({ slot, record, choices, onToggle, onVariant, onAll
     setText(record?.[mode]?.text ?? '')
     setQuality(record?.[mode]?.quality ?? 'similar')
   }
-  return <Section title={`${slot.timeHint} · ${slot.name} ${SLOT_MARK[slotGrade(slotScore(slot, record))]}`}><Panel>
-    <Button title="계획대로 모두 먹음" variant="secondary" onPress={onAll} />
-    <Collapsible title={`품목 ${record?.checkedItemIds.length ?? 0}/${slot.items.length} · 대체·추가`}>
+  return <Section title={`${slot.timeHint} · ${slot.name} ${SLOT_MARK[slotGrade(slotScore(slot, record))]}`}>
+    <Collapsible title={`품목 ${record?.checkedItemIds.length ?? 0}/${slot.items.length}`}>
+      <Button title="계획대로 모두 먹음" variant="plain" onPress={onAll} />
       {slot.items.map((item) => {
         const choice = choices[item.id] ?? 0
         const variant = itemVariant(item, choice)
         const variants = variantsOf(item)
-        return <Panel key={item.id}>
+        return <View key={item.id}>
           <ListRow title={variant.name} description={`${variant.qty} · ${nutritionText(variant.kcal, variant.proteinG)}`}
-            value={record?.checkedItemIds.includes(item.id) ? '✓' : '○'} divider={false} onPress={() => onToggle(item.id)} />
-          {variants.length > 1 && <ButtonRow items={variants.map((v, i) => ({
+            checked={record?.checkedItemIds.includes(item.id) ?? false} onPress={() => onToggle(item.id)} />
+          {variants.length > 1 && <Panel><ButtonRow items={variants.map((v, i) => ({
             title: `${i === choice ? '✓ ' : ''}${v.name} ${v.qty}`, onPress: () => onVariant(item.id, i),
-          }))} />}
-        </Panel>
+          }))} /></Panel>}
+        </View>
       })}
-      <ButtonRow items={[
+      <Panel><ButtonRow items={[
         { title: '대체 섭취', onPress: () => edit('substitution') },
         { title: '추가 섭취', onPress: () => edit('addition') },
         { title: '끼니 건너뜀', onPress: onSkip },
         { title: '끼니 기록 지우기', onPress: onClear, disabled: !record },
-      ]} />
+      ]} /></Panel>
     </Collapsible>
-    {record?.substitution && <Text variant="footnote">{substitutionNote(record.substitution)}</Text>}
-    {record?.addition && <Text variant="footnote">{additionNote(record.addition)}</Text>}
-    {record?.skipped && <Text variant="footnote" tone="secondary">끼니 건너뜀</Text>}
-    {kind && <>
-      <LabeledField label={kind === 'addition' ? '추가로 먹은 것' : '대신 먹은 것'} value={text} onChange={setText} />
-      <ButtonRow items={(Object.entries(QUALITY_LABEL) as [SlotQuality, string][]).map(([value, label]) => ({
-        title: `${quality === value ? '✓ ' : ''}${label}`, onPress: () => setQuality(value),
-      }))} />
-      <Button title="저장" disabled={!text.trim()} onPress={() => { onFlexible(kind, { text: text.trim(), quality }); setKind(null) }} />
-      {record?.[kind] && <Button title="이 기록 지우기" variant="plain" onPress={() => { onClearFlexible(kind); setKind(null) }} />}
-      <Button title="취소" variant="plain" onPress={() => setKind(null)} />
-    </>}
-  </Panel></Section>
+    {(record?.substitution || record?.addition || record?.skipped || kind) && <View style={{ padding: t.space[4], gap: t.space[2] }}>
+      {record?.substitution && <Text variant="footnote">{substitutionNote(record.substitution)}</Text>}
+      {record?.addition && <Text variant="footnote">{additionNote(record.addition)}</Text>}
+      {record?.skipped && <Text variant="footnote" tone="secondary">끼니 건너뜀</Text>}
+      {kind && <>
+        <LabeledField label={kind === 'addition' ? '추가로 먹은 것' : '대신 먹은 것'} value={text} onChange={setText} />
+        <ButtonRow items={(Object.entries(QUALITY_LABEL) as [SlotQuality, string][]).map(([value, label]) => ({
+          title: `${quality === value ? '✓ ' : ''}${label}`, onPress: () => setQuality(value),
+        }))} />
+        <Button title="저장" disabled={!text.trim()} onPress={() => { onFlexible(kind, { text: text.trim(), quality }); setKind(null) }} />
+        {record?.[kind] && <Button title="이 기록 지우기" variant="destructive" onPress={() => { onClearFlexible(kind); setKind(null) }} />}
+        <Button title="취소" variant="plain" onPress={() => setKind(null)} />
+      </>}
+    </View>}
+  </Section>
 }

@@ -1,15 +1,15 @@
-import { Stack } from 'expo-router'
 import { useState } from 'react'
-import { sensoryTrend, strengthRecordKeys, strengthTrend, substituteUses, weeklyBars } from '../core/analysis'
-import { findDayForRecord } from '../core/derive'
-import { todayLocal } from '../core/dates'
-import { exerciseLabel, pickActiveRoutine, settingValue } from '../core/readModel'
-import { parseRecordKey, type Phase } from '../core/types'
-import { BarChart, ScoreCells } from '../records/Charts'
-import { isInverseKey } from '../core/weightScale'
-import { useRecords } from '../state/store'
-import { Collapsible, ListRow, Screen, Section, Segmented, Text } from '../ui'
-import { Panel } from '../ui/Panel'
+import { View } from 'react-native'
+import { sensoryTrend, strengthRecordKeys, strengthTrend, substituteUses, weeklyBars } from '../../core/analysis'
+import { findDayForRecord } from '../../core/derive'
+import { todayLocal } from '../../core/dates'
+import { exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
+import { parseRecordKey, type Phase } from '../../core/types'
+import { BarChart, ScoreCells } from '../../records/Charts'
+import { isInverseKey } from '../../core/weightScale'
+import { useRecords } from '../../state/store'
+import { Collapsible, ListRow, Screen, Section, Segmented, Text } from '../../ui'
+import { Panel } from '../../ui/Panel'
 
 const METRICS = [
   { label: '무게×횟수', key: 'topLoad', unit: 'kg·회' },
@@ -22,9 +22,8 @@ export default function AnalysisScreen() {
   const [pickedRoutine, setPickedRoutine] = useState<string | null>(null)
   const [pickedKey, setPickedKey] = useState<string | null>(null)
   const [metricIndex, setMetricIndex] = useState(0)
-  const header = <Stack.Screen options={{ title: '분석', headerShown: true }} />
   const routine = tables && pickActiveRoutine(tables.routines, pickedRoutine ?? settingValue<string | null>(tables.settings, 'activeRoutineId', null))
-  if (!tables || !routine) return <Screen>{header}<Text>분석할 기록이 없습니다.</Text></Screen>
+  if (!tables || !routine) return <Screen title="분석"><Text>분석할 기록이 없습니다.</Text></Screen>
   const today = todayLocal()
   const catalog = new Map(tables.exercises.map((exercise) => [exercise.id, exercise]))
   const sessions = tables.sessions.filter((s) => s.routineId === routine.id)
@@ -41,7 +40,7 @@ export default function AnalysisScreen() {
     return `${exerciseLabel(catalog, exerciseId)} · ${findDayForRecord(routine, dayId)?.name ?? dayId}`
   }
 
-  return <Screen>{header}
+  return <Screen title="분석">
     <Section><Collapsible title={routine.name}>
       {tables.routines.map((r) => <ListRow key={r.id} title={r.name} value={r.id === routine.id ? '✓' : undefined} onPress={() => { setPickedRoutine(r.id); setPickedKey(null) }} />)}
     </Collapsible></Section>
@@ -61,9 +60,10 @@ export default function AnalysisScreen() {
     </Panel></Section>
     <Section title="감각 점수 · 4주 평균"><Panel>
       {sensory.recordKeys.length === 0 && <Text tone="secondary">감각 점수 기록이 없습니다.</Text>}
-      {sensory.recordKeys.map((key) => <Section key={key} title={label(key)}>
+      {sensory.recordKeys.map((key) => <View key={key}>
+        <Text variant="footnote" tone="secondary" strong>{label(key)}</Text>
         <ScoreCells cells={sensory.buckets.map((b) => ({ label: b.label, score: b.scores[key], count: b.counts[key] }))} />
-      </Section>)}
+      </View>)}
       {sensory.weak.map((row) => <Text key={row.recordKey} tone="secondary">{label(row.recordKey)} · 평균 {row.average}점 ({row.count}회)</Text>)}
     </Panel></Section>
     <Section title="대체 운동 수행">

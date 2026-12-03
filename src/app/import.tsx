@@ -153,7 +153,7 @@ export default function ImportScreen() {
       {result?.kind === 'failed' ? <Banner tone="error" title={result.title} message={result.message} /> : null}
       {result?.kind === 'result' && result.mismatch ? <Banner tone="warning" title={MESSAGE_MISMATCH} /> : null}
       {result?.kind === 'result' ? <ResultRows result={result} /> : null}
-      {result?.kind === 'result' && !result.mismatch ? <Button title="홈으로" variant="secondary" onPress={() => router.back()} /> : null}
+      {result?.kind === 'result' && !result.mismatch ? <Button title="닫기" variant="secondary" onPress={() => router.back()} /> : null}
     </Screen>
   )
 }

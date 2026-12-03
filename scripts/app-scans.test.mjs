@@ -7,8 +7,8 @@ describe('app-scans: 앱 뿌리 (VV4)', () => {
     const files = readdirSync(new URL('../src/app/', import.meta.url), { recursive: true })
     expect(files.filter((f) => /\.test\./.test(String(f)))).toEqual([])
   })
-  it('첫 화면 src/app/index.tsx가 있다', () => {
-    expect(existsSync(new URL('../src/app/index.tsx', import.meta.url))).toBe(true)
+  it('첫 화면 src/app/(tabs)/index.tsx가 있다', () => {
+    expect(existsSync(new URL('../src/app/(tabs)/index.tsx', import.meta.url))).toBe(true)
   })
 })
 
@@ -44,8 +44,8 @@ describe('app-scans: 화면에 색·크기 값 없음 (VV6)', () => {
   it('src/app·src/home에 # hex 색, rgb(, 숫자 fontSize 리터럴이 없다', () => {
     expect(screenViolations([...listFiles('src/app/'), ...listFiles('src/home/')])).toEqual([])
   })
-  it('src/ui 부품도 hex·rgb(를 쓰지 않는다 — 값은 palette.generated.ts에서만 온다', () => {
-    const parts = listFiles('src/ui/').filter((f) => !/palette\.generated\.ts$|\.test\./.test(f.path))
+  it('src/ui 부품도 hex·rgb(를 쓰지 않는다 — 값은 팔레트에서만 온다', () => {
+    const parts = listFiles('src/ui/').filter((f) => !/palette\.(?:generated|ios)\.ts$|\.test\./.test(f.path))
     expect(screenViolations(parts).filter((v) => !v.endsWith('숫자 fontSize 리터럴'))).toEqual([])
   })
   it('스캔이 실제로 위반을 잡는다 (헛도는 스캔 막이)', () => {
