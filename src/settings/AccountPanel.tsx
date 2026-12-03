@@ -1,62 +1,16 @@
-import { useState } from 'react'
 import { ActivityIndicator, Alert, Image, View } from 'react-native'
 import googleMark from '../../assets/google-sign-in.png'
 import { formatDateTimeLocal } from '../core/dates'
 import {
-  authenticate, authenticateWithProvider, cloudAvailable, dismissCloudNotice, resendConfirmation, resolveCloudHold, resolveCloudJoin, signOutCloud, syncNow, useCloudStatus,
+  authenticateWithGoogle, cloudAvailable, dismissCloudNotice, resolveCloudHold, resolveCloudJoin, signOutCloud, syncNow, useCloudStatus,
 } from '../state/cloudSync'
-import { Banner, Button, Collapsible, Divider, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
+import { Banner, Button, Collapsible, Divider, Panel, Section, Text, useTheme } from '../ui'
 
 function confirm(title: string, message: string, button: string, action: () => Promise<void>) {
   Alert.alert(title, message, [
     { text: '취소', style: 'cancel' },
     { text: button, style: 'destructive', onPress: () => { void action() } },
   ])
-}
-
-function AccountForm({ busy, knownEmail }: {
-  busy: boolean
-  knownEmail?: string
-}) {
-  const t = useTheme()
-  const [email, setEmail] = useState(knownEmail ?? '')
-  const [password, setPassword] = useState('')
-  const [signup, setSignup] = useState(false)
-  const [visible, setVisible] = useState(false)
-  const [emailBlurred, setEmailBlurred] = useState(false)
-  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-  const canSubmit = !busy && emailValid && password !== ''
-
-  function submit() {
-    if (canSubmit) void authenticate(email, password, signup)
-  }
-
-  return <>
-    <Segmented label="계정 작업" values={['로그인', '가입']} selectedIndex={signup ? 1 : 0} onChange={(i) => {
-      if (busy) return
-      setSignup(i === 1)
-      setPassword('')
-      setVisible(false)
-    }} />
-    <View style={{ gap: t.space[1] }}>
-      <Text variant="footnote" tone="secondary" strong>이메일</Text>
-      <TextField accessibilityLabel="이메일" placeholder="name@example.com" value={email} onChangeText={setEmail}
-        editable={!busy} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email"
-        onBlur={() => setEmailBlurred(true)} />
-      {emailBlurred && email.trim() !== '' && !emailValid && <Text variant="footnote" tone="error">이메일 주소를 확인해 주세요.</Text>}
-    </View>
-    <View style={{ gap: t.space[1] }}>
-      <Text variant="footnote" tone="secondary" strong>비밀번호</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-        <TextField accessibilityLabel="비밀번호" value={password} onChangeText={setPassword}
-          style={{ flex: 1, minWidth: 0 }} editable={!busy} autoCapitalize="none" autoCorrect={false}
-          secureTextEntry={!visible} autoComplete={signup ? 'new-password' : 'current-password'} onSubmitEditing={submit} />
-        <Button title={visible ? '비밀번호 숨기기' : '비밀번호 보기'} icon={visible ? 'eyeOff' : 'eye'} iconOnly
-          variant="plain" onPress={() => setVisible(!visible)} />
-      </View>
-    </View>
-    <Button title={busy ? '확인 중…' : signup ? '가입' : '로그인'} disabled={!canSubmit} onPress={submit} />
-  </>
 }
 
 export function AccountPanel() {
@@ -66,19 +20,10 @@ export function AccountPanel() {
 
   return <Section title="계정 및 동기화"><Panel>
     {status.kind === 'signedOut' && <>
-      <Button title="Google로 로그인" variant="secondary" disabled={busy} onPress={() => { void authenticateWithProvider('google') }}
+      <Button title="Google로 로그인" variant="secondary" disabled={busy} onPress={() => { void authenticateWithGoogle() }}
         leading={<Image source={googleMark} accessible={false} style={{ width: t.space[5], height: t.space[5] }} />} />
       {busy && <ActivityIndicator color={t.colors.accent} accessibilityLabel="로그인 확인 중" />}
       {status.message && <Text tone="error" accessibilityLiveRegion="polite">{status.message}</Text>}
-      {status.verifyEmail && status.email && <Banner tone="info"
-        title={status.confirmationResent ? '확인 메일을 다시 보냈어요' : '이메일 확인이 필요해요'}
-        message="메일의 확인 링크를 누른 뒤 로그인해 주세요.">
-        <Button title="확인 메일 다시 보내기" variant="plain" disabled={busy}
-          onPress={() => { if (status.email) void resendConfirmation(status.email) }} />
-      </Banner>}
-      <Collapsible key={String(Boolean(status.verifyEmail))} title="이메일로 로그인" defaultOpen={status.verifyEmail}>
-        <Panel><AccountForm busy={busy} knownEmail={status.email} /></Panel>
-      </Collapsible>
       <Text variant="caption1" tone="secondary">서버 기록은 앱 운영자가 볼 수 있어요.</Text>
     </>}
     {status.kind === 'foreign' && <>
