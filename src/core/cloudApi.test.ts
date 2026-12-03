@@ -38,6 +38,7 @@ describe('TT2 Supabase REST', () => {
     [400, 'invalid_credentials', 'credentials'],
     [422, 'user_already_exists', 'exists'],
     [422, 'weak_password', 'weakPassword'],
+    [400, 'email_not_confirmed', 'confirmRequired'],
     [401, 'unexpected', 'auth'],
     [429, 'unexpected', 'rateLimit'],
     [500, 'unexpected', 'unknown'],
@@ -48,12 +49,14 @@ describe('TT2 Supabase REST', () => {
     expect(String(error)).not.toContain(token)
   })
 
-  it('가입 확인 메일과 네트워크 실패를 구분한다', async () => {
+  it('확인 전 가입 응답과 토큰이 반환되는 가입 응답, 네트워크 실패를 구분한다', async () => {
     const send = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(Response.json({ user: session.user }))
+      .mockResolvedValueOnce(Response.json(session.user))
+      .mockResolvedValueOnce(Response.json(session))
       .mockRejectedValueOnce(new Error(token))
     const api = createCloudApi(config, send)
     await expect(api.signUp('a@example.test', 'password')).rejects.toMatchObject({ kind: 'confirmRequired' })
+    await expect(api.signUp('a@example.test', 'password')).resolves.toMatchObject({ userId: 'id' })
     await expect(api.pullRecords(token, null)).rejects.toMatchObject({ kind: 'network' })
   })
 

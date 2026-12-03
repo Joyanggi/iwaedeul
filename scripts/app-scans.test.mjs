@@ -63,7 +63,7 @@ describe('app-scans: 화면에 색·크기 값 없음 (VV6)', () => {
   })
 })
 
-// ── VV7: 토큰은 Keychain·gist 클라이언트 밖으로 새지 않는다 ──
+// ── 비밀값 경계와 폐기한 GitHub 연결 ──
 const nonTest = (dir) => listFiles(dir).filter((f) => !/\.test\.[jt]sx?$/.test(f.path))
 const SRC_FILES = nonTest('src/')
 
@@ -84,20 +84,20 @@ export function tokenToConsole(files) {
 }
 
 describe('app-scans: 토큰 (VV7)', () => {
-  it('api.github.com은 src/core/gist.ts에만 있다', () => {
-    expect(strayUses(SRC_FILES, 'api.github.com', 'src/core/gist.ts')).toEqual([])
+  it('앱에서 GitHub Gist API를 호출하지 않는다', () => {
+    expect(strayUses(SRC_FILES, 'api.github.com')).toEqual([])
   })
   it('expo-secure-store는 src/platform/secureToken.ts에만 있다', () => {
     expect(strayUses(SRC_FILES, 'expo-secure-store', 'src/platform/secureToken.ts')).toEqual([])
   })
-  it('src/app/import.tsx의 JSX 안에 token 식별자가 없다', () => {
-    expect(tokenInJsx(readFileSync(new URL('src/app/import.tsx', ROOT), 'utf8'))).toEqual([])
+  it('계정 화면의 JSX 안에 token 식별자가 없다', () => {
+    expect(tokenInJsx(readFileSync(new URL('src/settings/AccountPanel.tsx', ROOT), 'utf8'))).toEqual([])
   })
   it('토큰 값을 console로 보내는 곳이 없다', () => {
     expect(tokenToConsole(SRC_FILES)).toEqual([])
   })
   it('스캔이 실제로 위반을 잡는다 (헛도는 스캔 막이)', () => {
-    expect(strayUses([{ path: 'src/home/x.ts', text: "fetch('https://api.github.com/x')" }], 'api.github.com', 'src/core/gist.ts')).toEqual(['src/home/x.ts'])
+    expect(strayUses([{ path: 'src/home/x.ts', text: "fetch('https://api.github.com/x')" }], 'api.github.com')).toEqual(['src/home/x.ts'])
     expect(strayUses([{ path: 'src/db/x.ts', text: "import 'expo-secure-store'" }], 'expo-secure-store', 'src/platform/secureToken.ts')).toEqual(['src/db/x.ts'])
     expect(tokenInJsx('function A() {\n  return (\n    <Text>{token}</Text>\n  )\n}')).toHaveLength(1)
     expect(tokenInJsx('function A() {\n  return (\n    <Text>토큰 저장됨</Text>\n  )\n}')).toEqual([])
@@ -111,20 +111,15 @@ export function importSpecs(text) {
   return [...stripComments(text).matchAll(/\bfrom\s+['"]([^'"]+)['"]|\bimport\s+['"]([^'"]+)['"]/g)].map((m) => m[1] ?? m[2])
 }
 
-describe('app-scans: 가져오기 화면 입력·닫기 (VV7 반려)', () => {
-  const read = (f) => readFileSync(new URL(f, ROOT), 'utf8')
-  it('토큰 입력칸에 접근성 라벨이 있고 iOS 자동완성 속성(textContentType)을 안 쓴다', () => {
-    const src = stripComments(read('src/app/import.tsx'))
-    expect(src).toMatch(/<TextField[\s\S]*?accessibilityLabel=/)
-    expect(src).not.toMatch(/textContentType/)
+describe('app-scans: 계정 화면 입력', () => {
+  const read = (file) => readFileSync(new URL(file, ROOT), 'utf8')
+  it('계정 입력에 접근성 라벨과 자동완성 힌트가 있다', () => {
+    const src = stripComments(read('src/settings/AccountPanel.tsx'))
+    expect(src).toMatch(/<TextField accessibilityLabel="이메일"[\s\S]*?autoComplete="email"/)
+    expect(src).toMatch(/<TextField accessibilityLabel="비밀번호"[\s\S]*?autoComplete=\{signup \? 'new-password' : 'current-password'\}/)
   })
   it('Screen의 ScrollView는 키보드가 열려도 탭을 통과시킨다', () => {
     expect(read('src/ui/Screen.tsx')).toMatch(/keyboardShouldPersistTaps="handled"/)
-  })
-  it('닫기 머리글은 _layout에 정적으로 있다 (화면 안에서 headerShown을 켜지 않는다)', () => {
-    const layout = stripComments(read('src/app/_layout.tsx'))
-    expect(layout).toMatch(/name="import"[\s\S]*?headerShown: true[\s\S]*?headerLeft/)
-    expect(stripComments(read('src/app/import.tsx'))).not.toMatch(/Stack\.Screen/)
   })
 })
 

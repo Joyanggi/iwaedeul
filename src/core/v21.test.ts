@@ -1,5 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { GIST_FILENAME, GistError, findBackupGist } from './gist'
+import { describe, expect, it } from 'vitest'
 import { BUNDLED_DIET_PLANS, BUNDLED_ROUTINE } from './seed'
 import { stripSecrets } from './backup'
 import {
@@ -224,47 +223,5 @@ describe('VV2', () => {
         { key: 'gistId', value: 'abc' },
       ])
     })
-  })
-})
-
-describe('VV7: findBackupGist (fetch 모킹 — 토큰·네트워크 없음)', () => {
-  const TOKEN = 'test-token-not-real'
-  afterEach(() => vi.unstubAllGlobals())
-  const stub = (handler: (url: string, init?: RequestInit) => Response | Promise<Response>) => {
-    const spy = vi.fn(handler)
-    vi.stubGlobal('fetch', spy)
-    return spy
-  }
-  const list = (body: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(body), { status: 200, ...init })
-  const gist = (id: string, updated_at: string, withFile: boolean) => ({ id, updated_at, html_url: '', files: withFile ? { [GIST_FILENAME]: {} } : { 'other.txt': {} } })
-
-  it('백업 파일을 가진 gist 둘 중 updated_at이 늦은 것을 돌려준다', async () => {
-    stub(() => list([gist('old', '2026-11-01T00:00:00Z', true), gist('none', '2026-11-20T00:00:00Z', false), gist('new', '2026-11-10T00:00:00Z', true)]))
-    expect(await findBackupGist(TOKEN)).toEqual({ id: 'new', updatedAt: '2026-11-10T00:00:00Z' })
-  })
-  it('가장 늦은 gist가 목록 맨 앞에 있어도, files 필드가 없는 항목이 끼어도 늦은 것을 고른다', async () => {
-    stub(() => list([gist('new', '2026-11-10T00:00:00Z', true), { id: 'nofiles', updated_at: '2026-12-01T00:00:00Z' }, gist('old', '2026-11-01T00:00:00Z', true)]))
-    expect(await findBackupGist(TOKEN)).toEqual({ id: 'new', updatedAt: '2026-11-10T00:00:00Z' })
-  })
-  it('백업 파일을 가진 gist가 없으면 notFound', async () => {
-    stub(() => list([gist('none', '2026-11-20T00:00:00Z', false)]))
-    await expect(findBackupGist(TOKEN)).rejects.toMatchObject({ kind: 'notFound' })
-  })
-  it('401은 auth, 403 + x-ratelimit-remaining 0은 rateLimit, fetch 예외는 network', async () => {
-    stub(() => new Response('{}', { status: 401 }))
-    await expect(findBackupGist(TOKEN)).rejects.toMatchObject({ kind: 'auth' })
-    stub(() => new Response('{}', { status: 403, headers: { 'x-ratelimit-remaining': '0' } }))
-    await expect(findBackupGist(TOKEN)).rejects.toMatchObject({ kind: 'rateLimit' })
-    stub(() => Promise.reject(new TypeError('offline')))
-    const err = await findBackupGist(TOKEN).catch((e: unknown) => e)
-    expect(err).toBeInstanceOf(GistError)
-    expect(err).toMatchObject({ kind: 'network' })
-  })
-  it('URL에 per_page=100, 헤더에 토큰이 들어간다', async () => {
-    const spy = stub(() => list([]))
-    await findBackupGist(TOKEN).catch(() => undefined)
-    const [url, init] = spy.mock.calls[0]
-    expect(url).toContain('/gists?per_page=100')
-    expect((init?.headers as Record<string, string>).Authorization).toBe(`Bearer ${TOKEN}`)
   })
 })

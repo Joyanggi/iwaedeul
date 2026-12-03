@@ -24,6 +24,7 @@ export function Text({ variant = 'body', tone = 'primary', numeric, strong, styl
   const theme = useTheme()
   return (
     <RNText
+      lineBreakStrategyIOS="hangul-word"
       {...rest}
       style={[
         { fontSize: theme.type[variant], color: toneColor(theme, tone), fontWeight: strong ? theme.weight.semibold : theme.weight.normal },

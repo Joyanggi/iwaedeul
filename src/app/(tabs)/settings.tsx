@@ -5,20 +5,18 @@ import { makeBackup, parseBackup, type BackupFile } from '../../core/backup'
 import { addDays, parseDateStr, todayLocal, toDateStr } from '../../core/dates'
 import { formatPlanLabel } from '../../core/diet'
 import { exportMarkdown } from '../../core/exportMarkdown'
-import { verifyToken } from '../../core/gist'
 import { phaseReadiness } from '../../core/phaseReadiness'
 import { buildDietData, pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
 import { A_ECCENTRIC_OPTIONS, COUNT_IN_OPTIONS, DEFAULT_A_ECCENTRIC, DEFAULT_COUNT_IN_SEC } from '../../core/tempo'
 import type { DietPlan, Phase } from '../../core/types'
 import { validateDietPlan } from '../../core/validateDietPlan'
 import { newId } from '../../platform/id'
-import { clearGistToken, getGistToken, setGistToken } from '../../platform/secureToken'
 import { shareTextFile } from '../../platform/workoutDevice'
-import { backUpNow, isBackupRunning, restoreFile, useBackupStatus } from '../../state/backups'
+import { restoreFile } from '../../state/backups'
 import { AccountPanel } from '../../settings/AccountPanel'
 import { cloudRestoreAccount, isCloudBusy, useCloudStatus } from '../../state/cloudSync'
 import { currentRecords, saveDietPlan, saveSetting, useRecords } from '../../state/store'
-import { Button, Collapsible, Divider, ListRow, Screen, Section, Segmented, Text, TextField, useTheme } from '../../ui'
+import { Button, Collapsible, Divider, ListRow, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 import { LabeledField } from '../../ui/Fields'
 import { JsonInput } from '../../ui/JsonInput'
 import { Panel } from '../../ui/Panel'
@@ -35,11 +33,7 @@ export default function SettingsScreen() {
   const router = useRouter()
   const t = useTheme()
   const { tables } = useRecords()
-  const backup = useBackupStatus()
   const cloud = useCloudStatus()
-  const [token, setToken] = useState('')
-  const [savingToken, setSavingToken] = useState(false)
-  const [tokenStatus, setTokenStatus] = useState('')
   const [bodyWeight, setBodyWeight] = useState<string | null>(null)
   const [from, setFrom] = useState(() => addDays(todayLocal(), -27))
   const [to, setTo] = useState(todayLocal)
@@ -54,9 +48,7 @@ export default function SettingsScreen() {
   const theme = settingValue<ThemePreference>(settings, 'themePreference', 'system')
   const usesTempo = settingValue(settings, 'tempoGuide', false)
   const ignoresSilent = settingValue(settings, 'ignoreSilent', false)
-  const gistAuto = settingValue(settings, 'gistAutoBackup', false)
-  const blocked = Boolean(pickOpenSession(sessions)) || backup.kind === 'running' || cloud.busy
-  const lastGistAt = settingValue<string | null>(settings, 'lastBackupAt', null)
+  const blocked = Boolean(pickOpenSession(sessions)) || cloud.busy
 
   function set(key: string, value: unknown) {
     try { saveSetting(key, value) } catch { Alert.alert('설정을 저장하지 못했습니다.') }
@@ -64,23 +56,6 @@ export default function SettingsScreen() {
 
   function share(name: string, content: string) {
     void shareTextFile(name, content).catch(() => Alert.alert('파일을 공유하지 못했습니다.'))
-  }
-
-  async function storeToken() {
-    const trimmed = token.trim()
-    if (savingToken || !trimmed) return
-    setSavingToken(true)
-    try {
-      const account = await verifyToken(trimmed)
-      if (account.hasGistScope === false) { setTokenStatus('gist 권한을 가진 토큰을 입력해 주세요.'); return }
-      const previous = await getGistToken()
-      await setGistToken(trimmed)
-      if (previous !== trimmed) set('nativeGistSync', null)
-      setToken('')
-      setTokenStatus(`${account.login} 계정 토큰을 저장했습니다.`)
-    } catch {
-      setTokenStatus('토큰을 확인하지 못했습니다. 연결 상태와 gist 권한을 확인해 주세요.')
-    } finally { setSavingToken(false) }
   }
 
   function stageBackup(text: string) {
@@ -91,7 +66,7 @@ export default function SettingsScreen() {
   }
 
   function applyBackup() {
-    if (!stagedBackup || blocked || isBackupRunning() || isCloudBusy()) return
+    if (!stagedBackup || blocked || isCloudBusy()) return
     Alert.alert('이 기기의 기록을 복원할까요?', `선택한 백업의 세션·식단·루틴·설정으로 기기의 기록 전체를 교체합니다.${cloudRestoreAccount() ? ' 동기화하면 계정의 기록도 바뀝니다.' : ''}`, [
       { text: '취소', style: 'cancel' },
       { text: '교체', style: 'destructive', onPress: () => {
@@ -158,6 +133,7 @@ export default function SettingsScreen() {
   )
 
   return <Screen title="설정">
+    <AccountPanel />
     <Section title="화면">
       <Panel>
         <Segmented label="화면 테마" values={['시스템', '라이트', '다크']} selectedIndex={Math.max(0, themeChoices.indexOf(theme))}
@@ -206,37 +182,6 @@ export default function SettingsScreen() {
       {bodyWeight !== null && <Button title="체중 저장" variant="secondary" disabled={bodyWeight.trim() !== '' && !(Number(bodyWeight.replace(',', '.')) > 0 && Number(bodyWeight.replace(',', '.')) <= 500)}
         onPress={() => { set('bodyWeightKg', bodyWeight.trim() ? Number(bodyWeight.replace(',', '.')) : null); setBodyWeight(null) }} />}
     </Panel></Section>}
-    <AccountPanel />
-    <Section title="Gist 백업">
-      {toggle('운동·식단 자동 백업', gistAuto, (v) => set('gistAutoBackup', v))}
-      <Panel>
-      {lastGistAt && <Text variant="footnote" tone="secondary">마지막 업로드 {lastGistAt.slice(0, 10)}</Text>}
-      <Button title="Gist에서 가져오기" variant="secondary" disabled={blocked} onPress={() => router.push('/import')} />
-      <Button title="지금 Gist 백업" disabled={blocked || savingToken} onPress={() => { void backUpNow() }} />
-      {backup.message && <Text tone={backup.kind === 'error' || backup.kind === 'conflict' ? 'error' : 'secondary'}>{backup.message}</Text>}
-      {(backup.kind === 'conflict' || backup.kind === 'error') && <Button title="별도 Gist에 백업" variant="secondary" disabled={blocked} onPress={() => {
-        Alert.alert('별도의 Gist에 백업할까요?', '현재 기기 기록으로 새 백업을 만들고 이후 백업을 여기에 연결합니다.', [
-          { text: '취소', style: 'cancel' }, { text: '새 Gist에 백업', onPress: () => { void backUpNow(true) } },
-        ])
-      }} />}
-      <Collapsible title="Gist 토큰 관리"><Panel>
-        <TextField accessibilityLabel="Gist 토큰" placeholder="gist 권한 토큰" secureTextEntry autoCapitalize="none" autoComplete="off" textContentType="none" value={token} onChangeText={setToken} />
-        <Button title={savingToken ? '토큰 확인 중…' : '토큰 확인 후 저장'} disabled={!token.trim() || savingToken || backup.kind === 'running'} onPress={() => { void storeToken() }} />
-        {tokenStatus && <Text variant="footnote">{tokenStatus}</Text>}
-        <Button title="저장된 토큰 제거" variant="destructive" disabled={savingToken || backup.kind === 'running'} onPress={() => {
-          Alert.alert('저장된 토큰을 제거할까요?', undefined, [
-            { text: '취소', style: 'cancel' },
-            { text: '제거', style: 'destructive', onPress: () => {
-              void clearGistToken().then(() => {
-                set('gistAutoBackup', false)
-                set('nativeGistSync', null)
-                setTokenStatus('저장된 토큰을 제거했습니다.')
-              }, () => setTokenStatus('토큰을 제거하지 못했습니다.'))
-            } },
-          ])
-        }} />
-      </Panel></Collapsible>
-    </Panel></Section>
     <Section title="데이터 파일"><Panel>
       <Button title="전체 백업 JSON 내보내기" variant="secondary" onPress={() => share('workout-tracker-backup.json', JSON.stringify(makeBackup(currentRecords() ?? all), null, 2))} />
       <JsonInput title="전체 백업 JSON 복원" onLoad={stageBackup} />

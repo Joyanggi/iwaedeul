@@ -26,7 +26,6 @@ const deviceSettingKeys = new Set([
   'soundVolume',
   'duckOthers',
   'themePreference',
-  'gistAutoBackup',
   'ignoreSilent',
 ])
 

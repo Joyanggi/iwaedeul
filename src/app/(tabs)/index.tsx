@@ -12,20 +12,33 @@ import { changeSession, currentRecords, removeSession, startFresh, useRecords } 
 import { ButtonRow } from '../../ui/Fields'
 import { homeModel, type BannerView, type HomeModel } from '../../home/homeModel'
 import { MuscleVolumeBars } from '../../home/MuscleVolumeBars'
+import { SyncNotice } from '../../home/SyncNotice'
 import { WeekDots } from '../../home/WeekDots'
 import { Banner, Button, Collapsible, Divider, ListRow, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 
-const EMPTY_HINT = '웹앱 기록을 가져오거나 새 운동 기록을 시작하세요.'
-
-function BannerCard({ banner, dismiss }: { banner: BannerView; dismiss: (id: BannerId) => void }) {
+function BannerCard({ banner, dismiss, openAccount }: {
+  banner: BannerView
+  dismiss: (id: BannerId) => void
+  openAccount: () => void
+}) {
   return (
     <Banner tone={banner.tone} title={banner.title} message={banner.message}>
+      {banner.actions.includes('openAccount') && <Button title="계정 설정" variant="secondary" onPress={openAccount} />}
       {banner.actions.includes('dismiss') ? <Button title="나중에" variant="plain" onPress={() => dismiss(banner.id)} /> : null}
     </Banner>
   )
 }
 
-function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, openRoutines }: { m: HomeModel; applyReturn: boolean; setApplyReturn: (v: boolean) => void; dismiss: (id: BannerId) => void; actions: ReactNode; openDiet: () => void; openRoutines: () => void }) {
+function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, openRoutines, openAccount }: {
+  m: HomeModel
+  applyReturn: boolean
+  setApplyReturn: (v: boolean) => void
+  dismiss: (id: BannerId) => void
+  actions: ReactNode
+  openDiet: () => void
+  openRoutines: () => void
+  openAccount: () => void
+}) {
   const t = useTheme()
   const [bannersOpen, setBannersOpen] = useState(false)
   const { header, card, banners, cycle } = m
@@ -57,7 +70,7 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
       </Section>
 
       {shown.map((b) => (
-        <BannerCard key={b.id} banner={b} dismiss={dismiss} />
+        <BannerCard key={b.id} banner={b} dismiss={dismiss} openAccount={openAccount} />
       ))}
       {notices.length > 1 ? <Button title={bannersOpen ? '알림 접기' : `다른 알림 ${notices.length - 1}개`} variant="secondary" onPress={() => setBannersOpen(!bannersOpen)} /> : null}
 
@@ -204,18 +217,21 @@ export default function Index() {
 
   return (
     <Screen title="오늘">
+      <SyncNotice />
       {failed ? <Banner tone="warning" title="기록을 열 수 없습니다." message="앱을 종료한 뒤 다시 열어 주세요." /> : model === null ? <ActivityIndicator /> : model.empty ? (
         <View style={{ alignItems: 'stretch', gap: t.space[4], paddingVertical: t.space[6] }}>
           <Text variant="title2" strong>운동 기록 시작하기</Text>
-          <Text tone="secondary">{EMPTY_HINT}</Text>
-          <Button title="Gist에서 가져오기" onPress={() => router.push('/import')} />
-          <Button title="새로 시작" variant="secondary" onPress={() => {
+          <Text tone="secondary">운동과 식단 기록은 인터넷이 없어도 이 기기에 저장돼요.</Text>
+          <Button title="새로 시작" onPress={() => {
             try { startFresh() } catch { Alert.alert('초기 설정을 저장하지 못했습니다.') }
           }} />
+          <Button title={cloudAvailable ? '로그인 또는 백업 복원' : '백업 파일 복원'} variant="secondary"
+            onPress={() => router.navigate('/settings')} />
         </View>
       ) : (
         <>
           <Home m={model} openDiet={() => router.navigate({ pathname: '/diet', params: { date: today } })}
+            openAccount={() => router.navigate('/settings')}
             openRoutines={() => router.push('/routines')} applyReturn={applyReturn} setApplyReturn={setApplyReturn} dismiss={(id) => setDismissed((d) => ({ ...d, [id]: true }))}
             actions={<>
               {gymbox && !model.card.resuming && <Text variant="footnote" tone="secondary">

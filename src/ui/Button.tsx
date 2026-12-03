@@ -3,9 +3,9 @@ import { Text } from './Text'
 import { MIN_TOUCH, useTheme } from './theme'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'plain' | 'destructive'
-type Props = { title: string; onPress: () => void; variant?: ButtonVariant; disabled?: boolean }
+type Props = { title: string; onPress: () => void; variant?: ButtonVariant; disabled?: boolean; accessibilityLabel?: string }
 
-export function Button({ title, onPress, variant = 'primary', disabled }: Props) {
+export function Button({ title, onPress, variant = 'primary', disabled, accessibilityLabel }: Props) {
   const t = useTheme()
   const variants = {
     primary: { face: disabled ? t.colors.fillNeutral : t.colors.accent, ink: t.colors.onAccent },
@@ -17,6 +17,7 @@ export function Button({ title, onPress, variant = 'primary', disabled }: Props)
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}

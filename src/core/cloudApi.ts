@@ -17,7 +17,7 @@ const messages = {
   credentials: '이메일이나 비밀번호가 맞지 않습니다.',
   exists: '이미 가입된 이메일입니다. 로그인해 주세요.',
   weakPassword: '비밀번호가 서버의 보안 기준을 충족하지 않습니다.',
-  confirmRequired: '가입은 됐지만 서버가 이메일 확인을 요구합니다. 앱 운영자에게 알려 주세요.',
+  confirmRequired: '이메일의 확인 링크를 누른 뒤 로그인해 주세요.',
   auth: '로그인이 만료됐습니다. 다시 로그인해 주세요.',
   rateLimit: '요청이 너무 많습니다. 잠시 후 다시 시도하세요.',
   network: '서버에 연결할 수 없습니다. 연결되면 다시 올립니다.',
@@ -55,7 +55,10 @@ function list(value: unknown): unknown[] {
 
 function authSession(value: unknown, now: number, signup: boolean): CloudSession {
   const body = object(value)
-  if (signup && !body.access_token) throw new CloudError('confirmRequired')
+  if (signup && !body.access_token) {
+    const user = object(body.user ?? body)
+    if (typeof user.id === 'string' && typeof user.email === 'string') throw new CloudError('confirmRequired')
+  }
   const user = object(body.user)
   if (typeof body.access_token !== 'string' || !body.access_token || typeof body.refresh_token !== 'string'
     || !body.refresh_token || typeof user.id !== 'string' || !user.id || typeof user.email !== 'string') throw new CloudError('unknown')
@@ -85,6 +88,7 @@ async function responseError(response: Response, refresh: boolean) {
   if (code === 'invalid_credentials' || code === 'invalid_grant') return new CloudError(refresh ? 'auth' : 'credentials')
   if (code === 'user_already_exists' || code === 'email_exists') return new CloudError('exists')
   if (code === 'weak_password') return new CloudError('weakPassword')
+  if (code === 'email_not_confirmed') return new CloudError('confirmRequired')
   if (response.status === 401 || (refresh && response.status === 400)) return new CloudError('auth')
   if (response.status === 429) return new CloudError('rateLimit')
   return new CloudError('unknown')

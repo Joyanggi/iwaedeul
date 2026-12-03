@@ -28,7 +28,7 @@ export const exerciseNotes = sqliteTable('exercise_notes', { recordKey: text('re
 export const dietPlans = sqliteTable('diet_plans', { id: text('id').primaryKey(), body: jsonBody<DietPlan>() })
 export const dietDays = sqliteTable('diet_days', { date: text('date').primaryKey(), body: jsonBody<DietDay>() })
 
-// 동기화 장부는 SQLite에만 보관한다. readAllTables와 JSON/Gist 백업 대상에 포함하지 않는다.
+// 동기화 장부는 SQLite에만 보관한다. readAllTables와 JSON 백업 대상에 포함하지 않는다.
 export const syncLedger = sqliteTable('sync_ledger', {
   key: text('key').primaryKey().notNull(),
   body: jsonBody<SyncedEntry>(),

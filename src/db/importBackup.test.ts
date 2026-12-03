@@ -251,14 +251,14 @@ describe('네이티브 기록과 짐박스 전환', () => {
   it('기존 웹 백업을 복원하고 짐박스 루틴을 추가해도 기존 기록과 활성 루틴을 보존한다', () => {
     const { sqlite, db } = freshDb()
     try {
-      const source = backup({ settings: [{ key: 'currentPhase', value: 1 }] })
-      expect(importBackup(db, source, NOW, { id: 'source-gist', updatedAt: '2026-11-26T10:01:00Z' }).ok).toBe(true)
+      const source = backup({ settings: [{ key: 'currentPhase', value: 1 }, { key: 'gistId', value: 'legacy-gist' }] })
+      expect(importBackup(db, source, NOW).ok).toBe(true)
       const before = readAllTables(db)
       installGymbox(db)
       const after = readAllTables(db)
       expect(after.routines.some((routine) => routine.id === GYMBOX_ID)).toBe(true)
       expect(after.settings.find((row) => row.key === 'activeRoutineId')?.value).toBe(BUNDLED_ROUTINE.id)
-      expect(after.settings.find((row) => row.key === 'gistId')?.value).toBe('source-gist')
+      expect(after.settings.some((row) => row.key === 'gistId')).toBe(false)
       expect(after.sessions).toEqual(before.sessions)
       expect(after.dietDays).toEqual(before.dietDays)
       expect(after.sessions.length).toBe(source.sessions.length)
