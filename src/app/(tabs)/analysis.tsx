@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { sensoryTrend, strengthRecordKeys, strengthTrend, substituteUses, weeklyBars } from '../../core/analysis'
+import { sensoryTrend, strengthRecordKeys, strengthTrend, substituteUses, weeklyBars, weeklyWorkload } from '../../core/analysis'
 import { findDayForRecord } from '../../core/derive'
 import { addDays, todayLocal, weekStart } from '../../core/dates'
 import { exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
@@ -10,6 +10,12 @@ import { isInverseKey } from '../../core/weightScale'
 import { useRecords } from '../../state/store'
 import { Collapsible, ListRow, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 import { Panel } from '../../ui/Panel'
+
+const WEEK_METRICS = [
+  { label: '운동 횟수', key: 'count', unit: '회' },
+  { label: '완료 본세트', key: 'sets', unit: '세트' },
+  { label: '운동량', key: 'volume', unit: 'kg' },
+] as const
 
 const METRICS = [
   { label: '무게×횟수', key: 'topLoad', unit: 'kg·회' },
@@ -24,6 +30,7 @@ export default function AnalysisScreen() {
   const [pickedKey, setPickedKey] = useState<string | null>(null)
   const [metricIndex, setMetricIndex] = useState(0)
   const [period, setPeriod] = useState(1)
+  const [weekMetricIndex, setWeekMetricIndex] = useState(0)
   const routine = tables && pickActiveRoutine(tables.routines, pickedRoutine ?? settingValue<string | null>(tables.settings, 'activeRoutineId', null))
   if (!tables || !routine) return <Screen title="분석"><Text>분석할 기록이 없습니다.</Text></Screen>
   const today = todayLocal()
@@ -35,7 +42,8 @@ export default function AnalysisScreen() {
   const points = recordKey ? strengthTrend(sessions, recordKey) : []
   const metric = METRICS[metricIndex]
   const weeks = [4, 8, 12]
-  const weekly = weeklyBars(sessions, today, weeks[period], routine.rules.deloadMinSessionsPerWeek)
+  const weekMetric = WEEK_METRICS[weekMetricIndex]
+  const weekly = weeklyWorkload(sessions, today, weeks[period], routine.rules.deloadMinSessionsPerWeek, (key) => isInverseKey(catalog, key))
   const [previousWeek, lastWeek] = weeklyBars(sessions, addDays(weekStart(today), -1), 2, routine.rules.deloadMinSessionsPerWeek)
   const sensory = sensoryTrend(sessions, routine, today)
   const substitutions = substituteUses(sessions)
@@ -60,7 +68,12 @@ export default function AnalysisScreen() {
         </View>
       </View>
       <Segmented label="주간 운동 기간" values={weeks.map((count) => `최근 ${count}주`)} selectedIndex={period} onChange={setPeriod} />
-      <BarChart rows={weekly.map((row) => ({ label: row.label, value: row.count }))} unit="회" target={routine.rules.deloadMinSessionsPerWeek} />
+      <Segmented label="주간 지표" values={WEEK_METRICS.map(({ label }) => label)} selectedIndex={weekMetricIndex} onChange={setWeekMetricIndex} />
+      <BarChart key={`${routine.id}/${period}`} rows={weekly.map((row) => ({
+        label: row.label, value: row[weekMetric.key],
+        detail: WEEK_METRICS.filter(({ key }) => key !== weekMetric.key)
+          .map(({ key, unit }) => `${Math.round(row[key]).toLocaleString()}${unit}`).join(' · '),
+      }))} unit={weekMetric.unit} target={weekMetric.key === 'count' ? routine.rules.deloadMinSessionsPerWeek : undefined} />
     </Panel></Section>
     <Section title="종목별 추이"><Panel>
       {recordKey ? <>
@@ -69,9 +82,12 @@ export default function AnalysisScreen() {
         </Collapsible>
         <Segmented label="분석 지표" values={METRICS.map((m) => m.label)} selectedIndex={metricIndex} onChange={setMetricIndex} />
         {metric.key === 'volume'
-          ? <BarChart rows={points.map((point) => ({ label: point.date.slice(5), value: point.volume }))} unit={metric.unit} />
-          : <TrendChart points={points.map((point) => ({ date: point.date, value: point[metric.key] }))} unit={metric.unit} />}
-        {points.length > 0 && <Text variant="footnote" tone="secondary">{points[points.length - 1].date.slice(5)} · {points[points.length - 1].topWeight}kg × {points[points.length - 1].maxReps}회</Text>}
+          ? <BarChart key={recordKey} rows={points.slice(-12).map((point) => ({
+            label: point.date.slice(5).replace('-', '/'), value: point.volume, detail: `${point.topWeight}kg × ${point.maxReps}회`,
+          }))} unit={metric.unit} />
+          : <TrendChart key={recordKey} points={points.map((point) => ({
+            date: point.date, value: point[metric.key], detail: `${point.topWeight}kg × ${point.maxReps}회`,
+          }))} unit={metric.unit} />}
       </> : <Text tone="secondary">완료한 세트가 없습니다.</Text>}
     </Panel></Section>
     <Section><Collapsible title="감각 점수 · 4주 평균"><Panel>

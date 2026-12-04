@@ -1,7 +1,7 @@
 import type { RecordKey, RoutineTemplate, Session } from './types'
 import { parseRecordKey, recordDayIdOf } from './types'
 import { addDays, weekStart, weekStartsBetween } from './dates'
-import { completedSessions, doneSets, e1rm, routineExerciseOfEntry } from './derive'
+import { completedSessions, doneSets, e1rm, routineExerciseOfEntry, totalVolume } from './derive'
 
 /**
  * 분석 탭 파생 계산 (DESIGN.md §5.4 — v1 최소).
@@ -256,6 +256,20 @@ export function weeklyBars(
     const count = byWeek.get(ws) ?? 0
     return { weekStart: ws, label: ws.slice(5).replace('-', '/'), count, met: count >= minPerWeek }
   })
+}
+
+export function weeklyWorkload(
+  sessions: Session[], today: string, weeks: number, minPerWeek: number, isInverse: (recordKey: RecordKey) => boolean,
+) {
+  const bars = weeklyBars(sessions, today, weeks, minPerWeek).map((bar) => ({ ...bar, sets: 0, volume: 0 }))
+  const byWeek = new Map(bars.map((bar) => [bar.weekStart, bar]))
+  for (const session of completedSessions(sessions)) {
+    const bar = byWeek.get(weekStart(session.date))
+    if (!bar) continue
+    bar.sets += session.entries.reduce((count, entry) => count + doneSets(entry).length, 0)
+    bar.volume += totalVolume(session, isInverse)
+  }
+  return bars
 }
 
 // ─── 대체 수행 빈도 (T8) ─────────────────────────────────

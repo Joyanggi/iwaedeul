@@ -13,6 +13,7 @@ import { currentRecords, finishSession, removeSession, startFresh, useRecords } 
 import { ButtonRow } from '../../ui/Fields'
 import { homeModel, type BannerView, type HomeModel } from '../../home/homeModel'
 import { MuscleVolumeMap } from '../../home/MuscleVolumeMap'
+import { GettingStarted } from '../../onboarding/GettingStarted'
 import { SyncNotice } from '../../home/SyncNotice'
 import { WeekDots } from '../../home/WeekDots'
 import { Banner, Button, Collapsible, Divider, Icon, ListRow, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../../ui'
@@ -218,6 +219,15 @@ export default function Index() {
     ])
   }
 
+  function setup(selectRoutine: boolean) {
+    try {
+      startFresh()
+      if (selectRoutine) router.push('/routines')
+    } catch {
+      Alert.alert('초기 설정을 저장하지 못했습니다.')
+    }
+  }
+
   const adaptation = gymboxAdaptation(today)
   const setCount = gymbox && selected && tables
     ? [...gymboxPlan(selected, today, settingValue(tables.settings, 'gymboxHipThrust', false)).values()].reduce((sum, n) => sum + n, 0)
@@ -226,14 +236,8 @@ export default function Index() {
   return (
     <Screen title="오늘" headerAction={<SyncNotice />}>
       {failed ? <Banner tone="warning" title="기록을 열 수 없습니다." message="앱을 종료한 뒤 다시 열어 주세요." /> : model === null ? <ActivityIndicator /> : model.empty ? (
-        <View style={{ alignItems: 'stretch', gap: t.space[4], paddingVertical: t.space[6] }}>
-          <Text variant="title2" strong>운동 기록 시작하기</Text>
-          <Text tone="secondary">운동과 식단 기록은 인터넷이 없어도 이 기기에 저장돼요.</Text>
-          <Button title="새로 시작" onPress={() => {
-            try { startFresh() } catch { Alert.alert('초기 설정을 저장하지 못했습니다.') }
-          }} />
-          {cloudAvailable && <Button title="로그인" variant="secondary" onPress={() => router.navigate('/settings')} />}
-        </View>
+        <GettingStarted firstRun finish={() => setup(true)} skip={() => setup(false)}
+          signIn={cloudAvailable && !signedIn ? () => router.navigate('/settings') : undefined} />
       ) : (
         <View style={{ gap: t.space[6] }}>
           <Home m={model} openDiet={() => router.navigate({ pathname: '/diet', params: { date: today } })}
