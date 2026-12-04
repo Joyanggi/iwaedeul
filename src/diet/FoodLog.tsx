@@ -84,15 +84,15 @@ export function FoodLog({ day, meals, history, foods, mutate }: {
       {meals.map((meal) => <ListRow key={meal.id} title={meal.name} value={meal.time} onPress={() => setMealDraft(meal)} />)}
       <Button title="식사 시간 추가" icon="add" variant="secondary" onPress={() => setMealDraft({ id: newId(), name: '', time: hhmm() })} />
       {mealDraft && <>
-        <LabeledField label="시간대 이름" value={mealDraft.name} onChange={(name) => setMealDraft({ ...mealDraft, name })} />
+        <LabeledField label="식사 이름" value={mealDraft.name} onChange={(name) => setMealDraft({ ...mealDraft, name })} />
         <LabeledField label="시간(HH:MM)" value={mealDraft.time} onChange={(time) => setMealDraft({ ...mealDraft, time })} />
         <Button title="식사 시간 저장" onPress={() => {
           const changed = mealsWithChange(meals, mealDraft)
-          if (!changed) { Alert.alert('시간대를 확인해 주세요.', '이름과 24시간제 시각을 입력해 주세요.'); return }
+          if (!changed) { Alert.alert('식사 이름과 시간을 확인해 주세요.', '이름과 24시간제 시각을 입력해 주세요.'); return }
           if (mutate((current) => ({ ...current, meals: mealsWithChange(current.meals ?? meals, mealDraft) ?? changed }))) setMealDraft(null)
         }} />
-        {meals.some(({ id }) => id === mealDraft.id) && <Button title="이 시간대 삭제" variant="destructive" onPress={() => {
-          Alert.alert('시간대를 삭제할까요?', '이미 기록한 음식은 기타 음식에 남아요.', [
+        {meals.some(({ id }) => id === mealDraft.id) && <Button title="이 식사 시간 삭제" variant="destructive" onPress={() => {
+          Alert.alert('식사 시간을 삭제할까요?', '이미 기록한 음식은 기타 음식에 남아요.', [
             { text: '취소', style: 'cancel' },
             { text: '삭제', style: 'destructive', onPress: () => {
               if (mutate((current) => ({ ...current, meals: current.meals?.filter(({ id }) => id !== mealDraft.id) }))) setMealDraft(null)

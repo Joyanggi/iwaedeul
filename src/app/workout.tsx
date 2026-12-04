@@ -294,6 +294,8 @@ export default function WorkoutScreen() {
         : workout.mode !== 'normal' && <Text variant="footnote" tone="accent">{workout.mode === 'deload' ? '디로드' : '복귀 조정 적용'}</Text>}
       {workout.cardio && <Text tone="secondary">{cardioText(workout.cardio)}</Text>}
     </View>
+    {editing && healthWorkoutStatus() !== 'unsupported' && healthWorkoutFrom(workout) &&
+      <Button title="Apple 건강에 보내기" icon="health" variant="secondary" disabled={exportingHealth} onPress={() => { void exportHealth() }} />}
     {!editing && <Section><Panel>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] }}>
         <Text strong>본세트 진행</Text>
@@ -357,8 +359,6 @@ export default function WorkoutScreen() {
           ])
         }} />)}
     </Panel></Section>}
-    {editing && healthWorkoutStatus() !== 'unsupported' && healthWorkoutFrom(workout) &&
-      <Button title="Apple 건강에 보내기" icon="health" variant="secondary" disabled={exportingHealth} onPress={() => { void exportHealth() }} />}
     {editing ? <Button title="완료" onPress={() => router.back()} /> : <Button title={finishing ? '종료 항목 닫기' : '운동 종료'} onPress={() => setFinishing(!finishing)} />}
     <Button title={editing ? '이 운동 기록 삭제' : '진행 중 운동 버리기'} variant="destructive" onPress={() =>
       Alert.alert('이 운동을 삭제할까요?', '이 운동의 입력 내용이 삭제됩니다.', [

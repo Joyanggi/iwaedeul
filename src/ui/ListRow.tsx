@@ -20,6 +20,7 @@ type Props = {
 
 export function ListRow({ title, description, value, valueTone = 'secondary', divider = true, onPress, control, icon, checked, selected }: Props) {
   const t = useTheme()
+  const label = [title, description, value].filter(Boolean).join(', ')
   const row = (
     <View style={{
       minHeight: MIN_TOUCH,
@@ -54,7 +55,7 @@ export function ListRow({ title, description, value, valueTone = 'secondary', di
   return (
     <View>
       {onPress
-        ? <Pressable accessibilityRole={checked === undefined ? 'button' : 'checkbox'}
+        ? <Pressable accessibilityRole={checked === undefined ? 'button' : 'checkbox'} accessibilityLabel={label}
             accessibilityState={checked === undefined ? { selected } : { checked }} onPress={onPress}
             style={({ pressed }) => ({ backgroundColor: pressed ? t.colors.overlayPressed : selected ? t.colors.accentMuted : 'transparent' })}>{row}</Pressable>
         : row}
