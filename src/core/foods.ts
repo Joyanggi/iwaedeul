@@ -1,5 +1,5 @@
-import { variantsOf, visiblePlans } from './diet'
-import type { DietDay, FoodLogEntry, DietPlan, Food } from './types'
+import { foodNutrientKeys, variantsOf, visiblePlans } from './diet'
+import type { DietDay, FoodLogEntry, DietPlan, Food, FoodNutrients } from './types'
 
 /**
  * 내 음식 목록 (MM1) — 순수 함수. React·Dexie 없음.
@@ -8,20 +8,16 @@ import type { DietDay, FoodLogEntry, DietPlan, Food } from './types'
  * 사용자가 직접 넣은 음식만 `settings.userFoods`에 저장한다.
  */
 
-export interface CatalogFood {
+export interface CatalogFood extends FoodNutrients {
   source: 'user' | 'plan'
   id?: string // user일 때만
   name: string
   qty: string
-  kcal?: number
-  proteinG?: number
 }
 
-export interface FoodInput {
+export interface FoodInput extends FoodNutrients {
   name: string
   qty: string
-  kcal?: number
-  proteinG?: number
 }
 
 /** 같은 음식인지 판정하는 **유일한 자리** — 이름·분량의 앞뒤 공백은 무시한다 */
@@ -78,6 +74,8 @@ export function foodCatalog(plans: DietPlan[], userFoods: Food[], days: DietDay[
       qty: f.qty,
       kcal: f.kcal,
       proteinG: f.proteinG,
+      carbsG: f.carbsG,
+      fatG: f.fatG,
     } as CatalogFood,
   }))
   const fromPlans = planFoods(plans).filter((f) => !userKeys.has(foodKey(f.name, f.qty)))
@@ -106,8 +104,9 @@ export function validateFood(
 ): string[] {
   const problems: string[] = []
   if (input.name.trim().length === 0) problems.push('이름을 적어 주세요')
-  if (isBadNumber(input.kcal) || isBadNumber(input.proteinG)) {
-    problems.push('칼로리와 단백질은 0 이상의 숫자로 적어 주세요')
+  if (foodNutrientKeys.some((key) => isBadNumber(input[key]))) {
+    problems.push(isBadNumber(input.carbsG) || isBadNumber(input.fatG)
+      ? '영양 정보는 0 이상의 숫자로 적어 주세요' : '칼로리와 단백질은 0 이상의 숫자로 적어 주세요')
   }
   const key = foodKey(input.name, input.qty)
   const dupUser = userFoods.some((f) => f.id !== editingId && foodKey(f.name, f.qty) === key)
@@ -118,13 +117,12 @@ export function validateFood(
   return problems
 }
 
-function clean(input: FoodInput): Pick<Food, 'name' | 'qty' | 'kcal' | 'proteinG'> {
-  const out: Pick<Food, 'name' | 'qty' | 'kcal' | 'proteinG'> = {
+function clean(input: FoodInput): FoodInput {
+  const out: FoodInput = {
     name: input.name.trim(),
     qty: input.qty.trim(),
   }
-  if (input.kcal !== undefined) out.kcal = input.kcal
-  if (input.proteinG !== undefined) out.proteinG = input.proteinG
+  for (const key of foodNutrientKeys) if (input[key] !== undefined) out[key] = input[key]
   return out
 }
 

@@ -1,8 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Alert, View } from 'react-native'
 import { addDays, calendarDayLabel, parseDateStr, todayLocal, toDateStr } from '../../core/dates'
-import { additionNote, itemVariant, slotsFor, substitutionNote, summarizeDietDay } from '../../core/diet'
+import { additionNote, itemVariant, logTotals, slotsFor, substitutionNote, summarizeDietDay } from '../../core/diet'
 import { mealSchedule, PERSONAL_DIET_PLAN } from '../../core/dietMeals'
+import { mealPresets } from '../../core/mealPresets'
 import { applyNote, emptyDietDay } from '../../core/dietOps'
 import { buildDietData, settingValue } from '../../core/readModel'
 import type { DietDay, DietMeal } from '../../core/types'
@@ -29,6 +30,8 @@ export default function DietScreen() {
   const summary = summarizeDietDay(plan ?? PERSONAL_DIET_PLAN, day)
   const hasCalories = priorSlots.length > 0 || day.log?.some((entry) => entry.kcal !== undefined)
   const hasProtein = priorSlots.length > 0 || day.log?.some((entry) => entry.proteinG !== undefined)
+  const { carbsG, fatG } = logTotals(day.log)
+  const presets = mealPresets(tables.settings)
 
   function mutate(change: (current: DietDay) => DietDay) {
     try {
@@ -60,9 +63,13 @@ export default function DietScreen() {
             </Text>
           </View>)}
       </View>
+      {(carbsG !== undefined || fatG !== undefined) && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[3], paddingHorizontal: t.space[3] }}>
+        {carbsG !== undefined && <Text variant="footnote" numeric>탄수화물 {carbsG.toLocaleString()} g</Text>}
+        {fatG !== undefined && <Text variant="footnote" numeric>지방 {fatG.toLocaleString()} g</Text>}
+      </View>}
       {summary.logUnknown > 0 && <Text tone="secondary" variant="footnote">영양 정보 미입력 {summary.logUnknown}개</Text>}
     </Panel></Section>
-    <FoodLog key={date} day={day} meals={meals} history={diet.days} foods={diet.userFoods} mutate={mutate} />
+    <FoodLog key={date} day={day} meals={meals} history={diet.days} foods={diet.userFoods} presets={presets} mutate={mutate} />
     {priorSlots.length > 0 && <Section><Collapsible title="이전 식단 기록"><Panel>
       {priorSlots.map((slot) => {
         const record = day.slots[slot.id]

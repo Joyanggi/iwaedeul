@@ -6,6 +6,7 @@ import type {
   DietPlan,
   DietSlot,
   FoodLogEntry,
+  FoodNutrients,
   LegacyRestDayPlan,
   SlotQuality,
   SlotRecord,
@@ -410,7 +411,7 @@ export interface DietDaySummary {
   targetKcal: number
   /** 먹은 것(`log`) 줄 수 (MM2) */
   logCount: number
-  /** 영양값이 둘 다 없는 줄 수 (MM2) */
+  /** 영양값이 모두 없는 줄 수 (MM2) */
   logUnknown: number
 }
 
@@ -504,23 +505,29 @@ export function summarizeDietDay(plan: DietPlan, day: DietDay | undefined): Diet
   }
 }
 
+export const foodNutrientKeys = ['kcal', 'proteinG', 'carbsG', 'fatG'] as const
+
 export interface LogTotals {
+  carbsG?: number
+  fatG?: number
   kcal: number
   proteinG: number
   /** 줄 수 */
   count: number
-  /** 영양값이 둘 다 없는 줄 수 */
+  /** 영양값이 모두 없는 줄 수 */
   unknown: number
 }
 
 /** 먹은 것 합계 (MM2). 줄마다 개수를 곱해 반올림한 값을 더한다 */
-export function logTotals(log: FoodLogEntry[] | undefined): LogTotals {
+export function logTotals(log: readonly (FoodNutrients & { count: number })[] | undefined): LogTotals {
   const out: LogTotals = { kcal: 0, proteinG: 0, count: 0, unknown: 0 }
   for (const e of log ?? []) {
     out.count += 1
-    if (e.kcal === undefined && e.proteinG === undefined) out.unknown += 1
-    if (e.kcal !== undefined) out.kcal += Math.round(e.kcal * e.count)
-    if (e.proteinG !== undefined) out.proteinG += Math.round(e.proteinG * e.count)
+    if (foodNutrientKeys.every((key) => e[key] === undefined)) out.unknown += 1
+    for (const key of foodNutrientKeys) {
+      const amount = e[key]
+      if (amount !== undefined) out[key] = (out[key] ?? 0) + Math.round(amount * e.count)
+    }
   }
   return out
 }
@@ -549,7 +556,12 @@ export function logEntryText(e: FoodLogEntry): string {
   const times = e.count !== 1 ? ` ×${e.count}` : ''
   const kcal = e.kcal === undefined ? undefined : Math.round(e.kcal * e.count)
   const protein = e.proteinG === undefined ? undefined : Math.round(e.proteinG * e.count)
-  return `${e.time} ${e.name}${qty}${times} — ${nutritionText(kcal, protein)}`
+  const details = [
+    kcal !== undefined || protein !== undefined ? nutritionText(kcal, protein) : '',
+    e.carbsG === undefined ? '' : `탄수화물 ${Math.round(e.carbsG * e.count)}g`,
+    e.fatG === undefined ? '' : `지방 ${Math.round(e.fatG * e.count)}g`,
+  ].filter(Boolean)
+  return `${e.time} ${e.name}${qty}${times} — ${details.join(' · ') || nutritionText()}`
 }
 
 export const ADHERENCE_MARK: Record<Adherence, string> = {

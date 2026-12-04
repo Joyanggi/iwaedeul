@@ -220,15 +220,26 @@ function snapCount(count: number): number {
 }
 
 export function applyAddLog(day: DietDay, entry: FoodLogEntry): DietDay {
-  if (!LOG_TIME.test(entry.time)) return day
-  return { ...day, log: [...(day.log ?? []), { ...entry, count: snapCount(entry.count) }] }
+  return applyAddLogs(day, [entry])
+}
+
+export function applyAddLogs(day: DietDay, entries: FoodLogEntry[]): DietDay {
+  if (!entries.length || entries.some((entry) => !LOG_TIME.test(entry.time) || !Number.isFinite(entry.count))) return day
+  const alreadyLogged = new Set((day.log ?? []).map(({ id }) => id))
+  const fresh = entries.filter(({ id }) => {
+    if (alreadyLogged.has(id)) return false
+    alreadyLogged.add(id)
+    return true
+  })
+  if (!fresh.length) return day
+  return { ...day, log: [...(day.log ?? []), ...fresh.map((entry) => ({ ...entry, count: snapCount(entry.count) }))] }
 }
 
 /** 음식 목록과 독립된 하루 기록을 편집한다. 영양값을 비우면 미입력으로 되돌린다. */
 export function applyUpdateLog(
   day: DietDay,
   id: string,
-  patch: Partial<Pick<FoodLogEntry, 'time' | 'count' | 'name' | 'qty' | 'kcal' | 'proteinG'>>,
+  patch: Partial<Omit<FoodLogEntry, 'id' | 'mealId'>>,
 ): DietDay {
   if (patch.time !== undefined && !LOG_TIME.test(patch.time)) return day
   return {
