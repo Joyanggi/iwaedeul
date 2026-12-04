@@ -7,18 +7,20 @@ export function BarChart({ rows, unit, target }: { rows: { label: string; value:
   const t = useTheme()
   if (!rows.length) return <Text tone="secondary">표시할 기록이 없습니다.</Text>
   const max = Math.max(1, target ?? 0, ...rows.map((r) => r.value))
-  return <ScrollView horizontal showsHorizontalScrollIndicator={rows.length > 6}>
-    <View style={{ flexDirection: 'row', gap: t.space[2], paddingBottom: t.space[2] }}>
-      {rows.map(({ label, value }, index) => <View key={`${label}/${index}`} accessibilityLabel={`${label} ${value}${unit}`} style={{ width: 54, alignItems: 'center', gap: t.space[1] }}>
-        <Text numeric variant="footnote">{Math.round(value * 10) / 10}</Text>
-        <View style={{ height: 102, width: '100%', justifyContent: 'flex-end', borderBottomWidth: 1, borderBottomColor: t.colors.border, alignItems: 'center' }}>
-          <View style={{ width: 26, height: value > 0 ? Math.max(1, value / max * 100) : 0, backgroundColor: target !== undefined && value >= target ? t.colors.success.text : t.colors.accent, borderRadius: t.radius.element }} />
-          {target !== undefined && <View style={{ position: 'absolute', bottom: target / max * 100, width: '100%', borderBottomWidth: 1, borderBottomColor: t.colors.textSecondary }} />}
-        </View>
-        <Text numeric tone="secondary" variant="footnote">{label}</Text>
-      </View>)}
-    </View>
-  </ScrollView>
+  const compact = target !== undefined && rows.length <= 8
+  const plot = <View style={{ flexDirection: 'row', gap: compact ? t.space[1] : t.space[2], paddingBottom: t.space[2] }}>
+    {rows.map(({ label, value }, index) => <View key={`${label}/${index}`} accessibilityLabel={`${label} ${value}${unit}`} style={{
+      width: compact ? undefined : 54, flex: compact ? 1 : undefined, alignItems: 'center', gap: t.space[1],
+    }}>
+      <Text numeric variant="footnote">{Math.round(value * 10) / 10}</Text>
+      <View style={{ height: 102, width: '100%', justifyContent: 'flex-end', borderBottomWidth: 1, borderBottomColor: t.colors.border, alignItems: 'center' }}>
+        <View style={{ width: compact ? '68%' : 26, height: value > 0 ? Math.max(1, value / max * 100) : 0, backgroundColor: target !== undefined && value >= target ? t.colors.success.text : t.colors.accent, borderRadius: t.radius.element }} />
+        {target !== undefined && <View style={{ position: 'absolute', bottom: target / max * 100, width: '100%', borderBottomWidth: 1, borderBottomColor: t.colors.textSecondary }} />}
+      </View>
+      <Text numeric tone="secondary" variant={compact ? 'caption1' : 'footnote'}>{label}</Text>
+    </View>)}
+  </View>
+  return compact ? plot : <ScrollView horizontal showsHorizontalScrollIndicator={rows.length > 6}>{plot}</ScrollView>
 }
 
 export function ScoreCells({ cells }: { cells: { label: string; score?: number; count?: number }[] }) {
