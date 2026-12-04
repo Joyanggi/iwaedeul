@@ -116,6 +116,8 @@ export interface ReturnProtocolStep {
   weightRule?: ReturnWeightRule
   setPct: number
   targetRIR: number
+  /** 횟수 줄이기 프로필이 시작값에서 빼는 반복 수. */
+  repReduction?: number
   rampWeeks: number
 }
 
@@ -321,6 +323,7 @@ export interface SessionAdjust {
   weightRule?: ReturnWeightRule
   /** KK1. 복귀 세션이고 단계가 있었을 때만. 종목 카드·내보내기가 "반복 N회 남기기"로 쓴다 */
   targetRIR?: number
+  repReduction?: number
 }
 
 export interface Session {

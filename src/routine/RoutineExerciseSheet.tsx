@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { Alert, FlatList, Keyboard, Modal, ScrollView, View } from 'react-native'
+import { Alert, FlatList, Keyboard, Modal, Pressable, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { doneSets } from '../core/derive'
 import { CUSTOM_EXERCISE_PREFIX, uniqueId, validateExercise } from '../core/routineEdit'
 import { routineSubstitutes } from '../core/substitute'
-import type { Exercise, RoutineDay, RoutineExercise } from '../core/types'
+import { exerciseMuscles, parseRecordKey, type Exercise, type RoutineDay, type RoutineExercise, type RoutineTemplate, type Session } from '../core/types'
 import { newId } from '../platform/id'
 import { currentRecords, saveCustomExercise } from '../state/store'
 import { Button, Collapsible, Divider, Icon, LabeledField, ListRow, NumberField, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
+import { MIN_TOUCH } from '../ui/theme'
 
 const groups = ['A', 'B', 'core'] as const
 const measures = [
@@ -17,6 +19,8 @@ const measures = [
 type Props = {
   catalog: Exercise[]
   day: RoutineDay
+  routines: RoutineTemplate[]
+  sessions: Session[]
   original?: RoutineExercise
   makeLine: (exercise: Exercise) => RoutineExercise
   save: (line: RoutineExercise, position: number) => void
@@ -24,7 +28,7 @@ type Props = {
   close: () => void
 }
 
-export function RoutineExerciseSheet({ catalog, day, original, makeLine, save, remove, close }: Props) {
+export function RoutineExerciseSheet({ catalog, day, routines, sessions, original, makeLine, save, remove, close }: Props) {
   const t = useTheme()
   const [line, setLine] = useState(original)
   const [pickingAlternative, setPickingAlternative] = useState(false)
@@ -71,7 +75,7 @@ export function RoutineExerciseSheet({ catalog, day, original, makeLine, save, r
         {!isPicking && <Button title={original ? '완료' : '추가'} variant="plain" onPress={commit} />}
       </View>
       <Divider />
-      {isPicking ? <ExerciseCatalog catalog={catalog} excluded={excluded} select={select} /> : (
+      {isPicking ? <ExerciseCatalog catalog={catalog} excluded={excluded} routines={routines} sessions={sessions} select={select} /> : (
         <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           contentContainerStyle={{ gap: t.space[5], padding: t.space[5] }}>
           <Section title="세트와 반복">
@@ -123,12 +127,40 @@ export function RoutineExerciseSheet({ catalog, day, original, makeLine, save, r
   </Modal>
 }
 
-function ExerciseCatalog({ catalog, excluded, select }: { catalog: Exercise[]; excluded: string[]; select: (exercise: Exercise) => void }) {
+function ExerciseCatalog({ catalog, excluded, routines, sessions, select }: {
+  catalog: Exercise[]
+  excluded: string[]
+  routines: RoutineTemplate[]
+  sessions: Session[]
+  select: (exercise: Exercise) => void
+}) {
   const t = useTheme()
   const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState('all')
+  const musclesByExercise = new Map<string, Set<string>>()
+  for (const routine of routines) {
+    for (const day of [...routine.days, ...routine.fallbackDays]) {
+      for (const line of day.exercises) {
+        const muscles = musclesByExercise.get(line.exerciseId) ?? new Set<string>()
+        for (const muscle of exerciseMuscles(line)) if (muscle.trim()) muscles.add(muscle)
+        musclesByExercise.set(line.exerciseId, muscles)
+      }
+    }
+  }
+  const recentIds = [...new Set(sessions.filter((session) => session.endedAt)
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+    .flatMap((session) => session.entries.filter((entry) => doneSets(entry).length)
+      .map((entry) => parseRecordKey(entry.recordKey).exerciseId)))].slice(0, 20)
+  const filters = [
+    { id: 'all', label: '전체' }, { id: 'recent', label: '최근 운동' },
+    ...[...new Set([...musclesByExercise.values()].flatMap((muscles) => [...muscles]))].sort((a, b) => a.localeCompare(b, 'ko'))
+      .map((muscle) => ({ id: `muscle:${muscle}`, label: muscle })),
+  ]
   const term = query.trim().toLowerCase()
   const matches = catalog.filter((exercise) => !excluded.includes(exercise.id) &&
+    (filter === 'all' || (filter === 'recent' ? recentIds.includes(exercise.id) : musclesByExercise.get(exercise.id)?.has(filter.slice('muscle:'.length)))) &&
     (exercise.name.toLowerCase().includes(term) || exercise.shortName.toLowerCase().includes(term)))
+  if (filter === 'recent') matches.sort((a, b) => recentIds.indexOf(a.id) - recentIds.indexOf(b.id))
   const canCreate = term && !catalog.some((exercise) => [exercise.name, exercise.shortName].some((name) => name.toLowerCase() === term))
 
   function create() {
@@ -148,12 +180,25 @@ function ExerciseCatalog({ catalog, excluded, select }: { catalog: Exercise[]; e
       <TextField style={{ flex: 1 }} accessibilityLabel="운동 이름 검색" placeholder="운동 이름 검색"
         value={query} onChangeText={setQuery} autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" />
     </View>
+    <View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: t.space[2], paddingHorizontal: t.space[5], paddingBottom: t.space[3] }}>
+        {filters.map((item) => <Pressable key={item.id} onPress={() => setFilter(item.id)} accessibilityRole="button"
+          accessibilityState={{ selected: filter === item.id }}
+          style={({ pressed }) => ({
+            minHeight: MIN_TOUCH, paddingHorizontal: t.space[3], justifyContent: 'center', borderRadius: t.radius.element,
+            backgroundColor: pressed ? t.colors.overlayPressed : filter === item.id ? t.colors.accentMuted : t.colors.fillNeutral,
+          })}>
+          <Text variant="footnote" strong tone={filter === item.id ? 'accent' : 'primary'}>{item.label}</Text>
+        </Pressable>)}
+      </ScrollView>
+    </View>
     <FlatList data={matches} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" keyExtractor={(exercise) => exercise.id}
       automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingHorizontal: t.space[5], paddingBottom: t.space[6] }}
       renderItem={({ item }) => <View style={{ backgroundColor: t.colors.bgCard }}>
         <ListRow title={item.shortName} description={item.name === item.shortName ? undefined : item.name} onPress={() => select(item)} />
       </View>}
-      ListEmptyComponent={<Text tone="secondary" style={{ paddingVertical: t.space[2] }}>검색 결과가 없습니다.</Text>}
+      ListEmptyComponent={<Text tone="secondary" style={{ paddingVertical: t.space[2] }}>{term ? '검색 결과가 없습니다.' : filter === 'recent' ? '최근 완료한 운동이 없습니다.' : '표시할 운동이 없습니다.'}</Text>}
       ListFooterComponent={canCreate ? <View style={{ paddingTop: t.space[3] }}>
         <Button title={`‘${query.trim()}’ 직접 만들기`} icon="add" variant="secondary" onPress={create} />
       </View> : undefined} />

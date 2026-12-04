@@ -6,7 +6,8 @@ import { phaseReadiness } from '../../core/phaseReadiness'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
 import { A_ECCENTRIC_OPTIONS, COUNT_IN_OPTIONS, DEFAULT_A_ECCENTRIC, DEFAULT_COUNT_IN_SEC } from '../../core/tempo'
 import type { Phase } from '../../core/types'
-import { AccountPanel } from '../../settings/AccountPanel'
+import { readReturnPreference, RETURN_PROFILE_KEY, RETURN_RECOMMENDATIONS_KEY, returnProfiles } from '../../core/returnPreference'
+import { AccountDeletion, AccountPanel } from '../../settings/AccountPanel'
 import { useCloudStatus } from '../../state/cloudSync'
 import { saveSetting, useRecords } from '../../state/store'
 import { Button, Collapsible, Divider, ListRow, Screen, Section, Segmented, Text, useTheme } from '../../ui'
@@ -31,6 +32,7 @@ export default function SettingsScreen() {
   const theme = settingValue<ThemePreference>(settings, 'themePreference', 'system')
   const usesTempo = settingValue(settings, 'tempoGuide', false)
   const ignoresSilent = settingValue(settings, 'ignoreSilent', false)
+  const returnPreference = readReturnPreference(settings)
   const blocked = Boolean(pickOpenSession(sessions)) || cloud.busy
 
   function set(key: string, value: unknown) {
@@ -72,6 +74,15 @@ export default function SettingsScreen() {
       <Divider />
       {toggle('무음에서 운동 신호 재생', ignoresSilent, (v) => set('ignoreSilent', v), false)}
     </Section>
+    <Section title="복귀 조정">
+      {toggle('공백 후 조정 추천', returnPreference.enabled, (v) => set(RETURN_RECOMMENDATIONS_KEY, v), returnPreference.enabled)}
+      {returnPreference.enabled && <Panel>
+        <Segmented label="복귀 조정 방식" values={returnProfiles.map((profile) => profile.label)}
+          selectedIndex={returnProfiles.indexOf(returnPreference.profile)}
+          onChange={(i) => { if (returnProfiles[i]) set(RETURN_PROFILE_KEY, returnProfiles[i].id) }} />
+        <Text variant="footnote" tone="secondary">{returnPreference.profile.detail}</Text>
+      </Panel>}
+    </Section>
     {routine && <Section title="운동 설정"><Panel>
       <ListRow title={routine.name} value={`Phase ${phase}`} onPress={() => router.push('/routines')} />
       {readiness && <Collapsible title="Phase 조건">
@@ -92,5 +103,6 @@ export default function SettingsScreen() {
       {bodyWeight !== null && <Button title="체중 저장" variant="secondary" disabled={bodyWeight.trim() !== '' && !(Number(bodyWeight.replace(',', '.')) > 0 && Number(bodyWeight.replace(',', '.')) <= 500)}
         onPress={() => { set('bodyWeightKg', bodyWeight.trim() ? Number(bodyWeight.replace(',', '.')) : null); setBodyWeight(null) }} />}
     </Panel></Section>}
+    <AccountDeletion />
   </Screen>
 }

@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
-import { ScrollView } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { Text } from './Text'
 import { useTheme } from './theme'
 
-export function Screen({ children, title }: { children: ReactNode; title?: string }) {
+export function Screen({ children, title, headerAction }: { children: ReactNode; title?: string; headerAction?: ReactNode }) {
   const t = useTheme()
   return (
     <ScrollView
@@ -14,9 +14,12 @@ export function Screen({ children, title }: { children: ReactNode; title?: strin
       contentContainerStyle={{ paddingHorizontal: t.space[5], paddingTop: t.space[4], paddingBottom: t.space[8], gap: t.space[6] }}
     >
       {title && (
-        <Text variant="largeTitle" accessibilityRole="header" style={{ fontWeight: t.weight.bold }}>
-          {title}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+          <Text variant="largeTitle" accessibilityRole="header" style={{ fontWeight: t.weight.bold }}>
+            {title}
+          </Text>
+          {headerAction}
+        </View>
       )}
       {children}
     </ScrollView>

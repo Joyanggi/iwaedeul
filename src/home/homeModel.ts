@@ -23,6 +23,7 @@ import { completedSessions, doneSetsAll, findDayForRecord } from '../core/derive
 import { phaseReadiness } from '../core/phaseReadiness'
 import { progressionSuggestions } from '../core/progression'
 import { buildDietData, buildRoutineBundle, exerciseLabel, pickActiveRoutine, pickOpenSession, settingValue } from '../core/readModel'
+import { applyReturnPreference, readReturnPreference } from '../core/returnPreference'
 import { returnStepText } from '../core/setPlan'
 import { suggestNextDay } from '../core/suggestNextDay'
 import { parseRecordKey, type Phase } from '../core/types'
@@ -102,6 +103,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   // ── 대시보드 (웹 dash) ──
   const last = lastSessionOf(sessions)
   const suggestion = suggestNextDay({ sessions, routine, today, now })
+  const returnStep = applyReturnPreference(suggestion.returnStep, readReturnPreference(settings))
   const scheduled = gymbox ? gymboxNextDay(routine, sessions, today, frequency) : null
   const lastDone = dayLastDone(sessions, routine, today)
   const deload = deloadState(sessions, routine, today)
@@ -125,13 +127,13 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       suggestionReason: suggestion.reason,
       gapDays: suggestion.gapDays,
       hasReturnStep: Boolean(suggestion.returnStep),
-      applyReturn,
+      applyReturn: applyReturn && !!returnStep,
     }),
     pickedDayId: input.pickedDayId ?? null,
     openDayId: openSession?.dayId ?? null,
   })
   const displayed = card.day
-  const gapNotice = card.resuming ? undefined : dayGapNotice({ sessions, routine, day: displayed, today, returnSuggested: Boolean(suggestion.returnStep) })
+  const gapNotice = card.resuming ? undefined : dayGapNotice({ sessions, routine, day: displayed, today, returnSuggested: Boolean(returnStep) })
   const staleLine = card.resuming ? undefined : staleDaysLine(lastDone, sessions, today, displayed)
 
   const signedIntoCloud = input.cloudBackup?.signedIn === true
@@ -144,7 +146,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   // ── 배너 큐 ──
   const queue = bannerQueue(
     {
-      hasReturn: Boolean(suggestion.returnStep),
+      hasReturn: !!returnStep && !card.resuming,
       deloadDue: deload.due || deload.earlySignal,
       backupStale: backupStale || Boolean(accountUnset),
       phaseReady: phase.allMet && phase.to !== null,
@@ -157,7 +159,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     return: {
       id: 'return',
       tone: 'info',
-      title: `${suggestion.gapDays}일 공백 — ${suggestion.returnStep ? `${returnStepText(suggestion.returnStep)}로` : '조정 없이'} 복귀할까요?`,
+      title: `${suggestion.gapDays}일 공백 — ${returnStep ? `${returnStepText(returnStep)}로` : '조정 없이'} 복귀할까요?`,
       message: '복귀 조정은 이번 세션에만 적용',
       actions: ['returnChoice'],
     },

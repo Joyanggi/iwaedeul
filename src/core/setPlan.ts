@@ -51,9 +51,14 @@ export function modeAdjustFor(
       weightPct: rule === 'pctSnapDown' ? (returnStep?.weightPct ?? 0) : 0,
       weightRule: rule,
       ...(returnStep ? { targetRIR: returnStep.targetRIR } : {}),
+      ...(returnStep?.repReduction ? { repReduction: returnStep.repReduction } : {}),
     }
   }
   return undefined
+}
+
+export function returnRepsFor(reps: number, adjust?: SessionAdjust): number {
+  return adjust?.repReduction ? Math.max(1, reps - adjust.repReduction) : reps
 }
 
 /**
@@ -94,6 +99,7 @@ export function returnStepText(step: ReturnProtocolStep): string {
   return [
     `세트 ${signedPct(step.setPct)}`,
     returnWeightText(returnWeightRuleOf(step), step.weightPct),
+    ...(step.repReduction ? [`세트당 −${step.repReduction}회`] : []),
     returnRirText(step.targetRIR),
   ].join(' · ')
 }
