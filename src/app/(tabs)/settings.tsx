@@ -196,7 +196,7 @@ export default function SettingsScreen() {
         <Button title="Markdown 공유" disabled={!routine || !isDate(from) || !isDate(to) || from > to} onPress={markdown} />
       </Panel></Collapsible>
     </Panel></Section>
-    <Section title="식단 플랜 JSON"><Panel>
+    {all.dietDays.some((day) => Object.keys(day.slots).length > 0) && <Section><Collapsible title="이전 식단 플랜 파일"><Panel>
       <Button title="내보내기" accessibilityLabel="식단 플랜 내보내기" icon="share" variant="secondary" onPress={() => share('diet-plans.json', JSON.stringify({ plans: all.dietPlans }, null, 2))} />
       <JsonInput title="가져오기" onLoad={stagePlans} />
       {stagedPlans.length > 0 && <>
@@ -204,6 +204,6 @@ export default function SettingsScreen() {
         <Button title="식단 플랜 추가" onPress={applyPlans} />
         <Button title="취소" variant="plain" onPress={() => setStagedPlans([])} />
       </>}
-    </Panel></Section>
+    </Panel></Collapsible></Section>}
   </Screen>
 }

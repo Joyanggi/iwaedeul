@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { cardioText } from '../../core/cardio'
 import { addMonths, isSameMonth, monthLabel, todayLocal } from '../../core/dates'
-import { ADHERENCE_MARK, dietMarkLegend, dietMonthStats } from '../../core/diet'
+import { dietMonthStats } from '../../core/diet'
 import { hasStrengthWork, totalDoneSets, totalVolume } from '../../core/derive'
 import { allRecordKeys, calendarCells, exerciseHistory, summarize } from '../../core/history'
 import { noteHistory, noteLineText } from '../../core/noteHistory'
@@ -55,7 +55,6 @@ export default function HistoryScreen() {
         {Array.from({ length: days.length / 7 }, (_, row) => <View key={row} style={{ flexDirection: 'row' }}>
           {days.slice(row * 7, row * 7 + 7).map((cell) => {
             const grade = stats.byDate.get(cell.date)
-            const dietTone = grade === 'good' ? t.colors.success.text : grade === 'mid' ? t.colors.warning.text : grade === 'poor' ? t.colors.error.text : t.colors.border
             const ring = grade && grade !== 'unlogged' || stats.partialDates.has(cell.date)
             const strength = cell.sessions.some(hasStrengthWork)
             const cardio = cell.sessions.some((session) => session.cardio)
@@ -65,7 +64,7 @@ export default function HistoryScreen() {
               accessibilityState={{ selected: chosen }} onPress={() => { setDate(cell.date); if (!isSameMonth(cell.date, month)) setMonth(cell.date) }}
               style={({ pressed }) => ({
                 flex: 1, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', gap: t.space[0.5], borderRadius: t.radius.element,
-                borderColor: ring && !chosen ? dietTone : 'transparent', borderWidth: 1,
+                borderColor: ring && !chosen ? t.colors.accent : 'transparent', borderWidth: 1,
                 backgroundColor: chosen ? t.colors.accent : pressed ? t.colors.overlayPressed : 'transparent',
               })}>
               <Text numeric variant="footnote" strong={chosen || cell.date === today} style={{ color: foreground }}>{Number(cell.date.slice(8))}</Text>
@@ -78,9 +77,9 @@ export default function HistoryScreen() {
           })}
         </View>)}
       </View>
-      <Collapsible title={`식단 목표 ${stats.good}/${stats.logged}일 · 표시 안내`}><Panel>
+      <Collapsible title={`식단 기록 ${stats.logged + stats.partialDates.size}일 · 표시 안내`}><Panel>
         <Text variant="footnote" tone="secondary">막대는 근력, 점은 유산소</Text>
-        <Text variant="footnote" tone="secondary">{dietMarkLegend().join(' · ')}</Text>
+        <Text variant="footnote" tone="secondary">테두리는 식단 기록</Text>
       </Panel></Collapsible>
     </Section>
     <Section title={date}><Panel>
@@ -93,7 +92,7 @@ export default function HistoryScreen() {
           description={[`${Math.round(summary.volume)}kg`, summary.durationMin === null ? '' : `${summary.durationMin}분`, s.cardio ? cardioText(s.cardio) : ''].filter(Boolean).join(' · ')}
           onPress={() => router.push({ pathname: '/workout', params: { id: s.id } })} />
       })}
-      <Button title={`식단 ${ADHERENCE_MARK[stats.byDate.get(date) ?? 'unlogged']}`} accessibilityLabel="선택한 날의 식단 기록" icon="food" variant="secondary" onPress={() => router.navigate({ pathname: '/diet', params: { date } })} />
+      <Button title="식단 기록" accessibilityLabel="선택한 날의 식단 기록" icon="food" variant="secondary" onPress={() => router.navigate({ pathname: '/diet', params: { date } })} />
     </Panel></Section>
     <Section><Collapsible title="종목별 기록"><Panel>
       {keys.length === 0 && <Text tone="secondary">완료한 세트가 없습니다.</Text>}
