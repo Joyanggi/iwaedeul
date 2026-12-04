@@ -24,7 +24,7 @@ import { makeRecordKey, parseRecordKey, recordDayIdOf, type Phase, type Session,
 import { buildScaleMap, formatLadder, isInverseKey, parseLadder, scaleFor } from '../core/weightScale'
 import { healthWorkoutStatus, writeHealthWorkout } from '../platform/workoutDevice'
 import { changeSession, finishSession, removeSession, saveExerciseNote, useRecords } from '../state/store'
-import { Badge, Button, Collapsible, ListRow, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
+import { Badge, Button, Collapsible, Icon, ListRow, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
 import { ButtonRow, LabeledField, NumberField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
 import { CardioFields } from '../session/CardioFields'
@@ -93,8 +93,8 @@ export default function WorkoutScreen() {
   const [remap, setRemap] = useState(false)
   const [historyKey, setHistoryKey] = useState<string | null>(null)
   const [exportingHealth, setExportingHealth] = useState(false)
-  const [focus, setFocus] = useState(false)
-  const [focusIndex, setFocusIndex] = useState(0)
+  const [focus, setFocus] = useState(true)
+  const [focusIndex, setFocusIndex] = useState<number | null>(null)
 
   const shown = finishedId ? tables?.sessions.find((s) => s.id === finishedId) : session
   const shownRoutine = routine ?? (shown && tables?.routines.find((r) => r.id === shown.routineId))
@@ -120,7 +120,8 @@ export default function WorkoutScreen() {
     .reduce((total, entry) => total + workSetRows(entry), 0)
   const missing = finishing ? workout.entries.filter((e) => !e.skipped && doneSets(e).length === 0) : []
   const partial = finishing ? partialEntries(workout) : []
-  const visibleIndex = Math.min(focusIndex, workout.entries.length - 1)
+  const unfinishedIndex = workout.entries.findIndex((entry) => !entry.skipped && entry.sets.some((set) => !set.done))
+  const visibleIndex = Math.min(focusIndex ?? Math.max(0, unfinishedIndex), workout.entries.length - 1)
   const focusedEntry = workout.entries[visibleIndex]
   const restEntry = focus && focusedEntry && !focusedEntry.skipped ? focusedEntry
     : scheduledWork.find((entry) => doneSets(entry).length < workSetRows(entry))
@@ -156,6 +157,7 @@ export default function WorkoutScreen() {
       return reps !== undefined && row.done ? patched : applyToggleDone(patched, key, index, new Date())
     })
     if (!next || editing || (reps !== undefined && entry.sets[index]?.done)) return
+    if (focus) setFocusIndex(visibleIndex)
     const owner = `${workout.id}:${key}:${index}`
     const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry)
     const updated = next.entries.find((entry) => entry.recordKey === key)
@@ -228,82 +230,101 @@ export default function WorkoutScreen() {
       ? gymboxAdaptation(workout.date) <= 1 ? 'RIR 3~4' : gymboxManualWeight(line) ? (line.group === 'A' ? 'RIR 3 이상 · 하체 중량 제한 우선' : 'RIR 2~3 · 하체 중량 제한 우선') : 'RIR 1~2'
       : undefined
 
-    return <Section key={focus && !editing ? `focus-${originKey}` : originKey}>
-      <Collapsible title={`${exercise?.shortName ?? key} · ${entry.skipped ? '건너뜀' : `${doneSetsAll(entry).length}/${entry.sets.length}`}`} defaultOpen={entryIndex === 0}
-        action={!editing && <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Button title={`${exerciseName(key)} 지난 기록`} icon="chart" iconOnly variant="plain" onPress={() => setHistoryKey(key)} />
-          {replacementKey && <Button title={`${exerciseName(replacementKey)}(으)로 교체`} icon="repeat" iconOnly variant="plain" onPress={switchExercise} />}
-        </View>}>
-        <Panel key={key}>
-          {line && <Text variant="footnote">{line.repMin}~{line.repMax}회 · 휴식 {mmss(line.restSec)}{rirHint ? ` · ${rirHint}` : ''}</Text>}
-          {sessionReturnRirText(workout, entry) && <Text variant="footnote" tone="secondary">{sessionReturnRirText(workout, entry)}</Text>}
-          {line?.note ? <Text variant="footnote" tone="secondary">{line.note}</Text> : null}
-          {entry.substituteFor && origin ? <Badge label={`${origin.shortName} 대체`} /> : null}
-          {entry.extra ? <Badge label="추가 종목" /> : null}
-          {!editing && !!prefill?.lastSets.length && <Text variant="footnote" tone="secondary">직전 {prefill.lastSets.map((s) => `${s.weight}kg×${s.reps}`).join(' · ')}</Text>}
-          {!editing && pain && <Text variant="footnote" tone="error">{pain}</Text>}
-          {!editing && watch && <Text variant="footnote" tone="error">보상작용 {watch.streak}회 연속</Text>}
+    const focused = focus && !editing
+    const setStatus = entry.skipped ? '건너뜀' : `${doneSetsAll(entry).length}/${entry.sets.length}세트`
+    const tools = !editing && <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <Button title={`${exerciseName(key)} 지난 기록`} icon="chart" iconOnly variant="plain" onPress={() => setHistoryKey(key)} />
+      {replacementKey && <Button title={`${exerciseName(replacementKey)}(으)로 교체`} icon="repeat" iconOnly variant="plain" onPress={switchExercise} />}
+    </View>
+    const rows = (
+      <Panel key={key} style={focused ? { paddingTop: t.space[2] } : undefined}>
+        {line && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
+          <Badge label={`목표 ${line.repMin}~${line.repMax}회`} />
+          <Badge label={`휴식 ${mmss(line.restSec)}`} />
+          {rirHint && <Badge label={rirHint} />}
+        </View>}
+        {sessionReturnRirText(workout, entry) && <Text variant="footnote" tone="secondary">{sessionReturnRirText(workout, entry)}</Text>}
+        {entry.substituteFor && origin ? <Badge label={`${origin.shortName} 대체`} /> : null}
+        {entry.extra ? <Badge label="추가 종목" /> : null}
+        {!editing && pain && <Text variant="footnote" tone="error">{pain}</Text>}
+        {!editing && watch && <Text variant="footnote" tone="error">보상작용 {watch.streak}회 연속</Text>}
+        {!editing && prefill?.bGroup?.kind === 'revert' && <Text variant="footnote" tone="error">감각 저하 · 이전 무게 {prefill.bGroup.to}kg</Text>}
+        {entry.sets.map((set, i) => {
+          const ordinal = entry.sets.slice(0, i + 1).filter((s) => Boolean(s.warmup) === Boolean(set.warmup)).length
+          const patch = (p: Partial<SetRecord>) => save((s) => applyPatchSet(s, key, i, p))
+          return <View key={i} style={{ gap: t.space[1] }}>
+            <SetInputs set={set} label={`${set.warmup ? '워밍업' : '세트'} ${ordinal}`} scale={scale} patch={patch}
+              toggle={() => replaceSet(entry, i)} active={i === nextSet} rir={gymbox && line?.group !== 'core'}
+              guide={!editing && line && settingValue(tables?.settings ?? [], 'tempoGuide', false) ? () => {
+                stopRest(workout.id)
+                setGuide({
+                  phases: tempoPhasesFor(exercise?.tempo, line.group, settingValue<AEccentricSec>(tables?.settings ?? [], 'aEccentricSec', DEFAULT_A_ECCENTRIC)),
+                  max: line.repMax,
+                  countIn: settingValue<CountInSec>(tables?.settings ?? [], 'tempoCountInSec', DEFAULT_COUNT_IN_SEC),
+                  onDone: (reps) => { setGuide(null); replaceSet(entry, i, reps) },
+                })
+              } : undefined}
+              remove={entry.sets.length <= 1 ? undefined : () => Alert.alert('세트를 삭제할까요?', undefined, [
+                { text: '취소', style: 'cancel' }, { text: '삭제', style: 'destructive', onPress: () => {
+                  stopRest(workout.id)
+                  save((s) => applyRemoveSet(s, key, i))
+                } },
+              ])} />
+            {zeroWeightHint(set, inverse, exercise?.allowZeroWeight) && <Text variant="footnote" tone="error">무게가 0kg으로 기록됐어요.</Text>}
+          </View>
+        })}
+        <ButtonRow items={[
+          { title: '세트 추가', icon: 'add', onPress: () => save((s) => applyAddSet(s, key)) },
+          { title: '워밍업', accessibilityLabel: '워밍업 추가', onPress: () => { stopRest(workout.id); save((s) => applyAddSet(s, key, { warmup: true })) } },
+          { title: entry.skipped ? '건너뛰기 해제' : '건너뛰기', onPress: () => save((s) => applySkipped(s, key, !entry.skipped)), disabled: entry.sets.some((s) => s.done) },
+        ]} />
+        {(exercise?.cueTip || previousNote || entry.performedOrder !== null || line?.note || (!editing && prefill?.lastSets.length)) && <Collapsible title="자세·지난 기록"><Panel>
+          {exercise?.cueTip && <Text tone="secondary">{exercise.cueTip}</Text>}
+          {line?.note && <Text variant="footnote" tone="secondary">{line.note}</Text>}
+          {!editing && !!prefill?.lastSets.length && <Text variant="footnote" tone="secondary">직전 {prefill.lastSets.map((set) => `${set.weight}kg×${set.reps}`).join(' · ')}</Text>}
           {!editing && prefill?.lastVerdict?.kind === 'hold' && <Text variant="footnote" tone="secondary">{holdReasonText(prefill.lastVerdict.reason)}</Text>}
           {!editing && prefill?.lastVerdict?.kind === 'up' && gymbox && <Text variant="footnote" tone="success">
             {line && gymboxManualWeight(line) ? '반복수·RIR 조건 충족 · 하체 중량 제한과 발 상태 우선' : '반복수·RIR 조건 충족 · 기구 최소 단위로 증량 검토'}
           </Text>}
           {!editing && prefill?.bGroup?.kind === 'recover' && <Text variant="footnote" tone="accent">감각 유지 · 다음 무게 회복 검토</Text>}
-          {!editing && prefill?.bGroup?.kind === 'revert' && <Text variant="footnote" tone="error">감각 저하 · 이전 무게 {prefill.bGroup.to}kg</Text>}
-          {entry.sets.map((set, i) => {
-            const ordinal = entry.sets.slice(0, i + 1).filter((s) => Boolean(s.warmup) === Boolean(set.warmup)).length
-            const patch = (p: Partial<SetRecord>) => save((s) => applyPatchSet(s, key, i, p))
-            return <View key={i} style={{ gap: t.space[1] }}>
-              <SetInputs set={set} label={`${set.warmup ? '워밍업' : '세트'} ${ordinal}`} scale={scale} patch={patch}
-                toggle={() => replaceSet(entry, i)} active={i === nextSet} rir={gymbox && line?.group !== 'core'}
-                guide={!editing && line && settingValue(tables?.settings ?? [], 'tempoGuide', false) ? () => {
-                  stopRest(workout.id)
-                  setGuide({
-                    phases: tempoPhasesFor(exercise?.tempo, line.group, settingValue<AEccentricSec>(tables?.settings ?? [], 'aEccentricSec', DEFAULT_A_ECCENTRIC)),
-                    max: line.repMax,
-                    countIn: settingValue<CountInSec>(tables?.settings ?? [], 'tempoCountInSec', DEFAULT_COUNT_IN_SEC),
-                    onDone: (reps) => { setGuide(null); replaceSet(entry, i, reps) },
-                  })
-                } : undefined}
-                remove={entry.sets.length <= 1 ? undefined : () => Alert.alert('세트를 삭제할까요?', undefined, [
-                  { text: '취소', style: 'cancel' }, { text: '삭제', style: 'destructive', onPress: () => {
-                    stopRest(workout.id)
-                    save((s) => applyRemoveSet(s, key, i))
-                  } },
-                ])} />
-              {zeroWeightHint(set, inverse, exercise?.allowZeroWeight) && <Text variant="footnote" tone="error">무게가 0kg으로 기록됐어요.</Text>}
-            </View>
-          })}
-          <ButtonRow items={[
-            { title: '세트 추가', icon: 'add', onPress: () => save((s) => applyAddSet(s, key)) },
-            { title: '워밍업', accessibilityLabel: '워밍업 추가', onPress: () => { stopRest(workout.id); save((s) => applyAddSet(s, key, { warmup: true })) } },
-            { title: entry.skipped ? '건너뛰기 해제' : '건너뛰기', onPress: () => save((s) => applySkipped(s, key, !entry.skipped)), disabled: entry.sets.some((s) => s.done) },
-          ]} />
-          {(exercise || previousNote || entry.performedOrder !== null) && <Collapsible title="자세·지난 메모"><Panel>
-            {exercise && <Text tone="secondary">{exercise.name}{exercise.cueTip ? ` · ${exercise.cueTip}` : ''}</Text>}
-            {previousNote && <Text variant="footnote" tone="secondary">{previousNote}</Text>}
-            {entry.performedOrder !== null && <Text variant="footnote" tone="secondary">수행 순서 {entry.performedOrder}</Text>}
-          </Panel></Collapsible>}
-          <Collapsible title="기구·컨디션">
-            <Panel>
-              <LabeledField label="기구 설정 메모" value={settings?.note ?? ''} onChange={(note) => setNote({ note })} multiline />
-              <NumberField label="무게 증감 단위(kg)" value={settings?.weightStepKg ?? defaultStep} onChange={(weightStepKg) => { if (weightStepKg > 0) setNote({ weightStepKg }) }} />
-              <LadderField value={formatLadder(settings?.weightLadderKg ?? [])} onSave={(weightLadderKg) => setNote({ weightLadderKg })} />
-              <Button title={entry.pain ? '통증 있음 ✓' : '통증 기록'} variant="secondary" onPress={() => save((s) => applyPain(s, key, entry.pain ? undefined : { note: '' }))} />
-              {entry.pain && <LabeledField label="통증 메모" value={entry.pain.note} onChange={(note) => save((s) => applyPain(s, key, { note }))} />}
-              {line?.group === 'B' && <ButtonRow items={([0, 1, 2, 3] as const).map((score) => ({
-                title: `감각 ${score}${entry.sensoryScore === score ? ' ✓' : ''}`,
-                onPress: () => save((s) => applySensoryScore(s, key, score)),
-              }))} />}
-              <LabeledField label="운동 메모" value={entry.sensoryNote ?? ''} onChange={(note) => save((s) => applySensoryNote(s, key, note))} />
-              <ButtonRow items={signs.map((sign) => ({
-                title: `${comp.signs.includes(sign) ? '✓ ' : ''}${sign}`,
-                onPress: () => save((s) => applyCompensation(s, key, serializeCompensation({ ...comp, signs: comp.signs.includes(sign) ? comp.signs.filter((x) => x !== sign) : [...comp.signs, sign] }))),
-              }))} />
-              <LabeledField label="보상작용 직접 입력" value={comp.free} onChange={(free) => save((s) => applyCompensation(s, key, serializeCompensation({ ...comp, free })))} />
-            </Panel>
-          </Collapsible>
-        </Panel>
-      </Collapsible>
+          {previousNote && <Text variant="footnote" tone="secondary">{previousNote}</Text>}
+          {entry.performedOrder !== null && <Text variant="footnote" tone="secondary">수행 순서 {entry.performedOrder}</Text>}
+        </Panel></Collapsible>}
+        <Collapsible title="기구·컨디션">
+          <Panel>
+            <LabeledField label="기구 설정 메모" value={settings?.note ?? ''} onChange={(note) => setNote({ note })} multiline />
+            <NumberField label="무게 증감 단위(kg)" value={settings?.weightStepKg ?? defaultStep} onChange={(weightStepKg) => { if (weightStepKg > 0) setNote({ weightStepKg }) }} />
+            <LadderField value={formatLadder(settings?.weightLadderKg ?? [])} onSave={(weightLadderKg) => setNote({ weightLadderKg })} />
+            <Button title={entry.pain ? '통증 있음 ✓' : '통증 기록'} variant="secondary" onPress={() => save((s) => applyPain(s, key, entry.pain ? undefined : { note: '' }))} />
+            {entry.pain && <LabeledField label="통증 메모" value={entry.pain.note} onChange={(note) => save((s) => applyPain(s, key, { note }))} />}
+            {line?.group === 'B' && <ButtonRow items={([0, 1, 2, 3] as const).map((score) => ({
+              title: `감각 ${score}${entry.sensoryScore === score ? ' ✓' : ''}`,
+              onPress: () => save((s) => applySensoryScore(s, key, score)),
+            }))} />}
+            <LabeledField label="운동 메모" value={entry.sensoryNote ?? ''} onChange={(note) => save((s) => applySensoryNote(s, key, note))} />
+            <ButtonRow items={signs.map((sign) => ({
+              title: `${comp.signs.includes(sign) ? '✓ ' : ''}${sign}`,
+              onPress: () => save((s) => applyCompensation(s, key, serializeCompensation({ ...comp, signs: comp.signs.includes(sign) ? comp.signs.filter((x) => x !== sign) : [...comp.signs, sign] }))),
+            }))} />
+            <LabeledField label="보상작용 직접 입력" value={comp.free} onChange={(free) => save((s) => applyCompensation(s, key, serializeCompensation({ ...comp, free })))} />
+          </Panel>
+        </Collapsible>
+      </Panel>
+    )
+    return <Section key={focused ? `focus-${originKey}` : originKey}>
+      {focused ? <>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2],
+          paddingTop: t.space[4], paddingHorizontal: t.space[4] }}>
+          <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
+            <Text variant="title2" strong accessibilityRole="header">{exerciseName(key)}</Text>
+            <Text variant="footnote" numeric tone="accent">{setStatus}</Text>
+          </View>
+          {tools}
+        </View>
+        {rows}
+      </> : <Collapsible title={`${exercise?.shortName ?? key} · ${setStatus}`} defaultOpen={entryIndex === 0} action={tools}>
+        {rows}
+      </Collapsible>}
     </Section>
   }
 
@@ -315,18 +336,25 @@ export default function WorkoutScreen() {
     }} />
     {historyKey && <ExerciseHistorySheet name={exerciseName(historyKey)}
       records={exerciseHistory(tables.sessions, historyKey)} close={() => setHistoryKey(null)} />}
-    <View style={{ gap: t.space[1] }}>
-      <Text variant="title1" strong accessibilityRole="header">{title}</Text>
-      {editing ? <Text tone="secondary">{workout.date} · 완료 {totalDoneSets(workout)}세트 · {Math.round(totalVolume(workout, (key) => isInverseKey(catalog, key)) * 10) / 10}kg</Text>
-        : workout.mode !== 'normal' && <Text variant="footnote" tone="accent">{workout.mode === 'deload' ? '디로드' : '복귀 조정 적용'}</Text>}
-      {workout.cardio && <Text tone="secondary">{cardioText(workout.cardio)}</Text>}
-    </View>
-    {editing && healthWorkoutStatus() !== 'unsupported' && healthWorkoutFrom(workout) &&
-      <Button title="Apple 건강에 보내기" icon="health" variant="secondary" disabled={exportingHealth} onPress={() => { void exportHealth() }} />}
-    {!editing && <Section><Panel>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] }}>
-        <Text strong>본세트 진행</Text>
-        <Text tone="accent" strong numeric>{completedWork}/{workSetCount}</Text>
+    {editing ? <>
+      <View style={{ gap: t.space[1] }}>
+        <Text variant="title1" strong accessibilityRole="header">{title}</Text>
+        <Text tone="secondary">{workout.date} · 완료 {totalDoneSets(workout)}세트 · {Math.round(totalVolume(workout, (key) => isInverseKey(catalog, key)) * 10) / 10}kg</Text>
+        {workout.cardio && <Text tone="secondary">{cardioText(workout.cardio)}</Text>}
+      </View>
+      {healthWorkoutStatus() !== 'unsupported' && healthWorkoutFrom(workout) &&
+        <Button title="Apple 건강에 보내기" icon="health" variant="secondary" disabled={exportingHealth} onPress={() => { void exportHealth() }} />}
+    </> : <Section><Panel>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
+        <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
+          <Text variant="title2" strong accessibilityRole="header">{title}</Text>
+          {workout.mode !== 'normal' && <Text variant="footnote" tone="accent">{workout.mode === 'deload' ? '디로드' : '복귀 조정 적용'}</Text>}
+          {workout.cardio && <Text variant="footnote" tone="secondary">{cardioText(workout.cardio)}</Text>}
+        </View>
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text variant="footnote" tone="secondary">본세트</Text>
+          <Text variant="title3" tone="accent" strong numeric accessibilityLabel={`본세트 ${workSetCount}개 중 ${completedWork}개 완료`}>{completedWork}/{workSetCount}</Text>
+        </View>
       </View>
       <ProgressBar value={workSetCount > 0 ? completedWork / workSetCount : 0} />
       <RestPanel session={workout} rest={rest?.sessionId === workout.id ? rest : null}
@@ -343,16 +371,16 @@ export default function WorkoutScreen() {
     {editing && shownRoutine && <WorkoutSummary session={workout} sessions={tables.sessions} routine={shownRoutine} catalog={catalog} phase={phase} scales={scales} />}
     {!editing && workout.entries.length > 1 && <View style={{ gap: t.space[2] }}>
       <Segmented label="운동 화면" values={['전체 종목', '한 종목씩']} selectedIndex={focus ? 1 : 0} onChange={(index) => {
-        if (index === 1) {
-          const unfinished = workout.entries.findIndex((entry) => !entry.skipped && entry.sets.some((set) => !set.done))
-          setFocusIndex(Math.max(0, unfinished))
-        }
+        if (index === 1) setFocusIndex(null)
         setFocus(index === 1)
       }} />
       {focus && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Button title="이전 종목" icon="previous" iconOnly variant="secondary" disabled={visibleIndex === 0}
           onPress={() => setFocusIndex(visibleIndex - 1)} />
-        <Text variant="footnote" tone="secondary" strong numeric>{visibleIndex + 1} / {workout.entries.length}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+          <Icon name="routine" color={t.colors.textAccent} />
+          <Text variant="footnote" tone="secondary" strong numeric>종목 {visibleIndex + 1}/{workout.entries.length}</Text>
+        </View>
         <Button title="다음 종목" icon="next" iconOnly variant="secondary" disabled={visibleIndex === workout.entries.length - 1}
           onPress={() => setFocusIndex(visibleIndex + 1)} />
       </View>}

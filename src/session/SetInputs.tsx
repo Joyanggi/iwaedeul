@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import type { SetRecord } from '../core/types'
 import { stepDown, stepUp, type WeightScale } from '../core/weightScale'
 import { Button, Icon, Text, useTheme } from '../ui'
@@ -23,9 +23,8 @@ export function SetInputs({ set, label, scale, patch, toggle, remove, guide, rir
   const showRir = rir && !set.warmup
   const digits = { minWidth: 0, width: '100%' as const, paddingHorizontal: t.space[1] }
   return <View style={{
-    borderRadius: t.radius.element, borderWidth: StyleSheet.hairlineWidth, padding: t.space[2],
-    borderColor: active ? t.colors.textAccent : t.colors.border,
-    backgroundColor: active ? t.colors.accentMuted : t.colors.bgSurface,
+    borderRadius: t.radius.element, padding: t.space[2],
+    backgroundColor: active ? t.colors.accentMuted : set.done ? 'transparent' : t.colors.bgSurface,
   }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
       <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>

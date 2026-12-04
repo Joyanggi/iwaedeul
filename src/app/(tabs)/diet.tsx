@@ -50,12 +50,12 @@ export default function DietScreen() {
     <Section><DateStrip label={calendarDayLabel(date)} previousLabel="이전 날" nextLabel="다음 날" resetLabel="오늘"
       onPrevious={() => router.setParams({ date: addDays(date, -1) })}
       onNext={() => router.setParams({ date: addDays(date, 1) })}
-      onReset={() => router.setParams({ date: todayLocal() })} /></Section>
-    <Section title="하루 합계"><Panel>
+      onReset={() => router.setParams({ date: todayLocal() })} />
+    <Panel>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[4] }}>
         {[{ label: '칼로리', value: hasCalories ? summary.kcal : undefined, unit: 'kcal' },
           { label: '단백질', value: hasProtein ? summary.proteinG : undefined, unit: 'g' }].map(({ label, value, unit }) =>
-          <View key={label} style={{ flex: 1, minWidth: 90, borderRadius: t.radius.element, backgroundColor: t.colors.fillNeutral, padding: t.space[3], gap: t.space[1] }}>
+          <View key={label} style={{ flex: 1, minWidth: 90, borderRadius: t.radius.element, backgroundColor: t.colors.bgSurface, padding: t.space[3], gap: t.space[1] }}>
             <Text variant="footnote" tone="secondary">{label}</Text>
             <Text variant="title2" numeric strong tone={value === undefined ? 'secondary' : 'accent'}
               accessibilityLabel={value === undefined ? `${label} 미입력` : `${label} ${value} ${unit}`}>

@@ -9,6 +9,7 @@ const symbols = {
   close: { ios: 'xmark', android: 'close' },
   circle: { ios: 'circle', android: 'radio_button_unchecked' },
   done: { ios: 'checkmark', android: 'check' },
+  strength: { ios: 'dumbbell.fill', android: 'fitness_center' },
   play: { ios: 'play.fill', android: 'play_arrow' },
   timer: { ios: 'timer', android: 'timer' },
   routine: { ios: 'list.bullet', android: 'list' },
@@ -35,7 +36,7 @@ const symbols = {
 
 export type IconName = keyof typeof symbols
 
-export function Icon({ name, color }: { name: IconName; color?: string }) {
+export function Icon({ name, color, size }: { name: IconName; color?: string; size?: number }) {
   const t = useTheme()
-  return <SymbolView name={symbols[name]} size={t.type.body} tintColor={color ?? t.colors.textSecondary} accessible={false} />
+  return <SymbolView name={symbols[name]} size={size ?? t.type.body} tintColor={color ?? t.colors.textSecondary} accessible={false} />
 }

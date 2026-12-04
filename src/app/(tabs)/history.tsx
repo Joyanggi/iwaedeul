@@ -11,7 +11,7 @@ import { buildDietData, exerciseLabel, pickActiveRoutine, settingValue } from '.
 import { isInverseKey } from '../../core/weightScale'
 import { TrendChart } from '../../records/Charts'
 import { useRecords } from '../../state/store'
-import { Button, DateStrip, Divider, ListRow, Screen, Section, Segmented, Text, TextField, useTheme } from '../../ui'
+import { Button, DateStrip, Icon, ListRow, Screen, Section, Segmented, Text, TextField, useTheme } from '../../ui'
 import { Panel } from '../../ui/Panel'
 import { MIN_TOUCH } from '../../ui/theme'
 
@@ -69,16 +69,6 @@ export default function HistoryScreen() {
       <DateStrip label={monthLabel(month)} previousLabel="이전 달" nextLabel="다음 달" resetLabel="이번 달"
         onPrevious={() => move(-1)} onNext={() => move(1)}
         onReset={() => { setMonth(today); setDate(today) }} />
-      <Divider />
-      <Panel>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[3] }}>
-          {[{ label: '운동한 날', count: `${trainedDays.length}일` }, { label: '완료 본세트', count: `${monthSets}세트` }].map(({ label, count }) =>
-            <View key={label} style={{ flex: 1, minWidth: 100, gap: t.space[1], padding: t.space[3], borderRadius: t.radius.element, backgroundColor: t.colors.bgSurface }}>
-              <Text variant="footnote" tone="secondary">{label}</Text>
-              <Text variant="title2" numeric strong>{count}</Text>
-            </View>)}
-        </View>
-      </Panel>
       <View style={{ paddingHorizontal: t.space[2], paddingTop: t.space[1], gap: t.space[1] }}>
         <View style={{ flexDirection: 'row' }}>
           {labels.map((name) => <Text key={name} variant="footnote" tone="secondary" style={{ flex: 1, textAlign: 'center' }}>{name}</Text>)}
@@ -91,7 +81,7 @@ export default function HistoryScreen() {
             const cardio = cell.sessions.some((session) => session.cardio)
             const chosen = date === cell.date
             const foreground = chosen ? t.colors.onAccent : cell.inMonth ? t.colors.textPrimary : t.colors.textSecondary
-            return <Pressable key={cell.date} accessibilityRole="button" accessibilityLabel={`${cell.date}${cell.sessions.length ? ` 운동 ${cell.sessions.length}건` : ''}${ring ? ' 식단 기록 있음' : ''}`}
+            return <Pressable key={cell.date} accessibilityRole="button" accessibilityLabel={[cell.date, strength && '근력 운동', cardio && '유산소 운동', ring && '식단 기록'].filter(Boolean).join(', ')}
               accessibilityState={{ selected: chosen }} onPress={() => { setDate(cell.date); if (!isSameMonth(cell.date, month)) setMonth(cell.date) }}
               style={({ pressed }) => ({
                 flex: 1, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', gap: t.space[0.5], borderRadius: t.radius.element,
@@ -101,7 +91,7 @@ export default function HistoryScreen() {
               <Text numeric variant="footnote" strong={chosen || cell.date === today} style={{ color: foreground }}>{Number(cell.date.slice(8))}</Text>
               <View style={{ height: t.space[1] }}>
                 {(strength || cardio) && <View style={{
-                  height: t.space[1], width: strength ? t.space[2] : t.space[1], borderRadius: t.radius.inner, backgroundColor: foreground,
+                  height: t.space[1], width: strength ? t.space[2] : t.space[1], borderRadius: t.radius.inner, backgroundColor: chosen ? foreground : t.colors.textAccent,
                 }} />}
               </View>
             </Pressable>
@@ -109,11 +99,23 @@ export default function HistoryScreen() {
         </View>)}
       </View>
       <Panel>
-        <Text variant="footnote" tone="secondary">막대 근력 · 점 유산소 · 테두리 식단</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: t.space[4], rowGap: t.space[1] }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
+            <Icon name="strength" size={t.type.footnote} color={t.colors.textAccent} />
+            <Text variant="footnote" tone="secondary" numeric><Text strong>{trainedDays.length}일</Text> 운동</Text>
+          </View>
+          <Text variant="footnote" tone="secondary" numeric><Text strong>{monthSets}세트</Text> 완료</Text>
+        </View>
+        {days.some((cell) => cell.sessions.length > 0 || stats.partialDates.has(cell.date) || (stats.byDate.has(cell.date) && stats.byDate.get(cell.date) !== 'unlogged')) &&
+          <Text variant="caption1" tone="secondary">━ 근력 · • 유산소 · □ 식단</Text>}
       </Panel>
     </Section>
-    <Section title={calendarDayLabel(date)}><Panel>
-      {selected.length === 0 && <Text tone="secondary">운동 기록이 없습니다.</Text>}
+    <Section><Panel>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+        <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1 }}>{calendarDayLabel(date)}</Text>
+        <Button title="선택한 날의 식단 기록" icon="food" iconOnly variant="plain" onPress={() => router.navigate({ pathname: '/diet', params: { date } })} />
+      </View>
+      {selected.length === 0 && <Text variant="footnote" tone="secondary">이날은 운동 기록이 없어요.</Text>}
       {selected.map((s) => {
         const routine = routines.get(s.routineId)
         const excludeFromVolume = (recordKey: string) => isInverseKey(catalog, recordKey)
@@ -122,7 +124,6 @@ export default function HistoryScreen() {
           description={[`${Math.round(summary.volume)}kg`, summary.durationMin === null ? '' : `${summary.durationMin}분`, s.cardio ? cardioText(s.cardio) : ''].filter(Boolean).join(' · ')}
           onPress={() => router.push({ pathname: '/workout', params: { id: s.id } })} />
       })}
-      <Button title="식단 기록" accessibilityLabel="선택한 날의 식단 기록" icon="food" variant="secondary" onPress={() => router.navigate({ pathname: '/diet', params: { date } })} />
     </Panel></Section>
     </> : <Section title={chosenExercise ? nameFor(chosenExercise.exerciseId) : '종목별 기록'}>
       {keys.length === 0 && <Panel><Text tone="secondary">완료한 세트가 없습니다.</Text></Panel>}

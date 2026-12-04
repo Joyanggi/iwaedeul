@@ -53,28 +53,24 @@ export default function AnalysisScreen() {
   }
 
   return <Screen title="분석">
-    <Section><Collapsible title={routine.name}>
-      {tables.routines.map((r) => <ListRow key={r.id} title={r.name} selected={r.id === routine.id} onPress={() => { setPickedRoutine(r.id); setPickedKey(null) }} />)}
-    </Collapsible></Section>
-    <Section title="주간 운동"><Panel>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
-        <View style={{ flex: 1, gap: t.space[1] }}>
-          <Text variant="footnote" tone="secondary">지난주</Text>
-          <Text variant="title2" strong numeric>{lastWeek.count}회</Text>
+    <Section>
+      <Collapsible title={routine.name}>
+        {tables.routines.map((r) => <ListRow key={r.id} title={r.name} selected={r.id === routine.id} onPress={() => { setPickedRoutine(r.id); setPickedKey(null) }} />)}
+      </Collapsible>
+      <Panel>
+        <View style={{ gap: t.space[1] }}>
+          <Text variant="title3" strong accessibilityRole="header">주간 운동</Text>
+          <Text variant="footnote" tone="secondary" numeric>지난주 {lastWeek.count}회 · 그 전주 {previousWeek.count}회</Text>
         </View>
-        <View style={{ flex: 1, gap: t.space[1] }}>
-          <Text variant="footnote" tone="secondary">그 전주</Text>
-          <Text variant="title2" strong numeric>{previousWeek.count}회</Text>
-        </View>
-      </View>
-      <Segmented label="주간 운동 기간" values={weeks.map((count) => `최근 ${count}주`)} selectedIndex={period} onChange={setPeriod} />
-      <Segmented label="주간 지표" values={WEEK_METRICS.map(({ label }) => label)} selectedIndex={weekMetricIndex} onChange={setWeekMetricIndex} />
-      <BarChart key={`${routine.id}/${period}`} rows={weekly.map((row) => ({
-        label: row.label, value: row[weekMetric.key],
-        detail: WEEK_METRICS.filter(({ key }) => key !== weekMetric.key)
-          .map(({ key, unit }) => `${Math.round(row[key]).toLocaleString()}${unit}`).join(' · '),
-      }))} unit={weekMetric.unit} target={weekMetric.key === 'count' ? routine.rules.deloadMinSessionsPerWeek : undefined} />
-    </Panel></Section>
+        <Segmented label="주간 운동 기간" values={weeks.map((count) => `최근 ${count}주`)} selectedIndex={period} onChange={setPeriod} />
+        <Segmented label="주간 지표" values={WEEK_METRICS.map(({ label }) => label)} selectedIndex={weekMetricIndex} onChange={setWeekMetricIndex} />
+        <BarChart key={`${routine.id}/${period}`} rows={weekly.map((row) => ({
+          label: row.label, value: row[weekMetric.key],
+          detail: WEEK_METRICS.filter(({ key }) => key !== weekMetric.key)
+            .map(({ key, unit }) => `${Math.round(row[key]).toLocaleString()}${unit}`).join(' · '),
+        }))} unit={weekMetric.unit} target={weekMetric.key === 'count' ? routine.rules.deloadMinSessionsPerWeek : undefined} />
+      </Panel>
+    </Section>
     <Section title="종목별 추이"><Panel>
       {recordKey ? <>
         <Collapsible title={label(recordKey)}>
