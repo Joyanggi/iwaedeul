@@ -8,15 +8,16 @@ import { BUNDLED_ROUTINE } from '../core/seed'
 import type { Exercise } from '../core/types'
 import { GymboxProgram } from '../routine/GymboxProgram'
 import { removeCustomExercise, removeRoutine, saveCustomExercise, saveRoutine, useRecords } from '../state/store'
-import { Button, Collapsible, Divider, ListRow, Screen, Section, Text } from '../ui'
+import { Button, Collapsible, Divider, ListRow, Screen, Section, Text, useTheme } from '../ui'
 import { ButtonRow, LabeledField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
 
 export default function RoutinesScreen() {
   const { tables } = useRecords()
   const router = useRouter()
+  const t = useTheme()
   const [editingExercise, setEditingExercise] = useState<Exercise | null>(null)
-  const header = <Stack.Screen options={{ headerShown: true, title: '루틴' }} />
+  const header = <Stack.Screen options={{ headerShown: true, title: '루틴', headerStyle: { backgroundColor: t.colors.bgBody }, headerTintColor: t.colors.textPrimary }} />
   if (!tables) return <Screen>{header}<Text>루틴을 여는 중입니다.</Text></Screen>
   const catalog = new Map(tables.exercises.map((exercise) => [exercise.id, exercise]))
   const active = pickActiveRoutine(tables.routines, settingValue<string | null>(tables.settings, 'activeRoutineId', null))

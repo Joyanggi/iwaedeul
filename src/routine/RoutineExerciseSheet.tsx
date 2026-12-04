@@ -63,7 +63,7 @@ export function RoutineExerciseSheet({ catalog, day, original, makeLine, save, r
     save({ ...line, muscle: line.muscle.trim() }, position)
   }
 
-  return <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={exit}>
+  return <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.colors.bgBody }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[4], paddingVertical: t.space[2] }}>
         <Button title={pickingAlternative ? '종목 설정으로 돌아가기' : '닫기'} icon="close" iconOnly variant="plain" onPress={exit} />
@@ -78,7 +78,7 @@ export function RoutineExerciseSheet({ catalog, day, original, makeLine, save, r
             <Panel>
               {measures.map((row) => <View key={row[0].key} style={{ flexDirection: 'row', gap: t.space[3] }}>
                 {row.map(({ key, label, max }) => <View key={key} style={{ flex: 1, gap: t.space[1] }}>
-                  <Text variant="footnote" tone="secondary">{label}</Text>
+                  <Text variant="footnote" tone="secondary" style={{ minHeight: t.space[5] }}>{label}</Text>
                   <NumberField label={label} value={line[key]} whole onChange={(value) => {
                     if (value > 0 && value <= max) patch({ [key]: value })
                   }} />

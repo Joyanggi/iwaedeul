@@ -94,6 +94,8 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
   return <Screen>
     <Stack.Screen options={{
       headerShown: true, title: saved ? '루틴 편집' : '새 루틴',
+      headerStyle: { backgroundColor: t.colors.bgBody },
+      headerTintColor: t.colors.textPrimary,
       headerRight: () => <Button title="저장" accessibilityLabel="루틴 저장 및 적용" variant="plain" onPress={commit} disabled={disabled} />,
     }} />
     <View style={{ gap: t.space[4] }}>
@@ -110,13 +112,15 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
           keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: t.space[2] }}>
           {days.map((day) => {
             const selected = day.id === selectedDay
-            return <Pressable key={day.id} accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={day.name || '이름 없는 운동일'}
+            const [prefix, detail] = day.name.split(' — ', 2)
+            return <Pressable key={day.id} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={day.name || '이름 없는 운동일'}
               onPress={() => selectDay(day.id)} style={({ pressed }) => ({
                 width: t.space[12] * 2, minHeight: MIN_TOUCH, paddingHorizontal: t.space[2], paddingVertical: t.space[2],
-                alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.element,
+                alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.element, gap: t.space[0.5],
                 backgroundColor: pressed ? t.colors.overlayPressed : selected ? t.colors.accentMuted : t.colors.fillNeutral,
               })}>
-              <Text strong variant="footnote" tone={selected ? 'accent' : 'primary'} numberOfLines={1}>{day.name || '이름 없음'}</Text>
+              {detail && <Text variant="caption1" tone={selected ? 'accent' : 'secondary'} numberOfLines={1}>{prefix}</Text>}
+              <Text strong variant="footnote" tone={selected ? 'accent' : 'primary'} numberOfLines={1}>{detail || prefix || '이름 없음'}</Text>
             </Pressable>
           })}
         </ScrollView>}
