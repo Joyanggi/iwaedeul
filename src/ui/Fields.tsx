@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { View } from 'react-native'
+import { View, type StyleProp, type TextStyle } from 'react-native'
 import { Button } from './Button'
 import { Text } from './Text'
 import { TextField } from './TextField'
@@ -24,12 +24,13 @@ export function LabeledField({ label, value, onChange, multiline, numeric }: {
   )
 }
 
-export function NumberField({ label, value, onChange, whole = false, blank = false }: {
+export function NumberField({ label, value, onChange, whole = false, blank = false, style }: {
   label: string
   value: number
   onChange: (value: number) => void
   whole?: boolean
   blank?: boolean
+  style?: StyleProp<TextStyle>
 }) {
   const [draft, setDraft] = useState<string | null>(null)
   return <TextField accessibilityLabel={label} value={draft ?? (blank ? '' : String(value))} placeholder={blank ? '–' : undefined} keyboardType={whole ? 'number-pad' : 'decimal-pad'}
@@ -40,7 +41,7 @@ export function NumberField({ label, value, onChange, whole = false, blank = fal
       setDraft(text)
       const n = Number(normalized)
       if (normalized !== '' && Number.isFinite(n)) onChange(n)
-    }} style={{ minWidth: 55, textAlign: 'center' }} />
+    }} style={[{ minWidth: 55, textAlign: 'center' }, style]} />
 }
 
 export function ButtonRow({ items }: { items: {

@@ -92,6 +92,8 @@ export interface RoutineExercise {
   optional: boolean // Day 4의 컬/푸쉬다운 = true
   note: string // "이 날의 1순위. 가장 무겁게"
   weightHint?: string // "Day 1 무게의 60~70%"
+  /** 지정 순서대로 사용한다. 없으면 카탈로그 추천, 빈 배열이면 대체하지 않는다. */
+  substituteExerciseIds?: string[]
 }
 
 /** 복귀 무게 규칙 (KK1). 'keep' 그대로 · 'oneStep' 종목 무게 단위로 한 칸 · 'pctSnapDown' weightPct만큼 줄인 값 이하의 기구 무게 */

@@ -20,6 +20,10 @@ export function validateRoutine(routine: RoutineTemplate, catalog: Exercise[]): 
       if (!catalogIds.has(ex.exerciseId)) {
         problems.push(`${label}: 카탈로그에 없는 종목 "${ex.exerciseId}"`)
       }
+      const substitutes = ex.substituteExerciseIds ?? []
+      if (new Set(substitutes).size !== substitutes.length || substitutes.some((id) => id === ex.exerciseId || !catalogIds.has(id))) {
+        problems.push(`${label}/${ex.exerciseId}: 대체 운동 목록을 확인해 주세요`)
+      }
       for (const muscle of exerciseMuscles(ex)) {
         if (!targetKeys.has(muscle)) problems.push(`${label}/${ex.exerciseId}: muscleTargets에 없는 부위 "${muscle}"`)
       }

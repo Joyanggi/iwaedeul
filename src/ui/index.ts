@@ -17,5 +17,4 @@ export { TextField } from './TextField'
 export { useTheme, themeFor } from './theme'
 
 export { NumberField, LabeledField, ButtonRow } from './Fields'
-export { JsonInput } from './JsonInput'
 export { Panel } from './Panel'

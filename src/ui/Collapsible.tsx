@@ -4,24 +4,27 @@ import { Chevron } from './Chevron'
 import { Text } from './Text'
 import { MIN_TOUCH, useTheme } from './theme'
 
-export function Collapsible({ title, children, defaultOpen = false }: { title: string; children: ReactNode; defaultOpen?: boolean }) {
+export function Collapsible({ title, children, defaultOpen = false, action }: { title: string; children: ReactNode; defaultOpen?: boolean; action?: ReactNode }) {
   const t = useTheme()
   const [open, setOpen] = useState(defaultOpen)
   return (
     <View>
-      <Pressable
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: action ? t.space[2] : 0 }}>
+        <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((o) => !o)}
         style={({ pressed }) => ({
-          minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: t.space[3],
+          flex: 1, minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: t.space[3],
           paddingHorizontal: t.space[4], paddingVertical: t.space[2],
           backgroundColor: pressed ? t.colors.overlayPressed : 'transparent',
         })}
       >
         <Text strong style={{ flex: 1 }}>{title}</Text>
         <Chevron direction={open ? 'up' : 'down'} />
-      </Pressable>
+        </Pressable>
+        {action}
+      </View>
       {open ? children : null}
     </View>
   )

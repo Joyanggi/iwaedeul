@@ -313,7 +313,9 @@ export function validateExercise(input: ExerciseInput, catalog: Exercise[], edit
 export function exerciseInUse(exerciseId: string, routines: RoutineTemplate[], used: UsedKeys): boolean {
   for (const r of routines) {
     for (const day of [...r.days, ...r.fallbackDays, ...(r.retiredDays ?? [])]) {
-      for (const ex of [...day.exercises, ...(day.retiredExercises ?? [])]) if (ex.exerciseId === exerciseId) return true
+      for (const ex of [...day.exercises, ...(day.retiredExercises ?? [])]) {
+        if (ex.exerciseId === exerciseId || ex.substituteExerciseIds?.includes(exerciseId)) return true
+      }
     }
   }
   for (const key of used.recordKeys) if (parseRecordKey(key).exerciseId === exerciseId) return true

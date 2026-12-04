@@ -3,7 +3,9 @@ import {
   ASSIST_LAT_FACTOR,
   assistWeightFor,
   calibratedWeight,
+  nextSubstituteKey,
   previewSubstitutes,
+  routineSubstitutes,
   roundToHalf,
   startWeightFor,
   weightForReps,
@@ -209,6 +211,18 @@ describe('previewSubstitutes', () => {
 
 // ─── 기록 라인 규칙 ──────────────────────────────────────
 
+describe('루틴별 대체 운동', () => {
+  it('기존 루틴은 카탈로그 추천을 쓰고, 지정하면 그 순서와 추천 무게 설정을 쓴다', () => {
+    const origin = catalog.get(ORIGIN)!
+    const defaultOption = { exerciseId: SUB, startFactor: 0.8 }
+    const exercise = { ...origin, substitutes: [defaultOption] }
+    expect(routineSubstitutes(plannedOrigin, exercise)).toEqual([defaultOption])
+    expect(routineSubstitutes({ ...plannedOrigin, substituteExerciseIds: ['other-machine', SUB] }, exercise))
+      .toEqual([{ exerciseId: 'other-machine' }, defaultOption])
+    expect(routineSubstitutes({ ...plannedOrigin, substituteExerciseIds: [] }, exercise)).toEqual([])
+  })
+})
+
 describe('applySubstitute', () => {
   const open = { ...completedSession({ dayId: 'd1', date: '2026-08-04' }), endedAt: undefined }
   const fresh: Session = {
@@ -233,6 +247,33 @@ describe('applySubstitute', () => {
     expect(entry.sets.every((s) => s.weight === 28 && !s.done)).toBe(true)
     // 원 라인은 사라진다 — "대체한 날은 그걸로 끝" (루틴 문서 규칙)
     expect(next.entries.some((e) => e.recordKey === ORIGIN_KEY)).toBe(false)
+  })
+
+  it('저장한 순서대로 순환한 뒤 원래 키로 돌아간다', () => {
+    const second = makeRecordKey('other-machine', 'd1')
+    const candidates = [SUB_KEY, second]
+    let session = fresh
+    for (const [from, to] of [[ORIGIN_KEY, SUB_KEY], [SUB_KEY, second], [second, ORIGIN_KEY]]) {
+      const target = session.entries.find((entry) => entry.recordKey === from)!
+      expect(nextSubstituteKey(target, session.entries, candidates)).toBe(to)
+      session = applySubstitute(session, from, { recordKey: to, setCount: 3, weight: 25, reps: 10 })
+      expect(session.entries.find((entry) => entry.recordKey === to)?.substituteFor).toBe(to === ORIGIN_KEY ? undefined : ORIGIN_KEY)
+    }
+  })
+
+  it('다른 운동의 현재 키와 원래 키를 건너뛴다', () => {
+    const target = fresh.entries.find((entry) => entry.recordKey === ORIGIN_KEY)!
+    const other = fresh.entries.find((entry) => entry.recordKey !== ORIGIN_KEY)!
+    const moved = { ...other, substituteFor: SUB_KEY }
+    const entries = [target, moved]
+    expect(nextSubstituteKey(target, entries, [SUB_KEY, moved.recordKey])).toBeUndefined()
+    const session = { ...fresh, entries }
+    expect(applySubstitute(session, ORIGIN_KEY, { recordKey: SUB_KEY, setCount: 3, weight: 20, reps: 10 })).toBe(session)
+  })
+
+  it('워밍업을 기록한 운동은 교체하지 않는다', () => {
+    const checked = { ...fresh.entries[0], sets: [{ weight: 10, reps: 10, done: true, warmup: true }] }
+    expect(nextSubstituteKey(checked, [checked], [SUB_KEY])).toBeUndefined()
   })
 
   it('이미 체크된 세트가 있으면 거부한다 (기록 유실 방지)', () => {
