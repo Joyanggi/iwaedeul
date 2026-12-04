@@ -86,7 +86,7 @@ export function RoutineOrderSheet({ exercises, label, save, close }: {
   }
 
   const lifted = marker ? items[marker.from] : undefined
-  return <Modal visible presentationStyle="pageSheet" animationType="slide" onRequestClose={close}>
+  return <Modal visible presentationStyle="fullScreen" animationType="slide" onRequestClose={close}>
     <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bgBody }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], padding: t.space[4] }}>
         <Button title="순서 변경 취소" icon="close" iconOnly variant="plain" onPress={close} />
@@ -97,7 +97,7 @@ export function RoutineOrderSheet({ exercises, label, save, close }: {
         오른쪽 손잡이를 잡고 끌어 순서를 바꾸세요.
       </Text>
       <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(event) => { sizes.current.viewport = event.nativeEvent.layout.height }}>
-        <ScrollView ref={scroll} scrollEnabled={marker === null} scrollEventThrottle={16}
+        <ScrollView ref={scroll} scrollEnabled={marker === null} scrollEventThrottle={16} canCancelContentTouches={false} disableScrollViewPanResponder
           onScroll={(event) => { sizes.current.offset = Math.max(0, event.nativeEvent.contentOffset.y) }}
           onContentSizeChange={(_width, height) => { sizes.current.content = height }}
           contentContainerStyle={{ paddingHorizontal: t.space[5], paddingBottom: t.space[5] }}>
@@ -115,7 +115,7 @@ export function RoutineOrderSheet({ exercises, label, save, close }: {
               }}>
               <Text variant="footnote" tone="secondary" numeric>{index + 1}</Text>
               <Text strong style={{ flex: 1, paddingVertical: t.space[3] }}>{label(item)}</Text>
-              <View accessible accessibilityRole="adjustable" accessibilityLabel={`${label(item)} 순서, ${index + 1}번째`}
+              <View collapsable={false} accessible accessibilityRole="adjustable" accessibilityLabel={`${label(item)} 순서, ${index + 1}번째`}
                 accessibilityActions={[{ name: 'increment', label: '뒤로 이동' }, { name: 'decrement', label: '앞으로 이동' }]}
                 onAccessibilityAction={(event) => move(index, index + (event.nativeEvent.actionName === 'increment' ? 1 : -1))}
                 onStartShouldSetResponder={() => true}
@@ -124,11 +124,15 @@ export function RoutineOrderSheet({ exercises, label, save, close }: {
                   const current = drag.current
                   if (current) update(current.center + event.nativeEvent.pageY - current.pageY)
                 }}
-                onResponderRelease={() => finish(true)}
+                onResponderRelease={(event) => {
+                  const current = drag.current
+                  if (current) update(current.center + event.nativeEvent.pageY - current.pageY)
+                  finish(true)
+                }}
                 onResponderTerminate={() => finish(false)}
                 onResponderTerminationRequest={() => false}
                 style={{ width: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="grip" />
+                <View pointerEvents="none"><Icon name="grip" /></View>
               </View>
               {atTarget && <View pointerEvents="none" style={{
                 position: 'absolute', start: 0, end: 0, height: t.space[0.5], backgroundColor: t.colors.accent,

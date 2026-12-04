@@ -6,7 +6,7 @@ import { parseCompensation, serializeCompensation } from '../core/compensation'
 import { compensationWatches, watchFor } from '../core/compensationWatch'
 import { mmss } from '../core/dates'
 import { applyDayChange, planDayChange } from '../core/dayChange'
-import { doneSets, doneSetsAll, findDayForRecord, routineExerciseOfEntry, totalDoneSets, totalVolume } from '../core/derive'
+import { doneSets, doneSetsAll, findDayForRecord, routineExerciseOfEntry, totalDoneSets, totalVolume, workSetRows } from '../core/derive'
 import { gymboxAdaptation, gymboxManualWeight } from '../core/gymbox'
 import { exerciseHistory } from '../core/history'
 import { lastNote } from '../core/noteHistory'
@@ -89,7 +89,7 @@ export default function WorkoutScreen() {
   const scheduledWork = workout.entries.filter((entry) => !entry.skipped)
   const completedWork = scheduledWork.reduce((total, entry) => total + doneSets(entry).length, 0)
   const workSetCount = scheduledWork
-    .reduce((total, entry) => total + entry.sets.filter((set) => !set.warmup).length, 0)
+    .reduce((total, entry) => total + workSetRows(entry), 0)
   const missing = finishing ? workout.entries.filter((e) => !e.skipped && doneSets(e).length === 0) : []
   const partial = finishing ? partialEntries(workout) : []
   const exerciseName = (key: string) => exerciseLabel(catalog, parseRecordKey(key).exerciseId)
