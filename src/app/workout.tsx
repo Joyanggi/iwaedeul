@@ -119,7 +119,8 @@ export default function WorkoutScreen() {
     const exercise = catalog.get(parseRecordKey(key).exerciseId)
     const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry)
     const originKey = entry.substituteFor ?? key
-    const origin = catalog.get(parseRecordKey(originKey).exerciseId)
+    const originRecord = parseRecordKey(originKey)
+    const origin = catalog.get(originRecord.exerciseId)
     const settings = tables?.exerciseNotes.find((s) => s.recordKey === key)
     const inverse = isInverseKey(catalog, key)
     const scale = scaleFor(scales, key, defaultStep)
@@ -134,7 +135,10 @@ export default function WorkoutScreen() {
     const past = tables?.sessions ?? []
     const previousNote = !editing ? lastNote(past, key)?.note : undefined
     const previousSet = (id: string) => exerciseHistory(past, id)[0]?.sets.reduce<SetRecord | undefined>((best, set) => !best || (isInverseKey(catalog, id) ? set.weight < best.weight : set.weight > best.weight) ? set : best, undefined)
-    const planned = day?.exercises.find((item) => item.exerciseId === origin?.id) ?? line ?? undefined
+    const dayLine = day && recordDayIdOf(day) === originRecord.dayId
+      ? day.exercises.find((item) => item.exerciseId === originRecord.exerciseId)
+      : undefined
+    const planned = dayLine ?? line ?? undefined
     const alternatives = editing ? [] : previewSubstitutes({
       originalRecordKey: originKey,
       originalBest: previousSet(originKey),
