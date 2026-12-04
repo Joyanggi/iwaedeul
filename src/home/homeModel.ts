@@ -17,11 +17,12 @@ import { daysBetween, formatDateTimeLocal, localDateOf } from '../core/dates'
 import { homeCardState, returnChoiceReason } from '../core/dayChoice'
 import { dayGapNotice, dayLastDone, staleDaysLine } from '../core/dayGap'
 import { gymboxNextDay, type GymboxFrequency } from '../core/gymbox'
-import { ADHERENCE_MARK, nextUnloggedSlot, summarizeDietDay } from '../core/diet'
+import { hasDietRecord, summarizeDietDay } from '../core/diet'
+import { PERSONAL_DIET_PLAN } from '../core/dietMeals'
 import { completedSessions, doneSetsAll, findDayForRecord } from '../core/derive'
 import { phaseReadiness } from '../core/phaseReadiness'
 import { progressionSuggestions } from '../core/progression'
-import { buildDietData, buildRoutineBundle, exerciseLabel, findPlan, pickActiveRoutine, pickOpenSession, settingValue } from '../core/readModel'
+import { buildDietData, buildRoutineBundle, exerciseLabel, pickActiveRoutine, pickOpenSession, settingValue } from '../core/readModel'
 import { returnStepText } from '../core/setPlan'
 import { suggestNextDay } from '../core/suggestNextDay'
 import { parseRecordKey, type Phase } from '../core/types'
@@ -88,17 +89,15 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const sessions = gymbox ? tables.sessions.filter((s) => s.routineId === routine.id) : tables.sessions
   const frequency = settingValue<GymboxFrequency>(settings, 'gymboxFrequency', 4)
 
-  // ── 식단 한 줄 (웹 dietChip) ──
   const diet = buildDietData({ plans: tables.dietPlans, rawDays: tables.dietDays, settings, sessions: tables.sessions })
-  const stored = diet.days.find((d) => d.date === today)
-  const plan = findPlan(diet.plans, stored?.planId ?? diet.defaultPlanId)
-  const dietChip = plan ? { next: nextUnloggedSlot(plan, stored, stored?.isTrainingDay ?? false), summary: summarizeDietDay(plan, stored) } : null
-  const dietLabel = dietChip
-    ? dietChip.next
-      ? `다음 식단 ${dietChip.next.name} ${dietChip.next.timeHint}`
-      : `오늘 식단 ${ADHERENCE_MARK[dietChip.summary.adherence]}`
-    : ''
-  const dietValue = dietChip ? `단백질 ${dietChip.summary.proteinG}/${dietChip.summary.targetProteinG}g` : ''
+  const stored = diet.days.find((day) => day.date === today)
+  const plan = diet.plans.find((item) => item.id === stored?.planId)
+  const summary = summarizeDietDay(plan ?? PERSONAL_DIET_PLAN, stored)
+  const dietChip = {
+    label: '오늘 식단',
+    value: !hasDietRecord(summary) ? '음식 기록'
+      : summary.logCount ? `음식 ${summary.logCount}건` : `${summary.kcal} kcal · 단백질 ${summary.proteinG} g`,
+  }
 
   // ── 대시보드 (웹 dash) ──
   const last = lastSessionOf(sessions)
@@ -225,7 +224,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     },
     queue,
     banners,
-    diet: dietChip ? { label: dietLabel, value: dietValue } : null,
+    diet: dietChip,
     week: { dots: weekDots(sessions, today), target: gymbox ? frequency : routine.days.length, strengthCount: strengthCountThisWeek(sessions, today) },
     volume: { bars: volume.bars, sessionCount: volume.sessionCount, minSessionsToJudge: routine.rules.deloadMinSessionsPerWeek },
     cycle: { currentPhase, phase0, deload, minSessionsPerWeek: routine.rules.deloadMinSessionsPerWeek },

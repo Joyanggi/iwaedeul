@@ -5,7 +5,7 @@ import { findDayForRecord } from '../../core/derive'
 import { todayLocal } from '../../core/dates'
 import { exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
 import { parseRecordKey, type Phase } from '../../core/types'
-import { BarChart, ScoreCells } from '../../records/Charts'
+import { BarChart, RankedBars, ScoreCells, TrendChart } from '../../records/Charts'
 import { isInverseKey } from '../../core/weightScale'
 import { useRecords } from '../../state/store'
 import { Collapsible, ListRow, Screen, Section, Segmented, Text } from '../../ui'
@@ -50,7 +50,9 @@ export default function AnalysisScreen() {
           {keys.map((k) => <ListRow key={k.recordKey} title={label(k.recordKey)} onPress={() => setPickedKey(k.recordKey)} />)}
         </Collapsible>
         <Segmented values={METRICS.map((m) => m.label)} selectedIndex={metricIndex} onChange={setMetricIndex} />
-        <BarChart rows={points.map((p) => ({ label: p.date.slice(5), value: p[metric.key] }))} unit={metric.unit} />
+        {metric.key === 'volume'
+          ? <BarChart rows={points.map((point) => ({ label: point.date.slice(5), value: point.volume }))} unit={metric.unit} />
+          : <TrendChart points={points.map((point) => ({ date: point.date, value: point[metric.key] }))} unit={metric.unit} />}
         {points.length > 0 && <Text variant="footnote" tone="secondary">{points[points.length - 1].date.slice(5)} · {points[points.length - 1].topWeight}kg × {points[points.length - 1].maxReps}회</Text>}
       </> : <Text tone="secondary">완료한 세트가 없습니다.</Text>}
     </Panel></Section>
@@ -67,8 +69,14 @@ export default function AnalysisScreen() {
       {sensory.weak.map((row) => <Text key={row.recordKey} tone="secondary">{label(row.recordKey)} · 평균 {row.average}점 ({row.count}회)</Text>)}
     </Panel></Collapsible></Section>
     <Section><Collapsible title="대체 운동">
-      {substitutions.length === 0 ? <Panel><Text tone="secondary">대체 운동 기록이 없습니다.</Text></Panel> : substitutions.map((s) => <ListRow
-        key={`${s.recordKey}/${s.originRecordKey}`} title={label(s.recordKey)} description={`원 종목 ${label(s.originRecordKey)}`} value={`${s.count}회`} />)}
+      <Panel>{substitutions.length === 0
+        ? <Text tone="secondary">대체 운동 기록이 없습니다.</Text>
+        : <RankedBars rows={substitutions.map((item) => ({
+          id: `${item.recordKey}/${item.originRecordKey}`,
+          label: label(item.recordKey),
+          description: `원 종목 ${label(item.originRecordKey)}`,
+          value: item.count,
+        }))} />}</Panel>
     </Collapsible></Section>
   </Screen>
 }

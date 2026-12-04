@@ -11,7 +11,7 @@ import { startWorkout } from '../../session/startWorkout'
 import { changeSession, currentRecords, removeSession, startFresh, useRecords } from '../../state/store'
 import { ButtonRow } from '../../ui/Fields'
 import { homeModel, type BannerView, type HomeModel } from '../../home/homeModel'
-import { MuscleVolumeBars } from '../../home/MuscleVolumeBars'
+import { MuscleVolumeMap } from '../../home/MuscleVolumeMap'
 import { SyncNotice } from '../../home/SyncNotice'
 import { WeekDots } from '../../home/WeekDots'
 import { Banner, Button, Collapsible, Divider, ListRow, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../../ui'
@@ -51,6 +51,11 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
   const details = [!returnChoice && card.reason, card.staleLine].filter(Boolean)
   return (
     <>
+      {returnChoice && <Section title="복귀 조정">
+        <Banner tone={returnChoice.tone} title={returnChoice.title} message={returnChoice.message}>
+          <Segmented label="복귀 조정" values={['적용', '안 함']} selectedIndex={applyReturn ? 0 : 1} onChange={(i) => setApplyReturn(i === 0)} />
+        </Banner>
+      </Section>}
       <Section>
         <Panel>
           <View style={{ gap: t.space[1] }}>
@@ -59,14 +64,6 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
             <Text tone="secondary">{card.subtitle}</Text>
             <Text variant="footnote" tone="secondary">{card.exerciseLine}</Text>
           </View>
-          {returnChoice && <>
-            <Divider />
-            <View style={{ gap: t.space[2] }}>
-              <Text strong>{returnChoice.title}</Text>
-              {returnChoice.message && <Text variant="footnote" tone="secondary">{returnChoice.message}</Text>}
-              <Segmented label="복귀 조정" values={['적용', '안 함']} selectedIndex={applyReturn ? 0 : 1} onChange={(i) => setApplyReturn(i === 0)} />
-            </View>
-          </>}
           {actions}
           {card.gapNotice && <Text variant="footnote" tone="secondary">{card.gapNotice}</Text>}
           {details.length > 0 && <Collapsible title="추천 근거">
@@ -92,7 +89,7 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
       </Section>
 
       <WeekDots dots={m.week.dots} target={m.week.target} strengthCount={m.week.strengthCount} />
-      <MuscleVolumeBars bars={m.volume.bars} sessionCount={m.volume.sessionCount} minSessionsToJudge={m.volume.minSessionsToJudge} />
+      <MuscleVolumeMap bars={m.volume.bars} sessionCount={m.volume.sessionCount} minSessionsToJudge={m.volume.minSessionsToJudge} />
 
       <Section title="주기">
         <View style={{ padding: t.space[4], gap: t.space[3] }}>
@@ -244,10 +241,10 @@ export default function Index() {
                 {adaptation === 0 ? `정식 적응 시작 ${GYMBOX_START} · 미리 기록 가능` : adaptation === 1 ? '1주차 적응 · 종목당 1~2세트 · RIR 3~4' : adaptation === 2 ? '2주차 적응 · 정규 세트의 약 75%' : '정규 루틴'}{setCount === null ? '' : ` · 오늘 ${setCount}세트`}
               </Text>}
               <Button title={model.card.cta} icon="play" onPress={() => begin()} />
-              <ButtonRow items={[
-                { title: picking ? '선택 닫기' : '운동 변경', onPress: () => setPicking(!picking) },
-                { title: '디로드', accessibilityLabel: '디로드로 시작', icon: 'lighter', onPress: () => begin(true), disabled: model.card.resuming },
-              ]} />
+              <View style={{ flexDirection: 'row', gap: t.space[2] }}>
+                <View style={{ flex: 1 }}><Button title={picking ? '선택 닫기' : '운동 변경'} icon={picking ? 'close' : 'repeat'} variant="secondary" onPress={() => setPicking(!picking)} /></View>
+                <View style={{ flex: 1 }}><Button title="디로드" accessibilityLabel="디로드로 시작" icon="lighter" variant="secondary" onPress={() => begin(true)} disabled={model.card.resuming} /></View>
+              </View>
               {picking && <>
                 {gymbox && routine ? <Text variant="footnote" tone="secondary">{gymboxSchedule(routine, frequency).map(({ day }) => day.name).join(' → ')}</Text> : null}
                 <ButtonRow items={[{ title: '자동 제안', onPress: () => setPickedDayId(null) }, ...days.map((day) => ({ title: day.name, onPress: () => setPickedDayId(day.id) }))]} />

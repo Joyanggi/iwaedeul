@@ -1,3 +1,4 @@
+import { PERSONAL_DIET_PLAN } from './dietMeals'
 import type { Exercise, Phase, RoutineTemplate, Session, SessionEntry } from './types'
 import { parseRecordKey } from './types'
 import { hasCompensation } from './compensation'
@@ -82,15 +83,22 @@ export function dietSectionMarkdown(plan: DietPlan, day: DietDay): string[] {
   // 슬롯 기록이나 먹은 것(MM3) 중 하나라도 있어야 절이 나온다
   if (!hasDietRecord(summary)) return []
   const out: string[] = []
-  /*
-   * 훈련일/휴식일 표기는 **옛 플랜에서만** 낸다 (DD2). 새 플랜은 매일 같은 5끼라
-   * 이 표기가 식단에 대해 아무것도 말하지 않고, "그날 훈련했는가"는 같은 날짜의
-   * 운동 섹션이 이미 말한다 — 아무 의미 없는 라벨을 LLM에 주면 근거 없는 상관을 만든다.
-   */
-  const dayType = splitsByTrainingDay(plan) ? `${day.isTrainingDay ? '훈련일' : '휴식일'} · ` : ''
-  out.push(
-    `### 식단 — ${plan.name} · ${dayType}${dietDayStatusText(summary)} (단백질 추정 ${summary.proteinG}g / ${summary.targetProteinG}g)`,
-  )
+  if (plan.id === PERSONAL_DIET_PLAN.id) {
+    const calories = day.log?.some((entry) => entry.kcal !== undefined) ? `${summary.kcal}kcal` : '칼로리 미입력'
+    const protein = day.log?.some((entry) => entry.proteinG !== undefined) ? `단백질 ${summary.proteinG}g` : '단백질 미입력'
+    out.push(`### 식단 — ${calories} · ${protein}`)
+  } else {
+    /*
+     * 훈련일/휴식일 표기는 **옛 플랜에서만** 낸다 (DD2). 새 플랜은 매일 같은 5끼라
+     * 이 표기가 식단에 대해 아무것도 말하지 않고, "그날 훈련했는가"는 같은 날짜의
+     * 운동 섹션이 이미 말한다 — 아무 의미 없는 라벨을 LLM에 주면 근거 없는 상관을 만든다.
+     */
+    const dayType = splitsByTrainingDay(plan) ? `${day.isTrainingDay ? '훈련일' : '휴식일'} · ` : ''
+    out.push(
+      `### 식단 — ${plan.name} · ${dayType}${dietDayStatusText(summary)} (단백질 추정 ${summary.proteinG}g / ${summary.targetProteinG}g)`,
+    )
+
+  }
 
   // 먹은 것만 있는 날은 슬롯 줄이 없다 (MM3)
   if (logged.length > 0) {
@@ -133,7 +141,11 @@ export function dietSectionMarkdown(plan: DietPlan, day: DietDay): string[] {
   }
 
   // 먹은 것 (MM3) — 화면과 같은 logEntryText, 시각순, 한 건에 한 줄
-  for (const entry of sortedLog(day.log)) out.push(`- 먹은 것: ${logEntryText(entry)}`)
+  const mealNames = new Map((day.meals ?? []).map(({ id, name }) => [id, name]))
+  for (const entry of sortedLog(day.log)) {
+    const meal = entry.mealId ? mealNames.get(entry.mealId) : undefined
+    out.push(`- 먹은 것: ${meal ? `[${meal}] ` : ''}${logEntryText(entry)}`)
+  }
   if (summary.logCount >= 2) {
     const t = logTotals(day.log)
     out.push(
@@ -407,7 +419,7 @@ export function exportMarkdown(args: {
     .filter((s) => s.date >= range.from && s.date <= range.to)
     .reverse()
 
-  const planById = new Map((args.dietPlans ?? []).map((p) => [p.id, p]))
+  const planById = new Map([...(args.dietPlans ?? []), PERSONAL_DIET_PLAN].map((p) => [p.id, p]))
   const dietInRange = (args.dietDays ?? []).filter(
     (d) => d.date >= range.from && d.date <= range.to,
   )

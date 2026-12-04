@@ -1,3 +1,4 @@
+import { PERSONAL_DIET_PLAN } from './dietMeals'
 import type {
   DietDay,
   DietItem,
@@ -811,7 +812,7 @@ export function dietMonthStats(
        */
       const day = inMonth.find((d) => d.date === date)
       const plan = day ? byId.get(day.planId) : undefined
-      if (day && plan && hasDietRecord(summarizeDietDay(plan, day))) partialDates.add(date)
+      if (day && hasDietRecord(summarizeDietDay(plan ?? PERSONAL_DIET_PLAN, day))) partialDates.add(date)
       continue
     }
     logged += 1

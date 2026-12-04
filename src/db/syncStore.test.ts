@@ -120,6 +120,31 @@ describe('TT1 SQLite 두 기기 동기화', () => {
     expect(cloud.push).not.toHaveBeenCalled()
   })
 
+  it('개인 식단 시간대와 음식 기록은 다른 기기 동기화와 전체 백업 복원에 남는다', async () => {
+    const a = device()
+    const b = device()
+    const restored = device()
+    const cloud = server()
+    const meals = [{ id: 'late', name: '야식', time: '22:00' }]
+    const day: DietDay = {
+      ...dietDay(date, 'personal-meals'), meals,
+      log: [{ id: 'food', mealId: 'late', time: '22:10', name: '요거트', qty: '100g', count: 1 }],
+    }
+    writeSetting(a.db, 'dietMealSchedule', meals)
+    writeDietDay(a.db, date, () => day)
+    await runSyncCycle({ ...a.store, ...cloud })
+    await runSyncCycle({ ...b.store, ...cloud })
+    const downloaded = readAllTables(b.db)
+    expect(downloaded.dietDays).toEqual([day])
+    expect(downloaded.settings).toContainEqual({ key: 'dietMealSchedule', value: meals })
+
+    const backup = makeBackup(downloaded)
+    expect(importBackup(restored.db, backup, new Date()).ok).toBe(true)
+    const recovered = readAllTables(restored.db)
+    expect(recovered.dietDays).toEqual([day])
+    expect(recovered.settings).toContainEqual({ key: 'dietMealSchedule', value: meals })
+  })
+
   it('서버 삭제 표시를 반영하고 삭제된 행을 재업로드하지 않는다', async () => {
     const a = device()
     const b = device()

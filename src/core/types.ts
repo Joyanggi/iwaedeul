@@ -372,6 +372,7 @@ export interface Settings {
   variantDefaults?: Record<string, number>
   /** 직접 등록한 음식 (MM1). 새 테이블 대신 settings 행 하나 — 스키마 버전을 올리지 않는다 */
   userFoods?: Food[]
+  dietMealSchedule?: DietMeal[]
 }
 
 /**
@@ -543,6 +544,8 @@ export interface DietDay {
   note?: string
   /** 시간별로 적은 먹은 것 (MM2). 비면 키를 지운다 — 빈 배열을 저장하지 않는다 */
   log?: FoodLogEntry[]
+  /** 날짜별 시간대 스냅샷. 기본 시간대를 바꿔도 지난 기록에는 영향을 주지 않는다. */
+  meals?: DietMeal[]
 }
 
 /** 직접 등록한 음식 (MM1). `settings` 테이블의 `userFoods` 행 하나에 배열로 둔다 */
@@ -555,11 +558,18 @@ export interface Food {
   createdAt: string // ISO
 }
 
+export interface DietMeal {
+  id: string
+  name: string
+  time: string
+}
+
 /**
  * 하루에 적은 먹은 것 한 줄 (MM2). 이름·영양값은 적는 순간 목록에서 **복사한 값**이다 —
  * 이후 목록을 고치거나 지워도 과거 날의 합계가 바뀌지 않는다 (`foodId`를 두지 않는 이유).
  */
 export interface FoodLogEntry {
+  mealId?: string
   id: string // crypto.randomUUID()
   time: string // "13:20" (24시간, 로컬)
   name: string

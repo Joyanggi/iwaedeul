@@ -169,12 +169,11 @@ describe('VV8 웹과 같은 답 — 코어 함수를 같은 인자로 직접 부
     expect(BUNDLED_EXERCISES.find((e) => e.id === 'assisted-pullup')?.inverseWeight).toBe(true)
     expect(m.week.dots.reduce((n, d) => n + d.count, 0)).toBe(2)
   })
-  it('식단 옛 플랜을 쓰는 날 — 휴식일 슬롯 구성으로 다음 끼니를 고른다', () => {
+  it('식단 옛 플랜을 쓰는 날 — 휴식일 기록의 합계를 보여준다', () => {
     // 옛 플랜(cut-1800): 휴식일은 아침·점심·오후 다음이 '보충 블록', 훈련일 구성이면 '훈련 전' — 갈리는 지점까지 기록
     const slots = { breakfast: { checkedItemIds: [] }, lunch: { checkedItemIds: [] }, afternoon: { checkedItemIds: [] } }
     const t = tables({ sessions: [done('d1', '2026-11-26')], dietDays: [dietDay({ planId: 'cut-1800', isTrainingDay: false, slots: slots as never })] })
     const m = expectSameAsWeb(t)
-    // 웹 dietChip이 하던 호출 그대로
     const data = buildDietData({ plans: t.dietPlans, rawDays: t.dietDays, settings: t.settings, sessions: t.sessions })
     const stored = data.days.find((d) => d.date === TODAY)
     const plan = findPlan(data.plans, stored?.planId ?? data.defaultPlanId)!
@@ -182,8 +181,7 @@ describe('VV8 웹과 같은 답 — 코어 함수를 같은 인자로 직접 부
     const summary = summarizeDietDay(plan, stored)
     expect(next?.id).toBe('shake')
     expect(nextUnloggedSlot(plan, stored, true)?.id).toBe('pre') // 훈련일 값이면 달라진다
-    expect(m.diet).toEqual({ label: `다음 식단 ${next!.name} ${next!.timeHint}`, value: `단백질 ${summary.proteinG}/${summary.targetProteinG}g` })
-    expect(m.diet?.label).toBe('다음 식단 보충 블록 15:00~16:00')
+    expect(m.diet).toEqual({ label: '오늘 식단', value: `${summary.kcal} kcal · 단백질 ${summary.proteinG} g` })
   })
   it('루틴은 있고 세션 0건 — progressions [], 증량 배너 없음', () => {
     const m = expectSameAsWeb(tables())
@@ -222,21 +220,22 @@ describe('VV8 카드 줄·식단 줄·제안 근거 — 글이 그대로 나온�
   it('종목 줄은 plannedOrder 순으로 짧은 이름을 ` · `로 잇는다', () => {
     expect(model(tables({ sessions: week })).card.exerciseLine).toBe('뉴트럴 랫풀 · 인클라인 프레스 · 레터럴 레이즈 · 리어델트 · 시티드 로우 · 컬 · 푸쉬다운')
   })
-  it('식단 줄 — 아직 안 먹은 날은 다음 끼니와 0/목표', () => {
-    expect(model(tables({ sessions: week })).diet).toEqual({ label: '다음 식단 아침 07:30', value: '단백질 0/166g' })
+  it('식단 줄 — 기록이 없으면 음식 기록으로 연결', () => {
+    expect(model(tables({ sessions: week })).diet).toEqual({ label: '오늘 식단', value: '음식 기록' })
   })
-  it('식단 줄 — 그날 기록의 planId를 따르고(기본 플랜이 아니라), 다 기록했으면 판정 마크', () => {
+  it('식단 줄 — 해당 날짜에 쓴 기존 플랜의 열량·단백질 합계', () => {
     const plan = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1500-u')!
     const slots = Object.fromEntries(plan.slots.map((s) => [s.id, { checkedItemIds: s.items.map((i) => i.id) }]))
     const m = model(tables({ sessions: week, dietDays: [dietDay({ planId: 'cut-1500-u', slots: slots as never })] }))
-    expect(m.diet).toEqual({ label: '오늘 식단 ●', value: '단백질 162/162g' })
+    const kcal = plan.slots.flatMap((slot) => slot.items).reduce((sum, item) => sum + item.kcal, 0)
+    expect(m.diet).toEqual({ label: '오늘 식단', value: `${kcal} kcal · 단백질 162 g` })
   })
   it('식단 줄 — 다른 날짜의 기록은 오늘 줄에 쓰지 않는다', () => {
     const m = model(tables({ sessions: week, dietDays: [dietDay({ date: '2026-11-26', planId: 'cut-1500-u' })] }))
-    expect(m.diet).toEqual({ label: '다음 식단 아침 07:30', value: '단백질 0/166g' })
+    expect(m.diet).toEqual({ label: '오늘 식단', value: '음식 기록' })
   })
-  it('식단 플랜이 하나도 없으면 줄이 없다', () => {
-    expect(model(tables({ dietPlans: [] })).diet).toBeNull()
+  it('식단 플랜 없이도 개인 식단을 열 수 있다', () => {
+    expect(model(tables({ dietPlans: [] })).diet).toEqual({ label: '오늘 식단', value: '음식 기록' })
   })
   it('제안 근거는 코어 점수 순서 그대로, 이름·기여 부위·★·점수 한 자리', () => {
     const m = model(tables({ sessions: week }))
