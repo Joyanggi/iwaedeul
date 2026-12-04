@@ -111,12 +111,12 @@ export function importSpecs(text) {
   return [...stripComments(text).matchAll(/\bfrom\s+['"]([^'"]+)['"]|\bimport\s+['"]([^'"]+)['"]/g)].map((m) => m[1] ?? m[2])
 }
 
-describe('app-scans: 계정 화면 입력', () => {
+describe('app-scans: 계정 로그인 화면과 키보드', () => {
   const read = (file) => readFileSync(new URL(file, ROOT), 'utf8')
-  it('계정 입력에 접근성 라벨과 자동완성 힌트가 있다', () => {
+  it('계정 화면에 Google 로그인만 제공하고 이메일·비밀번호 폼을 제공하지 않는다', () => {
     const src = stripComments(read('src/settings/AccountPanel.tsx'))
-    expect(src).toMatch(/<TextField accessibilityLabel="이메일"[\s\S]*?autoComplete="email"/)
-    expect(src).toMatch(/<TextField accessibilityLabel="비밀번호"[\s\S]*?autoComplete=\{signup \? 'new-password' : 'current-password'\}/)
+    expect(src).toMatch(/<Button title="Google로 로그인"[^\n]*authenticateWithGoogle\(\)/)
+    expect(src).not.toMatch(/<TextField|이메일로 로그인|재전송|비밀번호/)
   })
   it('Screen의 ScrollView는 키보드가 열려도 탭을 통과시킨다', () => {
     expect(read('src/ui/Screen.tsx')).toMatch(/keyboardShouldPersistTaps="handled"/)

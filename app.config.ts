@@ -4,6 +4,7 @@ import { AndroidConfig, withStringsXml } from 'expo/config-plugins'
 const displayName = '이왜들'
 const launchBackgroundColor = '#B44303'
 const launchMark = './assets/splash-icon.png'
+const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
 
 // 식별자는 PLAN v2.0 17절. 번들 ID를 바꾸면 무료 계정 7일 App ID 한도(10개)를 먹는다.
 const config: ExpoConfig = {
@@ -35,7 +36,10 @@ const config: ExpoConfig = {
     'expo-sqlite',
     'expo-secure-store',
     'expo-status-bar',
-    'expo-web-browser',
+    ...(googleIosClientId ? [[
+      '@react-native-google-signin/google-signin',
+      { iosUrlScheme: googleIosClientId.split('.').reverse().join('.') },
+    ] as const satisfies NonNullable<ExpoConfig['plugins']>[number]] : []),
     ['expo-splash-screen', { image: launchMark, imageWidth: 160, backgroundColor: launchBackgroundColor }],
   ],
 }
