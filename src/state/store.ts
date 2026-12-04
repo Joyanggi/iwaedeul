@@ -3,6 +3,7 @@ import { SYNC_BOOKKEEPING_KEYS, type BackupTables } from '../core/backup'
 import { db, dbReady } from '../db/client'
 import { readAllTables } from '../db/readAll'
 import * as records from '../db/records'
+import { writeHealthWorkout } from '../platform/workoutDevice'
 
 type Snapshot = { tables: BackupTables | null; failed: boolean; revision: number }
 let snapshot: Snapshot = { tables: null, failed: false, revision: 0 }
@@ -65,6 +66,18 @@ export function changeSession(id: string, change: Parameters<typeof records.upda
   const value = records.updateSession(db, id, change)
   if (value) replaceRow('sessions', (s) => s.id, id, value)
   return value
+}
+
+/** 로컬 완료를 먼저 확정한다. 건강 연동이 실패해도 운동 기록을 보존한다. */
+export function finishSession(id: string) {
+  let justFinished = false
+  const session = changeSession(id, (current) => {
+    if (current.endedAt) return current
+    justFinished = true
+    return { ...current, endedAt: new Date().toISOString() }
+  })
+  if (session && justFinished) void writeHealthWorkout(session, true).catch(() => undefined)
+  return session
 }
 
 export function removeSession(id: string) {

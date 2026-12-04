@@ -66,6 +66,7 @@ PLAN v2.0 "뒤집는 README 결정"과 PLAN v2.1이 더 뒤집은 것(웹 배포
 ## 문서
 
 - `README.md` "핵심 설계 결정": 지금 동작의 명세. `docs/DESIGN.md`는 v1.0 당시 설계라 지금과 다를 수 있다 (4·7절 판정 근거만 지금 기준, 9절 UI 방향은 웹 시절).
+- 설계·구현·검토에서 UI 일관성을 우선한다. 화면 구성, 조작, 아이콘, 여백, 자간과 문구는 [이왜들 UI 규칙](docs/UI-STANDARD.md)을 따른다.
 - 화면(네이티브)은 `src/ui` 부품과 `theme` 값으로 짓는다(PLAN v2.1 VV6). 웹 화면·Astryx는 `WEB_FINAL`에만 있다.
 - `docs/INCIDENTS.md`: 문제 대장. 규칙 메모의 키와 막은 방법. 규칙 정비자만 고친다.
 - 요청: GitHub 이슈(개선·새 기능·구조 변경 양식)나 `docs/FIELD-REPORT-*.md`. 지휘자가 기획을 받으면 이슈로 만든다(`agents/coordinator/INTAKE.md`).

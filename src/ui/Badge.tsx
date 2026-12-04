@@ -2,14 +2,15 @@ import { View } from 'react-native'
 import { Text } from './Text'
 import { useTheme } from './theme'
 
-export type BadgeTone = 'neutral' | 'info' | 'warning'
+export type BadgeTone = 'neutral' | 'info' | 'warning' | 'accent'
 
 export function Badge({ label, tone = 'neutral' }: { label: string; tone?: BadgeTone }) {
   const t = useTheme()
-  const face = tone === 'neutral' ? t.colors.fillNeutral : t.colors[tone].muted
+  const colors = tone === 'neutral' ? { muted: t.colors.fillNeutral, onMuted: t.colors.textSecondary }
+    : tone === 'accent' ? { muted: t.colors.accentMuted, onMuted: t.colors.textAccent } : t.colors[tone]
   return (
-    <View style={{ alignSelf: 'flex-start', backgroundColor: face, borderRadius: t.radius.page, paddingHorizontal: t.space[2], paddingVertical: t.space[0.5] }}>
-      <Text variant="caption1" strong style={{ color: tone === 'neutral' ? t.colors.textSecondary : t.colors[tone].onMuted }}>
+    <View style={{ alignSelf: 'flex-start', backgroundColor: colors.muted, borderRadius: t.radius.page, paddingHorizontal: t.space[2], paddingVertical: t.space[0.5] }}>
+      <Text variant="caption1" strong style={{ color: colors.onMuted }}>
         {label}
       </Text>
     </View>

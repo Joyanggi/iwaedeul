@@ -9,7 +9,7 @@ import { GYMBOX_START, gymboxAdaptation, gymboxPlan, gymboxSchedule, type Gymbox
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
 import { stopRest } from '../../session/rest'
 import { startWorkout } from '../../session/startWorkout'
-import { changeSession, currentRecords, removeSession, startFresh, useRecords } from '../../state/store'
+import { currentRecords, finishSession, removeSession, startFresh, useRecords } from '../../state/store'
 import { ButtonRow } from '../../ui/Fields'
 import { homeModel, type BannerView, type HomeModel } from '../../home/homeModel'
 import { MuscleVolumeMap } from '../../home/MuscleVolumeMap'
@@ -203,7 +203,7 @@ export default function Index() {
       { text: '이어서 하기', style: 'cancel', onPress: () => router.push('/workout') },
       { text: '마치고 시작', onPress: () => {
         try {
-          changeSession(open.id, (s) => ({ ...s, endedAt: new Date().toISOString() }))
+          finishSession(open.id)
           stopRest(open.id)
           launch()
         } catch { Alert.alert('운동을 저장하지 못했습니다.') }

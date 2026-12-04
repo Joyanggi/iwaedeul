@@ -1,6 +1,6 @@
 import { Stack, useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Alert } from 'react-native'
+import { Alert, View } from 'react-native'
 import { GYMBOX_ROUTINE } from '../core/gymbox'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../core/readModel'
 import { validateExercise } from '../core/routineEdit'
@@ -8,7 +8,7 @@ import { BUNDLED_ROUTINE } from '../core/seed'
 import type { Exercise } from '../core/types'
 import { GymboxProgram } from '../routine/GymboxProgram'
 import { removeCustomExercise, removeRoutine, saveCustomExercise, saveRoutine, useRecords } from '../state/store'
-import { Button, Collapsible, Divider, ListRow, Screen, Section, Text, useTheme } from '../ui'
+import { Badge, Button, Collapsible, Divider, ListRow, Screen, Section, Text, useTheme } from '../ui'
 import { ButtonRow, LabeledField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
 
@@ -24,15 +24,19 @@ export default function RoutinesScreen() {
   const blocked = Boolean(pickOpenSession(tables.sessions))
   return <Screen>{header}
     {blocked && <Text tone="secondary">진행 중인 운동을 마치면 루틴을 변경할 수 있습니다.</Text>}
-    <Section title="내 루틴"><Panel>
-      {tables.routines.map((r, i) => <Panel key={r.id}>
+    <Section title="내 루틴">
+      {tables.routines.map((r, i) => <View key={r.id}>
         {i > 0 && <Divider />}
-        <Text strong>{r.name}</Text>
-        <Text tone="secondary" variant="footnote">{r.days.length}개 정규 Day{r.fallbackDays.length > 0 ? ` · 축소안 ${r.fallbackDays.length}개` : ''}</Text>
+        <Panel>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+          <Text strong style={{ flex: 1 }}>{r.name}</Text>
+          {r.id === active?.id && <Badge label="사용 중" tone="accent" />}
+        </View>
+        <Text tone="secondary" variant="footnote">운동일 {r.days.length}개{r.fallbackDays.length > 0 ? ` · 축소 루틴 ${r.fallbackDays.length}개` : ''}</Text>
         <ButtonRow items={[
-          { title: r.id === active?.id ? '사용 중 ✓' : '이 루틴 사용', disabled: blocked || r.id === active?.id, onPress: () => {
+          ...(r.id !== active?.id ? [{ title: '이 루틴 사용', disabled: blocked, onPress: () => {
             try { saveRoutine(r) } catch { Alert.alert('루틴을 변경하지 못했습니다.') }
-          } },
+          } }] : []),
           { title: `${r.name} 편집`, icon: 'edit', iconOnly: true, disabled: blocked, onPress: () => router.push({ pathname: '/routine-editor', params: { id: r.id } }) },
           ...(r.id !== active?.id && r.id !== BUNDLED_ROUTINE.id && r.id !== GYMBOX_ROUTINE.id ? [{ title: `${r.name} 삭제`, icon: 'trash' as const, iconOnly: true, onPress: () => Alert.alert('루틴을 삭제할까요?', r.name, [
             { text: '취소', style: 'cancel' },
@@ -44,9 +48,11 @@ export default function RoutinesScreen() {
         {r.id === active?.id && r.program === 'gymbox-v3' && <Collapsible title="이 루틴의 주간 계획">
           <GymboxProgram routine={r} settings={tables.settings} catalog={catalog} disabled={blocked} />
         </Collapsible>}
-      </Panel>)}
-      <Button title="새 루틴" icon="add" disabled={blocked} onPress={() => router.push('/routine-editor')} />
-    </Panel></Section>
+        </Panel>
+      </View>)}
+      <Divider />
+      <Panel><Button title="새 루틴" icon="add" disabled={blocked} onPress={() => router.push('/routine-editor')} /></Panel>
+    </Section>
     <Section><Collapsible title="직접 만든 종목"><Panel>
       {tables.exercises.filter((exercise) => exercise.custom).map((item) => <ListRow key={item.id} title={item.name} onPress={() => setEditingExercise({ ...item })} />)}
       {editingExercise && <>

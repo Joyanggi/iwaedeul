@@ -1,5 +1,6 @@
 import AVFoundation
 import ExpoModulesCore
+import HealthKit
 import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
@@ -7,6 +8,8 @@ import UserNotifications
 public final class WorkoutDeviceModule: Module {
   private var player: AVAudioPlayer?
   private var picker: JsonPicker?
+  private let healthStore = HKHealthStore()
+  private let healthSyncKey = "writeFinishedWorkoutsToHealth"
 
   public func definition() -> ModuleDefinition {
     Name("IwaedeulWorkoutDevice")
@@ -29,6 +32,52 @@ public final class WorkoutDeviceModule: Module {
         }
       }
     }
+
+    Function("healthWorkoutStatus") {
+      guard HKHealthStore.isHealthDataAvailable() else { return "unsupported" }
+      guard UserDefaults.standard.bool(forKey: self.healthSyncKey) else { return "off" }
+      return self.canWriteWorkouts ? "on" : "off"
+    }
+
+    AsyncFunction("setHealthWorkoutSync") { (enabled: Bool, promise: Promise) in
+      guard enabled else {
+        UserDefaults.standard.removeObject(forKey: self.healthSyncKey)
+        promise.resolve(true)
+        return
+      }
+      Task {
+        do {
+          let authorized = try await self.authorizeHealthWorkouts()
+          UserDefaults.standard.set(authorized, forKey: self.healthSyncKey)
+          promise.resolve(authorized)
+        } catch {
+          promise.reject(error)
+        }
+      }
+    }.runOnQueue(.main)
+
+    AsyncFunction("writeHealthWorkout") { (id: String, from: Double, to: Double, kind: String, automatic: Bool, promise: Promise) in
+      guard !id.isEmpty, from.isFinite, to.isFinite, to > from, HKHealthStore.isHealthDataAvailable() else {
+        promise.resolve(false)
+        return
+      }
+      if automatic && (!UserDefaults.standard.bool(forKey: self.healthSyncKey) || !self.canWriteWorkouts) {
+        promise.resolve(false)
+        return
+      }
+      Task {
+        do {
+          if !automatic {
+            let authorized = try await self.authorizeHealthWorkouts()
+            guard authorized else { promise.resolve(false); return }
+          }
+          let saved = try await self.saveHealthWorkout(id: id, start: from / 1000, end: to / 1000, kind: kind)
+          promise.resolve(saved)
+        } catch {
+          promise.reject(error)
+        }
+      }
+    }.runOnQueue(.main)
 
     Function("cancelRest") { (id: String) in
       let center = UNUserNotificationCenter.current()
@@ -84,6 +133,43 @@ public final class WorkoutDeviceModule: Module {
       controller.delegate = delegate
       presenter.present(controller, animated: true)
     }.runOnQueue(.main)
+  }
+
+  private var canWriteWorkouts: Bool {
+    healthStore.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized
+  }
+
+  private func authorizeHealthWorkouts() async throws -> Bool {
+    guard HKHealthStore.isHealthDataAvailable() else { return false }
+    if canWriteWorkouts { return true }
+    try await healthStore.requestAuthorization(toShare: [HKObjectType.workoutType()], read: [])
+    return canWriteWorkouts
+  }
+
+  private func saveHealthWorkout(id: String, start: Double, end: Double, kind: String) async throws -> Bool {
+    let config = HKWorkoutConfiguration()
+    switch kind {
+    case "strength": config.activityType = .traditionalStrengthTraining
+    case "walking": config.activityType = .walking
+    case "running": config.activityType = .running
+    case "cycling": config.activityType = .cycling
+    case "stairs": config.activityType = .stairClimbing
+    default: config.activityType = .other
+    }
+    let builder = HKWorkoutBuilder(healthStore: healthStore, configuration: config, device: nil)
+    try await builder.beginCollection(at: Date(timeIntervalSince1970: start))
+    do {
+      // 같은 세션을 다시 보내도 HealthKit에서 별도 운동으로 늘리지 않는다.
+      try await builder.addMetadata([
+        HKMetadataKeySyncIdentifier: "iwaedeul-workout-" + id,
+        HKMetadataKeySyncVersion: 1,
+      ])
+      try await builder.endCollection(at: Date(timeIntervalSince1970: end))
+      return try await builder.finishWorkout() != nil
+    } catch {
+      builder.discardWorkout()
+      throw error
+    }
   }
 
   private func playTone(frequency: Double, seconds: Double, volume: Double, ignoreSilent: Bool) {

@@ -20,7 +20,11 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: 'com.joyanggi.iwaedeul',
     supportsTablet: false,
-    infoPlist: { CFBundleDisplayName: displayName },
+    entitlements: { 'com.apple.developer.healthkit': true },
+    infoPlist: {
+      CFBundleDisplayName: displayName,
+      NSHealthUpdateUsageDescription: '완료한 운동의 종류와 시간을 Apple 건강에 저장합니다.',
+    },
     ...(process.env.APPLE_TEAM_ID ? { appleTeamId: process.env.APPLE_TEAM_ID } : {}),
   },
   android: {
