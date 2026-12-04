@@ -158,7 +158,7 @@ export function applySubstitute(
 ): Session {
   const target = session.entries.find((e) => e.recordKey === recordKey)
   if (!target || target.sets.some((s) => s.done)) return session
-  if (session.entries.some((e) => e.recordKey === next.recordKey)) return session
+  if (session.entries.some((e) => e.recordKey === next.recordKey || (e !== target && e.substituteFor === next.recordKey))) return session
 
   return mapEntry(session, recordKey, (entry) => ({
     ...entry,

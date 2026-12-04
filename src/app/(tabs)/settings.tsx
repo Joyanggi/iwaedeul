@@ -1,33 +1,21 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Alert, Switch, View } from 'react-native'
-import { makeBackup, parseBackup, type BackupFile } from '../../core/backup'
-import { addDays, parseDateStr, todayLocal, toDateStr } from '../../core/dates'
-import { formatPlanLabel } from '../../core/diet'
-import { exportMarkdown } from '../../core/exportMarkdown'
+import { todayLocal } from '../../core/dates'
 import { phaseReadiness } from '../../core/phaseReadiness'
-import { buildDietData, pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
+import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
 import { A_ECCENTRIC_OPTIONS, COUNT_IN_OPTIONS, DEFAULT_A_ECCENTRIC, DEFAULT_COUNT_IN_SEC } from '../../core/tempo'
-import type { DietPlan, Phase } from '../../core/types'
-import { validateDietPlan } from '../../core/validateDietPlan'
-import { newId } from '../../platform/id'
-import { shareTextFile } from '../../platform/workoutDevice'
-import { restoreFile } from '../../state/backups'
+import type { Phase } from '../../core/types'
 import { AccountPanel } from '../../settings/AccountPanel'
-import { cloudRestoreAccount, isCloudBusy, useCloudStatus } from '../../state/cloudSync'
-import { currentRecords, saveDietPlan, saveSetting, useRecords } from '../../state/store'
+import { useCloudStatus } from '../../state/cloudSync'
+import { saveSetting, useRecords } from '../../state/store'
 import { Button, Collapsible, Divider, ListRow, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 import { LabeledField } from '../../ui/Fields'
-import { JsonInput } from '../../ui/JsonInput'
 import { Panel } from '../../ui/Panel'
 import type { ThemePreference } from '../../ui/theme'
 
 const themeChoices = ['system', 'light', 'dark'] as const
 const volumes = ['normal', 'loud', 'max'] as const
-
-function isDate(value: string) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) && toDateStr(parseDateStr(value)) === value
-}
 
 export default function SettingsScreen() {
   const router = useRouter()
@@ -35,12 +23,7 @@ export default function SettingsScreen() {
   const { tables } = useRecords()
   const cloud = useCloudStatus()
   const [bodyWeight, setBodyWeight] = useState<string | null>(null)
-  const [from, setFrom] = useState(() => addDays(todayLocal(), -27))
-  const [to, setTo] = useState(todayLocal)
-  const [stagedBackup, setStagedBackup] = useState<BackupFile | null>(null)
-  const [stagedPlans, setStagedPlans] = useState<DietPlan[]>([])
   if (!tables) return <Screen title="설정"><Text>설정을 여는 중입니다.</Text></Screen>
-  const all = tables
   const { settings, sessions } = tables
   const routine = pickActiveRoutine(tables.routines, settingValue<string | null>(settings, 'activeRoutineId', null))
   const phase = settingValue<Phase>(settings, 'currentPhase', 0)
@@ -52,79 +35,6 @@ export default function SettingsScreen() {
 
   function set(key: string, value: unknown) {
     try { saveSetting(key, value) } catch { Alert.alert('설정을 저장하지 못했습니다.') }
-  }
-
-  function share(name: string, content: string) {
-    void shareTextFile(name, content).catch(() => Alert.alert('파일을 공유하지 못했습니다.'))
-  }
-
-  function stageBackup(text: string) {
-    setStagedBackup(null)
-    const parsed = parseBackup(text)
-    if ('problems' in parsed) { Alert.alert('백업 파일을 확인해 주세요.', parsed.problems.slice(0, 4).join('\n')); return }
-    setStagedBackup(parsed.file)
-  }
-
-  function applyBackup() {
-    if (!stagedBackup || blocked || isCloudBusy()) return
-    Alert.alert('이 기기의 기록을 복원할까요?', `선택한 백업의 세션·식단·루틴·설정으로 기기의 기록 전체를 교체합니다.${cloudRestoreAccount() ? ' 동기화하면 계정의 기록도 바뀝니다.' : ''}`, [
-      { text: '취소', style: 'cancel' },
-      { text: '교체', style: 'destructive', onPress: () => {
-        try {
-          const result = restoreFile(stagedBackup)
-          if (!result.ok) { Alert.alert('복원 실패', '기존 기록을 유지했습니다.'); return }
-          setStagedBackup(null)
-          const { before, after } = result
-          Alert.alert('복원 완료', [
-            '백업 → 복원 결과',
-            `세션 ${before.sessions}건 → ${after.sessions}건`,
-            `세트 ${before.sets}개 → ${after.sets}개`,
-            `총 볼륨 ${before.volumeKg.toFixed(1)}kg → ${after.volumeKg.toFixed(1)}kg`,
-            `식단 ${before.dietDays}일 → ${after.dietDays}일`,
-            '내용 지문 일치 ✓',
-          ].join('\n'))
-        } catch { Alert.alert('복원할 수 없습니다. 앱이 사용하는 기록 상태를 확인해 주세요.') }
-      } },
-    ])
-  }
-
-  function stagePlans(text: string) {
-    setStagedPlans([])
-    try {
-      const value = JSON.parse(text) as DietPlan | DietPlan[] | { plans: DietPlan[] }
-      const list = Array.isArray(value) ? value : value && 'plans' in value ? value.plans : [value]
-      if (!Array.isArray(list) || !list.length || list.some((p) => !p || !p.name)) throw new Error('식단 플랜 파일 형식을 확인해 주세요.')
-      const errors = list.flatMap((p) => validateDietPlan(p).map((error) => `${p.name} · ${error}`))
-      if (errors.length) throw new Error(errors.slice(0, 8).join('\n'))
-      setStagedPlans(list)
-    } catch (e) { Alert.alert('식단 플랜을 열지 못했습니다.', e instanceof Error ? e.message : undefined) }
-  }
-
-  function applyPlans() {
-    try {
-      const ids = new Set((currentRecords() ?? all).dietPlans.map((p) => p.id))
-      const plans = stagedPlans.map((p) => {
-        const id = ids.has(p.id) ? `${p.id}-${newId()}` : p.id
-        ids.add(id)
-        return { ...p, id, kcalLabel: formatPlanLabel(p), isDefault: false }
-      })
-      saveDietPlan(plans)
-      setStagedPlans([])
-    } catch { Alert.alert('식단 플랜을 저장하지 못했습니다.') }
-  }
-
-  function markdown() {
-    if (!routine || !isDate(from) || !isDate(to) || from > to) return
-    const latest = currentRecords() ?? all
-    const catalog = new Map(latest.exercises.map((e) => [e.id, e]))
-    const diet = buildDietData({ plans: latest.dietPlans, rawDays: latest.dietDays, settings: latest.settings, sessions: latest.sessions })
-    const chunks = latest.routines.flatMap((r) => {
-      const inRange = latest.sessions.filter((s) => s.routineId === r.id && s.date >= from && s.date <= to)
-      if (inRange.length === 0 && r.id !== routine.id) return []
-      return [exportMarkdown({ sessions: inRange, routine: r, catalog, phase, range: { from, to }, exerciseSettings: latest.exerciseNotes,
-        dietPlans: r.id === routine.id ? diet.plans : undefined, dietDays: r.id === routine.id ? diet.days : undefined })]
-    })
-    share(`iwaedeul-${from}-${to}.md`, chunks.join('\n\n'))
   }
 
   const toggle = (label: string, value: boolean, onValueChange: (next: boolean) => void, divider = true) => (
@@ -182,28 +92,5 @@ export default function SettingsScreen() {
       {bodyWeight !== null && <Button title="체중 저장" variant="secondary" disabled={bodyWeight.trim() !== '' && !(Number(bodyWeight.replace(',', '.')) > 0 && Number(bodyWeight.replace(',', '.')) <= 500)}
         onPress={() => { set('bodyWeightKg', bodyWeight.trim() ? Number(bodyWeight.replace(',', '.')) : null); setBodyWeight(null) }} />}
     </Panel></Section>}
-    <Section title="데이터 파일"><Panel>
-      <Button title="백업 내보내기" accessibilityLabel="전체 백업 JSON 내보내기" icon="share" variant="secondary" onPress={() => share('workout-tracker-backup.json', JSON.stringify(makeBackup(currentRecords() ?? all), null, 2))} />
-      <JsonInput title="백업 복원" onLoad={stageBackup} />
-      {stagedBackup && <>
-        <Text>{stagedBackup.exportedAt.slice(0, 10)} · 세션 {stagedBackup.sessions.length}건 · 식단 {stagedBackup.dietDays?.length ?? 0}일</Text>
-        <Button title="확인 후 복원" disabled={blocked} onPress={applyBackup} />
-        <Button title="취소" variant="plain" onPress={() => setStagedBackup(null)} />
-      </>}
-      <Collapsible title="Markdown 내보내기"><Panel>
-        <LabeledField label="시작일(YYYY-MM-DD)" value={from} onChange={setFrom} />
-        <LabeledField label="종료일(YYYY-MM-DD)" value={to} onChange={setTo} />
-        <Button title="Markdown 공유" disabled={!routine || !isDate(from) || !isDate(to) || from > to} onPress={markdown} />
-      </Panel></Collapsible>
-    </Panel></Section>
-    {all.dietDays.some((day) => Object.keys(day.slots).length > 0) && <Section><Collapsible title="이전 식단 플랜 파일"><Panel>
-      <Button title="내보내기" accessibilityLabel="식단 플랜 내보내기" icon="share" variant="secondary" onPress={() => share('diet-plans.json', JSON.stringify({ plans: all.dietPlans }, null, 2))} />
-      <JsonInput title="가져오기" onLoad={stagePlans} />
-      {stagedPlans.length > 0 && <>
-        <Text>{stagedPlans.map((p) => p.name).join(' · ')}</Text>
-        <Button title="식단 플랜 추가" onPress={applyPlans} />
-        <Button title="취소" variant="plain" onPress={() => setStagedPlans([])} />
-      </>}
-    </Panel></Collapsible></Section>}
   </Screen>
 }

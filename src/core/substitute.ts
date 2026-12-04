@@ -1,4 +1,4 @@
-import type { Exercise, RecordKey, SubstituteOption } from './types'
+import type { Exercise, RecordKey, RoutineExercise, SessionEntry, SubstituteOption } from './types'
 import { makeRecordKey, parseRecordKey } from './types'
 import { e1rm } from './derive'
 
@@ -165,4 +165,24 @@ export function previewSubstitutes(args: {
       },
     ]
   })
+}
+
+/** 루틴별 순서를 우선하며, 카탈로그 후보와 일치하면 기존 무게 설정을 이어받는다. */
+export function routineSubstitutes(line: RoutineExercise | undefined, origin: Exercise | undefined): SubstituteOption[] {
+  const defaults = origin?.substitutes ?? []
+  return line?.substituteExerciseIds?.map((exerciseId) =>
+    defaults.find((option) => option.exerciseId === exerciseId) ?? { exerciseId },
+  ) ?? defaults
+}
+
+/** 다른 운동의 현재 종목과 원래 종목을 모두 예약해 두어 언제든 원래 운동으로 돌아갈 수 있게 한다. */
+export function nextSubstituteKey(entry: SessionEntry, entries: SessionEntry[], candidates: RecordKey[]): RecordKey | undefined {
+  if (entry.sets.some((set) => set.done)) return undefined
+  const origin = entry.substituteFor ?? entry.recordKey
+  const cycle = [...new Set([origin, ...candidates])]
+  const index = cycle.indexOf(entry.recordKey)
+  const order = [...cycle.slice(index + 1), ...cycle.slice(0, Math.max(index, 0))]
+  return order.find((key) => entries.every((other) =>
+    other.recordKey === entry.recordKey || (other.recordKey !== key && other.substituteFor !== key),
+  ))
 }

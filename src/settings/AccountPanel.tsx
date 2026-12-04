@@ -37,7 +37,7 @@ export function AccountPanel() {
       {status.message && <Text tone="error">{status.message}</Text>}
       <Button title="합치기" disabled={busy} onPress={() => { void resolveCloudJoin('merge') }} />
       <Button title="계정 기록 받기" variant="destructive" disabled={busy} onPress={() => confirm(
-        '계정 기록을 받을까요?', '이 기기의 사용자 기록을 계정 기록으로 교체합니다. 기기 기록이 필요하면 데이터 파일에서 백업을 먼저 내보내세요.',
+        '계정 기록을 받을까요?', '이 기기의 사용자 기록을 계정 기록으로 교체합니다.',
         '계정 기록 받기', () => resolveCloudJoin('download'),
       )} />
       <Button title="로그인 취소" variant="plain" disabled={busy} onPress={() => { void resolveCloudJoin('cancel') }} />

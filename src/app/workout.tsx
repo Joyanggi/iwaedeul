@@ -17,7 +17,7 @@ import { buildRoutineBundle, exerciseLabel, pickOpenSession, settingValue } from
 import { applyAddExercise, applyAddSet, applyCompensation, applyPain, applyPatchSet, applyRemoveSet, applySensoryNote, applySensoryScore, applySkipped, applySubstitute, applyToggleDone } from '../core/sessionOps'
 import { partialEntries, resolveSessionAdjust, sessionAdjustText, sessionReturnRirText, sessionSetPlan } from '../core/setPlan'
 import { zeroWeightHint } from '../core/setRowState'
-import { previewSubstitutes } from '../core/substitute'
+import { nextSubstituteKey, previewSubstitutes, routineSubstitutes } from '../core/substitute'
 import { DEFAULT_A_ECCENTRIC, DEFAULT_COUNT_IN_SEC, tempoPhasesFor, type AEccentricSec, type CountInSec } from '../core/tempo'
 import { makeRecordKey, parseRecordKey, recordDayIdOf, type Phase, type Session, type SessionEntry, type SetRecord } from '../core/types'
 import { buildScaleMap, formatLadder, isInverseKey, parseLadder, scaleFor } from '../core/weightScale'
@@ -64,7 +64,6 @@ export default function WorkoutScreen() {
   const closeGuide = useCallback(() => setGuide(null), [])
   const [finishedId, setFinishedId] = useState<string | null>(null)
   const [finishing, setFinishing] = useState(false)
-  const [substituting, setSubstituting] = useState<string | null>(null)
   const [remap, setRemap] = useState(false)
 
   const shown = finishedId ? tables?.sessions.find((s) => s.id === finishedId) : session
@@ -120,7 +119,8 @@ export default function WorkoutScreen() {
     const exercise = catalog.get(parseRecordKey(key).exerciseId)
     const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry)
     const originKey = entry.substituteFor ?? key
-    const origin = catalog.get(parseRecordKey(originKey).exerciseId)
+    const originRecord = parseRecordKey(originKey)
+    const origin = catalog.get(originRecord.exerciseId)
     const settings = tables?.exerciseNotes.find((s) => s.recordKey === key)
     const inverse = isInverseKey(catalog, key)
     const scale = scaleFor(scales, key, defaultStep)
@@ -135,15 +135,37 @@ export default function WorkoutScreen() {
     const past = tables?.sessions ?? []
     const previousNote = !editing ? lastNote(past, key)?.note : undefined
     const previousSet = (id: string) => exerciseHistory(past, id)[0]?.sets.reduce<SetRecord | undefined>((best, set) => !best || (isInverseKey(catalog, id) ? set.weight < best.weight : set.weight > best.weight) ? set : best, undefined)
-    const alternatives = previewSubstitutes({
+    const dayLine = day && recordDayIdOf(day) === originRecord.dayId
+      ? day.exercises.find((item) => item.exerciseId === originRecord.exerciseId)
+      : undefined
+    const planned = dayLine ?? line ?? undefined
+    const alternatives = editing ? [] : previewSubstitutes({
       originalRecordKey: originKey,
       originalBest: previousSet(originKey),
       originalRepMax: line?.repMax ?? 12,
-      options: origin?.substitutes ?? [],
+      options: routineSubstitutes(planned, origin),
       catalog,
       lastRecordOf: (candidate) => previousSet(candidate),
       bodyWeightKg,
     })
+    const replacementKey = editing ? undefined : nextSubstituteKey(entry, workout.entries, alternatives.map((option) => option.recordKey))
+    const replacement = alternatives.find((option) => option.recordKey === replacementKey)
+    function switchExercise() {
+      if (!replacementKey) return
+      const result = save((session) => {
+        const current = session.entries.find((item) => item.recordKey === key)
+        if (!current || session.endedAt) return session
+        return applySubstitute(session, key, {
+          recordKey: replacementKey,
+          setCount: current.sets.filter((set) => !set.warmup).length || 1,
+          weight: replacementKey === originKey ? previousSet(originKey)?.weight ?? 0 : replacement?.startWeight ?? 0,
+          reps: planned?.repMin ?? 12,
+        })
+      })
+      if (result && rest?.id.startsWith(`${workout.id}:${key}:`) && !result.entries.some((item) => item.recordKey === key)) {
+        stopRest(workout.id, rest.id)
+      }
+    }
     const setNote = (patch: { note?: string; weightStepKg?: number; weightLadderKg?: number[] }) => {
       try { saveExerciseNote({ recordKey: key, ...settings, ...patch }) } catch { Alert.alert('기구 설정을 저장하지 못했습니다.') }
     }
@@ -151,9 +173,10 @@ export default function WorkoutScreen() {
       ? gymboxAdaptation(workout.date) <= 1 ? 'RIR 3~4' : gymboxManualWeight(line) ? (line.group === 'A' ? 'RIR 3 이상 · 하체 중량 제한 우선' : 'RIR 2~3 · 하체 중량 제한 우선') : 'RIR 1~2'
       : undefined
 
-    return <Section key={key}>
-      <Collapsible title={`${exercise?.shortName ?? key} · ${entry.skipped ? '건너뜀' : `${doneSetsAll(entry).length}/${entry.sets.length}`}`} defaultOpen={entryIndex === 0}>
-        <Panel>
+    return <Section key={originKey}>
+      <Collapsible title={`${exercise?.shortName ?? key} · ${entry.skipped ? '건너뜀' : `${doneSetsAll(entry).length}/${entry.sets.length}`}`} defaultOpen={entryIndex === 0}
+        action={replacementKey && <Button title={`${exerciseName(replacementKey)}(으)로 교체`} icon="repeat" iconOnly variant="plain" onPress={switchExercise} />}>
+        <Panel key={key}>
           {line && <Text variant="footnote">{line.repMin}~{line.repMax}회 · 휴식 {mmss(line.restSec)}{rirHint ? ` · ${rirHint}` : ''}</Text>}
           {sessionReturnRirText(workout, entry) && <Text variant="footnote" tone="secondary">{sessionReturnRirText(workout, entry)}</Text>}
           {line?.note ? <Text variant="footnote" tone="secondary">{line.note}</Text> : null}
@@ -196,20 +219,7 @@ export default function WorkoutScreen() {
             { title: '세트 추가', icon: 'add', onPress: () => save((s) => applyAddSet(s, key)) },
             { title: '워밍업', accessibilityLabel: '워밍업 추가', onPress: () => { stopRest(workout.id); save((s) => applyAddSet(s, key, { warmup: true })) } },
             { title: entry.skipped ? '건너뛰기 해제' : '건너뛰기', onPress: () => save((s) => applySkipped(s, key, !entry.skipped)), disabled: entry.sets.some((s) => s.done) },
-            ...(!editing && (alternatives.length || entry.substituteFor) ? [{ title: '대체 운동', onPress: () => setSubstituting(substituting === key ? null : key), disabled: entry.sets.some((s) => s.done) }] : []),
           ]} />
-          {substituting === key && <View style={{ gap: t.space[2] }}>
-            {alternatives.filter((option) => option.recordKey !== key).map((option) => <Button key={option.recordKey} variant="secondary"
-              title={`${option.exercise.shortName}${option.startWeight === undefined ? ' · 무게 직접 입력' : ` · ${option.startWeight}kg`}`}
-              onPress={() => {
-                save((s) => applySubstitute(s, key, { recordKey: option.recordKey, setCount: entry.sets.filter((x) => !x.warmup).length || 1, weight: option.startWeight ?? 0, reps: line?.repMin ?? 12 }))
-                setSubstituting(null)
-              }} />)}
-            {entry.substituteFor && <Button title="원래 종목으로" variant="plain" onPress={() => {
-              save((s) => applySubstitute(s, key, { recordKey: originKey, setCount: entry.sets.filter((x) => !x.warmup).length || 1, weight: previousSet(originKey)?.weight ?? 0, reps: line?.repMin ?? 12 }))
-              setSubstituting(null)
-            }} />}
-          </View>}
           {(exercise || previousNote || entry.performedOrder !== null) && <Collapsible title="자세·지난 메모"><Panel>
             {exercise && <Text tone="secondary">{exercise.name}{exercise.cueTip ? ` · ${exercise.cueTip}` : ''}</Text>}
             {previousNote && <Text variant="footnote" tone="secondary">{previousNote}</Text>}
