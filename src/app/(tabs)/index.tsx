@@ -65,7 +65,7 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
           <View style={{ gap: t.space[1] }}>
             <Text variant="footnote" tone="secondary">{card.resuming ? '진행 중인 운동' : '다음 운동'}</Text>
             <Text variant="title1" strong accessibilityRole="header">{card.dayName}</Text>
-            <Text tone="secondary">{card.subtitle}</Text>
+            {card.subtitle && <Text variant="footnote" tone="secondary">{card.subtitle}</Text>}
           </View>
           {actions}
           {card.gapNotice && <Text variant="footnote" tone="secondary">{card.gapNotice}</Text>}
@@ -74,7 +74,6 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
           </Collapsible>}
         </Panel>
       </Section>
-
 
       {returnChoice && <Section title="복귀 조정">
         <Banner tone="accent" title={returnChoice.title}>
@@ -103,7 +102,7 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
               <View style={{ gap: t.space[2] }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text variant="footnote" tone="secondary">
-                    Phase 0 진행
+                    적응 단계
                   </Text>
                   <Text strong numeric>
                     {cycle.phase0.streak}/{cycle.phase0.target}주
@@ -122,7 +121,7 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
           <View style={{ gap: t.space[2] }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text variant="footnote" tone="secondary">
-                디로드 카운터
+                다음 디로드까지
               </Text>
               <Text strong numeric>
                 {cycle.deload.performedWeeks}/{cycle.deload.target}주
@@ -130,7 +129,7 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
             </View>
             <ProgressBar value={Math.min(cycle.deload.performedWeeks, cycle.deload.target) / cycle.deload.target} tone={cycle.deload.due ? 'warning' : 'accent'} />
             <Text variant="footnote" tone="secondary">
-              주 {cycle.minSessionsPerWeek}회 이상인 주만 카운트 · 4주+ 공백이나 디로드 수행 시 리셋
+              주 {cycle.minSessionsPerWeek}회 이상 운동한 주를 세어요.
             </Text>
           </View>
         </View>
@@ -138,12 +137,12 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
 
       {m.scores.length > 0 && (
         <Section>
-          <Collapsible title="제안 근거 (부족분 점수)">
+          <Collapsible title="추천 운동 자세히 보기">
             {m.scores.map((s) => (
-              <ListRow key={s.dayId} title={s.penalized ? `${s.name} · 회복 감쇠` : s.name} description={s.detail} value={s.scoreText} />
+              <ListRow key={s.dayId} title={s.penalized ? `${s.name} · 회복 우선` : s.name} description={s.detail} value={s.scoreText} />
             ))}
             <Text variant="footnote" tone="secondary" style={{ padding: t.space[4] }}>
-              ★ = 이번 주 첫 노출 (주 2회 빈도 확보 우선)
+              ★ 이번 주 아직 운동하지 않은 부위
             </Text>
           </Collapsible>
         </Section>

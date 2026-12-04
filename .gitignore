@@ -22,4 +22,5 @@ reports/
 .expo
 .env*.local
 *.db
+!assets/public-foods-*.db
 expo-env.d.ts

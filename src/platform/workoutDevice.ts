@@ -6,6 +6,8 @@ import type { Session } from '../core/types'
 type DeviceModule = {
   scheduleRest(id: string, at: number, title: string): Promise<boolean>
   cancelRest(id: string): void
+  showRestActivity?(sessionId: string, at: number, label: string, remaining: number | null, total: number | null): Promise<boolean>
+  endRestActivity?(sessionId: string): Promise<void>
   playTone(frequency: number, seconds: number, volume: number, ignoreSilent: boolean): void
   stopTone(): void
   setAwake(awake: boolean): void
@@ -24,6 +26,13 @@ export const scheduleRest = (id: string, at: number, title: string) =>
 export function cancelRest(id: string) {
   device?.cancelRest(id)
 }
+
+export type RestProgress = { remaining: number; total: number }
+
+export const showRestActivity = (sessionId: string, at: number, label: string, progress?: RestProgress) =>
+  device?.showRestActivity?.(sessionId, at, label, progress?.remaining ?? null, progress?.total ?? null) ?? Promise.resolve(false)
+
+export const endRestActivity = (sessionId: string) => device?.endRestActivity?.(sessionId) ?? Promise.resolve()
 
 export function tone(frequency: number, seconds: number, volume: number, ignoreSilent: boolean) {
   device?.playTone(frequency, seconds, volume, ignoreSilent)

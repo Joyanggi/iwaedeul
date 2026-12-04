@@ -255,8 +255,7 @@ export type LineDefaults = Pick<RoutineExercise, 'muscle' | 'group' | 'sets' | '
 const LINE_FALLBACK: LineDefaults = { muscle: '', group: 'A', sets: 3, repMin: 8, repMax: 12, restSec: 90 }
 
 /**
- * 새 줄의 기본값. 저장하지 않고 매번 계산한다 (카탈로그에 부위를 더하지 않는다 — F9).
- * ① 초안의 다른 Day에 같은 종목 ② 번들 루틴 ③ 이 종목을 substitutes로 가진 원 종목의 부위·방식 ④ 표의 기본값.
+ * 새 줄의 기본값은 기존 루틴과 대체 관계를 우선으로 보고, 없으면 카탈로그의 주 부위를 쓴다.
  * 여러 줄이 맞으면 days 배열 순서로 처음 나오는 줄.
  */
 export function defaultLineFor(
@@ -283,7 +282,8 @@ export function defaultLineFor(
     const line = firstLine(origin.id)
     if (line) return { ...LINE_FALLBACK, muscle: line.muscle, group: line.group }
   }
-  return { ...LINE_FALLBACK }
+  const muscle = catalog.find((exercise) => exercise.id === exerciseId)?.catalog?.primary[0] ?? ''
+  return { ...LINE_FALLBACK, muscle, group: muscle === '코어' ? 'core' : 'A' }
 }
 
 /** 새 Day id가 피해야 할 id: 모든 루틴(보관 포함)·모든 세션·초안의 Day. 다른 루틴이 쓰던 id를 다시 쓰면 그 기록 라인에 얹힌다 (F3) */
@@ -305,7 +305,11 @@ export function validateExercise(input: ExerciseInput, catalog: Exercise[], edit
   const name = input.name.trim()
   if (name === '') return ['종목 이름을 적어 주세요']
   const short = input.shortName.trim() === '' ? name : input.shortName.trim()
-  const clash = catalog.some((e) => e.id !== editingId && [e.name, e.shortName].some((n) => n === name || n === short))
+  const previous = catalog.find((exercise) => exercise.id === editingId)
+  // 공식 카탈로그가 확장되기 전에 등록한 이름으로도 메모나 부위를 수정할 수 있다.
+  const changed = [name, short].filter((value) => value !== previous?.name && value !== previous?.shortName)
+  const clash = changed.length && catalog.some((exercise) => exercise.id !== editingId &&
+    [exercise.name, exercise.shortName].some((value) => changed.includes(value)))
   return clash ? ['같은 이름의 종목이 이미 있습니다'] : []
 }
 

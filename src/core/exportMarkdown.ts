@@ -34,7 +34,6 @@ import {
   itemVariant,
   logEntryText,
   logTotals,
-  nutritionText,
   QUALITY_LABEL,
   SLOT_MARK,
   slotGrade,
@@ -148,11 +147,14 @@ export function dietSectionMarkdown(plan: DietPlan, day: DietDay): string[] {
   }
   if (summary.logCount >= 2) {
     const t = logTotals(day.log)
-    out.push(
-      t.unknown === t.count
-        ? `- 먹은 것 합계: ${nutritionText()} ${t.unknown}건`
-        : `- 먹은 것 합계: ${t.kcal}kcal · 단 ${t.proteinG}g${t.unknown > 0 ? ` · 영양 미입력 ${t.unknown}건` : ''}`,
-    )
+    const details = [
+      day.log?.some(({ kcal }) => kcal !== undefined) ? `${t.kcal}kcal` : '',
+      day.log?.some(({ proteinG }) => proteinG !== undefined) ? `단 ${t.proteinG}g` : '',
+      t.carbsG === undefined ? '' : `탄수화물 ${t.carbsG}g`,
+      t.fatG === undefined ? '' : `지방 ${t.fatG}g`,
+      t.unknown > 0 ? `영양 미입력 ${t.unknown}건` : '',
+    ].filter(Boolean)
+    out.push(`- 먹은 것 합계: ${details.join(' · ')}`)
   }
 
   if (day.note) out.push(`- 메모: ${day.note}`)

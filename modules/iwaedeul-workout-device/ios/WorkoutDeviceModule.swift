@@ -1,3 +1,4 @@
+import ActivityKit
 import AVFoundation
 import ExpoModulesCore
 import HealthKit
@@ -32,6 +33,41 @@ public final class WorkoutDeviceModule: Module {
         }
       }
     }
+
+    AsyncFunction("showRestActivity") { (sessionId: String, at: Double, exercise: String, remaining: Int?, total: Int?, promise: Promise) in
+      guard at.isFinite, ActivityAuthorizationInfo().areActivitiesEnabled else { promise.resolve(false); return }
+      let end = Date(timeIntervalSince1970: at / 1000)
+      let content = ActivityContent(
+        state: WorkoutRestAttributes.ContentState(exercise: exercise, end: end, remaining: remaining, total: total),
+        staleDate: end
+      )
+      Task {
+        guard end > .now else { promise.resolve(false); return }
+        for activity in Activity<WorkoutRestAttributes>.activities where activity.attributes.sessionId != sessionId {
+          await activity.end(nil, dismissalPolicy: .immediate)
+        }
+        if let activity = Activity<WorkoutRestAttributes>.activities.first(where: { $0.attributes.sessionId == sessionId }) {
+          await activity.update(content)
+          promise.resolve(true)
+          return
+        }
+        do {
+          _ = try Activity.request(attributes: WorkoutRestAttributes(sessionId: sessionId), content: content, pushType: nil)
+          promise.resolve(true)
+        } catch {
+          promise.resolve(false)
+        }
+      }
+    }.runOnQueue(.main)
+
+    AsyncFunction("endRestActivity") { (sessionId: String, promise: Promise) in
+      Task {
+        for activity in Activity<WorkoutRestAttributes>.activities where activity.attributes.sessionId == sessionId {
+          await activity.end(nil, dismissalPolicy: .immediate)
+        }
+        promise.resolve(nil)
+      }
+    }.runOnQueue(.main)
 
     Function("healthWorkoutStatus") {
       guard HKHealthStore.isHealthDataAvailable() else { return "unsupported" }

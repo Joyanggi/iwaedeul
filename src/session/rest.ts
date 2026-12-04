@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react'
 import { AppState } from 'react-native'
 import { settingValue } from '../core/readModel'
-import { cancelRest, restHaptic, scheduleRest, tone } from '../platform/workoutDevice'
+import { cancelRest, endRestActivity, restHaptic, scheduleRest, showRestActivity, tone, type RestProgress } from '../platform/workoutDevice'
 import { currentRecords, saveSetting, useRecords } from '../state/store'
 
-export type RestState = { sessionId: string; id: string; label: string; at: number; alerts: 'pending' | 'on' | 'off' }
+export type RestState = { sessionId: string; id: string; label: string; at: number; alerts: 'pending' | 'on' | 'off'; progress?: RestProgress }
 const setting = 'nativeRestTimer'
 let pending = Promise.resolve()
+let activityPending: Promise<unknown> = Promise.resolve()
+
+function queueActivity(action: () => Promise<unknown>) {
+  activityPending = activityPending.then(action, action).catch(() => {})
+}
 
 export function soundOptions() {
   const settings = currentRecords()?.settings ?? []
@@ -27,13 +32,15 @@ export function stopRest(sessionId: string, owner?: string) {
   const rest = restFor(currentRecords()?.settings ?? [])
   if (!rest || rest.sessionId !== sessionId || (owner && rest.id !== owner)) return
   saveSetting(setting, null)
+  queueActivity(() => endRestActivity(sessionId))
   queue(async () => { cancelRest(rest.id) })
 }
 
-export function startRest(sessionId: string, owner: string, seconds: number, label: string) {
+export function startRest(sessionId: string, owner: string, seconds: number, label: string, progress?: RestProgress) {
   const before = restFor(currentRecords()?.settings ?? [])
-  const rest: RestState = { sessionId, id: owner, label, at: Date.now() + seconds * 1000, alerts: 'pending' }
+  const rest: RestState = { sessionId, id: owner, label, at: Date.now() + seconds * 1000, alerts: 'pending', progress: progress ?? (before?.id === owner ? before.progress : undefined) }
   saveSetting(setting, rest)
+  queueActivity(() => showRestActivity(sessionId, rest.at, label, rest.progress))
   queue(async () => {
     if (before) cancelRest(before.id)
     const live = () => restFor(currentRecords()?.settings ?? [])
@@ -63,6 +70,7 @@ export function useRestSignal() {
           tone(880, 0.45, volume, ignoresSilent)
           restHaptic()
         }
+        queueActivity(() => endRestActivity(rest.sessionId))
         clearInterval(interval)
       }
     }

@@ -15,11 +15,32 @@ export function writeSetting(db: AppDb, key: string, value: unknown) {
   db.insert(t.settings).values(row).onConflictDoUpdate({ target: t.settings.key, set: { body: row.body } }).run()
 }
 
+export function installExerciseLibrary(db: AppDb, existing: Exercise[]): boolean {
+  const byId = new Map(existing.map((exercise) => [exercise.id, exercise]))
+  const missing = BUNDLED_EXERCISES.filter((exercise) => !byId.has(exercise.id))
+  const enrich = BUNDLED_EXERCISES.filter((exercise) => {
+    const current = byId.get(exercise.id)
+    return current && !current.custom && !current.catalog && exercise.catalog
+  })
+  if (!missing.length && !enrich.length) return false
+  db.transaction((tx) => {
+    for (let offset = 0; offset < missing.length; offset += 100) {
+      tx.insert(t.exercises).values(missing.slice(offset, offset + 100).map(exerciseRow)).onConflictDoNothing().run()
+    }
+    for (const exercise of enrich) {
+      const current = byId.get(exercise.id)
+      if (current) tx.update(t.exercises).set({ body: { ...current, catalog: exercise.catalog } }).where(eq(t.exercises.id, exercise.id)).run()
+    }
+  })
+  return true
+}
+
 export function seedNewInstall(db: AppDb) {
   db.transaction((tx) => {
     if (tx.select({ id: t.routines.id }).from(t.routines).get()) return
     tx.insert(t.routines).values([routineRow(BUNDLED_ROUTINE), routineRow(GYMBOX_ROUTINE)]).run()
-    for (const exercise of [...BUNDLED_EXERCISES, ...GYMBOX_CATALOG]) tx.insert(t.exercises).values(exerciseRow(exercise)).onConflictDoNothing().run()
+    installExerciseLibrary(tx, tx.select({ body: t.exercises.body }).from(t.exercises).all().map(({ body }) => body))
+    tx.insert(t.exercises).values(GYMBOX_CATALOG.map(exerciseRow)).onConflictDoNothing().run()
     for (const plan of BUNDLED_DIET_PLANS) tx.insert(t.dietPlans).values(dietPlanRow(plan)).onConflictDoNothing().run()
     writeSetting(tx, 'activeRoutineId', GYMBOX_ROUTINE.id)
   })

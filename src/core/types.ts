@@ -136,6 +136,14 @@ export interface RoutineRules {
 
 // ─── 종목 카탈로그 ───────────────────────────────────────
 
+export interface ExerciseCatalogDetails {
+  primary: MuscleKey[]
+  secondary?: MuscleKey[]
+  equipment?: string
+  difficulty?: string
+  aliases?: string[]
+}
+
 export interface Exercise {
   id: string // "incline-chest-press"
   name: string // "인클라인 체스트프레스 머신"
@@ -176,6 +184,7 @@ export interface Exercise {
   allowZeroWeight?: true
   /** 사용자가 만든 종목 (v1.16 NN3). 번들 종목에는 없다. 부팅 시 번들 시드가 덮지 않는다 */
   custom?: true
+  catalog?: ExerciseCatalogDetails
   /**
    * 첫 기록 시작 무게 추정 — **체중 대비 비율** (CC13).
    *
@@ -554,12 +563,17 @@ export interface DietDay {
 }
 
 /** 직접 등록한 음식 (MM1). `settings` 테이블의 `userFoods` 행 하나에 배열로 둔다 */
-export interface Food {
+export interface FoodNutrients {
+  kcal?: number
+  proteinG?: number
+  carbsG?: number
+  fatG?: number
+}
+
+export interface Food extends FoodNutrients {
   id: string // crypto.randomUUID()
   name: string // 필수, trim 후 1자 이상
   qty: string // "1개" | "100g" | "" (선택)
-  kcal?: number // 비우면 "영양 미입력" — 0과 다르다
-  proteinG?: number
   createdAt: string // ISO
 }
 
@@ -573,14 +587,12 @@ export interface DietMeal {
  * 하루에 적은 먹은 것 한 줄 (MM2). 이름·영양값은 적는 순간 목록에서 **복사한 값**이다 —
  * 이후 목록을 고치거나 지워도 과거 날의 합계가 바뀌지 않는다 (`foodId`를 두지 않는 이유).
  */
-export interface FoodLogEntry {
+export interface FoodLogEntry extends FoodNutrients {
   mealId?: string
   id: string // crypto.randomUUID()
   time: string // "13:20" (24시간, 로컬)
   name: string
   qty: string
-  kcal?: number // 1개 분량 기준. 없으면 영양 미입력
-  proteinG?: number
   count: number // 0.5 단위, 최소 0.5, 기본 1
 }
 
