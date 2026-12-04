@@ -72,7 +72,7 @@ export function FoodLog({ day, meals, history, foods, mutate }: {
               if (saveEntry(value)) { setEntry(null); setOpenMeal(null) }
             }} />)}
           {choices.length > visibleChoices.length && <Text variant="footnote" tone="secondary">검색으로 다른 음식을 찾을 수 있어요.</Text>}
-          {visibleChoices.length === 0 && <Text tone="secondary" variant="footnote">{search.trim() ? '일치하는 음식이 없어요.' : '내 음식 목록에 등록한 음식이 여기에 표시돼요.'}</Text>}
+          {visibleChoices.length === 0 && <Text tone="secondary" variant="footnote">{search.trim() ? '일치하는 음식이 없어요.' : '기록할 음식 이름을 입력하세요.'}</Text>}
           {newEntry ? <EntryForm entry={newEntry} onChange={setEntry} cancel={() => setEntry(null)} save={(value) => {
             if (saveEntry(value)) { setEntry(null); setOpenMeal(null) }
           }} /> : <Button title="직접 입력" variant="plain" onPress={() => setEntry({ id: newId(), mealId: meal.id, time: meal.time, name: '', qty: '', count: 1 })} />}
@@ -80,14 +80,13 @@ export function FoodLog({ day, meals, history, foods, mutate }: {
       </Panel></Section>
     })}
     {unassigned.length > 0 && <Section title="기타 음식"><Panel>{entryRows(unassigned)}</Panel></Section>}
-    <Section><Collapsible title="시간대 편집" defaultOpen={meals.length === 0}><Panel>
-      <Text tone="secondary" variant="footnote">{day.date} 기록에 적용됩니다.</Text>
+    <Section><Collapsible title="식사 시간 편집" defaultOpen={meals.length === 0}><Panel>
       {meals.map((meal) => <ListRow key={meal.id} title={meal.name} value={meal.time} onPress={() => setMealDraft(meal)} />)}
-      <Button title="시간대 추가" icon="add" variant="secondary" onPress={() => setMealDraft({ id: newId(), name: '', time: hhmm() })} />
+      <Button title="식사 시간 추가" icon="add" variant="secondary" onPress={() => setMealDraft({ id: newId(), name: '', time: hhmm() })} />
       {mealDraft && <>
         <LabeledField label="시간대 이름" value={mealDraft.name} onChange={(name) => setMealDraft({ ...mealDraft, name })} />
         <LabeledField label="시간(HH:MM)" value={mealDraft.time} onChange={(time) => setMealDraft({ ...mealDraft, time })} />
-        <Button title="시간대 저장" onPress={() => {
+        <Button title="식사 시간 저장" onPress={() => {
           const changed = mealsWithChange(meals, mealDraft)
           if (!changed) { Alert.alert('시간대를 확인해 주세요.', '이름과 24시간제 시각을 입력해 주세요.'); return }
           if (mutate((current) => ({ ...current, meals: mealsWithChange(current.meals ?? meals, mealDraft) ?? changed }))) setMealDraft(null)
@@ -102,9 +101,9 @@ export function FoodLog({ day, meals, history, foods, mutate }: {
         }} />}
         <Button title="취소" variant="plain" onPress={() => setMealDraft(null)} />
       </>}
-      <Button title="이 구성을 기본 시간대로 저장" variant="plain" onPress={() => {
-        try { saveSetting('dietMealSchedule', meals); Alert.alert('기본 시간대를 저장했어요.') }
-        catch { Alert.alert('기본 시간대를 저장하지 못했습니다.') }
+      <Button title="이 구성을 기본 식사 시간로 저장" variant="plain" onPress={() => {
+        try { saveSetting('dietMealSchedule', meals); Alert.alert('기본 식사 시간를 저장했어요.') }
+        catch { Alert.alert('기본 식사 시간를 저장하지 못했습니다.') }
       }} />
     </Panel></Collapsible></Section>
     <FoodCatalogEditor foods={foods} />

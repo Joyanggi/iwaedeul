@@ -2,15 +2,15 @@ import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { cardioText } from '../../core/cardio'
-import { addMonths, isSameMonth, monthLabel, todayLocal } from '../../core/dates'
+import { addMonths, calendarDayLabel, isSameMonth, monthLabel, todayLocal } from '../../core/dates'
 import { dietMonthStats } from '../../core/diet'
-import { hasStrengthWork, totalDoneSets, totalVolume } from '../../core/derive'
+import { findDayForRecord, hasStrengthWork, totalDoneSets, totalVolume } from '../../core/derive'
 import { allRecordKeys, calendarCells, exerciseHistory, summarize } from '../../core/history'
 import { noteHistory, noteLineText } from '../../core/noteHistory'
 import { buildDietData, exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
 import { isInverseKey } from '../../core/weightScale'
 import { useRecords } from '../../state/store'
-import { Button, Collapsible, DateStrip, Divider, ListRow, Screen, Section, Text, useTheme } from '../../ui'
+import { Button, DateStrip, Divider, ListRow, Screen, Section, Segmented, Text, TextField, useTheme } from '../../ui'
 import { Panel } from '../../ui/Panel'
 import { MIN_TOUCH } from '../../ui/theme'
 
@@ -21,6 +21,8 @@ export default function HistoryScreen() {
   const [date, setDate] = useState(todayLocal)
   const [month, setMonth] = useState(todayLocal)
   const [key, setKey] = useState<string | null>(null)
+  const [tab, setTab] = useState(0)
+  const [query, setQuery] = useState('')
   if (!tables) return <Screen title="기록"><Text>기록을 여는 중입니다.</Text></Screen>
   const { sessions } = tables
   const active = pickActiveRoutine(tables.routines, settingValue<string | null>(tables.settings, 'activeRoutineId', null))
@@ -31,6 +33,11 @@ export default function HistoryScreen() {
   const days = calendarCells(sessions, month)
   const selected = days.find((cell) => cell.date === date)?.sessions ?? []
   const keys = active ? allRecordKeys(sessions, active) : []
+  const queryText = query.trim().toLowerCase()
+  const nameFor = (exerciseId: string) => exerciseLabel(catalog, exerciseId)
+  const hits = keys.filter((item) => (catalog.get(item.exerciseId)?.name ?? '').toLowerCase().includes(queryText) ||
+    nameFor(item.exerciseId).toLowerCase().includes(queryText))
+  const chosenExercise = keys.find((item) => item.recordKey === key)
   const points = key ? exerciseHistory(sessions, key) : []
   const notes = new Map(key ? noteHistory(sessions, key).map((note) => [note.sessionId, note]) : [])
   const today = todayLocal()
@@ -43,6 +50,8 @@ export default function HistoryScreen() {
   }
 
   return <Screen title="기록">
+    <Segmented label="기록 보기" values={['달력', '종목']} selectedIndex={tab} onChange={setTab} />
+    {tab === 0 ? <>
     <Section>
       <DateStrip label={monthLabel(month)} previousLabel="이전 달" nextLabel="다음 달" resetLabel="이번 달"
         onPrevious={() => move(-1)} onNext={() => move(1)}
@@ -77,12 +86,11 @@ export default function HistoryScreen() {
           })}
         </View>)}
       </View>
-      <Collapsible title={`식단 기록 ${stats.logged + stats.partialDates.size}일 · 표시 안내`}><Panel>
-        <Text variant="footnote" tone="secondary">막대는 근력, 점은 유산소</Text>
-        <Text variant="footnote" tone="secondary">테두리는 식단 기록</Text>
-      </Panel></Collapsible>
+      <Panel>
+        <Text variant="footnote" tone="secondary">막대 근력 · 점 유산소 · 테두리 식단</Text>
+      </Panel>
     </Section>
-    <Section title={date}><Panel>
+    <Section title={calendarDayLabel(date)}><Panel>
       {selected.length === 0 && <Text tone="secondary">운동 기록이 없습니다.</Text>}
       {selected.map((s) => {
         const routine = routines.get(s.routineId)
@@ -94,16 +102,25 @@ export default function HistoryScreen() {
       })}
       <Button title="식단 기록" accessibilityLabel="선택한 날의 식단 기록" icon="food" variant="secondary" onPress={() => router.navigate({ pathname: '/diet', params: { date } })} />
     </Panel></Section>
-    <Section><Collapsible title="종목별 기록"><Panel>
-      {keys.length === 0 && <Text tone="secondary">완료한 세트가 없습니다.</Text>}
-      {key && <Button title="종목 목록" variant="plain" onPress={() => setKey(null)} />}
-      {!key && keys.map((info) => <ListRow key={info.recordKey} title={exerciseLabel(catalog, info.exerciseId)} description={info.dayId} value={`${info.sessionCount}회`} onPress={() => setKey(info.recordKey)} />)}
-      {!!key && points.map((point) => <ListRow key={point.sessionId} title={point.date} description={[
+    </> : <Section title={chosenExercise ? nameFor(chosenExercise.exerciseId) : '종목별 기록'}>
+      {keys.length === 0 && <Panel><Text tone="secondary">완료한 세트가 없습니다.</Text></Panel>}
+      {chosenExercise && <Panel><Button title="종목 목록" icon="previous" variant="plain" onPress={() => setKey(null)} /></Panel>}
+      {!chosenExercise && keys.length > 0 && <>
+        <Panel>
+          <TextField accessibilityLabel="기록할 종목 찾기" placeholder="종목 이름 검색" value={query} onChangeText={setQuery}
+            autoCorrect={false} clearButtonMode="while-editing" />
+          {hits.length === 0 && <Text tone="secondary">일치하는 종목이 없습니다.</Text>}
+        </Panel>
+        {hits.map((info, index) => <ListRow key={info.recordKey} title={nameFor(info.exerciseId)}
+          description={(active && findDayForRecord(active, info.dayId)?.name) ?? undefined} value={`${info.sessionCount}회`}
+          divider={index < hits.length - 1} onPress={() => setKey(info.recordKey)} />)}
+      </>}
+      {!!key && points.map((point) => <ListRow key={point.sessionId} title={calendarDayLabel(point.date)} description={[
         point.sets.map((s) => `${s.weight}kg×${s.reps}`).join(' · '),
         point.pain ? '통증 기록' : '',
         notes.has(point.sessionId) ? noteLineText(notes.get(point.sessionId)!) : '',
-      ].filter(Boolean).join('\n')} value={`e1RM ${Math.round(point.bestE1rm)}`}
+      ].filter(Boolean).join('\n')} value={`추정 1RM ${Math.round(point.bestE1rm)}kg`}
         onPress={() => router.push({ pathname: '/workout', params: { id: point.sessionId } })} />)}
-    </Panel></Collapsible></Section>
+    </Section>}
   </Screen>
 }

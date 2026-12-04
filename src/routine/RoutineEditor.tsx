@@ -161,7 +161,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
           {current.exercises.map((line, index) => {
             const exercise = catalog.get(line.exerciseId)
             const alternatives = routineSubstitutes(line, exercise).filter((option) => catalog.has(option.exerciseId)).length
-            const prescription = `${line.sets}세트 · ${line.repMin}–${line.repMax}회`
+            const prescription = line.muscle.trim() ? `${line.sets}세트 · ${line.repMin}–${line.repMax}회` : '주 부위 선택 필요'
             return <ListRow key={line.exerciseId} title={exercise?.shortName ?? line.exerciseId}
               description={alternatives ? `${prescription} · 대체 ${alternatives}개` : prescription}
               divider={index < current.exercises.length - 1} onPress={() => setSheet(line)} />
@@ -178,6 +178,13 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
     {current && sheet && <RoutineExerciseSheet catalog={tables.exercises} day={current}
       routines={[draft, ...tables.routines]} sessions={tables.sessions}
       original={sheet === 'add' ? undefined : sheet} makeLine={makeLine} save={saveLine} close={() => setSheet(null)}
+      addMany={(chosen) => {
+        patchDay((day) => ({
+          ...day, exercises: [...day.exercises, ...chosen.filter((exercise) => !day.exercises.some((line) => line.exerciseId === exercise.id))
+            .map((exercise, index) => ({ ...makeLine(exercise), plannedOrder: day.exercises.length + index + 1 }))],
+        }))
+        setSheet(null)
+      }}
       remove={(id) => {
         patchDay((day) => ({ ...day, exercises: day.exercises.filter((item) => item.exerciseId !== id) }))
         setSheet(null)

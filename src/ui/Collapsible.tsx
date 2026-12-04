@@ -11,17 +11,17 @@ export function Collapsible({ title, children, defaultOpen = false, action }: { 
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: action ? t.space[2] : 0 }}>
         <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen((o) => !o)}
-        style={({ pressed }) => ({
-          flex: 1, minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: t.space[3],
-          paddingHorizontal: t.space[4], paddingVertical: t.space[2],
-          backgroundColor: pressed ? t.colors.overlayPressed : 'transparent',
-        })}
-      >
-        <Text strong style={{ flex: 1 }}>{title}</Text>
-        <Chevron direction={open ? 'up' : 'down'} />
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          onPress={() => setOpen((value) => !value)}
+          style={({ pressed }) => ({
+            flex: 1, minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: t.space[3],
+            paddingHorizontal: t.space[4], paddingVertical: t.space[2],
+            backgroundColor: pressed ? t.colors.overlayPressed : 'transparent',
+          })}
+        >
+          <Text strong style={{ flex: 1, minWidth: 0 }}>{title}</Text>
+          <Chevron direction={open ? 'up' : 'down'} />
         </Pressable>
         {action}
       </View>

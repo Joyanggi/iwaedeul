@@ -2,26 +2,28 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { sensoryTrend, strengthRecordKeys, strengthTrend, substituteUses, weeklyBars } from '../../core/analysis'
 import { findDayForRecord } from '../../core/derive'
-import { todayLocal } from '../../core/dates'
+import { addDays, todayLocal, weekStart } from '../../core/dates'
 import { exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
 import { parseRecordKey, type Phase } from '../../core/types'
 import { BarChart, RankedBars, ScoreCells, TrendChart } from '../../records/Charts'
 import { isInverseKey } from '../../core/weightScale'
 import { useRecords } from '../../state/store'
-import { Collapsible, ListRow, Screen, Section, Segmented, Text } from '../../ui'
+import { Collapsible, ListRow, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 import { Panel } from '../../ui/Panel'
 
 const METRICS = [
   { label: '무게×횟수', key: 'topLoad', unit: 'kg·회' },
   { label: '볼륨', key: 'volume', unit: 'kg' },
-  { label: 'e1RM', key: 'e1rm', unit: 'kg' },
+  { label: '추정 1RM', key: 'e1rm', unit: 'kg' },
 ] as const
 
 export default function AnalysisScreen() {
   const { tables } = useRecords()
+  const t = useTheme()
   const [pickedRoutine, setPickedRoutine] = useState<string | null>(null)
   const [pickedKey, setPickedKey] = useState<string | null>(null)
   const [metricIndex, setMetricIndex] = useState(0)
+  const [period, setPeriod] = useState(1)
   const routine = tables && pickActiveRoutine(tables.routines, pickedRoutine ?? settingValue<string | null>(tables.settings, 'activeRoutineId', null))
   if (!tables || !routine) return <Screen title="분석"><Text>분석할 기록이 없습니다.</Text></Screen>
   const today = todayLocal()
@@ -32,7 +34,9 @@ export default function AnalysisScreen() {
   const recordKey = keys.find((k) => k.recordKey === pickedKey)?.recordKey ?? keys[0]?.recordKey
   const points = recordKey ? strengthTrend(sessions, recordKey) : []
   const metric = METRICS[metricIndex]
-  const weekly = weeklyBars(sessions, today, 8, routine.rules.deloadMinSessionsPerWeek)
+  const weeks = [4, 8, 12]
+  const weekly = weeklyBars(sessions, today, weeks[period], routine.rules.deloadMinSessionsPerWeek)
+  const [previousWeek, lastWeek] = weeklyBars(sessions, addDays(weekStart(today), -1), 2, routine.rules.deloadMinSessionsPerWeek)
   const sensory = sensoryTrend(sessions, routine, today)
   const substitutions = substituteUses(sessions)
   const label = (key: string) => {
@@ -42,23 +46,33 @@ export default function AnalysisScreen() {
 
   return <Screen title="분석">
     <Section><Collapsible title={routine.name}>
-      {tables.routines.map((r) => <ListRow key={r.id} title={r.name} value={r.id === routine.id ? '✓' : undefined} onPress={() => { setPickedRoutine(r.id); setPickedKey(null) }} />)}
+      {tables.routines.map((r) => <ListRow key={r.id} title={r.name} selected={r.id === routine.id} onPress={() => { setPickedRoutine(r.id); setPickedKey(null) }} />)}
     </Collapsible></Section>
+    <Section title="주간 운동"><Panel>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
+        <View style={{ flex: 1, gap: t.space[1] }}>
+          <Text variant="footnote" tone="secondary">지난주</Text>
+          <Text variant="title2" strong numeric>{lastWeek.count}회</Text>
+        </View>
+        <View style={{ flex: 1, gap: t.space[1] }}>
+          <Text variant="footnote" tone="secondary">그 전주</Text>
+          <Text variant="title2" strong numeric>{previousWeek.count}회</Text>
+        </View>
+      </View>
+      <Segmented label="주간 운동 기간" values={weeks.map((count) => `최근 ${count}주`)} selectedIndex={period} onChange={setPeriod} />
+      <BarChart rows={weekly.map((row) => ({ label: row.label, value: row.count }))} unit="회" target={routine.rules.deloadMinSessionsPerWeek} />
+    </Panel></Section>
     <Section title="종목별 추이"><Panel>
       {recordKey ? <>
         <Collapsible title={label(recordKey)}>
           {keys.map((k) => <ListRow key={k.recordKey} title={label(k.recordKey)} onPress={() => setPickedKey(k.recordKey)} />)}
         </Collapsible>
-        <Segmented values={METRICS.map((m) => m.label)} selectedIndex={metricIndex} onChange={setMetricIndex} />
+        <Segmented label="분석 지표" values={METRICS.map((m) => m.label)} selectedIndex={metricIndex} onChange={setMetricIndex} />
         {metric.key === 'volume'
           ? <BarChart rows={points.map((point) => ({ label: point.date.slice(5), value: point.volume }))} unit={metric.unit} />
           : <TrendChart points={points.map((point) => ({ date: point.date, value: point[metric.key] }))} unit={metric.unit} />}
         {points.length > 0 && <Text variant="footnote" tone="secondary">{points[points.length - 1].date.slice(5)} · {points[points.length - 1].topWeight}kg × {points[points.length - 1].maxReps}회</Text>}
       </> : <Text tone="secondary">완료한 세트가 없습니다.</Text>}
-    </Panel></Section>
-    <Section title="주간 운동 횟수"><Panel>
-      <Text variant="footnote" tone="secondary">목표 주 {routine.rules.deloadMinSessionsPerWeek}회</Text>
-      <BarChart rows={weekly.map((row) => ({ label: row.label, value: row.count }))} unit="회" target={routine.rules.deloadMinSessionsPerWeek} />
     </Panel></Section>
     <Section><Collapsible title="감각 점수 · 4주 평균"><Panel>
       {sensory.recordKeys.length === 0 && <Text tone="secondary">감각 점수 기록이 없습니다.</Text>}

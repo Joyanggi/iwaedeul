@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Alert } from 'react-native'
-import { addDays, parseDateStr, todayLocal, toDateStr } from '../../core/dates'
+import { addDays, calendarDayLabel, parseDateStr, todayLocal, toDateStr } from '../../core/dates'
 import { additionNote, hasDietRecord, itemVariant, slotsFor, substitutionNote, summarizeDietDay } from '../../core/diet'
 import { mealSchedule, PERSONAL_DIET_PLAN } from '../../core/dietMeals'
 import { applyNote, emptyDietDay } from '../../core/dietOps'
@@ -43,7 +43,7 @@ export default function DietScreen() {
   }
 
   return <Screen title="식단">
-    <Section><DateStrip label={date} previousLabel="이전 날" nextLabel="다음 날" resetLabel="오늘"
+    <Section><DateStrip label={calendarDayLabel(date)} previousLabel="이전 날" nextLabel="다음 날" resetLabel="오늘"
       onPrevious={() => router.setParams({ date: addDays(date, -1) })}
       onNext={() => router.setParams({ date: addDays(date, 1) })}
       onReset={() => router.setParams({ date: todayLocal() })} /></Section>
@@ -54,7 +54,7 @@ export default function DietScreen() {
       {summary.logUnknown > 0 && <Text tone="secondary" variant="footnote">영양 미입력 {summary.logUnknown}건</Text>}
     </Panel></Section>
     <FoodLog key={date} day={day} meals={meals} history={diet.days} foods={diet.userFoods} mutate={mutate} />
-    {priorSlots.length > 0 && <Section><Collapsible title="이전에 기록한 식단"><Panel>
+    {priorSlots.length > 0 && <Section><Collapsible title="이전 식단 기록"><Panel>
       {priorSlots.map((slot) => {
         const record = day.slots[slot.id]
         const eaten = slot.items.filter((item) => record.checkedItemIds.includes(item.id))
@@ -68,7 +68,7 @@ export default function DietScreen() {
       })}
     </Panel></Collapsible></Section>}
     <Section><LabeledField label="식단 메모" value={day.note ?? ''} onChange={(note) => mutate((current) => applyNote(current, note))} multiline /></Section>
-    {previous && <Button title="이 날짜의 식단 기록 삭제" variant="destructive" onPress={() => Alert.alert('식단 기록을 삭제할까요?', date, [
+    {previous && <Button title="이날 식단 기록 삭제" variant="destructive" onPress={() => Alert.alert('식단 기록을 삭제할까요?', date, [
       { text: '취소', style: 'cancel' },
       { text: '삭제', style: 'destructive', onPress: () => { try { removeDietDay(date) } catch { Alert.alert('식단을 삭제하지 못했습니다.') } } },
     ])} />}

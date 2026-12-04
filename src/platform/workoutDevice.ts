@@ -1,5 +1,7 @@
 import { requireOptionalNativeModule } from 'expo'
 import { Share, Vibration } from 'react-native'
+import { healthWorkoutFrom } from '../core/healthWorkout'
+import type { Session } from '../core/types'
 
 type DeviceModule = {
   scheduleRest(id: string, at: number, title: string): Promise<boolean>
@@ -9,6 +11,9 @@ type DeviceModule = {
   setAwake(awake: boolean): void
   shareFile(name: string, content: string): Promise<void>
   pickJson(): Promise<string | null>
+  healthWorkoutStatus?(): 'unsupported' | 'off' | 'on'
+  setHealthWorkoutSync?(enabled: boolean): Promise<boolean>
+  writeHealthWorkout?(id: string, start: number, end: number, kind: string, automatic: boolean): Promise<boolean>
 }
 
 const device = requireOptionalNativeModule<DeviceModule>('IwaedeulWorkoutDevice')
@@ -43,3 +48,14 @@ export async function shareTextFile(name: string, content: string) {
 
 export const supportsFilePicker = device !== null
 export const pickJson = () => device?.pickJson() ?? Promise.resolve(null)
+
+export const healthWorkoutStatus = () => device?.healthWorkoutStatus?.() ?? 'unsupported'
+
+export const setHealthWorkoutSync = (enabled: boolean) =>
+  device?.setHealthWorkoutSync?.(enabled) ?? Promise.resolve(false)
+
+export function writeHealthWorkout(session: Session, automatic: boolean) {
+  const workout = healthWorkoutFrom(session)
+  if (!workout) return Promise.resolve(false)
+  return device?.writeHealthWorkout?.(workout.id, workout.start, workout.end, workout.kind, automatic) ?? Promise.resolve(false)
+}

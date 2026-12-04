@@ -7,6 +7,7 @@ import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/rea
 import { A_ECCENTRIC_OPTIONS, COUNT_IN_OPTIONS, DEFAULT_A_ECCENTRIC, DEFAULT_COUNT_IN_SEC } from '../../core/tempo'
 import type { Phase } from '../../core/types'
 import { readReturnPreference, RETURN_PROFILE_KEY, RETURN_RECOMMENDATIONS_KEY, returnProfiles } from '../../core/returnPreference'
+import { HealthPanel } from '../../settings/HealthPanel'
 import { AccountDeletion, AccountPanel } from '../../settings/AccountPanel'
 import { useCloudStatus } from '../../state/cloudSync'
 import { saveSetting, useRecords } from '../../state/store'
@@ -46,15 +47,18 @@ export default function SettingsScreen() {
 
   return <Screen title="설정">
     <AccountPanel />
+    {routine && <Section title="운동">
+      <ListRow title="루틴 관리" description={routine.name} icon="routine" divider={false} onPress={() => router.push('/routines')} />
+    </Section>}
     <Section title="화면">
       <Panel>
         <Segmented label="화면 테마" values={['시스템', '라이트', '다크']} selectedIndex={Math.max(0, themeChoices.indexOf(theme))}
           onChange={(i) => { if (themeChoices[i]) set('themePreference', themeChoices[i]) }} />
       </Panel>
     </Section>
-    <Section title="운동 신호">
+    <Section title="소리와 템포">
       {toggle('템포 가이드', usesTempo, (v) => set('tempoGuide', v))}
-      <Collapsible title="신호 세부 설정"><Panel>
+      <Collapsible title="소리·템포 조절"><Panel>
         <View style={{ gap: t.space[1] }}>
           <Text variant="footnote" tone="secondary" strong>템포 준비 시간</Text>
           <Segmented label="템포 준비 시간" values={COUNT_IN_OPTIONS.map((s) => `${s}초`)} selectedIndex={COUNT_IN_OPTIONS.findIndex((s) => s === settingValue<number>(settings, 'tempoCountInSec', DEFAULT_COUNT_IN_SEC))}
@@ -66,13 +70,13 @@ export default function SettingsScreen() {
             onChange={(i) => { if (A_ECCENTRIC_OPTIONS[i]) set('aEccentricSec', A_ECCENTRIC_OPTIONS[i]) }} />
         </View>
         <View style={{ gap: t.space[1] }}>
-          <Text variant="footnote" tone="secondary" strong>운동 신호 볼륨</Text>
-          <Segmented label="운동 신호 볼륨" values={['기본', '크게', '최대']} selectedIndex={volumes.findIndex((s) => s === settingValue<string>(settings, 'soundVolume', 'normal'))}
+          <Text variant="footnote" tone="secondary" strong>운동 알림 음량</Text>
+          <Segmented label="운동 알림 음량" values={['기본', '크게', '최대']} selectedIndex={volumes.findIndex((s) => s === settingValue<string>(settings, 'soundVolume', 'normal'))}
             onChange={(i) => { if (volumes[i]) set('soundVolume', volumes[i]) }} />
         </View>
       </Panel></Collapsible>
       <Divider />
-      {toggle('무음에서 운동 신호 재생', ignoresSilent, (v) => set('ignoreSilent', v), false)}
+      {toggle('무음 모드에서도 소리 재생', ignoresSilent, (v) => set('ignoreSilent', v), false)}
     </Section>
     <Section title="복귀 조정">
       {toggle('공백 후 조정 추천', returnPreference.enabled, (v) => set(RETURN_RECOMMENDATIONS_KEY, v), returnPreference.enabled)}
@@ -83,15 +87,14 @@ export default function SettingsScreen() {
         <Text variant="footnote" tone="secondary">{returnPreference.profile.detail}</Text>
       </Panel>}
     </Section>
-    {routine && <Section title="운동 설정"><Panel>
-      <ListRow title={routine.name} value={`Phase ${phase}`} onPress={() => router.push('/routines')} />
-      {readiness && <Collapsible title="Phase 조건">
-        {readiness.checks.map((c) => <ListRow key={c.label} title={c.label} description={c.detail} value={c.met ? '✓' : '○'} />)}
+    {routine && <Section title="운동 단계와 체중"><Panel>
+      {readiness && <Collapsible title={`운동 단계 ${phase} · 전환 조건`}>
+        {readiness.checks.map((c) => <ListRow key={c.label} title={c.label} description={c.detail} value={c.met ? '충족' : '미충족'} />)}
       </Collapsible>}
-      {readiness?.to !== null && readiness?.to !== undefined && <Button title={`Phase ${readiness.to}(으)로 전환`} variant="secondary" disabled={blocked || !readiness.allMet} onPress={() => {
+      {readiness?.to !== null && readiness?.to !== undefined && <Button title={`단계 ${readiness.to}(으)로 전환`} variant="secondary" disabled={blocked || !readiness.allMet} onPress={() => {
         const next = readiness.to
         if (next === null) return
-        Alert.alert(`Phase ${next}(으)로 전환할까요?`, undefined, [
+        Alert.alert(`단계 ${next}(으)로 전환할까요?`, undefined, [
           { text: '취소', style: 'cancel' },
           { text: '전환', onPress: () => {
             set('currentPhase', next)
@@ -99,10 +102,11 @@ export default function SettingsScreen() {
           } },
         ])
       }} />}
-      <LabeledField label="체중(kg, 보조 무게 계산용)" numeric value={bodyWeight ?? (settingValue<number | null>(settings, 'bodyWeightKg', null)?.toString() ?? '')} onChange={setBodyWeight} />
+      <LabeledField label="체중 (kg) · 보조 운동에 사용" numeric value={bodyWeight ?? (settingValue<number | null>(settings, 'bodyWeightKg', null)?.toString() ?? '')} onChange={setBodyWeight} />
       {bodyWeight !== null && <Button title="체중 저장" variant="secondary" disabled={bodyWeight.trim() !== '' && !(Number(bodyWeight.replace(',', '.')) > 0 && Number(bodyWeight.replace(',', '.')) <= 500)}
         onPress={() => { set('bodyWeightKg', bodyWeight.trim() ? Number(bodyWeight.replace(',', '.')) : null); setBodyWeight(null) }} />}
     </Panel></Section>}
+    <HealthPanel />
     <AccountDeletion />
   </Screen>
 }

@@ -28,6 +28,7 @@ export function Text({ variant = 'body', tone = 'primary', numeric, strong, styl
       {...rest}
       style={[
         { fontSize: theme.type[variant], color: toneColor(theme, tone), fontWeight: strong ? theme.weight.semibold : theme.weight.normal },
+        (variant === 'largeTitle' || variant === 'title1' || variant === 'title2') && { letterSpacing: -0.3 },
         numeric && { fontVariant: ['tabular-nums'] },
         style,
       ]}

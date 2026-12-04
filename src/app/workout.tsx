@@ -8,6 +8,7 @@ import { mmss } from '../core/dates'
 import { applyDayChange, planDayChange } from '../core/dayChange'
 import { doneSets, doneSetsAll, findDayForRecord, routineExerciseOfEntry, totalDoneSets, totalVolume, workSetRows } from '../core/derive'
 import { gymboxAdaptation, gymboxManualWeight } from '../core/gymbox'
+import { healthWorkoutFrom } from '../core/healthWorkout'
 import { exerciseHistory } from '../core/history'
 import { lastNote } from '../core/noteHistory'
 import { lastPainChipText } from '../core/pain'
@@ -21,8 +22,9 @@ import { nextSubstituteKey, previewSubstitutes, routineSubstitutes } from '../co
 import { DEFAULT_A_ECCENTRIC, DEFAULT_COUNT_IN_SEC, tempoPhasesFor, type AEccentricSec, type CountInSec } from '../core/tempo'
 import { makeRecordKey, parseRecordKey, recordDayIdOf, type Phase, type Session, type SessionEntry, type SetRecord } from '../core/types'
 import { buildScaleMap, formatLadder, isInverseKey, parseLadder, scaleFor } from '../core/weightScale'
-import { changeSession, removeSession, saveExerciseNote, useRecords } from '../state/store'
-import { Badge, Button, Collapsible, ListRow, ProgressBar, Screen, Section, Text, useTheme } from '../ui'
+import { healthWorkoutStatus, writeHealthWorkout } from '../platform/workoutDevice'
+import { changeSession, finishSession, removeSession, saveExerciseNote, useRecords } from '../state/store'
+import { Badge, Button, Collapsible, ListRow, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
 import { ButtonRow, LabeledField, NumberField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
 import { CardioFields } from '../session/CardioFields'
@@ -67,6 +69,9 @@ export default function WorkoutScreen() {
   const [finishing, setFinishing] = useState(false)
   const [remap, setRemap] = useState(false)
   const [historyKey, setHistoryKey] = useState<string | null>(null)
+  const [exportingHealth, setExportingHealth] = useState(false)
+  const [focus, setFocus] = useState(false)
+  const [focusIndex, setFocusIndex] = useState(0)
 
   const shown = finishedId ? tables?.sessions.find((s) => s.id === finishedId) : session
   const shownRoutine = routine ?? (shown && tables?.routines.find((r) => r.id === shown.routineId))
@@ -92,6 +97,8 @@ export default function WorkoutScreen() {
     .reduce((total, entry) => total + workSetRows(entry), 0)
   const missing = finishing ? workout.entries.filter((e) => !e.skipped && doneSets(e).length === 0) : []
   const partial = finishing ? partialEntries(workout) : []
+  const visibleIndex = Math.min(focusIndex, workout.entries.length - 1)
+  const focusedEntry = workout.entries[visibleIndex]
   const exerciseName = (key: string) => exerciseLabel(catalog, parseRecordKey(key).exerciseId)
 
   function save(change: (s: Session) => Session) {
@@ -99,10 +106,20 @@ export default function WorkoutScreen() {
   }
 
   function finish() {
-    if (!save((s) => s.endedAt ? s : { ...s, endedAt: new Date().toISOString() })) return
+    try { if (!finishSession(workout.id)) return } catch { Alert.alert('운동을 저장하지 못했습니다.'); return }
     stopRest(workout.id)
     setFinishedId(workout.id)
     setFinishing(false)
+  }
+
+  async function exportHealth() {
+    setExportingHealth(true)
+    try {
+      if (await writeHealthWorkout(workout, false)) Alert.alert('건강 앱에 운동을 저장했어요')
+      else Alert.alert('건강 앱에 저장하지 못했어요', '건강 앱에서 이왜들의 운동 쓰기 권한을 확인해 주세요.')
+    } catch {
+      Alert.alert('건강 앱에 저장하지 못했어요', '잠시 뒤 다시 시도해 주세요.')
+    } finally { setExportingHealth(false) }
   }
 
   function replaceSet(entry: SessionEntry, index: number, reps?: number) {
@@ -184,7 +201,7 @@ export default function WorkoutScreen() {
       ? gymboxAdaptation(workout.date) <= 1 ? 'RIR 3~4' : gymboxManualWeight(line) ? (line.group === 'A' ? 'RIR 3 이상 · 하체 중량 제한 우선' : 'RIR 2~3 · 하체 중량 제한 우선') : 'RIR 1~2'
       : undefined
 
-    return <Section key={originKey}>
+    return <Section key={focus && !editing ? `focus-${originKey}` : originKey}>
       <Collapsible title={`${exercise?.shortName ?? key} · ${entry.skipped ? '건너뜀' : `${doneSetsAll(entry).length}/${entry.sets.length}`}`} defaultOpen={entryIndex === 0}
         action={!editing && <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Button title={`${exerciseName(key)} 지난 기록`} icon="chart" iconOnly variant="plain" onPress={() => setHistoryKey(key)} />
@@ -296,7 +313,23 @@ export default function WorkoutScreen() {
       {!editing && <Button title="운동 마치고 저장" onPress={finish} />}
     </>}
     {editing && shownRoutine && <WorkoutSummary session={workout} sessions={tables.sessions} routine={shownRoutine} catalog={catalog} phase={phase} scales={scales} />}
-    {workout.entries.map(renderEntry)}
+    {!editing && workout.entries.length > 1 && <View style={{ gap: t.space[2] }}>
+      <Segmented label="운동 화면" values={['전체 종목', '한 종목씩']} selectedIndex={focus ? 1 : 0} onChange={(index) => {
+        if (index === 1) {
+          const unfinished = workout.entries.findIndex((entry) => !entry.skipped && entry.sets.some((set) => !set.done))
+          setFocusIndex(Math.max(0, unfinished))
+        }
+        setFocus(index === 1)
+      }} />
+      {focus && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Button title="이전 종목" icon="previous" iconOnly variant="secondary" disabled={visibleIndex === 0}
+          onPress={() => setFocusIndex(visibleIndex - 1)} />
+        <Text variant="footnote" tone="secondary" strong numeric>{visibleIndex + 1} / {workout.entries.length}</Text>
+        <Button title="다음 종목" icon="next" iconOnly variant="secondary" disabled={visibleIndex === workout.entries.length - 1}
+          onPress={() => setFocusIndex(visibleIndex + 1)} />
+      </View>}
+    </View>}
+    {!editing && focus && focusedEntry ? renderEntry(focusedEntry, 0) : workout.entries.map(renderEntry)}
     {!editing && shownRoutine && <Section><Collapsible title="다른 Day 종목 추가"><Panel>
       {shownRoutine.days.flatMap((candidate) => candidate.exercises.map((line) => {
         const key = makeRecordKey(line.exerciseId, recordDayIdOf(candidate))
@@ -324,6 +357,8 @@ export default function WorkoutScreen() {
           ])
         }} />)}
     </Panel></Section>}
+    {editing && healthWorkoutStatus() !== 'unsupported' && healthWorkoutFrom(workout) &&
+      <Button title="Apple 건강에 보내기" icon="health" variant="secondary" disabled={exportingHealth} onPress={() => { void exportHealth() }} />}
     {editing ? <Button title="완료" onPress={() => router.back()} /> : <Button title={finishing ? '종료 항목 닫기' : '운동 종료'} onPress={() => setFinishing(!finishing)} />}
     <Button title={editing ? '이 운동 기록 삭제' : '진행 중 운동 버리기'} variant="destructive" onPress={() =>
       Alert.alert('이 운동을 삭제할까요?', '이 운동의 입력 내용이 삭제됩니다.', [

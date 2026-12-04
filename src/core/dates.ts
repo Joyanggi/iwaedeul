@@ -85,6 +85,11 @@ export function monthLabel(dateStr: string): string {
   return `${d.getFullYear()}년 ${d.getMonth() + 1}월`
 }
 
+export function calendarDayLabel(dateStr: string): string {
+  const date = parseDateStr(dateStr)
+  return `${date.getMonth() + 1}월 ${date.getDate()}일 (${weekdayKo(dateStr)})`
+}
+
 export function isSameMonth(a: string, b: string): boolean {
   return a.slice(0, 7) === b.slice(0, 7)
 }
