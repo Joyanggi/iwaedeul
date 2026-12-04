@@ -9,6 +9,7 @@ import { mealFood, mealLogEntries, mealPresetKey, type MealFood, type MealPreset
 import type { DietDay, DietMeal, Food, FoodLogEntry, FoodNutrients } from '../core/types'
 import { newId } from '../platform/id'
 import { saveSetting } from '../state/store'
+import { PublicFoodPicker } from './PublicFoodPicker'
 import { Button, Collapsible, Divider, LabeledField, ListRow, NumberField, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
 
 const hhmm = () => new Date().toTimeString().slice(0, 5)
@@ -22,6 +23,9 @@ const nutrientDraft = (food?: FoodNutrients) => ({
 const readNutrients = (draft: ReturnType<typeof nutrientDraft>): FoodNutrients => ({
   kcal: optionalNumber(draft.kcal), proteinG: optionalNumber(draft.proteinG), carbsG: optionalNumber(draft.carbsG), fatG: optionalNumber(draft.fatG),
 })
+
+const choicesOfSource = ['public', 'recent', 'saved', 'presets', 'direct'] as const
+type FoodSource = typeof choicesOfSource[number]
 
 type ChangeDay = (change: (day: DietDay) => DietDay) => boolean
 type SheetKind = { kind: 'entry'; meal?: DietMeal; entry?: FoodLogEntry } | { kind: 'meals' } | { kind: 'foods' }
@@ -175,7 +179,7 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
   const t = useTheme()
   const recent = useMemo(() => entry ? [] : recentLoggedFoods(history), [entry, history])
   const saved = useMemo(() => foodCatalog([], foods, history), [foods, history])
-  const [source, setSource] = useState(entry ? 0 : recent.length ? 1 : 0)
+  const [source, setSource] = useState<FoodSource>(entry ? 'direct' : 'public')
   const [query, setQuery] = useState('')
   const [presetKey, setPresetKey] = useState<string>()
   const [selected, setSelected] = useState<MealFood[]>([])
@@ -183,9 +187,9 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
   const [draft, setDraft] = useState(() => nutrientDraft(entry))
   const nutrition = readNutrients(draft)
   const invalid = Object.values(nutrition).some((value) => value !== undefined && (!Number.isFinite(value) || value < 0))
-  const choices = (source === 1 ? recent : saved).filter((food) => foodKey(food.name, food.qty).toLowerCase().includes(query.trim().toLowerCase())).slice(0, 40)
-  const preset = source === 3 ? presets.find(({ key }) => key === presetKey) : undefined
-  const batch = !meal || source === 0 ? undefined : source === 3 ? preset?.foods : selected
+  const choices = (source === 'recent' ? recent : saved).filter((food) => foodKey(food.name, food.qty).toLowerCase().includes(query.trim().toLowerCase())).slice(0, 40)
+  const preset = source === 'presets' ? presets.find(({ key }) => key === presetKey) : undefined
+  const batch = !meal || source === 'direct' || source === 'public' ? undefined : source === 'presets' ? preset?.foods : selected
 
   function toggle(food: MealFood) {
     Keyboard.dismiss()
@@ -200,16 +204,17 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
         const food = batch[0]
         setForm({ ...form, name: food.name, qty: food.qty, count: food.count })
         setDraft(nutrientDraft(food))
-        setSource(0)
+        setSource('direct')
       }} />}
       <Button title={preset ? '이 식사 세트 기록' : `${batch.length}개 음식 기록`} onPress={() => {
         Keyboard.dismiss()
         if (meal) saveBatch(mealLogEntries(batch, meal, newId))
       }} />
     </> : undefined}>
-    {!entry && <Segmented label="음식 선택 방법" values={['직접 입력', '최근 음식', '내 음식', '식사 세트']} selectedIndex={source}
-      onChange={(index) => { setQuery(''); setPresetKey(undefined); setSource(index) }} />}
-    {source === 0 && <>
+    {!entry && <Segmented label="음식 선택 방법" values={['음식 검색', '최근', '내 음식', '식사 세트', '직접 입력']} selectedIndex={choicesOfSource.indexOf(source)}
+      onChange={(index) => { setQuery(''); setPresetKey(undefined); setSource(choicesOfSource[index] ?? 'public') }} />}
+    {source === 'public' && <PublicFoodPicker save={(food) => { if (meal) saveBatch(mealLogEntries([food], meal, newId)) }} />}
+    {source === 'direct' && <>
       <Panel>
         <LabeledField label="음식 이름" value={form.name} onChange={(name) => setForm({ ...form, name })} />
         <View style={{ flexDirection: 'row', gap: t.space[3], alignItems: 'flex-end' }}>
@@ -236,16 +241,16 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
         onPress={() => { Keyboard.dismiss(); save({ ...form, name: form.name.trim(), qty: form.qty.trim(), ...nutrition }, Boolean(entry)) }} />
       {remove && <Button title="음식 기록 삭제" icon="trash" variant="destructive" onPress={remove} />}
     </>}
-    {(source === 1 || source === 2) && <>
+    {(source === 'recent' || source === 'saved') && <>
       <TextField accessibilityLabel="음식 검색" placeholder="음식 검색" value={query} onChangeText={setQuery} clearButtonMode="while-editing" />
       {choices.length > 0 ? <Panel style={{ padding: 0, gap: 0 }}>
         {choices.map((food, index) => <ListRow key={food.id} title={food.name} description={food.qty || undefined}
           value={food.kcal === undefined ? undefined : `${food.kcal} kcal`} divider={index < choices.length - 1}
           checked={selected.some((item) => foodKey(item.name, item.qty) === foodKey(food.name, food.qty))}
           onPress={() => toggle({ ...food, count: 1 })} />)}
-      </Panel> : <Text tone="secondary">{query.trim() ? '찾은 음식이 없어요.' : source === 1 ? '최근 기록한 음식이 없어요.' : '등록한 음식이 없어요.'}</Text>}
+      </Panel> : <Text tone="secondary">{query.trim() ? '찾은 음식이 없어요.' : source === 'recent' ? '최근 기록한 음식이 없어요.' : '등록한 음식이 없어요.'}</Text>}
     </>}
-    {source === 3 && (preset ? <>
+    {source === 'presets' && (preset ? <>
       <Text variant="title3" strong>{preset.name}</Text>
       <MealContents foods={preset.foods} />
       <Button title="세트 목록" icon="previous" variant="plain" onPress={() => setPresetKey(undefined)} />
