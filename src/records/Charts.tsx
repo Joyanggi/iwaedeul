@@ -17,7 +17,8 @@ export function BarChart({ rows, unit, target }: { rows: { label: string; value:
         <View style={{ width: compact ? '68%' : 26, height: value > 0 ? Math.max(1, value / max * 100) : 0, backgroundColor: target !== undefined && value >= target ? t.colors.success.text : t.colors.accent, borderRadius: t.radius.element }} />
         {target !== undefined && <View style={{ position: 'absolute', bottom: target / max * 100, width: '100%', borderBottomWidth: 1, borderBottomColor: t.colors.textSecondary }} />}
       </View>
-      <Text numeric tone="secondary" variant={compact ? 'caption1' : 'footnote'} numberOfLines={1}>
+      <Text numeric tone="secondary" variant={compact ? 'caption1' : 'footnote'} numberOfLines={1}
+        style={compact && rows.length > 8 ? { width: t.space[12], textAlign: 'center' } : undefined}>
         {compact && rows.length > 8 && index % 3 !== 0 && index !== rows.length - 1 ? ' ' : label}
       </Text>
     </View>)}
