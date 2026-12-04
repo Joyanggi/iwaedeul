@@ -58,11 +58,17 @@ export default function RoutinesScreen() {
       {editingExercise && <>
         <LabeledField label="이름" value={editingExercise.name} onChange={(name) => setEditingExercise({ ...editingExercise, name })} />
         <LabeledField label="짧은 이름" value={editingExercise.shortName} onChange={(shortName) => setEditingExercise({ ...editingExercise, shortName })} />
+        <LabeledField label="주로 쓰는 부위" value={editingExercise.catalog?.primary[0] ?? ''}
+          onChange={(muscle) => setEditingExercise({ ...editingExercise, catalog: { ...editingExercise.catalog, primary: [muscle] } })} />
         <LabeledField label="자세 요령" value={editingExercise.cueTip} onChange={(cueTip) => setEditingExercise({ ...editingExercise, cueTip })} />
         <Button title="종목 저장" onPress={() => {
           const errors = validateExercise(editingExercise, tables.exercises, editingExercise.id)
           if (errors.length) { Alert.alert('종목을 확인해 주세요.', errors.join('\n')); return }
-          try { saveCustomExercise(editingExercise); setEditingExercise(null) } catch { Alert.alert('종목을 저장하지 못했습니다.') }
+          try {
+            const catalog = editingExercise.catalog
+            saveCustomExercise({ ...editingExercise, catalog: catalog && { ...catalog, primary: catalog.primary.map((muscle) => muscle.trim()).filter(Boolean) } })
+            setEditingExercise(null)
+          } catch { Alert.alert('종목을 저장하지 못했습니다.') }
         }} />
         <Button title="종목 삭제" variant="plain" onPress={() => Alert.alert('종목을 삭제할까요?', editingExercise.name, [
           { text: '취소', style: 'cancel' }, { text: '삭제', style: 'destructive', onPress: () => {

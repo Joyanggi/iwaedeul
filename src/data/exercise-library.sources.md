@@ -1,0 +1,5 @@
+# 운동 카탈로그 출처
+
+[Free Exercise DB의 고정 버전](https://github.com/yuhonas/free-exercise-db/tree/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5)의 종목명, 기구, 난이도, 주동근과 보조근을 사용한다. [The Unlicense](https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/LICENSE)를 따른다. 사진과 자세 설명은 포함하지 않는다.
+
+루틴이 반복과 세트로 기록되는 점을 고려해 유산소와 스트레칭 범주를 제외했다. 대표 종목에는 한국어 이름과 원문 검색어를 함께 제공한다. 기존 종목과 동작이 같은 항목은 기존 ID를 재사용한다. 신규 ID는 원본 ID를 소문자와 하이픈으로 변환해 `library-`를 붙였다. 다음 갱신에서 이름이나 검색어를 바꾸더라도 이미 배포된 ID는 유지한다.

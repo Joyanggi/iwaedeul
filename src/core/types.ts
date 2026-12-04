@@ -136,6 +136,14 @@ export interface RoutineRules {
 
 // ─── 종목 카탈로그 ───────────────────────────────────────
 
+export interface ExerciseCatalogDetails {
+  primary: MuscleKey[]
+  secondary?: MuscleKey[]
+  equipment?: string
+  difficulty?: string
+  aliases?: string[]
+}
+
 export interface Exercise {
   id: string // "incline-chest-press"
   name: string // "인클라인 체스트프레스 머신"
@@ -176,6 +184,7 @@ export interface Exercise {
   allowZeroWeight?: true
   /** 사용자가 만든 종목 (v1.16 NN3). 번들 종목에는 없다. 부팅 시 번들 시드가 덮지 않는다 */
   custom?: true
+  catalog?: ExerciseCatalogDetails
   /**
    * 첫 기록 시작 무게 추정 — **체중 대비 비율** (CC13).
    *

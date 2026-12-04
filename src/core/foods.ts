@@ -1,5 +1,5 @@
 import { variantsOf, visiblePlans } from './diet'
-import type { DietDay, DietPlan, Food } from './types'
+import type { DietDay, FoodLogEntry, DietPlan, Food } from './types'
 
 /**
  * 내 음식 목록 (MM1) — 순수 함수. React·Dexie 없음.
@@ -139,4 +139,18 @@ export function applyUpdateFood(foods: Food[], id: string, input: FoodInput): Fo
 
 export function applyRemoveFood(foods: Food[], id: string): Food[] {
   return foods.filter((f) => f.id !== id)
+}
+
+
+/** 최근에 실제로 먹은 음식. 같은 이름·분량이면 최근 기록의 영양 스냅샷을 쓴다. */
+export function recentLoggedFoods(history: DietDay[]): FoodLogEntry[] {
+  const seen = new Set<string>()
+  return [...history].sort((a, b) => b.date.localeCompare(a.date)).flatMap((day) =>
+    [...(day.log ?? [])].reverse().sort((a, b) => b.time.localeCompare(a.time)).filter((entry) => {
+      const key = foodKey(entry.name, entry.qty)
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    }),
+  )
 }

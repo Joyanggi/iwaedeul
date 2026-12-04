@@ -1,18 +1,19 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { Alert } from 'react-native'
+import { Alert, View } from 'react-native'
 import { addDays, calendarDayLabel, parseDateStr, todayLocal, toDateStr } from '../../core/dates'
-import { additionNote, hasDietRecord, itemVariant, slotsFor, substitutionNote, summarizeDietDay } from '../../core/diet'
+import { additionNote, itemVariant, slotsFor, substitutionNote, summarizeDietDay } from '../../core/diet'
 import { mealSchedule, PERSONAL_DIET_PLAN } from '../../core/dietMeals'
 import { applyNote, emptyDietDay } from '../../core/dietOps'
 import { buildDietData, settingValue } from '../../core/readModel'
 import type { DietDay, DietMeal } from '../../core/types'
 import { FoodLog } from '../../diet/FoodLog'
 import { changeDietDay, removeDietDay, useRecords } from '../../state/store'
-import { Button, Collapsible, DateStrip, ListRow, Panel, Screen, Section, Text } from '../../ui'
+import { Button, Collapsible, DateStrip, ListRow, Panel, Screen, Section, Text, useTheme } from '../../ui'
 import { LabeledField } from '../../ui/Fields'
 
 export default function DietScreen() {
   const router = useRouter()
+  const t = useTheme()
   const { date: requested } = useLocalSearchParams<{ date?: string }>()
   const date = typeof requested === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(requested) && toDateStr(parseDateStr(requested)) === requested ? requested : todayLocal()
   const { tables } = useRecords()
@@ -47,11 +48,19 @@ export default function DietScreen() {
       onPrevious={() => router.setParams({ date: addDays(date, -1) })}
       onNext={() => router.setParams({ date: addDays(date, 1) })}
       onReset={() => router.setParams({ date: todayLocal() })} /></Section>
-    <Section><Panel>
-      <Text strong numeric>{hasDietRecord(summary)
-        ? `${hasCalories ? `${summary.kcal} kcal` : '칼로리 미입력'} · ${hasProtein ? `단백질 ${summary.proteinG} g` : '단백질 미입력'}`
-        : '아직 기록한 음식이 없어요.'}</Text>
-      {summary.logUnknown > 0 && <Text tone="secondary" variant="footnote">영양 미입력 {summary.logUnknown}건</Text>}
+    <Section title="하루 합계"><Panel>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[4] }}>
+        {[{ label: '칼로리', value: hasCalories ? summary.kcal : undefined, unit: 'kcal' },
+          { label: '단백질', value: hasProtein ? summary.proteinG : undefined, unit: 'g' }].map(({ label, value, unit }) =>
+          <View key={label} style={{ flex: 1, minWidth: 90, borderRadius: t.radius.element, backgroundColor: t.colors.fillNeutral, padding: t.space[3], gap: t.space[1] }}>
+            <Text variant="footnote" tone="secondary">{label}</Text>
+            <Text variant="title2" numeric strong tone={value === undefined ? 'secondary' : 'accent'}
+              accessibilityLabel={value === undefined ? `${label} 미입력` : `${label} ${value} ${unit}`}>
+              {value === undefined ? '–' : value.toLocaleString()} <Text variant="footnote" tone="secondary">{unit}</Text>
+            </Text>
+          </View>)}
+      </View>
+      {summary.logUnknown > 0 && <Text tone="secondary" variant="footnote">영양 정보 미입력 {summary.logUnknown}개</Text>}
     </Panel></Section>
     <FoodLog key={date} day={day} meals={meals} history={diet.days} foods={diet.userFoods} mutate={mutate} />
     {priorSlots.length > 0 && <Section><Collapsible title="이전 식단 기록"><Panel>
@@ -67,10 +76,12 @@ export default function DietScreen() {
           ].filter(Boolean).join(' · ') || '선택한 음식 없음'} />
       })}
     </Panel></Collapsible></Section>}
-    <Section><LabeledField label="식단 메모" value={day.note ?? ''} onChange={(note) => mutate((current) => applyNote(current, note))} multiline /></Section>
-    {previous && <Button title="이날 식단 기록 삭제" variant="destructive" onPress={() => Alert.alert('식단 기록을 삭제할까요?', date, [
-      { text: '취소', style: 'cancel' },
-      { text: '삭제', style: 'destructive', onPress: () => { try { removeDietDay(date) } catch { Alert.alert('식단을 삭제하지 못했습니다.') } } },
-    ])} />}
+    <Section><Collapsible title="메모 및 기록 관리"><Panel>
+      <LabeledField label="식단 메모" value={day.note ?? ''} onChange={(note) => mutate((current) => applyNote(current, note))} multiline />
+      {previous && <Button title="이날 식단 기록 삭제" variant="destructive" onPress={() => Alert.alert('식단 기록을 삭제할까요?', date, [
+        { text: '취소', style: 'cancel' },
+        { text: '삭제', style: 'destructive', onPress: () => { try { removeDietDay(date) } catch { Alert.alert('식단을 삭제하지 못했습니다.') } } },
+      ])} />}
+    </Panel></Collapsible></Section>
   </Screen>
 }

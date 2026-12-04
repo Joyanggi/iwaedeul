@@ -16,7 +16,7 @@ import { suggestNextDay } from '../core/suggestNextDay'
 import { completedSession } from '../core/testFixtures'
 import type { DietDay, Session, SettingRow } from '../core/types'
 import { importBackup, type AppDb } from './importBackup'
-import { insertSession, installGymbox, seedNewInstall, updateSession, writeDietDay, writeSetting } from './records'
+import { insertSession, installExerciseLibrary, installGymbox, seedNewInstall, updateSession, writeDietDay, writeSetting } from './records'
 import { readAllTables } from './readAll'
 import * as schema from './schema'
 
@@ -262,6 +262,28 @@ describe('네이티브 기록과 짐박스 전환', () => {
       expect(after.sessions).toEqual(before.sessions)
       expect(after.dietDays).toEqual(before.dietDays)
       expect(after.sessions.length).toBe(source.sessions.length)
+    } finally {
+      sqlite.close()
+    }
+  })
+
+  it('이전 DB에 새 카탈로그를 한 번만 더하고 사용자 종목·세션·식단을 보존한다', () => {
+    const { db, sqlite } = freshDb()
+    try {
+      const original = BUNDLED_EXERCISES.find(({ id }) => id === 'db-bench-press')!
+      const legacy = { ...original }
+      delete legacy.catalog
+      const custom = { ...legacy, id: 'custom-bench', name: '내 벤치프레스', custom: true as const }
+      expect(importBackup(db, backup({ exercises: [legacy, custom] }), NOW).ok).toBe(true)
+      const before = readAllTables(db)
+      expect(installExerciseLibrary(db, before.exercises)).toBe(true)
+      const after = readAllTables(db)
+      expect(after.exercises.find(({ id }) => id === legacy.id)).toEqual(original)
+      expect(after.exercises.find(({ id }) => id === custom.id)).toEqual(custom)
+      expect(after.exercises.find(({ id }) => id === 'library-barbell-bench-press-medium-grip')?.catalog?.primary).toEqual(['가슴'])
+      expect(after.sessions).toEqual(before.sessions)
+      expect(after.dietDays).toEqual(before.dietDays)
+      expect(installExerciseLibrary(db, after.exercises)).toBe(false)
     } finally {
       sqlite.close()
     }

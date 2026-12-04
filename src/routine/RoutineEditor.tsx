@@ -67,8 +67,13 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
   }
 
   function makeLine(exercise: Exercise): RoutineExercise {
-    const defaults = defaultLineFor(exercise.id, draft, draft.program ? GYMBOX_ROUTINE : BUNDLED_ROUTINE, tables.exercises)
-    return { ...defaults, exerciseId: exercise.id, plannedOrder: (current?.exercises.length ?? 0) + 1, optional: false, note: '' }
+    const defaults = defaultLineFor(exercise.id, draft, draft.program ? GYMBOX_ROUTINE : BUNDLED_ROUTINE, currentRecords()?.exercises ?? tables.exercises)
+    const secondary = [...(exercise.catalog?.primary ?? []), ...(exercise.catalog?.secondary ?? [])]
+      .filter((muscle) => muscle !== defaults.muscle)
+    return {
+      ...defaults, exerciseId: exercise.id, plannedOrder: (current?.exercises.length ?? 0) + 1, optional: false, note: '',
+      ...(secondary.length ? { secondaryMuscles: [...new Set(secondary)] } : {}),
+    }
   }
 
   function saveLine(line: RoutineExercise, position: number) {

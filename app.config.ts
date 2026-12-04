@@ -23,6 +23,7 @@ const config: ExpoConfig = {
     entitlements: { 'com.apple.developer.healthkit': true },
     infoPlist: {
       CFBundleDisplayName: displayName,
+      NSSupportsLiveActivities: true,
       NSHealthUpdateUsageDescription: '완료한 운동의 종류와 시간을 Apple 건강에 저장합니다.',
     },
     ...(process.env.APPLE_TEAM_ID ? { appleTeamId: process.env.APPLE_TEAM_ID } : {}),
@@ -40,6 +41,7 @@ const config: ExpoConfig = {
     'expo-sqlite',
     'expo-secure-store',
     'expo-status-bar',
+    './plugins/with-rest-widget.cjs',
     ...(googleIosClientId ? [[
       '@react-native-google-signin/google-signin',
       { iosUrlScheme: googleIosClientId.split('.').reverse().join('.') },

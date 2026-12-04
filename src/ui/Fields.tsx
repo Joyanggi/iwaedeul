@@ -6,18 +6,19 @@ import { TextField } from './TextField'
 import type { IconName } from './Icon'
 import { useTheme } from './theme'
 
-export function LabeledField({ label, value, onChange, multiline, numeric }: {
+export function LabeledField({ label, value, onChange, multiline, numeric, placeholder }: {
   label: string
   value: string
   onChange: (value: string) => void
   multiline?: boolean
   numeric?: boolean
+  placeholder?: string
 }) {
   const t = useTheme()
   return (
     <View style={{ gap: t.space[1] }}>
       <Text variant="footnote" tone="secondary">{label}</Text>
-      <TextField accessibilityLabel={label} value={value} onChangeText={onChange} multiline={multiline}
+      <TextField accessibilityLabel={label} placeholder={placeholder} value={value} onChangeText={onChange} multiline={multiline}
         keyboardType={numeric ? 'decimal-pad' : 'default'} autoComplete="off" textContentType="none"
         style={multiline ? { minHeight: 84, paddingVertical: t.space[2], textAlignVertical: 'top' } : undefined} />
     </View>

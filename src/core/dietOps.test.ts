@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyAddition,
+  applyAddLog,
   applyCheckAllItems,
   applyClearAddition,
   applyClearSlot,
@@ -10,9 +11,11 @@ import {
   applySkipSlot,
   applySubstitution,
   applyToggleItem,
+  applyUpdateLog,
   emptyDietDay,
 } from './dietOps'
 import { ADDITION_CAP, SCORE, slotScore, summarizeDietDay } from './diet'
+import { recentLoggedFoods } from './foods'
 import { BUNDLED_DIET_PLANS } from './seed'
 
 const PLAN = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1800')!
@@ -288,4 +291,20 @@ describe('시나리오: 대체 + 추가 공존 (AA3)', () => {
     expect(day.slots[LUNCH.id].substitution).toBeUndefined()
     expect(day.slots[LUNCH.id].addition?.text).toBe('단백질 쉐이크')
   })
+})
+
+
+it('최근 음식에서 직접 적었던 동일 분량의 최신 영양 정보를 가져온다', () => {
+  const food = { id: 'first', name: '사과', qty: '1개', count: 1, time: '08:00', kcal: 70 }
+  const first = applyAddLog(base(), food)
+  const second = applyAddLog({ ...base(), date: '2026-08-05' }, { ...food, id: 'latest', kcal: 85 })
+  const differentPortion = { ...food, id: 'third', qty: '100g', time: '16:00' }
+  expect(recentLoggedFoods([first, applyAddLog(second, differentPortion)])).toEqual([differentPortion, second.log?.[0]])
+})
+
+it('직접 편집한 음식은 영양값을 비울 수 있고 원래 하루 기록을 변형하지 않는다', () => {
+  const day = applyAddLog(base(), { id: 'apple', name: '사과', qty: '1개', count: 1, time: '08:00', kcal: 70 })
+  const updated = applyUpdateLog(day, 'apple', { name: '초록 사과', qty: '100g', count: 1.5, kcal: undefined })
+  expect(updated.log?.[0]).toMatchObject({ name: '초록 사과', qty: '100g', count: 1.5, kcal: undefined })
+  expect(day.log?.[0]).toMatchObject({ name: '사과', qty: '1개', count: 1, kcal: 70 })
 })

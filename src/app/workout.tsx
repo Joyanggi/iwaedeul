@@ -34,26 +34,49 @@ import { SetInputs } from '../session/SetInputs'
 import { TempoGuide, type GuideRequest } from '../session/TempoGuide'
 import { WorkoutSummary } from '../session/WorkoutSummary'
 
-function RestPanel({ session, rest }: { session: Session; rest: RestState | null }) {
+function restProgress(entry?: SessionEntry) {
+  const total = entry ? workSetRows(entry) : 0
+  return total > 0 && entry ? { remaining: total - doneSets(entry).length, total } : undefined
+}
+
+function RestPanel({ session, rest, exercise, progress }: {
+  session: Session
+  rest: RestState | null
+  exercise?: string
+  progress?: RestState['progress']
+}) {
+  const t = useTheme()
   const [manual, setManual] = useState(false)
   const [seconds, setSeconds] = useState(90)
   const remaining = useRestCountdown(rest)
-  return <Panel>
-    {rest && remaining !== null ? <>
-      <Text variant="title2" strong numeric>{remaining === 0 ? '휴식 끝' : mmss(remaining)}</Text>
-      <Text tone="secondary">{rest.label}{remaining > 0 && rest.alerts === 'off' ? ' · 화면 밖 알림을 사용할 수 없습니다' : ''}</Text>
-      <ButtonRow items={[
-        { title: '−30초', disabled: remaining === 0, onPress: () => startRest(session.id, rest.id, Math.max(1, remaining - 30), rest.label) },
-        { title: '+30초', onPress: () => startRest(session.id, rest.id, remaining + 30, rest.label) },
-      ]} />
-      <Button title={remaining === 0 ? '확인' : '휴식 건너뛰기'} icon={remaining === 0 ? 'done' : 'skip'} iconOnly variant="secondary" onPress={() => stopRest(session.id)} />
-    </> : null}
-    <Button title={manual ? '직접 시작 닫기' : '휴식 시간 직접 설정'} variant="plain" onPress={() => setManual(!manual)} />
-    {manual && <>
-      <NumberField value={seconds} label="휴식 시간(초)" whole onChange={setSeconds} />
-      <Button title="휴식 시작" disabled={seconds < 1 || seconds > 3600} onPress={() => { startRest(session.id, `${session.id}:manual`, seconds, '직접 설정'); setManual(false) }} />
-    </>}
-  </Panel>
+  return <>
+    {rest && remaining !== null && <View style={{ gap: t.space[2], padding: t.space[3], backgroundColor: t.colors.accentMuted, borderRadius: t.radius.element }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[3] }}>
+        <View style={{ flex: 1, minWidth: 110, gap: t.space[1] }}>
+          <Text variant="title2" tone="accent" strong numeric>{remaining === 0 ? '휴식 끝' : mmss(remaining)}</Text>
+          <Text variant="footnote" tone="secondary">{rest.label}{rest.progress ? ` · 남은 세트 ${rest.progress.remaining}/${rest.progress.total}` : ''}</Text>
+        </View>
+        <Button title={remaining === 0 ? '휴식 완료 확인' : '휴식 건너뛰기'} icon={remaining === 0 ? 'done' : 'skip'} iconOnly
+          variant="secondary" onPress={() => stopRest(session.id)} />
+      </View>
+      {remaining > 0 && <>
+        <ButtonRow items={[
+          { title: '−30초', onPress: () => startRest(session.id, rest.id, Math.max(1, remaining - 30), rest.label) },
+          { title: '+30초', onPress: () => startRest(session.id, rest.id, remaining + 30, rest.label) },
+        ]} />
+        {rest.alerts === 'off' && <Text variant="footnote" tone="secondary">휴식 종료 알림이 꺼져 있어요.</Text>}
+      </>}
+    </View>}
+    {!rest && <Collapsible title="휴식 타이머" defaultOpen={manual}>
+      <Panel>
+        <NumberField value={seconds} label="휴식 시간(초)" whole onChange={setSeconds} />
+        <Button title="휴식 시작" disabled={seconds < 1 || seconds > 3600} onPress={() => {
+          setManual(true)
+          startRest(session.id, `${session.id}:manual`, seconds, exercise ?? '운동 휴식', progress)
+        }} />
+      </Panel>
+    </Collapsible>}
+  </>
 }
 
 export default function WorkoutScreen() {
@@ -99,6 +122,8 @@ export default function WorkoutScreen() {
   const partial = finishing ? partialEntries(workout) : []
   const visibleIndex = Math.min(focusIndex, workout.entries.length - 1)
   const focusedEntry = workout.entries[visibleIndex]
+  const restEntry = focus && focusedEntry && !focusedEntry.skipped ? focusedEntry
+    : scheduledWork.find((entry) => doneSets(entry).length < workSetRows(entry))
   const exerciseName = (key: string) => exerciseLabel(catalog, parseRecordKey(key).exerciseId)
 
   function save(change: (s: Session) => Session) {
@@ -130,11 +155,13 @@ export default function WorkoutScreen() {
       const patched = reps === undefined ? s : applyPatchSet(s, key, index, { reps })
       return reps !== undefined && row.done ? patched : applyToggleDone(patched, key, index, new Date())
     })
-    if (!next || editing) return
+    if (!next || editing || (reps !== undefined && entry.sets[index]?.done)) return
     const owner = `${workout.id}:${key}:${index}`
     const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry)
-    if (next.entries.find((e) => e.recordKey === key)?.sets[index]?.done) startRest(workout.id, owner, line?.restSec ?? 90, exerciseLabel(catalog, parseRecordKey(key).exerciseId))
-    else stopRest(workout.id, owner)
+    const updated = next.entries.find((entry) => entry.recordKey === key)
+    if (updated?.sets[index]?.done) {
+      startRest(workout.id, owner, line?.restSec ?? 90, exerciseName(key), restProgress(updated))
+    } else stopRest(workout.id, owner)
   }
 
   function renderEntry(entry: SessionEntry, entryIndex: number) {
@@ -302,9 +329,8 @@ export default function WorkoutScreen() {
         <Text tone="accent" strong numeric>{completedWork}/{workSetCount}</Text>
       </View>
       <ProgressBar value={workSetCount > 0 ? completedWork / workSetCount : 0} />
-      <Collapsible key={rest?.at ?? workout.id} title="휴식 타이머" defaultOpen={rest?.sessionId === workout.id}>
-        <RestPanel session={workout} rest={rest?.sessionId === workout.id ? rest : null} />
-      </Collapsible>
+      <RestPanel session={workout} rest={rest?.sessionId === workout.id ? rest : null}
+        exercise={restEntry && exerciseName(restEntry.recordKey)} progress={restProgress(restEntry)} />
     </Panel></Section>}
     {(editing || finishing) && <>
       {adjustment && <Text variant="footnote" tone="secondary">{adjustment}</Text>}
@@ -332,7 +358,7 @@ export default function WorkoutScreen() {
       </View>}
     </View>}
     {!editing && focus && focusedEntry ? renderEntry(focusedEntry, 0) : workout.entries.map(renderEntry)}
-    {!editing && shownRoutine && <Section><Collapsible title="다른 Day 종목 추가"><Panel>
+    {!editing && shownRoutine && <Section><Collapsible title="다른 운동일의 종목 추가"><Panel>
       {shownRoutine.days.flatMap((candidate) => candidate.exercises.map((line) => {
         const key = makeRecordKey(line.exerciseId, recordDayIdOf(candidate))
         if (workout.entries.some((e) => e.recordKey === key)) return null

@@ -37,6 +37,7 @@ export function refreshRecords(changed = false) {
     records.installGymbox(db)
     tables = readAllTables(db)
   }
+  if (tables.routines.length && records.installExerciseLibrary(db, tables.exercises)) tables = readAllTables(db)
   publish({ tables, failed: false }, changed)
 }
 
