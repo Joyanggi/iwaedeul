@@ -3,6 +3,7 @@ import { todayLocal } from '../core/dates'
 import { findDay, strengthSessions } from '../core/derive'
 import { gymboxPlan } from '../core/gymbox'
 import { buildRoutineBundle, pickActiveRoutine, settingValue } from '../core/readModel'
+import { applyReturnPreference, readReturnPreference } from '../core/returnPreference'
 import { buildSession } from '../core/sessionFactory'
 import { suggestNextDay } from '../core/suggestNextDay'
 import type { Phase } from '../core/types'
@@ -20,7 +21,7 @@ export function startWorkout(tables: BackupTables, dayId: string, deload: boolea
   const history = gymbox ? tables.sessions.filter((s) => s.routineId === routine.id) : tables.sessions
   const recent = strengthSessions(history)
   const returnStep = applyReturn && (!gymbox || recent.length > 0)
-    ? suggestNextDay({ sessions: history, routine, today, now }).returnStep
+    ? applyReturnPreference(suggestNextDay({ sessions: history, routine, today, now }).returnStep, readReturnPreference(tables.settings))
     : undefined
   const { catalog } = buildRoutineBundle(routine, tables.exercises)
   const { session } = buildSession({

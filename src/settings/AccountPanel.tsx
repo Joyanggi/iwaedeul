@@ -4,7 +4,7 @@ import { formatDateTimeLocal } from '../core/dates'
 import {
   authenticateWithGoogle, cloudAvailable, dismissCloudNotice, resolveCloudHold, resolveCloudJoin, signOutCloud, syncNow, useCloudStatus,
 } from '../state/cloudSync'
-import { Banner, Button, Collapsible, Divider, Panel, Section, Text, useTheme } from '../ui'
+import { Banner, Button, Divider, Panel, Section, Text, useTheme } from '../ui'
 
 function confirm(title: string, message: string, button: string, action: () => Promise<void>) {
   Alert.alert(title, message, [
@@ -66,16 +66,21 @@ export function AccountPanel() {
           '계정에서도 지우기', () => resolveCloudHold('push'),
         )} />
       </>}
-      <Collapsible title="계정 관리"><View style={{ gap: t.space[2] }}>
-        <Button title="로그아웃" variant="secondary" disabled={busy} onPress={() => confirm(
+      <Button title="로그아웃" variant="secondary" disabled={busy} onPress={() => confirm(
           '로그아웃할까요?', '운동과 식단 기록은 이 기기에 남습니다. 같은 계정으로 다시 로그인하면 동기화를 이어갑니다.',
           '로그아웃', () => signOutCloud(),
         )} />
-        <Button title="계정 삭제" variant="destructive" disabled={busy || phase === 'offline'} onPress={() => confirm(
-          '계정을 삭제할까요?', '계정과 서버에 있는 기록을 영구 삭제합니다. 이 기기의 기록은 남습니다.',
-          '계정과 서버 기록 삭제', () => signOutCloud(true),
-        )} />
-      </View></Collapsible>
     </>}
+  </Panel></Section>
+}
+
+export function AccountDeletion() {
+  const { status, busy, phase } = useCloudStatus()
+  if (!cloudAvailable || status.kind !== 'active') return null
+  return <Section><Panel>
+    <Button title="계정 삭제" variant="destructive" disabled={busy || phase === 'offline'} onPress={() => confirm(
+      '계정을 삭제할까요?', '계정과 서버에 있는 기록을 영구 삭제합니다. 이 기기의 기록은 남습니다.',
+      '계정과 서버 기록 삭제', () => signOutCloud(true),
+    )} />
   </Panel></Section>
 }

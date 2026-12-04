@@ -10,7 +10,7 @@ import type {
 } from './types'
 import { NO_COMPENSATION, makeRecordKey, recordDayIdOf } from './types'
 import { buildPrefill, defaultSetFor, type RecordPrefill } from './prefill'
-import { adjustedSetCount, modeAdjustFor, returnWeightFor } from './setPlan'
+import { adjustedSetCount, modeAdjustFor, returnRepsFor, returnWeightFor } from './setPlan'
 import { scaleFor, type WeightScaleMap } from './weightScale'
 
 /**
@@ -102,7 +102,8 @@ export function buildSession(args: {
       }
       let baseMax = 0
       const sets = Array.from({ length: setCount }, (_, i) => {
-        const base = defaultSetFor(prefill, i, routineExercise, args.preventPrefillIncrease?.(routineExercise) ? 'return' : mode)
+        const prefilled = defaultSetFor(prefill, i, routineExercise, args.preventPrefillIncrease?.(routineExercise) ? 'return' : mode)
+        const base = { ...prefilled, reps: returnRepsFor(prefilled.reps, modeAdjust) }
         baseMax = Math.max(baseMax, base.weight)
         return applies && modeAdjust
           ? { ...base, weight: returnWeightFor(base.weight, modeAdjust, scale) }
