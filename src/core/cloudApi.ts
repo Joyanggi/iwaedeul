@@ -14,10 +14,6 @@ export interface CloudConfig {
 }
 
 const messages = {
-  credentials: '이메일이나 비밀번호가 맞지 않습니다.',
-  exists: '이미 가입된 이메일입니다. 로그인해 주세요.',
-  weakPassword: '비밀번호가 서버의 보안 기준을 충족하지 않습니다.',
-  confirmRequired: '이메일의 확인 링크를 누른 뒤 로그인해 주세요.',
   socialUnavailable: '이 로그인 방식은 아직 서버에 연결되지 않았어요.',
   socialFailed: '소셜 로그인을 완료할 수 없습니다. 다시 시도해 주세요.',
   auth: '로그인이 만료됐습니다. 다시 로그인해 주세요.',
@@ -55,12 +51,8 @@ function list(value: unknown): unknown[] {
   return value
 }
 
-function authSession(value: unknown, now: number, signup: boolean): CloudSession {
+function authSession(value: unknown, now: number): CloudSession {
   const body = object(value)
-  if (signup && !body.access_token) {
-    const user = object(body.user ?? body)
-    if (typeof user.id === 'string' && typeof user.email === 'string') throw new CloudError('confirmRequired')
-  }
   const user = object(body.user)
   if (typeof body.access_token !== 'string' || !body.access_token || typeof body.refresh_token !== 'string'
     || !body.refresh_token || typeof user.id !== 'string' || !user.id || typeof user.email !== 'string') throw new CloudError('unknown')
@@ -84,15 +76,10 @@ async function json(response: Response): Promise<unknown> {
   try { return await response.json() } catch { throw new CloudError('unknown') }
 }
 
-async function responseError(response: Response, refresh: boolean) {
-  const body = await json(response).catch(() => null)
-  const code = body && typeof body === 'object' && 'error_code' in body ? body.error_code : undefined
-  if (code === 'invalid_credentials' || code === 'invalid_grant') return new CloudError(refresh ? 'auth' : 'credentials')
-  if (code === 'user_already_exists' || code === 'email_exists') return new CloudError('exists')
-  if (code === 'weak_password') return new CloudError('weakPassword')
-  if (code === 'email_not_confirmed') return new CloudError('confirmRequired')
-  if (response.status === 401 || (refresh && response.status === 400)) return new CloudError('auth')
+function responseError(response: Response, path: string) {
   if (response.status === 429) return new CloudError('rateLimit')
+  if (path.endsWith('grant_type=id_token') && response.status < 500) return new CloudError('socialFailed')
+  if (response.status === 401 || (path.endsWith('grant_type=refresh_token') && response.status === 400)) return new CloudError('auth')
   return new CloudError('unknown')
 }
 
@@ -116,27 +103,18 @@ export function createCloudApi(config: CloudConfig, send: typeof fetch = fetch, 
     } finally {
       clearTimeout(timeout)
     }
-    if (!response.ok) throw await responseError(response, path.endsWith('grant_type=refresh_token'))
+    if (!response.ok) throw responseError(response, path)
     return response
   }
 
-  async function authenticate(path: string, body: object, signup = false) {
+  async function authenticate(path: string, body: object) {
     const response = await request(path, { method: 'POST', body: JSON.stringify(body) })
-    return authSession(await json(response), now(), signup)
+    return authSession(await json(response), now())
   }
 
   return {
-    signUp: (email: string, password: string) => authenticate('/auth/v1/signup', { email, password }, true),
-    signIn: (email: string, password: string) => authenticate('/auth/v1/token?grant_type=password', { email, password }),
-    async resendConfirmation(email: string) {
-      await request('/auth/v1/resend', { method: 'POST', body: JSON.stringify({ type: 'signup', email }) })
-    },
-    async supportsProvider(provider: 'google' | 'apple') {
-      const body = object(await json(await request('/auth/v1/settings')))
-      return object(body.external)[provider] === true
-    },
-    exchangeAuthorizationCode: (code: string, verifier: string) =>
-      authenticate('/auth/v1/token?grant_type=pkce', { auth_code: code, code_verifier: verifier }),
+    signInWithIdToken: (provider: 'google' | 'apple', token: string, nonce?: string) =>
+      authenticate('/auth/v1/token?grant_type=id_token', { provider, id_token: token, nonce }),
     refresh: (refreshToken: string) => authenticate('/auth/v1/token?grant_type=refresh_token', { refresh_token: refreshToken }),
     async signOut(token: string) {
       await request('/auth/v1/logout?scope=local', { method: 'POST' }, token)

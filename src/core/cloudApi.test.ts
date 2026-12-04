@@ -20,7 +20,7 @@ describe('TT2 Supabase REST', () => {
       .mockResolvedValueOnce(Response.json(session))
       .mockResolvedValueOnce(Response.json([]))
     const api = createCloudApi(config, send)
-    const loggedIn = await api.signIn('a@example.test', 'fixture-password')
+    const loggedIn = await api.signInWithIdToken('google', 'fixture-google-token', 'fixture-nonce')
     expect(loggedIn.expiresAt).toBe(100_000)
     expect(await api.refresh('old-refresh')).toMatchObject({ refreshToken: 'next-refresh' })
     await expect(api.hasUserRecords(loggedIn.accessToken)).resolves.toBe(false)
@@ -29,58 +29,34 @@ describe('TT2 Supabase REST', () => {
       expect(String(url)).not.toContain(token)
       expect(String(options?.body)).not.toContain(token)
     }
-    expect(new Headers(send.mock.calls[0][1]?.headers).has('Authorization')).toBe(false)
+    const [signInUrl, signInRequest] = send.mock.calls[0]
+    expect(signInUrl).toBe('https://example.test/auth/v1/token?grant_type=id_token')
+    expect(signInRequest?.method).toBe('POST')
+    expect(JSON.parse(String(signInRequest?.body))).toEqual({ provider: 'google', id_token: 'fixture-google-token', nonce: 'fixture-nonce' })
+    expect(new Headers(signInRequest?.headers).has('Authorization')).toBe(false)
     expect(new Headers(send.mock.calls[2][1]?.headers).get('Authorization')).toBe(`Bearer ${token}`)
     expect(String(send.mock.calls[2][0])).toContain('tbl=neq.settings')
   })
 
   it.each([
-    [400, 'invalid_credentials', 'credentials'],
-    [422, 'user_already_exists', 'exists'],
-    [422, 'weak_password', 'weakPassword'],
-    [400, 'email_not_confirmed', 'confirmRequired'],
-    [401, 'unexpected', 'auth'],
-    [429, 'unexpected', 'rateLimit'],
-    [500, 'unexpected', 'unknown'],
-  ])('인증 오류 %i %s는 사용자 메시지에서 서버 문자열을 뺀다', async (status, error_code, kind) => {
-    const send = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ error_code, message: token }, { status }))
-    const error: unknown = await createCloudApi(config, send).signIn('a@example.test', 'password').catch((e: unknown) => e)
+    [400, 'socialFailed'],
+    [401, 'socialFailed'],
+    [429, 'rateLimit'],
+    [500, 'unknown'],
+  ])('Google 인증 오류 %i는 사용자 메시지에서 서버 문자열을 뺀다', async (status, kind) => {
+    const send = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ message: token }, { status }))
+    const error: unknown = await createCloudApi(config, send).signInWithIdToken('google', 'fixture-google-token').catch((e: unknown) => e)
     expect(error).toMatchObject({ kind })
     expect(String(error)).not.toContain(token)
   })
 
-  it('확인 전 가입 응답과 토큰이 반환되는 가입 응답, 네트워크 실패를 구분한다', async () => {
+  it('만료된 갱신 토큰과 네트워크 실패를 구분한다', async () => {
     const send = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(Response.json(session.user))
-      .mockResolvedValueOnce(Response.json(session))
+      .mockResolvedValueOnce(Response.json({ message: token }, { status: 400 }))
       .mockRejectedValueOnce(new Error(token))
     const api = createCloudApi(config, send)
-    await expect(api.signUp('a@example.test', 'password')).rejects.toMatchObject({ kind: 'confirmRequired' })
-    await expect(api.signUp('a@example.test', 'password')).resolves.toMatchObject({ userId: 'id' })
+    await expect(api.refresh('old-refresh')).rejects.toMatchObject({ kind: 'auth' })
     await expect(api.pullRecords(token, null)).rejects.toMatchObject({ kind: 'network' })
-  })
-
-  it('설정의 소셜 로그인 지원 여부를 읽고 코드는 PKCE POST 본문으로 교환한다', async () => {
-    const send = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(Response.json({ external: { google: true, apple: false } }))
-      .mockResolvedValueOnce(Response.json({ external: { google: true, apple: false } }))
-      .mockResolvedValueOnce(Response.json(session))
-    const api = createCloudApi(config, send)
-    await expect(api.supportsProvider('google')).resolves.toBe(true)
-    await expect(api.supportsProvider('apple')).resolves.toBe(false)
-    await expect(api.exchangeAuthorizationCode('fixture-code', 'fixture-verifier')).resolves.toMatchObject({ userId: 'id' })
-    const [url, init] = send.mock.calls[2]
-    expect(String(url)).toBe('https://example.test/auth/v1/token?grant_type=pkce')
-    expect(init?.method).toBe('POST')
-    expect(JSON.parse(String(init?.body))).toEqual({ auth_code: 'fixture-code', code_verifier: 'fixture-verifier' })
-  })
-
-  it('확인 메일 재전송에는 가입 주소와 메일 유형만 전송한다', async () => {
-    const send = vi.fn<typeof fetch>().mockResolvedValue(Response.json({}))
-    await createCloudApi(config, send).resendConfirmation('a@example.test')
-    const [url, init] = send.mock.calls[0]
-    expect(String(url)).toBe('https://example.test/auth/v1/resend')
-    expect(JSON.parse(String(init?.body))).toEqual({ type: 'signup', email: 'a@example.test' })
   })
 
   const remote = (i: number) => ({

@@ -370,19 +370,20 @@ npm run check     # CI와 같은 검사 전부
 
 ### Supabase 연결
 
-Supabase GitHub 연동에서 운영 배포를 사용하면 운영 브랜치에 반영된 마이그레이션을 배포합니다. 수동으로 연결할 때는 Supabase SQL Editor에서 [supabase/migrations/20261203064800_native_sync.sql](supabase/migrations/20261203064800_native_sync.sql)을 적용하고 이메일과 비밀번호 로그인을 설정합니다. 이메일 확인이 켜져 있으면 가입자가 메일의 확인 링크를 누른 뒤 앱에서 로그인합니다. 로컬 빌드의 `.env.local`에 아래 두 값을 넣고 다시 빌드하면 설정 탭에 계정 카드가 나타납니다.
+Supabase GitHub 연동에서 운영 배포를 사용하면 운영 브랜치에 반영된 마이그레이션을 배포합니다. 수동으로 연결할 때는 Supabase SQL Editor에서 [supabase/migrations/20261203064800_native_sync.sql](supabase/migrations/20261203064800_native_sync.sql)을 적용합니다. Supabase의 **Authentication → Sign In / Providers**에서 Google 공급자를 켜고 Email 공급자를 끕니다. 로컬 빌드의 `.env.local`에 아래 공개 설정을 넣고 다시 빌드하면 설정 탭에서 Google로 로그인할 수 있습니다.
 
 ```dotenv
 EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_<key>
+EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<web-client-id>.apps.googleusercontent.com
+EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=<ios-client-id>.apps.googleusercontent.com
 ```
 
 #### 소셜 로그인
 
-- Supabase **Authentication → URL Configuration → Redirect URLs**에 `iwaedeul://auth/callback`을 추가합니다.
-- Google Cloud에서 **웹 애플리케이션** OAuth 클라이언트를 만들고 승인된 리디렉션 URI에 `https://<project-ref>.supabase.co/auth/v1/callback`을 넣습니다. Supabase의 **Google** 공급자에 클라이언트 ID와 시크릿을 등록합니다. [Google 공급자 설정](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
-- Apple 로그인 버튼은 Apple Developer Program 가입과 공급자 설정을 마친 뒤 추가합니다. Apple의 Services ID와 서명 키로 Supabase **Apple** 공급자를 설정하고, Apple에도 위 HTTPS 콜백을 등록합니다. [Apple 공급자 설정](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple)
-- 앱은 시스템 브라우저에서 인증하고 PKCE 인증 코드로 세션을 교환합니다. 공급자 비밀번호와 서명 키는 서버에만 둡니다. 이메일 계정은 설정의 **이메일로 로그인**에서 사용할 수 있습니다.
+- Google Cloud에서 같은 프로젝트에 **웹 애플리케이션**과 번들 ID가 `com.joyanggi.iwaedeul`인 **iOS** OAuth 클라이언트를 등록합니다. Supabase **Google** 공급자의 클라이언트 ID는 웹 클라이언트 ID를 사용합니다. Google SDK에서 받은 ID 토큰을 앱이 HTTPS로 전송해 Supabase 세션을 받습니다. [Google 공급자 설정](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+- Android는 Google Cloud에 패키지 `com.joyanggi.iwaedeul`과 실제 서명 인증서의 SHA-1을 **Android** 클라이언트로 등록합니다. 앱의 `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`는 같은 웹 클라이언트 ID를 사용합니다.
+- iOS에서는 로그인 요청마다 nonce를 만들고 Supabase 검증을 사용합니다. Apple 로그인은 Apple Developer Program 가입 후 해당 번들 ID의 Apple 로그인을 활성화하고 Supabase **Apple** 공급자와 연결할 때 추가합니다. [Apple 공급자 설정](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple)
 
 앱 운영자는 서버에 저장된 기록을 볼 수 있습니다. Supabase의 비밀 키는 앱 설정에 넣지 않습니다.
 

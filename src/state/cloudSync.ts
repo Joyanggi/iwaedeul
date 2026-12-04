@@ -2,14 +2,13 @@ import { addNetworkStateListener, getNetworkStateAsync, type NetworkState } from
 import { useEffect, useSyncExternalStore } from 'react'
 import { AppState } from 'react-native'
 import { cloudConfig, CloudError, createCloudApi, type CloudSession } from '../core/cloudApi'
-import type { SocialProvider } from '../core/cloudOAuth'
 import { pickOpenSession } from '../core/readModel'
 import { receiveAccountRecords, runSyncCycle } from '../core/syncEngine'
 import { hasUserData, joinCase } from '../core/syncPlan'
 import { db, dbReady } from '../db/client'
 import { seedNewInstall } from '../db/records'
 import { approveSyncDeletions, createSyncStore, forgetSyncAccount, linkSyncAccount, readSyncMeta } from '../db/syncStore'
-import { openSocialSignIn } from '../platform/cloudBrowser'
+import { getGoogleCredential } from '../platform/googleSignIn'
 import { getCloudSession, setCloudSession } from '../platform/secureToken'
 import { hashRecord } from '../platform/sha256'
 import { currentRecords, refreshRecords, useRecords } from './store'
@@ -19,7 +18,7 @@ const api = config && createCloudApi(config)
 export const cloudAvailable = api !== null
 
 type CloudStatus =
-  | { kind: 'signedOut'; message?: string; email?: string; verifyEmail?: boolean; confirmationResent?: boolean }
+  | { kind: 'signedOut'; message?: string }
   | { kind: 'foreign'; email: string }
   | { kind: 'ask'; email: string; localSessions: number; serverSessions: number; message?: string }
   | { kind: 'active'; email: string; lastSyncAt: string | null; message: string; deletes?: number }
@@ -69,10 +68,9 @@ function run(job: () => Promise<void>) {
   busy = Promise.resolve().then(job).catch(async (error: unknown) => {
     const message = error instanceof CloudError || error instanceof SyncStateError ? error.message : '계정 동기화를 완료할 수 없습니다. 다시 시도해 주세요.'
     if (error instanceof CloudError && error.kind === 'auth' && session) {
-      const { email } = session
       session = null
       await setCloudSession(null).catch(() => undefined)
-      publishCloudStatus({ kind: 'signedOut', email, message })
+      publishCloudStatus({ kind: 'signedOut', message })
     } else if (session) {
       const deletes = state.status.kind === 'active' ? state.status.deletes : undefined
       const offline = deletes === undefined && error instanceof CloudError && error.kind === 'network' && networkReachable === false
@@ -169,21 +167,6 @@ async function connect(client: NonNullable<typeof api>, current: CloudSession, r
   else await sync(client)
 }
 
-export function authenticate(email: string, password: string, signup: boolean) {
-  return run(async () => {
-    if (!api || session) return
-    await dbReady
-    const address = email.trim()
-    const current = await (signup ? api.signUp(address, password) : api.signIn(address, password)).catch((error: unknown) => {
-      if (!(error instanceof CloudError) || error.kind !== 'confirmRequired') throw error
-      publishCloudStatus({ kind: 'signedOut', email: address, verifyEmail: true })
-      return null
-    })
-    if (!current) return
-    await joinAuthenticatedAccount(api, current)
-  })
-}
-
 async function joinAuthenticatedAccount(client: NonNullable<typeof api>, current: CloudSession) {
   const tables = currentRecords()
   if (!tables) throw new CloudError('unknown')
@@ -208,28 +191,14 @@ async function joinAuthenticatedAccount(client: NonNullable<typeof api>, current
   }
 }
 
-export function authenticateWithProvider(provider: SocialProvider) {
-  return run(async () => {
-    if (!api || !config || session) return
-    await dbReady
-    if (!await api.supportsProvider(provider)) throw new CloudError('socialUnavailable')
-    const authorization = await openSocialSignIn(config.url, provider)
-    if (!authorization) return
-    const current = await api.exchangeAuthorizationCode(authorization.code, authorization.verifier)
-    await joinAuthenticatedAccount(api, current)
-  })
-}
-
-export function resendConfirmation(email: string) {
+export function authenticateWithGoogle() {
   return run(async () => {
     if (!api || session) return
-    try {
-      await api.resendConfirmation(email)
-      publishCloudStatus({ kind: 'signedOut', email, verifyEmail: true, confirmationResent: true })
-    } catch (error) {
-      const message = error instanceof CloudError ? error.message : '확인 메일을 다시 보내지 못했습니다.'
-      publishCloudStatus({ kind: 'signedOut', email, verifyEmail: true, message })
-    }
+    await dbReady
+    const credential = await getGoogleCredential()
+    if (!credential) return
+    const current = await api.signInWithIdToken('google', credential.idToken, credential.nonce)
+    await joinAuthenticatedAccount(api, current)
   })
 }
 
