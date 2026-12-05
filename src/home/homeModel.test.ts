@@ -251,7 +251,7 @@ describe('VV8 배너 글 — 다섯 종류의 제목·설명', () => {
     const b = model(tables({ sessions: [done('d1', '2026-10-20')] })).banners[0]
     expect(b).toEqual({
       id: 'return',
-      tone: 'info',
+      tone: 'accent',
       title: '38일 공백 — 세트 −40% · 무게 한 단계 내림 · 반복 3회 남기기로 복귀할까요?',
       message: '복귀 조정은 이번 세션에만 적용',
       actions: ['returnChoice'],
@@ -278,7 +278,7 @@ describe('VV8 배너 글 — 다섯 종류의 제목·설명', () => {
     const sessions = [done('d1', '2026-11-25', { fullReps: true, weight: 40 })]
     const b = model(tables({ sessions })).banners.find((x) => x.id === 'progression')
     expect(b?.title).toBe('증량 제안')
-    expect(b?.tone).toBe('info')
+    expect(b?.tone).toBe('accent')
     expect(b?.actions).toEqual([])
     expect(b?.message).toBe('인클라인 프레스 40 → 42.5kg · 체스트프레스 40 → 42.5kg · 숄더프레스 40 → 42.5kg')
   })

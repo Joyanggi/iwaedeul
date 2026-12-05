@@ -27,6 +27,9 @@ export function validateRoutine(routine: RoutineTemplate, catalog: Exercise[]): 
       for (const muscle of exerciseMuscles(ex)) {
         if (!targetKeys.has(muscle)) problems.push(`${label}/${ex.exerciseId}: muscleTargets에 없는 부위 "${muscle}"`)
       }
+      if (ex.cardio && (!ex.cardio.type?.trim() || !Number.isFinite(ex.cardio.minutes) || ex.cardio.minutes < 1 || ex.cardio.minutes > 1440)) {
+        problems.push(`${label}/${ex.exerciseId}: 유산소 종류와 목표 시간을 확인해 주세요`)
+      }
       if (ex.repMin > ex.repMax) {
         problems.push(`${label}/${ex.exerciseId}: repMin(${ex.repMin}) > repMax(${ex.repMax})`)
       }

@@ -179,7 +179,7 @@ export function entrySetPlan(
   routine: RoutineTemplate,
   adjust: ResolvedAdjust,
 ): EntrySetPlan | undefined {
-  if (entry.extra) return undefined
+  if (entry.extra || entry.cardio) return undefined
   const planned = entry.plannedSets ?? routineExerciseOfEntry(routine, entry)?.sets
   if (planned === undefined) return undefined
   const given = entry.generatedSets ?? (

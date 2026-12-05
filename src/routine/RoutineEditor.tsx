@@ -71,6 +71,11 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
   }
 
   function makeLine(exercise: Exercise): RoutineExercise {
+    if (exercise.cardioType) return {
+      exerciseId: exercise.id, muscle: '', group: 'A', sets: 1, repMin: 1, repMax: 1, restSec: 0,
+      plannedOrder: (current?.exercises.length ?? 0) + 1, optional: false, note: '',
+      cardio: { type: exercise.cardioType, minutes: 20 },
+    }
     const defaults = defaultLineFor(exercise.id, draft, draft.program ? GYMBOX_ROUTINE : BUNDLED_ROUTINE, currentRecords()?.exercises ?? tables.exercises)
     const secondary = [...(exercise.catalog?.primary ?? []), ...(exercise.catalog?.secondary ?? [])]
       .filter((muscle) => muscle !== defaults.muscle)
@@ -128,7 +133,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
               backgroundColor: pressed ? t.colors.overlayPressed : selected ? t.colors.accentMuted : t.colors.fillNeutral,
             })}>
             {detail && <Text variant="caption1" tone={selected ? 'accent' : 'secondary'} numberOfLines={1}>{prefix}</Text>}
-            <Text strong variant="footnote" tone={selected ? 'accent' : 'primary'} numberOfLines={1}>{detail || prefix || '이름 없음'}</Text>
+            <Text strong variant="footnote" tone={selected ? 'accent' : 'primary'} numberOfLines={2}>{detail || prefix || '이름 없음'}</Text>
           </Pressable>
         })}
       </ScrollView>}
@@ -138,7 +143,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
       <Section>
         <Panel>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
-            <View style={{ flex: 1, gap: t.space[1] }}>
+            <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
               <Text variant="title2" strong accessibilityRole="header">{current.name || '이름 없는 운동일'}</Text>
               {!!current.subtitle && <Text variant="footnote" tone="secondary">{current.subtitle}</Text>}
             </View>
@@ -148,7 +153,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
           {daySettings && <>
             <Divider />
             <LabeledField label="운동일 이름" value={current.name} onChange={(name) => patchDay((day) => ({ ...day, name }))} />
-            <LabeledField label="운동일 설명" value={current.subtitle} onChange={(subtitle) => patchDay((day) => ({ ...day, subtitle }))} />
+            <LabeledField label="운동일 설명" value={current.subtitle} onChange={(subtitle) => patchDay((day) => ({ ...day, subtitle }))} multiline />
             <View style={{ alignItems: 'flex-start' }}>
               <Button title="운동일 삭제" variant="destructive" icon="trash" onPress={() => removeDay(current)} />
             </View>
@@ -170,7 +175,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
           {current.exercises.map((line, index) => {
             const exercise = catalog.get(line.exerciseId)
             const alternatives = routineSubstitutes(line, exercise).filter((option) => catalog.has(option.exerciseId)).length
-            const prescription = line.muscle.trim() ? `${line.sets}세트 · ${line.repMin}–${line.repMax}회` : '주 부위 선택 필요'
+            const prescription = line.cardio ? `목표 ${line.cardio.minutes}분` : line.muscle.trim() ? `${line.sets}세트 · ${line.repMin}–${line.repMax}회` : '주 부위 선택 필요'
             return <ListRow key={line.exerciseId} title={exerciseName(line)}
               description={alternatives ? `${prescription} · 대체 ${alternatives}개` : prescription}
               divider={index < current.exercises.length - 1} onPress={() => setSheet(line)} />

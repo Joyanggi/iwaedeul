@@ -129,7 +129,7 @@ export function previewSubstitutes(args: {
 
   return args.options.flatMap((option): SubstitutePreview[] => {
     const exercise = args.catalog.get(option.exerciseId)
-    if (!exercise) return [] // 카탈로그에 없으면 표시하지 않는다 (루틴 교체 내구성)
+    if (!exercise || exercise.cardioType) return [] // 카탈로그에 없으면 표시하지 않는다 (루틴 교체 내구성)
 
     const recordKey = makeRecordKey(option.exerciseId, dayId)
     const lastRecord = args.lastRecordOf(recordKey)
@@ -176,13 +176,19 @@ export function routineSubstitutes(line: RoutineExercise | undefined, origin: Ex
 }
 
 /** 다른 운동의 현재 종목과 원래 종목을 모두 예약해 두어 언제든 원래 운동으로 돌아갈 수 있게 한다. */
+export function availableSubstituteKeys(entry: SessionEntry, entries: SessionEntry[], candidates: RecordKey[]): RecordKey[] {
+  if (entry.cardio?.done || entry.sets.some((set) => set.done)) return []
+  const origin = entry.substituteFor ?? entry.recordKey
+  return [...new Set([origin, ...candidates])].filter((key) => key !== entry.recordKey && entries.every((other) =>
+    other.recordKey === entry.recordKey || (other.recordKey !== key && other.substituteFor !== key),
+  ))
+}
+
 export function nextSubstituteKey(entry: SessionEntry, entries: SessionEntry[], candidates: RecordKey[]): RecordKey | undefined {
-  if (entry.sets.some((set) => set.done)) return undefined
   const origin = entry.substituteFor ?? entry.recordKey
   const cycle = [...new Set([origin, ...candidates])]
   const index = cycle.indexOf(entry.recordKey)
   const order = [...cycle.slice(index + 1), ...cycle.slice(0, Math.max(index, 0))]
-  return order.find((key) => entries.every((other) =>
-    other.recordKey === entry.recordKey || (other.recordKey !== key && other.substituteFor !== key),
-  ))
+  const available = availableSubstituteKeys(entry, entries, candidates)
+  return order.find((key) => available.includes(key))
 }

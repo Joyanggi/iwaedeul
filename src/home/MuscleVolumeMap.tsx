@@ -31,9 +31,11 @@ function bodyRegion(name: string): Region | undefined {
 
 const levels = [0, 0.37, 0.61, 0.81, 1]
 
-function Figure({ back, skinWidth, intensity }: {
+function Figure({ back, skinWidth, intensity, color, showLabel = true }: {
   back: boolean
   skinWidth: number
+  color?: string
+  showLabel?: boolean
   intensity: (region: Region) => number
 }) {
   const t = useTheme()
@@ -41,18 +43,29 @@ function Figure({ back, skinWidth, intensity }: {
   const layer = { position: 'absolute' as const, width: '100%' as const, height: '100%' as const }
   return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
     style={{ alignItems: 'center', gap: t.space[1] }}>
-    <View style={{ width: skinWidth, aspectRatio: 160 / 288 }}>
+    <View style={{ width: skinWidth, aspectRatio: 160 / 288, transform: [{ scaleX: 0.85 }] }}>
       <Image source={bodyMask} style={[layer, { tintColor: t.colors.border }]} />
       {Object.entries(masks).map(([region, asset]) => <Image key={region} source={asset} style={[layer, {
         tintColor: t.colors.textSecondary, opacity: t.scheme === 'dark' ? 0.22 : 0.17,
       }]} />)}
       {Object.entries(masks).map(([region, asset]) => {
         const alpha = intensity(region as Region)
-        return alpha > 0 ? <Image key={region} source={asset} style={[layer, { tintColor: t.colors.accent, opacity: alpha }]} /> : null
+        return alpha > 0 ? <Image key={region} source={asset} style={[layer, { tintColor: color ?? t.colors.accent, opacity: alpha }]} /> : null
       })}
       <Image source={lines} style={[layer, { tintColor: t.colors.textPrimary, opacity: 0.21 }]} />
     </View>
-    <Text variant="footnote" tone="secondary">{back ? '뒤' : '앞'}</Text>
+    {showLabel && <Text variant="footnote" tone="secondary">{back ? '뒤' : '앞'}</Text>}
+  </View>
+}
+
+export function MuscleTargetsFigure({ names, compact }: { names: string[]; compact?: boolean }) {
+  const t = useTheme()
+  const labels = new Set(names.map(bodyRegion))
+  const intensity = (region: Region) => labels.has(region) ? 1 : 0
+  const skinWidth = compact ? 34 : 48
+  return <View style={{ flexDirection: 'row', gap: t.space[1] }}>
+    <Figure back={false} skinWidth={skinWidth} intensity={intensity} color={t.colors.error.text} showLabel={false} />
+    <Figure back skinWidth={skinWidth} intensity={intensity} color={t.colors.error.text} showLabel={false} />
   </View>
 }
 

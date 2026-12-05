@@ -1,3 +1,4 @@
+import { completedCardio } from './cardio'
 import { hasStrengthWork } from './derive'
 import type { Session } from './types'
 
@@ -13,8 +14,10 @@ export function healthWorkoutFrom(session: Session) {
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return undefined
 
   if (hasStrengthWork(session)) return { id: session.id, start, end, kind: 'strength' as const }
-  if (!session.cardio || !Number.isFinite(session.cardio.minutes) || session.cardio.minutes <= 0) return undefined
-  const cardioStart = Math.max(start, end - session.cardio.minutes * 60_000)
-  const kind = cardioKinds.get(session.cardio.type.trim()) ?? 'other'
+  const records = completedCardio(session)
+  if (!records.length) return undefined
+  const cardioStart = Math.max(start, end - records.reduce((minutes, cardio) => minutes + cardio.minutes, 0) * 60_000)
+  const kinds = new Set(records.map((cardio) => cardioKinds.get(cardio.type.trim()) ?? 'other'))
+  const kind = kinds.size === 1 ? (kinds.values().next().value ?? 'other') : 'other'
   return { id: session.id, start: cardioStart, end, kind }
 }

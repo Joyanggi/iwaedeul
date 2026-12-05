@@ -2,7 +2,7 @@ import { PERSONAL_DIET_PLAN } from './dietMeals'
 import type { Exercise, Phase, RoutineTemplate, Session, SessionEntry } from './types'
 import { parseRecordKey } from './types'
 import { hasCompensation } from './compensation'
-import { cardioText } from './cardio'
+import { cardioText, completedCardio } from './cardio'
 import { hasPain, painText } from './pain'
 import { formatClock, weekdayKo } from './dates'
 import { dayLabel, sessionDayGapLine } from './dayGap'
@@ -279,9 +279,7 @@ function sessionTailLines(session: Session, nameOf: (recordKey: string) => strin
         .join(' · ')}`,
     )
   }
-  if (session.cardio) {
-    out.push(`유산소: ${cardioText(session.cardio)}`)
-  }
+  for (const cardio of completedCardio(session)) out.push(`유산소: ${cardioText(cardio)}`)
   if (session.sessionNote) out.push(`메모: ${session.sessionNote}`)
   return out
 }
@@ -316,7 +314,7 @@ export function sessionToMarkdown(
    * 내보내기도 같은 정의로 유산소·메모만 남긴다 (KK5).
    */
   if (!hasStrengthWork(session)) {
-    const label = session.cardio ? '유산소만' : '근력 기록 없음'
+    const label = completedCardio(session).length ? '유산소만' : '근력 기록 없음'
     return [
       `## ${session.date} (${weekdayKo(session.date)}) — ${label}  ${time}`,
       ...sessionTailLines(session, nameOf),

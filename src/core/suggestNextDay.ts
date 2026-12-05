@@ -1,6 +1,7 @@
+import { completedEntryCardio } from './cardio'
 import type { MuscleKey, ReturnProtocolStep, RoutineDay, RoutineTemplate, Session } from './types'
 import { daysBetween, hoursBetweenIso } from './dates'
-import { daysSinceDay, strengthSessions, weeklyVolume } from './derive'
+import { completedSessions, daysSinceDay, strengthSessions, weeklyVolume } from './derive'
 
 /**
  * Day 자동 제안 — DESIGN.md §4 볼륨 예산.
@@ -39,7 +40,7 @@ export const RECOVERY_PENALTY = 0.3
 /** "주요 부위" 정의: 그 Day 총 세트의 이 비율 이상을 차지하는 부위 */
 export const MAJOR_MUSCLE_SHARE = 0.25
 
-export type SuggestRule = 'first' | 'returnGap' | 'lowerBodyGuard' | 'volumeBudget'
+export type SuggestRule = 'first' | 'returnGap' | 'lowerBodyGuard' | 'volumeBudget' | 'cardioCycle'
 
 export interface DayScore {
   dayId: string
@@ -99,6 +100,13 @@ export function suggestNextDay(args: {
    */
   const done = strengthSessions(sessions)
   const candidates = routine.days
+  if (candidates.length && candidates.every((day) => day.exercises.length && day.exercises.every((exercise) => exercise.cardio))) {
+    const previous = completedSessions(sessions).find((session) => session.routineId === routine.id &&
+      candidates.some((day) => day.id === session.dayId) && session.entries.some((entry) => !entry.extra && completedEntryCardio(entry)))
+    const index = previous ? candidates.findIndex((day) => day.id === previous.dayId) : -1
+    return { day: candidates[(index + 1) % candidates.length], rule: 'cardioCycle', reason: '루틴 순서에 맞춘 다음 운동', scores: [],
+      gapDays: previous ? daysBetween(previous.date, today) : null }
+  }
   const last = done[0]
 
   // 규칙 0 — 기록이 없으면 첫 Day

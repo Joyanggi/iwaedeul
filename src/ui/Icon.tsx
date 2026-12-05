@@ -11,6 +11,7 @@ const symbols = {
   done: { ios: 'checkmark', android: 'check' },
   strength: { ios: 'dumbbell.fill', android: 'fitness_center' },
   play: { ios: 'play.fill', android: 'play_arrow' },
+  pause: { ios: 'pause.fill', android: 'pause' },
   timer: { ios: 'timer', android: 'timer' },
   routine: { ios: 'list.bullet', android: 'list' },
   previous: { ios: 'chevron.left', android: 'chevron_left' },
