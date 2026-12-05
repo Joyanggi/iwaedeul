@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Alert, FlatList, Keyboard, Modal, Pressable, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { doneSets } from '../core/derive'
+import { equipmentTags, filterMuscleName } from '../core/exerciseFilters'
 import { CUSTOM_EXERCISE_PREFIX, MUSCLE_SUGGESTIONS, uniqueId, validateExercise } from '../core/routineEdit'
 import { routineSubstitutes } from '../core/substitute'
 import { exerciseMuscles, parseRecordKey, type Exercise, type RoutineDay, type RoutineExercise, type RoutineTemplate, type Session } from '../core/types'
@@ -161,12 +162,12 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
   const [selection, setSelection] = useState<Exercise[] | null>(null)
   const [custom, setCustom] = useState<{ name: string; muscle: string } | null>(null)
   const musclesByExercise = useMemo(() => {
-    const result = new Map(catalog.map((exercise) => [exercise.id, new Set(exercise.catalog?.primary)]))
+    const result = new Map(catalog.map((exercise) => [exercise.id, new Set(exercise.catalog?.primary.map(filterMuscleName).filter(Boolean))]))
     for (const routine of routines) {
       for (const day of [...routine.days, ...routine.fallbackDays]) {
         for (const line of day.exercises) {
           const muscles = result.get(line.exerciseId)
-          for (const muscle of exerciseMuscles(line)) if (muscle.trim()) muscles?.add(muscle)
+          for (const muscle of exerciseMuscles(line)) if (muscle.trim()) muscles?.add(filterMuscleName(muscle))
         }
       }
     }
@@ -178,7 +179,7 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
       .map((entry) => parseRecordKey(entry.recordKey).exerciseId)))].slice(0, 20), [sessions])
   const muscleOptions = useMemo(() => [...new Set([...musclesByExercise.values()].flatMap((muscles) => [...muscles]))]
     .sort((a, b) => a.localeCompare(b, 'ko')), [musclesByExercise])
-  const equipmentOptions = useMemo(() => [...new Set(catalog.flatMap((exercise) => exercise.catalog?.equipment ? [exercise.catalog.equipment] : []))]
+  const equipmentOptions = useMemo(() => [...new Set(catalog.flatMap((exercise) => equipmentTags(exercise.catalog?.equipment)))]
     .sort((a, b) => a.localeCompare(b, 'ko')), [catalog])
   const term = exerciseQuery(query)
   const activeFilters = [muscle, equipment].filter(Boolean)
@@ -187,7 +188,7 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
     (source !== 2 || exercise.catalog?.difficulty === '초급') &&
     (source !== 3 || exercise.custom) &&
     (!muscle || musclesByExercise.get(exercise.id)?.has(muscle)) &&
-    (!equipment || exercise.catalog?.equipment === equipment) &&
+    (!equipment || equipmentTags(exercise.catalog?.equipment).includes(equipment)) &&
     (!term || [exercise.name, exercise.shortName, ...(exercise.catalog?.aliases ?? [])].some((name) => exerciseQuery(name).includes(term))))
   if (source === 1) matches.sort((a, b) => recentIds.indexOf(a.id) - recentIds.indexOf(b.id))
   else matches.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'ko'))
@@ -247,7 +248,7 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
             accessibilityLabel={value ? `${title} ${value}` : `${title} 전체`}
             accessibilityState={{ selected: selected === value }} onPress={() => change(value)}
             style={({ pressed }) => ({
-              minHeight: MIN_TOUCH, paddingHorizontal: t.space[3], justifyContent: 'center', borderRadius: t.radius.element,
+              minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, paddingHorizontal: t.space[3], alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.element,
               backgroundColor: pressed ? t.colors.overlayPressed : selected === value ? t.colors.accentMuted : t.colors.fillNeutral,
             })}>
             <Text variant="footnote" strong tone={selected === value ? 'accent' : 'primary'}>{value || '전체'}</Text>
