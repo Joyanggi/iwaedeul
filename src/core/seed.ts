@@ -1,5 +1,6 @@
 import dietPlansJson from '../data/diet-plans.json'
 import exerciseLibraryJson from '../data/exercise-library.json'
+import exerciseLibraryAdditions from '../data/exercise-library-additions.json'
 import exercisesJson from '../data/exercises.json'
 import routineJson from '../data/routine-v2.4.json'
 import { formatPlanLabel } from './diet'
@@ -16,6 +17,7 @@ export function shouldResetActiveRoutine(
 
 export const BUNDLED_EXERCISES: Exercise[] = [
   ...exercisesJson as Exercise[],
+  ...exerciseLibraryAdditions as Exercise[],
   ...exerciseLibraryJson.map(({ id, name, catalog }): Exercise => ({
     id, name, shortName: name, catalog, cueTip: '', compensationSigns: [],
     ...(catalog.equipment === '맨몸' ? { allowZeroWeight: true } : {}),

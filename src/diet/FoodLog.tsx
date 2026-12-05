@@ -166,13 +166,15 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
   const [publicQuery, setPublicQuery] = useState('')
   const [presetKey, setPresetKey] = useState<string>()
   const [selected, setSelected] = useState<MealFood[]>([])
+  const [editingSelected, setEditingSelected] = useState<MealFood>()
   const [form, setForm] = useState(() => entry ?? { id: newId(), time: meal?.time ?? hhmm(), mealId: meal?.id, name: '', qty: '', count: 1 })
   const [draft, setDraft] = useState(() => nutrientDraft(entry))
   const nutrition = readNutrients(draft)
   const invalid = Object.values(nutrition).some((value) => value !== undefined && (!Number.isFinite(value) || value < 0))
   const choices = (source === 'recent' ? recent : saved).filter((food) => foodKey(food.name, food.qty).toLowerCase().includes(query.trim().toLowerCase())).slice(0, 40)
   const preset = source === 'presets' ? presets.find(({ key }) => key === presetKey) : undefined
-  const batch = !meal || source === 'direct' || source === 'public' ? undefined : source === 'presets' ? preset?.foods : selected
+  const pending = source === 'direct' ? selected.filter((food) => food !== editingSelected) : selected
+  const batch = !meal || source === 'direct' ? undefined : [...selected, ...(preset?.foods ?? [])]
 
   function toggle(food: MealFood) {
     Keyboard.dismiss()
@@ -184,24 +186,37 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
   function editPortion(food: MealFood) {
     setForm({ ...form, name: food.name, qty: food.qty, count: food.count })
     setDraft(nutrientDraft(food))
+    setEditingSelected(selected.includes(food) ? food : undefined)
     setSource('direct')
   }
 
   return <PageSheet title={entry ? '음식 수정' : `${meal?.name ?? ''} 음식 추가`.trim()} close={close}
     footer={batch?.length ? <>
-      {!preset && batch.length === 1 && <Button title="분량과 영양 수정" variant="plain" onPress={() => editPortion(batch[0])} />}
-      <Button title={preset ? '이 식사 세트 기록' : `${batch.length}개 음식 기록`} onPress={() => {
+      {!preset && batch.length === 1 && (source === 'recent' || source === 'saved')
+        && <Button title="분량과 영양 수정" variant="plain" onPress={() => editPortion(batch[0])} />}
+      <Button title={preset && selected.length === 0 ? '이 식사 세트 기록' : `${batch.length}개 음식 기록`} onPress={() => {
         Keyboard.dismiss()
         if (meal) saveBatch(mealLogEntries(batch, meal, newId))
       }} />
     </> : undefined}>
     {!entry && <Segmented label="음식 선택 방법" values={['음식 검색', '최근', '내 음식', '식사 세트', '직접 입력']} selectedIndex={choicesOfSource.indexOf(source)}
-      onChange={(index) => { setQuery(''); setPresetKey(undefined); setSource(choicesOfSource[index] ?? 'public') }} />}
-    {source === 'public' && <PublicFoodPicker save={(food) => { if (meal) saveBatch(mealLogEntries([food], meal, newId)) }}
+      onChange={(index) => { setQuery(''); setPresetKey(undefined); setEditingSelected(undefined); setSource(choicesOfSource[index] ?? 'public') }} />}
+    {pending.length > 0 && <Collapsible title={`담은 음식 ${pending.length}개`}>
+      <Panel style={{ gap: 0, padding: 0 }}>
+        {pending.map((food, index) => <ListRow key={index} title={food.name} description={food.qty}
+          divider={index < pending.length - 1}
+          control={<Button title={`${food.name} 담은 목록에서 빼기`} icon="remove" iconOnly variant="plain"
+            onPress={() => setSelected((items) => items.filter((item) => item !== food))} />} />)}
+      </Panel>
+    </Collapsible>}
+    {source === 'public' && <PublicFoodPicker
+      add={(food) => setSelected((items) => [...items, mealFood(food)])}
+      record={meal && !selected.length ? (food) => saveBatch(mealLogEntries([food], meal, newId)) : undefined}
       query={publicQuery} onQueryChange={setPublicQuery} onEnterManually={(name) => {
         Keyboard.dismiss()
         setForm({ ...form, name, qty: '', count: 1 })
         setDraft(nutrientDraft())
+        setEditingSelected(undefined)
         setSource('direct')
       }}
       recent={recent.length > 0 ? <Section title="최근 먹은 음식">
@@ -231,9 +246,14 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
       {(!validTime.test(form.time) || invalid || (form.count > 0 && form.count % 0.5 !== 0)) && <Text variant="footnote" tone="secondary">
         {!validTime.test(form.time) ? '시간을 24시간 형식으로 입력해 주세요.' : invalid ? '영양 정보에는 0 이상의 숫자를 입력해 주세요.' : '분량 수는 0.5 단위로 입력해 주세요.'}
       </Text>}
-      <Button title={entry ? '변경 저장' : '기록하기'}
+      <Button title={entry ? '변경 저장' : pending.length ? `${pending.length + 1}개 음식 기록` : '기록하기'}
         disabled={!validTime.test(form.time) || !form.name.trim() || form.count < 0.5 || form.count % 0.5 !== 0 || invalid}
-        onPress={() => { Keyboard.dismiss(); save({ ...form, name: form.name.trim(), qty: form.qty.trim(), ...nutrition }, Boolean(entry)) }} />
+        onPress={() => {
+          Keyboard.dismiss()
+          const item = { ...form, name: form.name.trim(), qty: form.qty.trim(), ...nutrition }
+          if (meal && !entry && pending.length) saveBatch([...mealLogEntries(pending, meal, newId), item])
+          else save(item, Boolean(entry))
+        }} />
       {remove && <Button title="음식 기록 삭제" icon="trash" variant="destructive" onPress={remove} />}
     </>}
     {(source === 'recent' || source === 'saved') && <>

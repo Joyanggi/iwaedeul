@@ -1,0 +1,59 @@
+[
+  {
+    "id": "iwaedeul-pendulum-squat",
+    "name": "펜듈럼 스쿼트 머신",
+    "shortName": "펜듈럼 스쿼트",
+    "catalog": {
+      "primary": ["대퇴사두"],
+      "secondary": ["둔근"],
+      "equipment": "머신",
+      "difficulty": "중급",
+      "aliases": ["Pendulum Squat", "펜들럼 스쿼트"]
+    },
+    "cueTip": "어깨와 등을 패드에 대고, 발바닥 전체로 발판을 누르며 일어난다.",
+    "compensationSigns": []
+  },
+  {
+    "id": "iwaedeul-belt-squat",
+    "name": "벨트 스쿼트 머신",
+    "shortName": "벨트 스쿼트",
+    "catalog": {
+      "primary": ["대퇴사두"],
+      "secondary": ["둔근"],
+      "equipment": "머신",
+      "difficulty": "중급",
+      "aliases": ["Belt Squat", "힙 벨트 스쿼트"]
+    },
+    "cueTip": "벨트를 골반에 채우고, 손잡이를 가볍게 잡은 채 엉덩이와 무릎을 굽혔다 편다.",
+    "compensationSigns": []
+  },
+  {
+    "id": "iwaedeul-v-squat",
+    "name": "브이 스쿼트 머신",
+    "shortName": "브이 스쿼트",
+    "catalog": {
+      "primary": ["대퇴사두"],
+      "secondary": ["둔근"],
+      "equipment": "머신",
+      "difficulty": "중급",
+      "aliases": ["V Squat", "V스쿼트", "해머 브이 스쿼트"]
+    },
+    "cueTip": "어깨 패드를 받친 채 발 전체로 발판을 누르고, 무릎을 발끝 방향으로 움직인다.",
+    "compensationSigns": []
+  },
+  {
+    "id": "iwaedeul-assisted-dip",
+    "name": "어시스티드 딥스 머신",
+    "shortName": "어시스티드 딥스",
+    "catalog": {
+      "primary": ["삼두"],
+      "secondary": ["가슴", "전면어깨"],
+      "equipment": "머신",
+      "difficulty": "초급",
+      "aliases": ["Assisted Dip", "어시스트 딥스", "보조 딥스"]
+    },
+    "cueTip": "보조 패드에 무릎을 얹고, 팔꿈치를 굽혔다 펴서 몸을 들어 올린다. 보조 중량이 클수록 동작이 쉬워진다.",
+    "compensationSigns": [],
+    "inverseWeight": true
+  }
+]

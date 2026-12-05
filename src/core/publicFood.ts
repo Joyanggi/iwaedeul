@@ -8,30 +8,42 @@ export type PublicFood = {
   basis: number
   unit: 'g' | 'mL'
   source: string
+  packaged: 0 | 1
+  packageSize: number | null
+  serving: number | null
+  sourceUrl: string | null
 } & Record<keyof FoodNutrients, number | null>
 
 function normalized(value: string): string {
   return value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 }
 
-export function publicFoodQuery(input: string) {
+export function publicFoodQuery(input: string, packagedOnly = false) {
   const term = normalized(input)
   if (!term) return null
-  const tokens = [...new Set(input.normalize('NFKC').split(/\s+/).map(normalized).filter(Boolean))].slice(0, 6)
+  const tokens = [...new Set(input.normalize('NFKC').split(/\s+|(?<=[가-힣])(?=\d+(?:\.\d+)?(?:g|ml)\b)/i)
+    .map(normalized).filter(Boolean))].slice(0, 6)
   const combined = tokens.length > 1 ? ` OR (${tokens.map(() => 'instr(search_text, ?) > 0').join(' AND ')})` : ''
   return {
-    sql: `SELECT id, name, brand, basis, unit, kcal, proteinG, carbsG, fatG, source FROM catalog_foods
-      WHERE instr(search_text, ?) > 0${combined}
+    sql: `SELECT id, name, brand, basis, unit, kcal, proteinG, carbsG, fatG, source, packaged, packageSize, serving, sourceUrl
+      FROM catalog_foods
+      WHERE (instr(search_text, ?) > 0${combined})${packagedOnly ? ' AND packaged = 1' : ''}
       ORDER BY CASE
         WHEN search_name = ? THEN 0
         WHEN instr(' ' || search_text || ' ', ' ' || ? || ' ') > 0 THEN 1
         WHEN instr(search_name, ?) = 1 THEN 2
         WHEN instr(search_name, ?) > 0 THEN 3
         ELSE 4 END,
-        brand <> '', unit <> 'g', length(name), name, id
+        sourceUrl IS NULL, brand <> '', length(name), name, id
       LIMIT 40`,
     params: [term, ...(tokens.length > 1 ? tokens : []), term, term, term, term],
   }
+}
+
+/** Large packages may contain several portions. Use the stated serving or show the nutrient basis. */
+export function defaultPublicFoodAmount(food: PublicFood) {
+  if (food.packageSize !== null && food.packageSize <= 500) return food.packageSize
+  return food.serving ?? food.basis
 }
 
 export function publicFoodPortion(food: PublicFood, input: string) {

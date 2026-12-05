@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Alert, Pressable, ScrollView, View } from 'react-native'
 import { Stack } from 'expo-router'
 import type { BackupTables } from '../core/backup'
+import { exerciseCatalogName } from '../core/exerciseSearch'
 import { GYMBOX_ROUTINE } from '../core/gymbox'
 import { blankRoutine, defaultLineFor, finalizeRoutine, forkRoutine, nextDayId, takenDayIds, toDraft, uniqueId, usedKeys, USER_ROUTINE_PREFIX, validateDraft } from '../core/routineEdit'
 import { BUNDLED_ROUTINE } from '../core/seed'
@@ -33,7 +34,10 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
   const days = [...draft.days, ...draft.fallbackDays]
   const current = days.find((day) => day.id === selectedDay)
   const catalog = new Map(tables.exercises.map((exercise) => [exercise.id, exercise]))
-  const exerciseName = (line: RoutineExercise) => catalog.get(line.exerciseId)?.shortName ?? line.exerciseId
+  const exerciseName = (line: RoutineExercise) => {
+    const exercise = catalog.get(line.exerciseId)
+    return exercise ? exerciseCatalogName(exercise) : line.exerciseId
+  }
 
   function patchDay(change: (day: RoutineDay) => RoutineDay) {
     const patch = (day: RoutineDay) => day.id === selectedDay ? change(day) : day
@@ -167,7 +171,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
             const exercise = catalog.get(line.exerciseId)
             const alternatives = routineSubstitutes(line, exercise).filter((option) => catalog.has(option.exerciseId)).length
             const prescription = line.muscle.trim() ? `${line.sets}세트 · ${line.repMin}–${line.repMax}회` : '주 부위 선택 필요'
-            return <ListRow key={line.exerciseId} title={exercise?.shortName ?? line.exerciseId}
+            return <ListRow key={line.exerciseId} title={exerciseName(line)}
               description={alternatives ? `${prescription} · 대체 ${alternatives}개` : prescription}
               divider={index < current.exercises.length - 1} onPress={() => setSheet(line)} />
           })}

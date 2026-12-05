@@ -1,12 +1,12 @@
 import Database from 'better-sqlite3'
 import { afterAll, describe, expect, it } from 'vitest'
-import { publicFoodPortion, publicFoodQuery, type PublicFood } from '../core/publicFood'
+import { defaultPublicFoodAmount, publicFoodPortion, publicFoodQuery, type PublicFood } from '../core/publicFood'
 
-const db = new Database('assets/public-foods-2026-12.db', { readonly: true })
+const db = new Database('assets/public-foods-2026-12-packaged.db', { readonly: true })
 afterAll(() => db.close())
 
-function search(text: string) {
-  const query = publicFoodQuery(text)
+function search(text: string, packagedOnly = false) {
+  const query = publicFoodQuery(text, packagedOnly)
   return query ? db.prepare<string[], PublicFood>(query.sql).all(...query.params) : []
 }
 
@@ -36,5 +36,32 @@ describe('번들 공용 음식 DB', () => {
     const rows = search('밥')
     expect(rows).toHaveLength(40)
     expect(new Set(rows.map(({ id }) => id)).size).toBe(40)
+  })
+
+  it('제품명과 브랜드 별칭, 용량으로 제조사 표시값을 찾는다', () => {
+    const rice = search('CJ 햇반210g', true)[0]
+    expect(rice).toMatchObject({
+      name: '햇반', brand: 'CJ제일제당', packageSize: 210, basis: 210, kcal: 315, proteinG: 5,
+      source: '제품 표시사항 · CJ제일제당',
+    })
+    expect(search('햇반', true).filter((food) => food.name === '햇반' && food.packageSize === 210)).toHaveLength(1)
+    const coconut = search('셀렉스 코코넛 330mL', true).find((food) => food.sourceUrl)
+    expect(coconut).toMatchObject({ packageSize: 330, basis: 330, kcal: 90, proteinG: 20, carbsG: 4.5 })
+    expect(publicFoodPortion(coconut!, '165')).toMatchObject({ qty: '165mL', kcal: 45, proteinG: 10, carbsG: 2.25, fatG: 0 })
+  })
+
+  it('단백질 음료 용량을 먼저 쓰고 큰 제품은 포장과 참고량을 구분한다', () => {
+    const drink = search('더:단백 초코 250ml', true).find((food) => food.name === '더단백드링크 초코')!
+    expect(drink).toMatchObject({ basis: 250, serving: 200, packageSize: 250, source: '제품 표시사항 · 빙그레' })
+    expect(defaultPublicFoodAmount(drink)).toBe(250)
+    expect(publicFoodPortion(drink, '250')).toMatchObject({ qty: '250mL', proteinG: 20 })
+    expect(defaultPublicFoodAmount({ ...drink, packageSize: 4500 })).toBe(200)
+    expect(defaultPublicFoodAmount({ ...drink, basis: 100, packageSize: 4500, serving: null })).toBe(100)
+    const double = search('더단백 더블초코 350ml', true)[0]
+    expect(publicFoodPortion(double, '350')).toMatchObject({ kcal: 182, proteinG: 40 })
+    expect(publicFoodPortion(double, '350')).not.toHaveProperty('carbsG')
+    const appleQuery = search('사과 생것', true)
+    expect(appleQuery.every((food) => food.packaged === 1)).toBe(true)
+    expect(appleQuery.some((food) => food.name === '사과 · 생것')).toBe(false)
   })
 })

@@ -1,0 +1,62 @@
+[
+  {
+    "codes": ["P119-101020400-0004"],
+    "name": "더단백 드링크 더블 초코",
+    "size": 350,
+    "unit": "mL",
+    "kcal": 182,
+    "proteinG": 40,
+    "carbsG": null,
+    "fatG": null,
+    "source": "제품 표시사항 · 빙그레",
+    "url": "https://www.oliveyoung.co.kr/store/goods/getGoodsDetail.do?goodsNo=A000000257514"
+  },
+  {
+    "codes": ["P119-204020400-0894", "P119-204020400-0973"],
+    "name": "더단백드링크 초코",
+    "size": 250,
+    "unit": "mL",
+    "kcal": 105,
+    "proteinG": 20,
+    "carbsG": 7,
+    "fatG": 0.6,
+    "source": "제품 표시사항 · 빙그레",
+    "url": "https://www.gsshop.com/prd/prd.gs?prdid=1052972924"
+  },
+  {
+    "codes": ["P123-201020300-6281", "P123-201020300-2924", "P123-201020300-5470"],
+    "name": "햇반",
+    "size": 210,
+    "unit": "g",
+    "kcal": 315,
+    "proteinG": 5,
+    "carbsG": 70,
+    "fatG": 1.5,
+    "source": "제품 표시사항 · CJ제일제당",
+    "url": "https://emile.emarteveryday.co.kr/product/ProductView?skuCode=8801007202709"
+  },
+  {
+    "codes": ["P109-801080100-6140", "P109-801080100-6141"],
+    "name": "셀렉스 프로핏 SPORTS 코코넛",
+    "size": 330,
+    "unit": "mL",
+    "kcal": 90,
+    "proteinG": 20,
+    "carbsG": 4.5,
+    "fatG": 0,
+    "source": "제품 표시사항 · 매일유업",
+    "url": "https://productguide.maeil.com/products/wpi-e40105ae"
+  },
+  {
+    "codes": ["P109-801080100-0745"],
+    "name": "셀렉스 프로핏 SPORTS 초콜릿",
+    "size": 330,
+    "unit": "mL",
+    "kcal": 99,
+    "proteinG": 20,
+    "carbsG": 2.9,
+    "fatG": 0.8,
+    "source": "제품 표시사항 · 매일유업",
+    "url": "https://productguide.maeil.com/products/wpi"
+  }
+]
