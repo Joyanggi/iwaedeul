@@ -10,6 +10,7 @@ const symbols = {
   circle: { ios: 'circle', android: 'radio_button_unchecked' },
   done: { ios: 'checkmark', android: 'check' },
   strength: { ios: 'dumbbell.fill', android: 'fitness_center' },
+  cardio: { ios: 'figure.run', android: 'directions_run' },
   play: { ios: 'play.fill', android: 'play_arrow' },
   pause: { ios: 'pause.fill', android: 'pause' },
   timer: { ios: 'timer', android: 'timer' },

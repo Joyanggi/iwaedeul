@@ -94,7 +94,7 @@ export default function WorkoutScreen() {
   const closeGuide = useCallback(() => setGuide(null), [])
   const [finishedId, setFinishedId] = useState<string | null>(null)
   const [finishing, setFinishing] = useState(false)
-  const [addOpen, setAddOpen] = useState(false)
+  const [addKind, setAddKind] = useState<0 | 1 | null>(null)
   const [remap, setRemap] = useState(false)
   const [swapKey, setSwapKey] = useState<string | null>(null)
   const [exportingHealth, setExportingHealth] = useState(false)
@@ -137,6 +137,12 @@ export default function WorkoutScreen() {
   const restEntry = focus && focusedEntry && !focusedEntry.skipped && !focusedEntry.cardio ? focusedEntry
     : scheduledWork.find((entry) => doneSets(entry).length < workSetRows(entry))
   const exerciseName = (key: string) => exerciseLabel(catalog, parseRecordKey(key).exerciseId)
+  const addChoices = shownRoutine?.days.flatMap((candidate) => candidate.exercises.flatMap((line) => {
+    const key = makeRecordKey(line.exerciseId, recordDayIdOf(candidate))
+    return workout.entries.some((entry) => entry.recordKey === key) ? [] : [{ key, line, dayName: candidate.name }]
+  })) ?? []
+  const cardioChoices = tables.exercises.filter((exercise) => exercise.cardioType &&
+    !workout.entries.some((entry) => parseRecordKey(entry.recordKey).exerciseId === exercise.id))
 
   function save(change: (s: Session) => Session) {
     try { return changeSession(workout.id, change) } catch { Alert.alert('운동을 저장하지 못했습니다.'); return undefined }
@@ -493,34 +499,34 @@ export default function WorkoutScreen() {
       </View>}
     </View>}
     {!editing && focus && focusedEntry ? renderEntry(focusedEntry, 0) : workout.entries.map(renderEntry)}
-    {!editing && <Button title="종목 추가" icon="add" variant="secondary" onPress={() => setAddOpen(true)} />}
-    {!editing && addOpen && <PageSheet title="종목 추가" close={() => setAddOpen(false)}>
-      <Section title="다른 운동일"><Panel style={{ padding: 0, gap: 0 }}>
-      {shownRoutine?.days.flatMap((candidate) => candidate.exercises.map((line) => {
-        const key = makeRecordKey(line.exerciseId, recordDayIdOf(candidate))
-        if (workout.entries.some((e) => e.recordKey === key)) return null
-        return <ListRow key={key} title={exerciseLabel(catalog, line.exerciseId)} description={candidate.name} onPress={() => {
-          const cardio = line.cardio
-          const result = save((s) => {
-            if (cardio) return applyAddExercise(s, { recordKey: key, cardio })
-            const prefill = buildPrefill({ sessions: tables.sessions, routine: shownRoutine, recordKey: key, routineExercise: line, phase, scales, inverse: isInverseKey(catalog, key) })
-            return applyAddExercise(s, { recordKey: key, setCount: line.sets, reps: prefill.best?.reps ?? line.repMin, weight: prefill.best?.weight ?? 0 })
-          })
-          if (result) { setFocusIndex(result.entries.length - 1); setAddOpen(false) }
-        }} />
-      }))}
-      </Panel></Section>
-      <Section title="유산소"><Panel style={{ padding: 0, gap: 0 }}>
-        {tables.exercises.flatMap((exercise) => {
-          if (!exercise.cardioType || workout.entries.some((entry) => parseRecordKey(entry.recordKey).exerciseId === exercise.id)) return []
+    {!editing && <Button title="종목 추가" icon="add" variant="secondary" onPress={() => setAddKind(0)} />}
+    {!editing && addKind !== null && <PageSheet title="종목 추가" close={() => setAddKind(null)}>
+      <Segmented label="추가할 종목 유형" values={['루틴 종목', '유산소']} selectedIndex={addKind}
+        onChange={(index) => setAddKind(index === 1 ? 1 : 0)} />
+      {addKind === 0 ? <Panel style={{ padding: 0, gap: 0 }}>
+        {(!shownRoutine || addChoices.length === 0) && <Text tone="secondary" style={{ padding: t.space[4] }}>추가할 루틴 종목이 없어요.</Text>}
+        {shownRoutine && addChoices.map(({ key, line, dayName }) => <ListRow key={key} title={exerciseLabel(catalog, line.exerciseId)}
+          description={dayName} onPress={() => {
+            const cardio = line.cardio
+            const result = save((s) => {
+              if (cardio) return applyAddExercise(s, { recordKey: key, cardio })
+              const prefill = buildPrefill({ sessions: tables.sessions, routine: shownRoutine, recordKey: key, routineExercise: line, phase, scales, inverse: isInverseKey(catalog, key) })
+              return applyAddExercise(s, { recordKey: key, setCount: line.sets, reps: prefill.best?.reps ?? line.repMin, weight: prefill.best?.weight ?? 0 })
+            })
+            if (result) { setFocusIndex(result.entries.length - 1); setAddKind(null) }
+          }} />)}
+      </Panel> : <Panel style={{ padding: 0, gap: 0 }}>
+        {cardioChoices.length === 0 && <Text tone="secondary" style={{ padding: t.space[4] }}>추가할 유산소 종목이 없어요.</Text>}
+        {cardioChoices.flatMap((exercise) => {
+          if (!exercise.cardioType) return []
           const key = makeRecordKey(exercise.id, day ? recordDayIdOf(day) : workout.dayId)
           const cardio = { type: exercise.cardioType, minutes: exerciseHistory(tables.sessions, key)[0]?.cardio?.minutes ?? 20 }
           return [<ListRow key={key} title={exercise.name} onPress={() => {
             const result = save((s) => applyAddExercise(s, { recordKey: key, cardio }))
-            if (result) { setFocusIndex(result.entries.length - 1); setAddOpen(false) }
+            if (result) { setFocusIndex(result.entries.length - 1); setAddKind(null) }
           }} />]
         })}
-      </Panel></Section>
+      </Panel>}
     </PageSheet>}
     {editing && shownRoutine && <Section><Panel>
       <Button title={remap ? 'Day 선택 닫기' : '기록의 Day 변경'} variant="secondary" onPress={() => setRemap(!remap)} />

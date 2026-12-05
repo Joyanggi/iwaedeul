@@ -41,7 +41,7 @@ export function ExerciseMotion({ motion, machineExample = false }: { motion: Exe
         <Animated.Image accessible={false} source={motion.start} resizeMode="contain" style={[layer, { opacity: startOpacity }]} />
         <Animated.Image accessible={false} source={motion.end} resizeMode="contain" style={[layer, { opacity: transition }]} />
       </View>
-      {wide && <View style={{ justifyContent: 'center' }}><MuscleTargetsFigure names={motion.muscles} compact /></View>}
+      {wide && <View style={{ justifyContent: 'center' }}><MuscleTargetsFigure names={motion.muscles} /></View>}
     </View>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -56,7 +56,7 @@ export function ExerciseMotion({ motion, machineExample = false }: { motion: Exe
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
       <Icon name="circle" color={t.colors.error.text} size={t.type.footnote} />
       <Text variant="footnote" strong style={{ flex: 1, minWidth: 0 }}>주로 쓰는 부위 · {motion.muscles.join(', ')}</Text>
-      {!wide && <MuscleTargetsFigure names={motion.muscles} compact />}
+      {!wide && <MuscleTargetsFigure names={motion.muscles} />}
     </View>
     {machineExample && <Text variant="caption1" tone="secondary">같은 유형의 기구로 시범을 보여줘요.</Text>}
   </View>

@@ -68,6 +68,7 @@ export default function HistoryScreen() {
   const inverse = key ? isInverseKey(catalog, key) : false
   const cardioMetric = points.some((point) => point.cardio)
   const metric = HISTORY_METRICS[inverse ? 1 : metricIndex]
+  const filterDetails = [start ? `${start} ~ ${today}` : dayFilter && periods[period], sort !== 0 && sorts[sort]].filter(Boolean).join(' · ')
   const labels = ['월', '화', '수', '목', '금', '토', '일']
 
   function move(amount: number) {
@@ -143,11 +144,12 @@ export default function HistoryScreen() {
           onPress={() => router.push({ pathname: '/workout', params: { id: s.id } })} />
       })}
     </Panel></Section>
-    </> : <Section title={chosenExercise ? nameFor(chosenExercise.exerciseId) : '종목별 기록'}>
+    </> : <View style={{ gap: t.space[3] }}>
+      <Text variant="title2" strong accessibilityRole="header">{chosenExercise ? nameFor(chosenExercise.exerciseId) : '종목별 기록'}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[2] }}>
         <View style={{ flex: 1, minWidth: 130, gap: t.space[1] }}>
           <Text strong>{dayFilter ? dayLabel(dayFilter) : periods[period]}</Text>
-          <Text variant="footnote" tone="secondary">{[start ? `${start} ~ ${today}` : dayFilter && periods[period], sort !== 0 && sorts[sort]].filter(Boolean).join(' · ')}</Text>
+          {!!filterDetails && <Text variant="footnote" tone="secondary">{filterDetails}</Text>}
         </View>
         <Button title="기간과 정렬" icon="filter" variant="secondary" onPress={() => setFilterOpen(true)} />
       </View>
@@ -164,7 +166,7 @@ export default function HistoryScreen() {
         </Section>
       </PageSheet>}
       {keys.length === 0 && <Panel><Text tone="secondary">이 기간에 완료한 운동 기록이 없어요.</Text></Panel>}
-      {chosenExercise && <Panel>
+      {chosenExercise && <Section><Panel>
         <Button title="종목 목록" icon="previous" variant="plain" onPress={() => setKey(null)} />
         {!inverse && !cardioMetric && <Segmented label="종목 기록 지표" values={HISTORY_METRICS.map(({ label }) => label)} selectedIndex={metricIndex} onChange={setMetricIndex} />}
         {inverse && !cardioMetric && <Text variant="footnote" tone="secondary">완료한 반복 수</Text>}
@@ -173,9 +175,9 @@ export default function HistoryScreen() {
           date: point.date, value: point.cardio?.minutes ?? point[metric.key],
           detail: point.cardio ? cardioText(point.cardio) : `${point.sets.length}세트 · ${point.totalReps}회`,
         }))} unit={cardioMetric ? '분' : metric.unit} />
-      </Panel>}
+      </Panel></Section>}
       {!chosenExercise && keys.length > 0 && <>
-        <Panel>
+        <Panel style={{ padding: 0 }}>
           <TextField accessibilityLabel="기록에서 종목 찾기" placeholder="종목 이름 검색" value={query} onChangeText={setQuery}
             autoCorrect={false} clearButtonMode="while-editing" />
           {hits.length === 0 && <>
@@ -183,17 +185,18 @@ export default function HistoryScreen() {
             <Button title="종목 전체 보기" variant="plain" onPress={() => setQuery('')} />
           </>}
         </Panel>
-        {hits.map((info) => <Panel key={info.recordKey} style={{ padding: 0, gap: 0 }}>
+        {hits.map((info) => <Section key={info.recordKey}>
           <ListRow title={nameFor(info.exerciseId)} description={dayLabel(info.dayId)} divider={false}
+            icon={catalog.get(info.exerciseId)?.cardioType ? 'cardio' : 'strength'}
             value={`기록 ${info.sessionCount}회`} valueTone="accent" onPress={() => setKey(info.recordKey)} />
-        </Panel>)}
+        </Section>)}
       </>}
-      {!!key && points.map((point) => <ListRow key={point.sessionId} title={calendarDayLabel(point.date)} description={[
+      {!!key && points.map((point) => <Section key={point.sessionId}><ListRow divider={false} title={calendarDayLabel(point.date)} description={[
         point.cardio ? cardioText(point.cardio) : point.sets.map((s) => `${s.weight}kg×${s.reps}`).join(' · '),
         point.pain ? '통증 기록' : '',
         notes.has(point.sessionId) ? noteLineText(notes.get(point.sessionId)!) : '',
       ].filter(Boolean).join('\n')} value={point.cardio ? undefined : inverse ? `${point.totalReps}회` : `추정 1RM ${Math.round(point.bestE1rm)}kg`}
-        onPress={() => router.push({ pathname: '/workout', params: { id: point.sessionId } })} />)}
-    </Section>}
+        onPress={() => router.push({ pathname: '/workout', params: { id: point.sessionId } })} /></Section>)}
+    </View>}
   </Screen>
 }
