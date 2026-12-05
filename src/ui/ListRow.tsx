@@ -23,7 +23,7 @@ export function ListRow({ title, description, value, valueTone = 'secondary', di
   const t = useTheme()
   const label = [title, description, value].filter(Boolean).join(', ')
   const marked = radio ? selected ?? false : checked
-  const role = radio ? 'radio' : checked === undefined ? 'button' : 'checkbox'
+  const role = radio || checked === undefined ? 'button' : 'checkbox'
   const row = (
     <View style={{
       minHeight: MIN_TOUCH,
@@ -59,7 +59,7 @@ export function ListRow({ title, description, value, valueTone = 'secondary', di
     <View>
       {onPress
         ? <Pressable accessibilityRole={role} accessibilityLabel={label}
-            accessibilityState={marked === undefined ? { selected } : { checked: marked }} onPress={onPress}
+            accessibilityState={radio || checked === undefined ? { selected } : { checked }} onPress={onPress}
             style={({ pressed }) => ({ backgroundColor: pressed ? t.colors.overlayPressed : selected ? t.colors.accentMuted : 'transparent' })}>{row}</Pressable>
         : row}
       {separator}
