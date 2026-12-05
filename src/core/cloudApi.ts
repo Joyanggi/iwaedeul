@@ -1,3 +1,4 @@
+import { parseCatalogChanges, type CatalogKind } from './managedCatalog'
 import { rowKey, syncTables, type RemoteChange, type RemoteSyncRow, type SyncTable } from './syncPlan'
 
 export interface CloudSession {
@@ -113,6 +114,11 @@ export function createCloudApi(config: CloudConfig, send: typeof fetch = fetch, 
   }
 
   return {
+    async catalogChanges(kind: CatalogKind, after: number) {
+      const body = JSON.stringify({ p_kind: kind, p_after: after })
+      const response = await request('/rest/v1/rpc/managed_catalog_changes', { method: 'POST', body })
+      return parseCatalogChanges(await json(response), after)
+    },
     async community(token: string, procedure: 'list' | 'comments' | 'profile' | 'publish' | 'action', body: object) {
       const response = await request(`/rest/v1/rpc/community_catalog_${procedure}`, {
         method: 'POST', body: JSON.stringify(body),

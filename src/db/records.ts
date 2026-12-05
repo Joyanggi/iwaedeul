@@ -2,7 +2,7 @@ import { eq, isNull } from 'drizzle-orm'
 import { GYMBOX_CATALOG, GYMBOX_ROUTINE } from '../core/gymbox'
 import { isSecretSettingKey } from '../core/secrets'
 import { pickActiveRoutine } from '../core/readModel'
-import { exerciseInUse, usedKeys } from '../core/routineEdit'
+import { exerciseInUse, routineExerciseIds, usedKeys } from '../core/routineEdit'
 import { BUNDLED_DIET_PLANS, BUNDLED_EXERCISES, BUNDLED_ROUTINE } from '../core/seed'
 import type { DietDay, DietPlan, Exercise, ExerciseSetting, RoutineTemplate, Session } from '../core/types'
 import type { AppDb } from './importBackup'
@@ -114,6 +114,11 @@ export function writeRoutine(db: AppDb, routine: RoutineTemplate, catalog: Exerc
     }
     const row = routineRow(routine)
     tx.insert(t.routines).values(row).onConflictDoUpdate({ target: t.routines.id, set: { body: row.body } }).run()
+    const usedIds = routineExerciseIds(routine)
+    // Save a catalog snapshot for backup and record labels. Newer public edits stay in the device catalog.
+    const managed = tx.select().from(t.managedExercises).all()
+      .filter(({ id }) => usedIds.has(id) && !catalog.some((item) => item.id === id))
+    for (const { body } of managed) tx.insert(t.exercises).values(exerciseRow(body)).onConflictDoNothing().run()
     for (const exercise of catalog) {
       const item = exerciseRow(exercise)
       tx.insert(t.exercises).values(item).onConflictDoUpdate({ target: t.exercises.id, set: { body: item.body } }).run()

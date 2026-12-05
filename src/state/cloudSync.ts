@@ -1,7 +1,7 @@
 import { addNetworkStateListener, getNetworkStateAsync, type NetworkState } from 'expo-network'
 import { useEffect, useSyncExternalStore } from 'react'
 import { AppState } from 'react-native'
-import { cloudConfig, CloudError, createCloudApi, type CloudSession } from '../core/cloudApi'
+import { CloudError, type CloudSession } from '../core/cloudApi'
 import { pickOpenSession } from '../core/readModel'
 import { receiveAccountRecords, runSyncCycle } from '../core/syncEngine'
 import { hasUserData, joinCase } from '../core/syncPlan'
@@ -12,9 +12,8 @@ import { getGoogleCredential } from '../platform/googleSignIn'
 import { getCloudSession, setCloudSession } from '../platform/secureToken'
 import { hashRecord } from '../platform/sha256'
 import { currentRecords, refreshRecords, useRecords } from './store'
+import { cloudApi as api } from './cloudClient'
 
-const config = cloudConfig(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
-const api = config && createCloudApi(config)
 export const cloudAvailable = api !== null
 
 type CloudStatus =

@@ -149,6 +149,7 @@ export interface ExerciseCatalogDetails {
 export interface Exercise {
   id: string // "incline-chest-press"
   cardioType?: string
+  catalogHidden?: boolean
   name: string // "인클라인 체스트프레스 머신"
   shortName: string // "인클라인 프레스"
   /**

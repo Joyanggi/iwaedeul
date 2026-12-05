@@ -25,7 +25,7 @@ import { makeRecordKey, parseRecordKey, recordDayIdOf, type Phase, type Session,
 import { buildScaleMap, formatLadder, isInverseKey, parseLadder, scaleFor } from '../core/weightScale'
 import { healthWorkoutStatus, writeHealthWorkout } from '../platform/workoutDevice'
 import { changeSession, finishSession, removeSession, saveExerciseNote, useRecords } from '../state/store'
-import { Badge, Button, Collapsible, Icon, ListRow, PageSheet, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
+import { Badge, Button, Collapsible, ListRow, PageSheet, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
 import { ButtonRow, LabeledField, NumberField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
 import { CardioFields } from '../session/CardioFields'
@@ -100,6 +100,7 @@ export default function WorkoutScreen() {
   const [exportingHealth, setExportingHealth] = useState(false)
   const [focus, setFocus] = useState(true)
   const [focusIndex, setFocusIndex] = useState<number | null>(null)
+  const [jumpOpen, setJumpOpen] = useState(false)
 
   const shown = finishedId ? tables?.sessions.find((s) => s.id === finishedId) : session
   const shownRoutine = routine ?? (shown && tables?.routines.find((r) => r.id === shown.routineId))
@@ -141,7 +142,7 @@ export default function WorkoutScreen() {
     const key = makeRecordKey(line.exerciseId, recordDayIdOf(candidate))
     return workout.entries.some((entry) => entry.recordKey === key) ? [] : [{ key, line, dayName: candidate.name }]
   })) ?? []
-  const cardioChoices = tables.exercises.filter((exercise) => exercise.cardioType &&
+  const cardioChoices = tables.exercises.filter((exercise) => exercise.cardioType && !exercise.catalogHidden &&
     !workout.entries.some((entry) => parseRecordKey(entry.recordKey).exerciseId === exercise.id))
 
   function save(change: (s: Session) => Session) {
@@ -197,6 +198,7 @@ export default function WorkoutScreen() {
   function renderCardio(entry: SessionEntry, cardio: NonNullable<SessionEntry['cardio']>, index: number) {
     const key = entry.recordKey
     const name = exerciseName(key)
+    const motion = motionFor(parseRecordKey(key).exerciseId)
     const originKey = entry.substituteFor ?? key
     const origin = parseRecordKey(originKey)
     const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry)
@@ -250,6 +252,7 @@ export default function WorkoutScreen() {
           </View>
           {tools}
         </View>
+        {motion && <Panel><ExerciseMotion key={key} motion={motion} autoPlay /></Panel>}
         {body}
       </> : <Collapsible title={`${name} · ${status}`} defaultOpen={index === 0} action={tools}>{body}</Collapsible>}
     </Section>
@@ -347,6 +350,7 @@ export default function WorkoutScreen() {
               guide={!editing && line && settingValue(tables?.settings ?? [], 'tempoGuide', false) ? () => {
                 stopRest(workout.id)
                 setGuide({
+                  label: `${exerciseName(key)} · ${set.warmup ? '워밍업' : '세트'} ${ordinal}`,
                   phases: tempoPhasesFor(exercise?.tempo, line.group, settingValue<AEccentricSec>(tables?.settings ?? [], 'aEccentricSec', DEFAULT_A_ECCENTRIC)),
                   max: line.repMax,
                   countIn: settingValue<CountInSec>(tables?.settings ?? [], 'tempoCountInSec', DEFAULT_COUNT_IN_SEC),
@@ -367,9 +371,9 @@ export default function WorkoutScreen() {
           { title: '워밍업', accessibilityLabel: '워밍업 추가', onPress: () => { stopRest(workout.id); save((s) => applyAddSet(s, key, { warmup: true })) } },
           { title: entry.skipped ? '건너뛰기 해제' : '건너뛰기', onPress: () => save((s) => applySkipped(s, key, !entry.skipped)), disabled: entry.sets.some((s) => s.done) },
         ]} />
-        {(motion || exercise?.cueTip || previousNote || entry.performedOrder !== null || line?.note || (!editing && prefill?.lastSets.length)) && <Collapsible title="자세와 직전 세트"><Panel>
-          {motion && <ExerciseMotion key={exercise?.id} motion={motion} machineExample={exercise?.id.startsWith('gymbox-')} />}
-          {exercise?.cueTip && <Text tone="secondary">{exercise.cueTip}</Text>}
+        {((!focused && (motion || exercise?.cueTip)) || previousNote || entry.performedOrder !== null || line?.note || (!editing && prefill?.lastSets.length)) && <Collapsible title="자세와 직전 세트"><Panel>
+          {!focused && motion && <ExerciseMotion key={exercise?.id} motion={motion} machineExample={exercise?.id.startsWith('gymbox-')} />}
+          {!focused && exercise?.cueTip && <Text tone="secondary">{exercise.cueTip}</Text>}
           {line?.note && <Text variant="footnote" tone="secondary">{line.note}</Text>}
           {!editing && !!prefill?.lastSets.length && <Text variant="footnote" tone="secondary">직전 {prefill.lastSets.map((set) => `${set.weight}kg×${set.reps}`).join(' · ')}</Text>}
           {!editing && prefill?.lastVerdict?.kind === 'hold' && <Text variant="footnote" tone="secondary">{holdReasonText(prefill.lastVerdict.reason)}</Text>}
@@ -415,6 +419,10 @@ export default function WorkoutScreen() {
           </View>
           {tools}
         </View>
+        {(motion || exercise?.cueTip) && <Panel>
+          {motion ? <ExerciseMotion key={key} motion={motion} autoPlay machineExample={exercise?.id.startsWith('gymbox-')}
+            cue={exercise?.cueTip || motion.clip?.cue} /> : <Text tone="secondary">{exercise?.cueTip}</Text>}
+        </Panel>}
         {rows}
       </> : <Collapsible title={`${exercise?.shortName ?? key} · ${setStatus}`} defaultOpen={entryIndex === 0} action={tools}>
         {rows}
@@ -490,14 +498,28 @@ export default function WorkoutScreen() {
       {focus && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Button title="이전 종목" icon="previous" iconOnly variant="secondary" disabled={visibleIndex === 0}
           onPress={() => setFocusIndex(visibleIndex - 1)} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-          <Icon name="routine" color={t.colors.textAccent} />
-          <Text variant="footnote" tone="secondary" strong numeric>종목 {visibleIndex + 1}/{workout.entries.length}</Text>
+        <View style={{ flex: 1, minWidth: 0, marginHorizontal: t.space[2] }}>
+          <Button title={`종목 목록 ${visibleIndex + 1}/${workout.entries.length}`}
+            accessibilityLabel={`종목 선택, ${workout.entries.length}개 중 ${visibleIndex + 1}번째`} icon="routine" variant="outline"
+            onPress={() => setJumpOpen(true)} />
         </View>
         <Button title="다음 종목" icon="next" iconOnly variant="secondary" disabled={visibleIndex === workout.entries.length - 1}
           onPress={() => setFocusIndex(visibleIndex + 1)} />
       </View>}
     </View>}
+    {!editing && focus && jumpOpen && <PageSheet title="운동할 종목 선택" close={() => setJumpOpen(false)}>
+      <Section>
+        {workout.entries.map((entry, index) => {
+          const completed = entry.cardio ? Number(entry.cardio.done) : doneSets(entry).length
+          const total = entry.cardio ? 1 : workSetRows(entry)
+          const status = entry.skipped ? '건너뜀' : completed >= total && total > 0 ? '완료'
+            : completed > 0 ? `${completed}/${total}세트` : '대기 중'
+          return <ListRow key={entry.recordKey} title={exerciseName(entry.recordKey)}
+            description={`${index + 1}번째 · ${status}`} radio selected={index === visibleIndex}
+            divider={index < workout.entries.length - 1} onPress={() => { setFocusIndex(index); setJumpOpen(false) }} />
+        })}
+      </Section>
+    </PageSheet>}
     {!editing && focus && focusedEntry ? renderEntry(focusedEntry, 0) : workout.entries.map(renderEntry)}
     {!editing && <Button title="종목 추가" icon="add" variant="secondary" onPress={() => setAddKind(0)} />}
     {!editing && addKind !== null && <PageSheet title="종목 추가" close={() => setAddKind(null)}>

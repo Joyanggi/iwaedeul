@@ -8,6 +8,8 @@ import UserNotifications
 
 public final class WorkoutDeviceModule: Module {
   private var player: AVAudioPlayer?
+  private lazy var speech = AVSpeechSynthesizer()
+  private var timePickerOpen = false
   private var picker: JsonPicker?
   private let healthStore = HKHealthStore()
   private let healthSyncKey = "writeFinishedWorkoutsToHealth"
@@ -150,6 +152,29 @@ public final class WorkoutDeviceModule: Module {
       }
     }.runOnQueue(.main)
 
+    AsyncFunction("pickReminderTime") { (value: String, promise: Promise) in
+      guard !self.timePickerOpen, let presenter = self.appContext?.utilities?.currentViewController() else {
+        promise.resolve(nil)
+        return
+      }
+      self.timePickerOpen = true
+      let controller = ReminderTimeSheet(value: value) { result in
+        self.timePickerOpen = false
+        promise.resolve(result)
+      }
+      let navigation = UINavigationController(rootViewController: controller)
+      navigation.modalPresentationStyle = .pageSheet
+      navigation.isModalInPresentation = true
+      navigation.sheetPresentationController?.detents = [.medium(), .large()]
+      presenter.present(navigation, animated: true)
+    }.runOnQueue(.main)
+
+    Function("speakTempo") { (text: String, volume: Double, ignoreSilent: Bool) in
+      DispatchQueue.main.async {
+        self.speakTempo(text, volume: volume, ignoreSilent: ignoreSilent)
+      }
+    }
+
     Function("cancelRest") { (id: String) in
       let center = UNUserNotificationCenter.current()
       center.removePendingNotificationRequests(withIdentifiers: [id])
@@ -259,7 +284,24 @@ public final class WorkoutDeviceModule: Module {
     }
   }
 
+  private func speakTempo(_ text: String, volume: Double, ignoreSilent: Bool) {
+    guard !text.isEmpty, volume.isFinite else { return }
+    let audio = AVAudioSession.sharedInstance()
+    do {
+      try audio.setCategory(ignoreSilent ? .playback : .ambient, options: ignoreSilent ? [.mixWithOthers] : [])
+      try audio.setActive(true)
+    } catch { return }
+    speech.stopSpeaking(at: .immediate)
+    let line = AVSpeechUtterance(string: text)
+    line.voice = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == "ko-KR" }
+      .max { $0.quality.rawValue < $1.quality.rawValue } ?? AVSpeechSynthesisVoice(language: "ko-KR")
+    line.rate = AVSpeechUtteranceDefaultSpeechRate
+    line.volume = Float(min(max(volume, 0), 1))
+    speech.speak(line)
+  }
+
   private func stopTone() {
+    speech.stopSpeaking(at: .immediate)
     player?.stop()
     player = nil
     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -291,6 +333,56 @@ public final class WorkoutDeviceModule: Module {
       append(Int16(sin(2 * .pi * frequency * t) * envelope * 22_000))
     }
     return data
+  }
+}
+
+private final class ReminderTimeSheet: UIViewController {
+  private let picker = UIDatePicker()
+  private let value: String
+  private let finish: (String?) -> Void
+  private var calendar: Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    return calendar
+  }
+
+  init(value: String, finish: @escaping (String?) -> Void) {
+    self.value = value
+    self.finish = finish
+    super.init(nibName: nil, bundle: nil)
+  }
+
+  required init?(coder: NSCoder) { return nil }
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    title = "알림 시간"
+    view.backgroundColor = .systemGroupedBackground
+    navigationItem.leftBarButtonItem = UIBarButtonItem(title: "취소", style: .plain, target: self, action: #selector(cancel))
+    navigationItem.rightBarButtonItem = UIBarButtonItem(title: "완료", style: .done, target: self, action: #selector(save))
+    picker.datePickerMode = .time
+    picker.preferredDatePickerStyle = .wheels
+    picker.calendar = calendar
+    picker.timeZone = calendar.timeZone
+    picker.accessibilityLabel = "알림 시간"
+    let time = value.split(separator: ":").compactMap { Int($0) }
+    if time.count == 2, let date = calendar.date(from: DateComponents(year: 2000, month: 1, day: 1, hour: time[0], minute: time[1])) {
+      picker.date = date
+    }
+    picker.translatesAutoresizingMaskIntoConstraints = false
+    view.addSubview(picker)
+    NSLayoutConstraint.activate([
+      picker.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+      picker.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+      picker.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 16),
+    ])
+  }
+
+  @objc private func cancel() { dismiss(animated: true) { self.finish(nil) } }
+  @objc private func save() {
+    let result = calendar.dateComponents([.hour, .minute], from: picker.date)
+    let value = String(format: "%02d:%02d", result.hour ?? 0, result.minute ?? 0)
+    dismiss(animated: true) { self.finish(value) }
   }
 }
 

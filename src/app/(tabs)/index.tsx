@@ -17,7 +17,6 @@ import { FirstRunStart } from '../../onboarding/GettingStarted'
 import { SyncNotice } from '../../home/SyncNotice'
 import { WeekDots } from '../../home/WeekDots'
 import { Banner, Button, Collapsible, Divider, Icon, ListRow, PageSheet, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../../ui'
-import { HabitOtter } from '../../ui/HabitOtter'
 import { WorkoutDayPicker } from '../../home/WorkoutDayPicker'
 
 function BannerCard({ banner, dismiss, openAccount }: {
@@ -66,7 +65,7 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
               style={({ pressed }) => ({
                 flexDirection: 'row', alignItems: 'center', gap: t.space[2], flexShrink: 1, maxWidth: '68%', minWidth: MIN_TOUCH,
                 minHeight: MIN_TOUCH, paddingHorizontal: t.space[3], paddingVertical: t.space[1],
-                borderRadius: t.radius.element, backgroundColor: pressed ? t.colors.overlayPressed : t.colors.bgCard,
+                borderRadius: t.radius.element, backgroundColor: pressed ? t.colors.overlayPressed : 'transparent',
               })}>
               <View style={{ flexShrink: 1, minWidth: 0, gap: t.space[0.5] }} accessible={false}>
                 <Text variant="caption1" tone="secondary">루틴</Text>
@@ -75,16 +74,9 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
               <Icon name="next" size={t.type.footnote} color={t.colors.textAccent} />
             </Pressable>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], marginBottom: t.space[1] }}>
-            <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
-              <Text variant="largeTitle" strong accessibilityRole="header" style={{ fontWeight: t.weight.bold }}>{card.dayName}</Text>
-              {card.subtitle && <Text variant="footnote" tone="secondary">{card.subtitle}</Text>}
-            </View>
-            <View style={{ width: t.space[12] + t.space[4], height: t.space[12] + t.space[4], borderRadius: t.radius.container, backgroundColor: t.colors.bgCard,
-              alignItems: 'center', justifyContent: 'center' }}>
-              {card.resuming ? <Icon name="strength" size={t.type.title1} color={t.colors.textAccent} />
-                : <HabitOtter size={t.space[12] + t.space[3]} />}
-            </View>
+          <View style={{ minWidth: 0, gap: t.space[1], marginBottom: t.space[1] }}>
+            <Text variant="largeTitle" strong accessibilityRole="header" style={{ fontWeight: t.weight.bold }}>{card.dayName}</Text>
+            {card.subtitle && <Text variant="footnote" tone="secondary">{card.subtitle}</Text>}
           </View>
           {actions}
           {!returnChoice && card.gapNotice && <Text variant="footnote" tone="secondary">{card.gapNotice}</Text>}

@@ -38,3 +38,13 @@ export const syncMeta = sqliteTable('sync_meta', {
   id: text('id').primaryKey().notNull(),
   body: jsonBody<SyncMeta>(),
 })
+
+export const managedExercises = sqliteTable('managed_exercises', {
+  id: text('id').primaryKey(),
+  body: jsonBody<Exercise>(),
+})
+
+export const managedCatalogMeta = sqliteTable('managed_catalog_meta', {
+  id: text('id').primaryKey(),
+  body: jsonBody<{ revision: number }>(),
+})

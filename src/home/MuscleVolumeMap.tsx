@@ -43,7 +43,7 @@ function Figure({ back, skinWidth, intensity, color, showLabel = true }: {
   const layer = { position: 'absolute' as const, width: '100%' as const, height: '100%' as const }
   return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
     style={{ alignItems: 'center', gap: t.space[1] }}>
-    <View style={{ width: skinWidth, aspectRatio: 160 / 288, transform: [{ scaleX: 0.85 }] }}>
+    <View style={{ width: skinWidth, aspectRatio: 160 / 288 }}>
       <Image source={bodyMask} style={[layer, { tintColor: t.colors.border }]} />
       {Object.entries(masks).map(([region, asset]) => <Image key={region} source={asset} style={[layer, {
         tintColor: t.colors.textSecondary, opacity: t.scheme === 'dark' ? 0.22 : 0.17,

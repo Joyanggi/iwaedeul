@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Keyboard, Linking, View } from 'react-native'
-import { searchDeliveryFoods } from '../core/deliveryCatalog'
 import type { MealFood } from '../core/mealPresets'
 import { defaultPublicFoodAmount, publicFoodPortion, type PublicFood } from '../core/publicFood'
 import { Button, LabeledField, ListRow, Panel, Segmented, Text, TextField, useTheme } from '../ui'
+import { usePublicFoodRevision } from '../state/managedCatalog'
 import { searchPublicFoods } from '../db/publicFoodCatalog'
 
 const scopes = ['all', 'packaged', 'delivery'] as const
@@ -28,22 +28,20 @@ export function PublicFoodPicker({ selected, onSelect, add, record, recent, quer
   const [amount, setAmount] = useState('')
   const [scope, setScope] = useState<Scope>('all')
   const term = query.trim()
+  const revision = usePublicFoodRevision()
 
   useEffect(() => {
     if (!term && scope !== 'delivery') return
     let current = true
     const timer = setTimeout(() => {
-      const delivery = scope === 'packaged' ? [] : searchDeliveryFoods(term)
-      const request = scope === 'delivery' ? Promise.resolve(delivery)
-        : searchPublicFoods(term, scope === 'packaged').then((foods) => [...delivery, ...foods].slice(0, 40))
-      void request.then((foods) => {
+      void searchPublicFoods(term, scope === 'packaged', scope === 'delivery').then((foods) => {
         if (current) setResults({ query: term, scope, foods })
       }).catch(() => {
         if (current) setResults({ query: term, scope, failed: true })
       })
     }, 140)
     return () => { current = false; clearTimeout(timer) }
-  }, [term, scope, retry])
+  }, [term, scope, retry, revision])
 
   if (selected) {
     const portion = publicFoodPortion(selected, amount)
