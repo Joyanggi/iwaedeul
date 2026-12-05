@@ -7,6 +7,7 @@ import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/rea
 import { A_ECCENTRIC_OPTIONS, COUNT_IN_OPTIONS, DEFAULT_A_ECCENTRIC, DEFAULT_COUNT_IN_SEC } from '../../core/tempo'
 import type { Phase } from '../../core/types'
 import { readReturnPreference, RETURN_PROFILE_KEY, RETURN_RECOMMENDATIONS_KEY, returnProfiles } from '../../core/returnPreference'
+import { GuideSheet } from '../../onboarding/GettingStarted'
 import { HealthPanel } from '../../settings/HealthPanel'
 import { AccountDeletion, AccountPanel } from '../../settings/AccountPanel'
 import { useCloudStatus } from '../../state/cloudSync'
@@ -24,6 +25,7 @@ export default function SettingsScreen() {
   const t = useTheme()
   const { tables } = useRecords()
   const cloud = useCloudStatus()
+  const [showGuide, setShowGuide] = useState(false)
   const [bodyWeight, setBodyWeight] = useState<string | null>(null)
   if (!tables) return <Screen title="설정"><Text>설정을 여는 중입니다.</Text></Screen>
   const { settings, sessions } = tables
@@ -107,6 +109,10 @@ export default function SettingsScreen() {
         onPress={() => { set('bodyWeightKg', bodyWeight.trim() ? Number(bodyWeight.replace(',', '.')) : null); setBodyWeight(null) }} />}
     </Panel></Section>}
     <HealthPanel />
+    <Section title="도움말">
+      <ListRow title="앱 사용 가이드" icon="routine" divider={false} onPress={() => setShowGuide(true)} />
+    </Section>
+    {showGuide && <GuideSheet close={() => setShowGuide(false)} />}
     <AccountDeletion />
   </Screen>
 }

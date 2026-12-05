@@ -1,35 +1,10 @@
-import { View } from 'react-native'
+import { Image, View, useWindowDimensions } from 'react-native'
 import type { MuscleBar } from '../core/dashboard'
 import { Collapsible, ListRow, Panel, Section, Text, useTheme } from '../ui'
+import { bodyMask, muscleMasks } from './muscleMapAssets'
 
 type Region = 'chest' | 'upperChest' | 'shoulders' | 'frontShoulders' | 'rearShoulders' | 'biceps' | 'triceps' | 'arms' |
   'forearms' | 'core' | 'upperBack' | 'lats' | 'lowerBack' | 'hips' | 'quads' | 'hamstrings' | 'adductors' | 'calves' | 'legs'
-
-type Shape = readonly [region: Region | null, x: number, y: number, width: number, height: number, angle?: number]
-
-const WIDTH = 124
-const HEIGHT = 223
-
-const frontCenter: Shape[] = [
-  [null, 49, 5, 26, 31], [null, 53, 30, 18, 19], [null, 46, 46, 32, 68],
-  ['core', 51, 72, 22, 37], [null, 47, 101, 30, 23],
-]
-const frontPairs: Shape[] = [
-  ['shoulders', 27, 44, 21, 23, 31], ['frontShoulders', 37, 51, 11, 17, 16], ['upperChest', 42, 47, 20, 11, 9], ['chest', 41, 56, 21, 18, 5],
-  ['biceps', 22, 63, 17, 29, 15], ['forearms', 16, 89, 15, 32, 14], [null, 13, 116, 13, 18, 10],
-  ['core', 43, 74, 13, 31, -8], ['hips', 39, 101, 19, 23], ['quads', 34, 119, 21, 51, 10],
-  ['adductors', 48, 119, 11, 42, 8], ['calves', 32, 168, 17, 40, 4], [null, 24, 205, 24, 13, -8],
-]
-const backCenter: Shape[] = [
-  [null, 49, 5, 26, 31], [null, 53, 30, 18, 19], [null, 45, 46, 34, 68],
-  ['lowerBack', 51, 86, 22, 24],
-]
-const backPairs: Shape[] = [
-  ['rearShoulders', 27, 44, 21, 23, 31], ['upperBack', 43, 45, 19, 31, -9], ['lats', 39, 65, 18, 37, -12],
-  ['triceps', 22, 63, 17, 29, 15], ['forearms', 16, 89, 15, 32, 14], [null, 13, 116, 13, 18, 10],
-  ['hips', 39, 102, 23, 27], ['hamstrings', 34, 127, 23, 44, 10],
-  ['calves', 32, 169, 17, 39, 4], [null, 24, 205, 24, 13, -8],
-]
 
 function bodyRegion(name: string): Region | undefined {
   const key = name.toLowerCase().replace(/[\s_-]/g, '')
@@ -54,23 +29,28 @@ function bodyRegion(name: string): Region | undefined {
   if (/하체|^다리$|^legs?$/.test(key)) return 'legs'
 }
 
-function Figure({ back, fill }: { back: boolean; fill: (region: Region) => { color: string; intensity: number } }) {
+const levels = [0, 0.37, 0.61, 0.81, 1]
+
+function Figure({ back, skinWidth, intensity }: {
+  back: boolean
+  skinWidth: number
+  intensity: (region: Region) => number
+}) {
   const t = useTheme()
-  const center = back ? backCenter : frontCenter
-  const pairs = back ? backPairs : frontPairs
-  const shapes: Shape[] = [...center, ...pairs.flatMap(([region, x, y, width, height, angle = 0]): Shape[] => [
-    [region, x, y, width, height, angle], [region, WIDTH - x - width, y, width, height, -angle],
-  ])]
-  return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignItems: 'center', gap: t.space[1] }}>
-    <View style={{ width: WIDTH, height: HEIGHT }}>
-      {shapes.map(([region, left, top, width, height, angle = 0], i) => {
-        const ink = region ? fill(region) : undefined
-        const radius = Math.min(width, height) * 0.44
-        return <View key={i} style={{ position: 'absolute', left, top, width, height, borderRadius: radius, backgroundColor: t.colors.fillNeutral,
-          borderColor: t.colors.bgCard, borderWidth: 1, overflow: 'hidden', transform: [{ rotate: `${angle}deg` }] }}>
-          {ink && <View style={{ flex: 1, backgroundColor: ink.color, opacity: ink.intensity }} />}
-        </View>
+  const { lines, ...masks } = muscleMasks[back ? 'back' : 'front']
+  const layer = { position: 'absolute' as const, width: '100%' as const, height: '100%' as const }
+  return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+    style={{ alignItems: 'center', gap: t.space[1] }}>
+    <View style={{ width: skinWidth, aspectRatio: 160 / 288 }}>
+      <Image source={bodyMask} style={[layer, { tintColor: t.colors.border }]} />
+      {Object.entries(masks).map(([region, asset]) => <Image key={region} source={asset} style={[layer, {
+        tintColor: t.colors.textSecondary, opacity: t.scheme === 'dark' ? 0.22 : 0.17,
+      }]} />)}
+      {Object.entries(masks).map(([region, asset]) => {
+        const alpha = intensity(region as Region)
+        return alpha > 0 ? <Image key={region} source={asset} style={[layer, { tintColor: t.colors.accent, opacity: alpha }]} /> : null
       })}
+      <Image source={lines} style={[layer, { tintColor: t.colors.textPrimary, opacity: 0.21 }]} />
     </View>
     <Text variant="footnote" tone="secondary">{back ? '뒤' : '앞'}</Text>
   </View>
@@ -80,32 +60,43 @@ export function MuscleVolumeMap({ bars, sessionCount, minSessionsToJudge }: {
   bars: MuscleBar[]; sessionCount: number; minSessionsToJudge: number
 }) {
   const t = useTheme()
+  const { width } = useWindowDimensions()
+  const skinWidth = Math.max(72, Math.min(138, (width - t.space[5] * 2 - t.space[4] * 2 - t.space[3] * 3) / 2))
   const regions = new Map<Region, number>()
   for (const { muscle, performed } of bars) {
     const region = bodyRegion(muscle)
     if (region) regions.set(region, Math.max(regions.get(region) ?? 0, performed))
   }
   const max = Math.max(1, ...bars.map(({ performed }) => performed))
-  const intensity = (value: number) => value <= 0 ? 0 : [0.34, 0.58, 0.8, 1][Math.min(3, Math.ceil(4 * value / max) - 1)]
-  const fill = (region: Region) => {
+  const intensity = (region: Region) => {
     const fallback = region === 'biceps' || region === 'triceps' ? 'arms'
       : region === 'quads' || region === 'hamstrings' ? 'legs' : undefined
-    const value = regions.get(region) ?? (fallback ? regions.get(fallback) : undefined) ?? 0
-    return { color: t.colors.accent, intensity: intensity(value) }
+    const broad = region === 'rearShoulders' || region === 'frontShoulders' ? regions.get('shoulders') : undefined
+    const value = regions.get(region) ?? broad ?? (fallback ? regions.get(fallback) : undefined) ?? 0
+    return levels[Math.min(4, Math.ceil(4 * value / max))]
   }
 
+  const leading = bars.filter(({ performed }) => performed > 0).sort((a, b) => b.performed - a.performed).slice(0, 3)
+
   return <Section title="주간 부위별 볼륨"><Panel>
-    <View style={{ flexDirection: 'row', justifyContent: 'space-evenly' }}>
-      <Figure back={false} fill={fill} />
-      <Figure back fill={fill} />
+    <View accessible accessibilityLabel={leading.length ? leading.map(({ muscle, performed }) => `${muscle} ${performed}세트`).join(', ') : '이번 주 완료한 근력 세트가 없습니다'}
+      style={{ flexDirection: 'row', justifyContent: 'space-evenly', backgroundColor: t.colors.bgSurface,
+        borderRadius: t.radius.container, paddingVertical: t.space[3] }}>
+      <Figure back={false} skinWidth={skinWidth} intensity={intensity} />
+      <Figure back skinWidth={skinWidth} intensity={intensity} />
     </View>
+    {leading.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
+      {leading.map(({ muscle, performed }) => <View key={muscle} style={{ backgroundColor: t.colors.accentMuted, padding: t.space[2], borderRadius: t.radius.element }}>
+        <Text variant="footnote" tone="accent" strong numeric>{muscle} {performed}세트</Text>
+      </View>)}
+    </View> : <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>이번 주 완료한 근력 세트가 없어요.</Text>}
     <View accessibilityLabel="밝은 색은 세트가 적고 진한 색은 세트가 많음"
       style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space[2] }}>
       <Text variant="footnote" tone="secondary">0세트</Text>
-      {[0, 0.34, 0.58, 0.8, 1].map((opacity) => <View key={opacity} style={{ width: 14, height: 10, borderRadius: 3, backgroundColor: t.colors.fillNeutral }}>
+      {levels.map((opacity) => <View key={opacity} style={{ width: 14, height: 10, borderRadius: 3, backgroundColor: t.colors.fillNeutral }}>
         <View style={{ flex: 1, borderRadius: 3, opacity, backgroundColor: t.colors.accent }} />
       </View>)}
-      <Text variant="footnote" tone="secondary">많음</Text>
+      <Text variant="footnote" tone="secondary">{max > 1 ? `${max}세트` : '많음'}</Text>
     </View>
     <Collapsible title="부위별 세트와 목표">
       {bars.length ? bars.map(({ muscle, performed, target, exposures, underFrequency }) => <ListRow key={muscle}

@@ -1,57 +1,38 @@
 import { View } from 'react-native'
 import { weekdayKo } from '../core/dates'
 import type { WeekDot } from '../core/dashboard'
-import { Section, Text, useTheme } from '../ui'
+import { Button, Icon, Panel, Section, Text, useTheme } from '../ui'
 
-/**
- * 이번 주 월~일 도트 (DESIGN.md §5.1). 완료 = 주황 점, 오늘 = 링. 같은 날 두 세션이면 ×2.
- * **도트는 "헬스장에 간 날"이다** (X3) — 유산소만 한 날도 완료로 표시된다.
- * 디로드·Phase 카운터는 근력 세션만 센다. 두 숫자가 갈릴 때만 그 사실을 한 줄로 알린다.
- */
-export function WeekDots({ dots, target, strengthCount }: { dots: WeekDot[]; target: number; strengthCount: number }) {
+export function WeekDots({ dots, target, strengthCount, openHistory }: {
+  dots: WeekDot[]; target: number; strengthCount: number; openHistory: () => void
+}) {
   const t = useTheme()
   const total = dots.reduce((n, d) => n + d.count, 0)
-  return (
-    <Section title="이번 주">
-      <View style={{ padding: t.space[4], gap: t.space[3] }}>
-        <Text strong numeric>
-          {total}/{target}회
-        </Text>
-        {total !== strengthCount && (
-          <Text variant="footnote" tone="secondary">
-            유산소도 주간 운동에 포함합니다. 디로드·Phase에는 근력 {strengthCount}회를 반영합니다.
-          </Text>
-        )}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          {dots.map((dot) => (
-            <View key={dot.date} accessible accessibilityLabel={`${weekdayKo(dot.date)}요일${dot.isToday ? ', 오늘' : ''}, 운동 ${dot.count}회`}
-              style={{ alignItems: 'center', gap: t.space[1], flex: 1 }}>
-              <View
-                style={{
-                  width: t.space[8],
-                  height: t.space[8],
-                  borderRadius: t.radius.page,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: dot.count > 0 ? t.colors.accentMuted : t.colors.fillNeutral,
-                  borderWidth: dot.isToday ? 2 : 0,
-                  borderColor: t.colors.accent,
-
-                }}
-              >
-                {dot.count > 1 ? (
-                  <Text variant="caption1" tone="accent" strong numeric>{dot.count}</Text>
-                ) : dot.count === 1 ? (
-                  <View style={{ width: t.space[2], height: t.space[2], borderRadius: t.radius.inner, backgroundColor: t.colors.accent }} />
-                ) : null}
-              </View>
-              <Text variant="footnote" tone="secondary">
-                {weekdayKo(dot.date)}
-              </Text>
-            </View>
-          ))}
+  return <Section>
+    <Panel>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] }}>
+        <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: t.space[2] }}>
+          <Text strong accessibilityRole="header">이번 주</Text>
+          <Text variant="title2" numeric strong tone="accent" accessibilityLabel={`목표 ${target}회 중 ${total}회`}>{total}<Text variant="footnote" tone="secondary"> / {target}회</Text></Text>
         </View>
+        <Button title="운동 기록 보기" icon="calendar" iconOnly variant="plain" onPress={openHistory} />
       </View>
-    </Section>
-  )
+      <View style={{ flexDirection: 'row', gap: t.space[1] }}>
+        {dots.map((dot) => (
+          <View key={dot.date} accessible accessibilityLabel={`${weekdayKo(dot.date)}요일${dot.isToday ? ', 오늘' : ''}, 운동 ${dot.count}회`}
+            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: t.space[1], minHeight: t.space[12],
+              paddingVertical: t.space[2], borderRadius: t.radius.element,
+              backgroundColor: dot.isToday ? t.colors.accentMuted : t.colors.bgSurface }}>
+            <Text variant="caption1" tone={dot.isToday ? 'accent' : 'secondary'} strong={dot.isToday}>{weekdayKo(dot.date)}</Text>
+            <Text strong numeric tone={dot.isToday ? 'accent' : 'primary'}>{Number(dot.date.slice(8))}</Text>
+            <View style={{ height: t.space[4], justifyContent: 'center' }}>
+              {dot.count > 1 ? <Text variant="caption2" tone="accent" strong numeric>×{dot.count}</Text>
+                : dot.count === 1 ? <Icon name="done" size={t.type.caption2} color={t.colors.textAccent} /> : null}
+            </View>
+          </View>
+        ))}
+      </View>
+      {total !== strengthCount && <Text variant="footnote" tone="secondary">운동 {total}회 중 근력 {strengthCount}회 · 운동 주기에는 근력만 반영</Text>}
+    </Panel>
+  </Section>
 }

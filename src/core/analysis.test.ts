@@ -5,6 +5,7 @@ import {
   strengthRecordKeys,
   strengthTrend,
   weeklyBars,
+  weeklyWorkload,
 } from './analysis'
 import { addDays } from './dates'
 import { e1rm } from './derive'
@@ -183,4 +184,17 @@ describe('주간 수행 횟수 바 (§5.4)', () => {
     ]
     expect(weeklyBars(sessions, week(0), 1, 3)[0]).toMatchObject({ count: 3, met: true })
   })
+})
+
+it('주간 운동량은 종료된 본세트만 집계하며 보조 무게는 운동량에서 제외한다', () => {
+  const session = withSets(MON, LAT, [{ weight: 40, reps: 10 }, { weight: 10, reps: 5 }])
+  const entry = session.entries.find(({ recordKey }) => recordKey === LAT)!
+  entry.sets[1].warmup = true
+  const single = { ...session, entries: [entry] }
+  const open = { ...single, endedAt: undefined, id: 'open' }
+  const rows = weeklyWorkload([single, open], week(1), 2, 3, () => false)
+  expect(rows.map(({ count, sets, volume }) => ({ count, sets, volume }))).toEqual([
+    { count: 1, sets: 1, volume: 400 }, { count: 0, sets: 0, volume: 0 },
+  ])
+  expect(weeklyWorkload([single], week(0), 1, 3, (key) => key === LAT)[0]).toMatchObject({ count: 1, sets: 1, volume: 0 })
 })

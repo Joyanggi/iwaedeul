@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { AccessibilityInfo, Animated, Easing, View } from 'react-native'
+import { Animated, Easing, View } from 'react-native'
 import { useCloudStatus } from '../state/cloudSync'
 import { Icon, Text, useTheme } from '../ui'
+import { useReduceMotion } from '../ui/useReduceMotion'
 
 export function SyncNotice() {
   const t = useTheme()
@@ -9,16 +10,9 @@ export function SyncNotice() {
   const [dismissedAt, setDismissedAt] = useState<string | null>(null)
   const [turn] = useState(() => new Animated.Value(0))
   const [opacity] = useState(() => new Animated.Value(1))
-  const [reduceMotion, setReduceMotion] = useState(true)
+  const reduceMotion = useReduceMotion()
   const completedAt = phase === 'done' && status.kind === 'active' ? status.lastSyncAt : null
   const working = status.kind === 'active' && (phase === 'checking' || phase === 'uploading')
-
-  useEffect(() => {
-    let active = true
-    void AccessibilityInfo.isReduceMotionEnabled().then((value) => { if (active) setReduceMotion(value) }).catch(() => undefined)
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion)
-    return () => { active = false; subscription.remove() }
-  }, [])
 
   useEffect(() => {
     if (!working || reduceMotion) return

@@ -13,6 +13,7 @@ import { currentRecords, finishSession, removeSession, startFresh, useRecords } 
 import { ButtonRow } from '../../ui/Fields'
 import { homeModel, type BannerView, type HomeModel } from '../../home/homeModel'
 import { MuscleVolumeMap } from '../../home/MuscleVolumeMap'
+import { GettingStarted } from '../../onboarding/GettingStarted'
 import { SyncNotice } from '../../home/SyncNotice'
 import { WeekDots } from '../../home/WeekDots'
 import { Banner, Button, Collapsible, Divider, Icon, ListRow, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../../ui'
@@ -33,7 +34,7 @@ function BannerCard({ banner, dismiss, openAccount }: {
   )
 }
 
-function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, openRoutines, openAccount }: {
+function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, openRoutines, openAccount, openHistory }: {
   m: HomeModel
   applyReturn: boolean
   setApplyReturn: (v: boolean) => void
@@ -42,6 +43,7 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
   openDiet: () => void
   openRoutines: () => void
   openAccount: () => void
+  openHistory: () => void
 }) {
   const t = useTheme()
   const [bannersOpen, setBannersOpen] = useState(false)
@@ -52,35 +54,43 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
   const details = [!returnChoice && card.reason, card.staleLine].filter(Boolean)
   return (
     <>
-      <Section>
-        <Panel>
-          <Pressable accessibilityRole="button" accessibilityLabel={`루틴 변경 · 현재 ${header.routineName}`} onPress={openRoutines}
-            style={({ pressed }) => ({
-              minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: t.space[3], paddingHorizontal: t.space[3],
-              paddingVertical: t.space[2], borderRadius: t.radius.element, backgroundColor: pressed ? t.colors.overlayPressed : t.colors.fillNeutral,
-            })}>
-            <Text strong style={{ flex: 1 }}>{header.routineName}</Text>
-            <Icon name="swap" color={t.colors.textAccent} />
-          </Pressable>
-          <View style={{ gap: t.space[1] }}>
-            <Text variant="footnote" tone="secondary">{card.resuming ? '진행 중인 운동' : '다음 운동'}</Text>
-            <Text variant="title1" strong accessibilityRole="header">{card.dayName}</Text>
-            {card.subtitle && <Text variant="footnote" tone="secondary">{card.subtitle}</Text>}
+      <Section tone="accent">
+        <Panel style={{ padding: t.space[5] }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+            <Text variant="footnote" tone="accent" strong style={{ flex: 1 }}>
+              {card.resuming ? '진행 중인 운동' : '다음 운동'}
+            </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={`루틴 변경 · 현재 ${header.routineName}`} onPress={openRoutines}
+              style={({ pressed }) => ({
+                flexDirection: 'row', alignItems: 'center', gap: t.space[1], maxWidth: '68%', minWidth: MIN_TOUCH,
+                minHeight: MIN_TOUCH, paddingHorizontal: t.space[2], borderRadius: t.radius.element,
+                backgroundColor: pressed ? t.colors.overlayPressed : 'transparent',
+              })}>
+              <Text variant="footnote" tone="accent" strong numberOfLines={1} style={{ flexShrink: 1 }}>{header.routineName}</Text>
+              <Icon name="swap" size={t.type.footnote} color={t.colors.textAccent} />
+            </Pressable>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], marginBottom: t.space[1] }}>
+            <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
+              <Text variant="largeTitle" strong accessibilityRole="header" style={{ fontWeight: t.weight.bold }}>{card.dayName}</Text>
+              {card.subtitle && <Text variant="footnote" tone="secondary">{card.subtitle}</Text>}
+            </View>
+            <View style={{ width: t.space[12], height: t.space[12], borderRadius: t.radius.container, backgroundColor: t.colors.bgCard,
+              alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="strength" size={t.type.title1} color={t.colors.textAccent} />
+            </View>
           </View>
           {actions}
-          {card.gapNotice && <Text variant="footnote" tone="secondary">{card.gapNotice}</Text>}
-          {details.length > 0 && <Collapsible title="추천 근거">
-            <Text variant="footnote" tone="secondary">{details.join(' · ')}</Text>
-          </Collapsible>}
+          {!returnChoice && card.gapNotice && <Text variant="footnote" tone="secondary">{card.gapNotice}</Text>}
         </Panel>
       </Section>
 
-      {returnChoice && <Section title="복귀 조정">
-        <Banner tone="accent" title={returnChoice.title}>
+      {returnChoice && <Section>
+        <Banner tone="accent" title="복귀 조정" message={returnChoice.title}>
           <Segmented label="복귀 조정" values={['적용', '안 함']} selectedIndex={applyReturn ? 0 : 1} onChange={(i) => setApplyReturn(i === 0)} />
         </Banner>
       </Section>}
-      <WeekDots dots={m.week.dots} target={m.week.target} strengthCount={m.week.strengthCount} />
+      <WeekDots dots={m.week.dots} target={m.week.target} strengthCount={m.week.strengthCount} openHistory={openHistory} />
 
       {shown.map((b) => (
         <BannerCard key={b.id} banner={b} dismiss={dismiss} openAccount={openAccount} />
@@ -89,61 +99,66 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
 
       {m.diet ? (
         <Section>
-          <ListRow title={m.diet.label} value={m.diet.value} divider={false} onPress={openDiet} />
+          <ListRow icon="food" title={m.diet.label} value={m.diet.value} divider={false} onPress={openDiet} />
         </Section>
       ) : null}
 
       <MuscleVolumeMap bars={m.volume.bars} sessionCount={m.volume.sessionCount} minSessionsToJudge={m.volume.minSessionsToJudge} />
 
-      <Section title="주기">
-        <View style={{ padding: t.space[4], gap: t.space[3] }}>
-          {cycle.currentPhase === 0 && (
-            <>
-              <View style={{ gap: t.space[2] }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      <Section>
+        <Collapsible title="운동 주기">
+          <View style={{ padding: t.space[4], gap: t.space[3] }}>
+            {cycle.currentPhase === 0 && (
+              <>
+                <View style={{ gap: t.space[2] }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text variant="footnote" tone="secondary">
+                      적응 단계
+                    </Text>
+                    <Text strong numeric>
+                      {cycle.phase0.streak}/{cycle.phase0.target}주
+                    </Text>
+                  </View>
+                  <ProgressBar value={Math.min(cycle.phase0.streak, cycle.phase0.target) / cycle.phase0.target} tone={cycle.phase0.achieved ? 'success' : 'accent'} />
                   <Text variant="footnote" tone="secondary">
-                    적응 단계
-                  </Text>
-                  <Text strong numeric>
-                    {cycle.phase0.streak}/{cycle.phase0.target}주
+                    주 {cycle.minSessionsPerWeek}회 이상 연속
+                    {cycle.phase0.allowanceUsed > 0 && ` · 주 ${cycle.minSessionsPerWeek - 1}회 통과 ${cycle.phase0.allowanceUsed}회 사용`}
+                    {cycle.phase0.achieved && ' · 조건 충족! 설정에서 Phase 1로 전환할 수 있어요'}
                   </Text>
                 </View>
-                <ProgressBar value={Math.min(cycle.phase0.streak, cycle.phase0.target) / cycle.phase0.target} tone={cycle.phase0.achieved ? 'success' : 'accent'} />
+                <Divider />
+              </>
+            )}
+            <View style={{ gap: t.space[2] }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text variant="footnote" tone="secondary">
-                  주 {cycle.minSessionsPerWeek}회 이상 연속
-                  {cycle.phase0.allowanceUsed > 0 && ` · 주 ${cycle.minSessionsPerWeek - 1}회 통과 ${cycle.phase0.allowanceUsed}회 사용`}
-                  {cycle.phase0.achieved && ' · 조건 충족! 설정에서 Phase 1로 전환할 수 있어요'}
+                  다음 디로드까지
+                </Text>
+                <Text strong numeric>
+                  {cycle.deload.performedWeeks}/{cycle.deload.target}주
                 </Text>
               </View>
-              <Divider />
-            </>
-          )}
-          <View style={{ gap: t.space[2] }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <ProgressBar value={Math.min(cycle.deload.performedWeeks, cycle.deload.target) / cycle.deload.target} tone={cycle.deload.due ? 'warning' : 'accent'} />
               <Text variant="footnote" tone="secondary">
-                다음 디로드까지
-              </Text>
-              <Text strong numeric>
-                {cycle.deload.performedWeeks}/{cycle.deload.target}주
+                주 {cycle.minSessionsPerWeek}회 이상 운동한 주를 세어요.
               </Text>
             </View>
-            <ProgressBar value={Math.min(cycle.deload.performedWeeks, cycle.deload.target) / cycle.deload.target} tone={cycle.deload.due ? 'warning' : 'accent'} />
-            <Text variant="footnote" tone="secondary">
-              주 {cycle.minSessionsPerWeek}회 이상 운동한 주를 세어요.
-            </Text>
           </View>
-        </View>
+        </Collapsible>
       </Section>
 
-      {m.scores.length > 0 && (
+      {(details.length > 0 || m.scores.length > 0) && (
         <Section>
-          <Collapsible title="추천 운동 자세히 보기">
+          <Collapsible title="추천 근거">
+            {details.length > 0 && <Text tone="secondary" style={{ paddingHorizontal: t.space[4], paddingBottom: t.space[3] }}>
+              {details.join(' · ')}
+            </Text>}
             {m.scores.map((s) => (
               <ListRow key={s.dayId} title={s.penalized ? `${s.name} · 회복 우선` : s.name} description={s.detail} value={s.scoreText} />
             ))}
-            <Text variant="footnote" tone="secondary" style={{ padding: t.space[4] }}>
+            {m.scores.length > 0 && <Text variant="footnote" tone="secondary" style={{ padding: t.space[4] }}>
               ★ 이번 주 아직 운동하지 않은 부위
-            </Text>
+            </Text>}
           </Collapsible>
         </Section>
       )}
@@ -218,6 +233,15 @@ export default function Index() {
     ])
   }
 
+  function setup(selectRoutine: boolean) {
+    try {
+      startFresh()
+      if (selectRoutine) router.push('/routines')
+    } catch {
+      Alert.alert('초기 설정을 저장하지 못했습니다.')
+    }
+  }
+
   const adaptation = gymboxAdaptation(today)
   const setCount = gymbox && selected && tables
     ? [...gymboxPlan(selected, today, settingValue(tables.settings, 'gymboxHipThrust', false)).values()].reduce((sum, n) => sum + n, 0)
@@ -226,27 +250,21 @@ export default function Index() {
   return (
     <Screen title="오늘" headerAction={<SyncNotice />}>
       {failed ? <Banner tone="warning" title="기록을 열 수 없습니다." message="앱을 종료한 뒤 다시 열어 주세요." /> : model === null ? <ActivityIndicator /> : model.empty ? (
-        <View style={{ alignItems: 'stretch', gap: t.space[4], paddingVertical: t.space[6] }}>
-          <Text variant="title2" strong>운동 기록 시작하기</Text>
-          <Text tone="secondary">운동과 식단 기록은 인터넷이 없어도 이 기기에 저장돼요.</Text>
-          <Button title="새로 시작" onPress={() => {
-            try { startFresh() } catch { Alert.alert('초기 설정을 저장하지 못했습니다.') }
-          }} />
-          {cloudAvailable && <Button title="로그인" variant="secondary" onPress={() => router.navigate('/settings')} />}
-        </View>
+        <GettingStarted firstRun finish={() => setup(true)} skip={() => setup(false)}
+          signIn={cloudAvailable && !signedIn ? () => router.navigate('/settings') : undefined} />
       ) : (
         <View style={{ gap: t.space[6] }}>
           <Home m={model} openDiet={() => router.navigate({ pathname: '/diet', params: { date: today } })}
-            openAccount={() => router.navigate('/settings')}
+            openAccount={() => router.navigate('/settings')} openHistory={() => router.navigate('/history')}
             openRoutines={() => router.push('/routines')} applyReturn={applyReturn} setApplyReturn={setApplyReturn} dismiss={(id) => setDismissed((d) => ({ ...d, [id]: true }))}
             actions={<>
               {gymbox && !model.card.resuming && <Text variant="footnote" tone="secondary">
                 {adaptation === 0 ? `정식 적응 시작 ${GYMBOX_START} · 미리 기록 가능` : adaptation === 1 ? '1주차 적응 · 종목당 1~2세트 · RIR 3~4' : adaptation === 2 ? '2주차 적응 · 정규 세트의 약 75%' : '정규 루틴'}{setCount === null ? '' : ` · 오늘 ${setCount}세트`}
               </Text>}
-              <Button title={model.card.cta} icon="play" onPress={() => begin()} />
+              <Button title={model.card.resuming ? '운동 이어서 하기' : '운동 시작'} accessibilityLabel={model.card.cta} icon="play" onPress={() => begin()} />
               <View style={{ flexDirection: 'row', gap: t.space[2] }}>
-                <View style={{ flex: 1 }}><Button title={picking ? '선택 닫기' : '운동 변경'} icon={picking ? 'close' : 'repeat'} variant="secondary" onPress={() => setPicking(!picking)} /></View>
-                <View style={{ flex: 1 }}><Button title="디로드" accessibilityLabel="디로드로 시작" icon="lighter" variant="secondary" onPress={() => begin(true)} disabled={model.card.resuming} /></View>
+                <View style={{ flex: 1 }}><Button title={picking ? '선택 닫기' : '운동 변경'} icon={picking ? 'close' : 'repeat'} variant="plain" onPress={() => setPicking(!picking)} /></View>
+                <View style={{ flex: 1 }}><Button title="디로드" accessibilityLabel="디로드로 시작" icon="lighter" variant="plain" onPress={() => begin(true)} disabled={model.card.resuming} /></View>
               </View>
               {picking && <>
                 {gymbox && routine ? <Text variant="footnote" tone="secondary">{gymboxSchedule(routine, frequency).map(({ day }) => day.name).join(' → ')}</Text> : null}

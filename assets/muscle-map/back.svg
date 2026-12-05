@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 288">
+  <g id="rearShoulders">
+    <path fill="#fff" d="M28 70q7-10 25-13l-6 19-10 10-10-7zM132 70q-7-10-25-13l6 19 10 10 10-7z"/>
+  </g>
+  <g id="upperBack">
+    <path fill="#fff" d="M74 45l4 4-1 45-12-10-13-13 4-12 11-4zM86 45l-4 4 1 45 12-10 13-13-4-12-11-4z"/>
+  </g>
+  <g id="lats">
+    <path fill="#fff" d="M51 74q10 10 22 20l-7 25-11-4-7-23zM109 74q-10 10-22 20l7 25 11-4 7-23z"/>
+  </g>
+  <g id="lowerBack">
+    <path fill="#fff" d="M79 94h2l12 28-13 10-13-10z"/>
+  </g>
+  <g id="triceps">
+    <path fill="#fff" d="M26 83q11 4 15 10l-8 19-12-1zM134 83q-11 4-15 10l8 19 12-1z"/>
+  </g>
+  <g id="forearms">
+    <path fill="#fff" d="M20 115l10 3-8 23-6 10-5-1zM140 115l-10 3 8 23 6 10 5-1z"/>
+  </g>
+  <g id="hips">
+    <path fill="#fff" d="M55 124q10-5 23 8l-1 19q-18 9-32-1l2-12zM105 124q-10-5-23 8l1 19q18 9 32-1l-2-12z"/>
+  </g>
+  <g id="hamstrings">
+    <path fill="#fff" d="M46 156q13 8 29-1l-8 27-10 26-7-6-5-29zM114 156q-13 8-29-1l8 27 10 26 7-6 5-29z"/>
+  </g>
+  <g id="calves">
+    <path fill="#fff" d="M51 213l11-5 3 11-2 22-7 19-5 4-5-26zM109 213l-11-5-3 11 2 22 7 19 5 4 5-26z"/>
+  </g>
+  <g id="lines" fill="none" stroke="#334057" stroke-width="0.7" stroke-linecap="round">
+    <path d="M80 45v99M66 35q14 7 28 0M58 62l6 10 12 10m26-20-6 10-12 10M54 132q12-3 20 4m32-4q-12-3-20 4M58 164l4 10-9 22m49-32-4 10 9 22M56 217q1 20-3 32m51-32q-1 20 3 32"/>
+  </g>
+</svg>

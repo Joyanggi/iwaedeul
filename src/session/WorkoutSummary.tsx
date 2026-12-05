@@ -1,5 +1,5 @@
 import { compensationEntriesOf } from '../core/compensationWatch'
-import { orderDeviations } from '../core/derive'
+import { orderDeviations, weeklyVolume } from '../core/derive'
 import { PR_LABEL, detectPrs, topPrPerRecord } from '../core/pr'
 import { holdReasonText, progressionVerdicts } from '../core/progression'
 import { exerciseLabel } from '../core/readModel'
@@ -7,6 +7,7 @@ import { parseRecordKey, type Exercise, type Phase, type RoutineTemplate, type S
 import { formatProgression, isInverseKey, type WeightScaleMap } from '../core/weightScale'
 import { ListRow, Section, Text } from '../ui'
 import { Panel } from '../ui/Panel'
+import { RankedBars } from '../records/Charts'
 
 export function WorkoutSummary({ session, sessions, routine, catalog, phase, scales }: {
   session: Session
@@ -23,7 +24,14 @@ export function WorkoutSummary({ session, sessions, routine, catalog, phase, sca
   const changes = orderDeviations(session).filter((item) => item.shift !== 0)
   const order = session.entries.filter((e) => e.performedOrder !== null).sort((a, b) => (a.performedOrder ?? 0) - (b.performedOrder ?? 0))
 
+  const areas = Object.entries(weeklyVolume([session], routine, session.date).sets)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'))
+    .map(([label, value]) => ({ id: label, label, value }))
+
   return <>
+    {areas.length > 0 && <Section title="이 운동의 부위별 세트"><Panel>
+      <RankedBars rows={areas} unit="세트" />
+    </Panel></Section>}
     {order.length > 0 && <Section title="수행 순서"><Panel>
       <Text>{order.map((e) => name(e.recordKey)).join(' → ')}</Text>
       {changes.length > 0 && <Text variant="footnote" tone="secondary">{changes.map(({ entry, shift }) => `${name(entry.recordKey)} ${Math.abs(shift)}칸 ${shift < 0 ? '앞' : '뒤'}`).join(' · ')}</Text>}
