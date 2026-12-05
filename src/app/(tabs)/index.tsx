@@ -224,7 +224,10 @@ export default function Index() {
       return
     }
     Alert.alert('진행 중인 운동', '새 운동을 시작하기 전에 현재 운동을 정리하세요.', [
-      { text: '이어서 하기', style: 'cancel', onPress: () => router.push('/workout') },
+      { text: '이어서 하기', style: 'cancel', onPress: () => {
+        setPicked(null)
+        router.push('/workout')
+      } },
       { text: '마치고 시작', onPress: () => {
         try {
           finishSession(open.id)
