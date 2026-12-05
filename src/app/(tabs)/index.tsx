@@ -2,22 +2,23 @@ import { MIN_TOUCH } from '../../ui/theme'
 import { cloudAvailable, useCloudStatus } from '../../state/cloudSync'
 import { useRouter } from 'expo-router'
 import { useMemo, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native'
+import { ActivityIndicator, Alert, Pressable, useWindowDimensions, View } from 'react-native'
 import type { BannerId } from '../../core/bannerQueue'
+import { pickedIdFor } from '../../core/dayChoice'
 import { todayLocal } from '../../core/dates'
-import { GYMBOX_START, gymboxAdaptation, gymboxPlan, gymboxSchedule, type GymboxFrequency } from '../../core/gymbox'
+import { GYMBOX_START, gymboxAdaptation, gymboxPlan } from '../../core/gymbox'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
 import { stopRest } from '../../session/rest'
 import { startWorkout } from '../../session/startWorkout'
 import { currentRecords, finishSession, removeSession, startFresh, useRecords } from '../../state/store'
-import { ButtonRow } from '../../ui/Fields'
 import { homeModel, type BannerView, type HomeModel } from '../../home/homeModel'
 import { MuscleVolumeMap } from '../../home/MuscleVolumeMap'
-import { GettingStarted } from '../../onboarding/GettingStarted'
+import { FirstRunStart } from '../../onboarding/GettingStarted'
 import { SyncNotice } from '../../home/SyncNotice'
 import { WeekDots } from '../../home/WeekDots'
-import { Banner, Button, Collapsible, Divider, Icon, ListRow, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../../ui'
+import { Banner, Button, Collapsible, Divider, Icon, ListRow, PageSheet, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 import { HabitOtter } from '../../ui/HabitOtter'
+import { WorkoutDayPicker } from '../../home/WorkoutDayPicker'
 
 function BannerCard({ banner, dismiss, openAccount }: {
   banner: BannerView
@@ -63,12 +64,15 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
             </Text>
             <Pressable accessibilityRole="button" accessibilityLabel={`루틴 변경 · 현재 ${header.routineName}`} onPress={openRoutines}
               style={({ pressed }) => ({
-                flexDirection: 'row', alignItems: 'center', gap: t.space[1], flexShrink: 1, maxWidth: '68%', minWidth: MIN_TOUCH,
-                minHeight: MIN_TOUCH, paddingHorizontal: t.space[2], borderRadius: t.radius.element,
-                backgroundColor: pressed ? t.colors.overlayPressed : 'transparent',
+                flexDirection: 'row', alignItems: 'center', gap: t.space[2], flexShrink: 1, maxWidth: '68%', minWidth: MIN_TOUCH,
+                minHeight: MIN_TOUCH, paddingHorizontal: t.space[3], paddingVertical: t.space[1],
+                borderRadius: t.radius.element, backgroundColor: pressed ? t.colors.overlayPressed : t.colors.bgCard,
               })}>
-              <Text variant="footnote" tone="accent" strong numberOfLines={2} style={{ flexShrink: 1, minWidth: 0 }}>{header.routineName}</Text>
-              <Icon name="swap" size={t.type.footnote} color={t.colors.textAccent} />
+              <View style={{ flexShrink: 1, minWidth: 0, gap: t.space[0.5] }} accessible={false}>
+                <Text variant="caption1" tone="secondary">루틴</Text>
+                <Text variant="footnote" strong numberOfLines={2}>{header.routineName}</Text>
+              </View>
+              <Icon name="next" size={t.type.footnote} color={t.colors.textAccent} />
             </Pressable>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], marginBottom: t.space[1] }}>
@@ -94,17 +98,17 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
       </Section>}
       <WeekDots dots={m.week.dots} target={m.week.target} strengthCount={m.week.strengthCount} openHistory={openHistory} />
 
-      {shown.map((b) => (
-        <BannerCard key={b.id} banner={b} dismiss={dismiss} openAccount={openAccount} />
-      ))}
-      {notices.length > 1 ? <Button title={bannersOpen ? '알림 접기' : `다른 알림 ${notices.length - 1}개`} variant="secondary" onPress={() => setBannersOpen(!bannersOpen)} /> : null}
-
       {m.diet ? (
         <Section>
           <ListRow icon="food" title={m.diet.label} description={m.weekDietDays ? `이번 주 ${m.weekDietDays}일 기록` : undefined}
             value={m.diet.value} divider={false} onPress={openDiet} />
         </Section>
       ) : null}
+
+      {shown.map((b) => (
+        <BannerCard key={b.id} banner={b} dismiss={dismiss} openAccount={openAccount} />
+      ))}
+      {notices.length > 1 ? <Button title={bannersOpen ? '알림 접기' : `다른 알림 ${notices.length - 1}개`} variant="secondary" onPress={() => setBannersOpen(!bannersOpen)} /> : null}
 
       <MuscleVolumeMap bars={m.volume.bars} sessionCount={m.volume.sessionCount} minSessionsToJudge={m.volume.minSessionsToJudge} />
 
@@ -175,19 +179,22 @@ export default function Index() {
   const { tables, failed } = useRecords()
   const { status: cloud } = useCloudStatus()
   const [applyReturn, setApplyReturn] = useState(true)
-  const [pickedDayId, setPickedDayId] = useState<string | null>(null)
-  const [picking, setPicking] = useState(false)
+  const { width, fontScale } = useWindowDimensions()
+  const stackedActions = width < 355 || fontScale > 1.25
+  const [picked, setPicked] = useState<{ routineId: string; dayId: string } | null>(null)
+  const [sheet, setSheet] = useState<'day' | 'deload' | null>(null)
   const [dismissed, setDismissed] = useState<Partial<Record<BannerId, true>>>({})
   const today = todayLocal()
   const signedIn = cloud.kind === 'active'
   const lastSyncAt = signedIn ? cloud.lastSyncAt : null
+  const routine = tables && pickActiveRoutine(tables.routines, settingValue<string | null>(tables.settings, 'activeRoutineId', null))
+  const pickedDayId = picked && routine?.id === picked.routineId ? picked.dayId : null
+  const open = tables ? pickOpenSession(tables.sessions) : undefined
   const model = useMemo(() => (tables ? homeModel({
     tables, today, now: new Date(), applyReturn, dismissed, pickedDayId,
     cloudBackup: { available: cloudAvailable, signedIn, lastSyncAt },
   }) : null), [tables, today, applyReturn, dismissed, pickedDayId, signedIn, lastSyncAt])
-  const routine = tables && pickActiveRoutine(tables.routines, settingValue<string | null>(tables.settings, 'activeRoutineId', null))
   const gymbox = routine?.program === 'gymbox-v3'
-  const frequency = tables ? settingValue<GymboxFrequency>(tables.settings, 'gymboxFrequency', 4) : 4
   const days = routine ? [...routine.days, ...routine.fallbackDays] : []
   const selected = model && !model.empty ? days.find((d) => d.id === model.card.dayId) : undefined
 
@@ -199,9 +206,9 @@ export default function Index() {
     const launch = () => {
       try {
         if (startWorkout(currentRecords() ?? latest, model.card.dayId, deload, applyReturn)) {
-          setPickedDayId(null)
+          setPicked(null)
           setApplyReturn(true)
-          setPicking(false)
+          setSheet(null)
           router.push('/workout')
         }
       } catch {
@@ -217,7 +224,10 @@ export default function Index() {
       return
     }
     Alert.alert('진행 중인 운동', '새 운동을 시작하기 전에 현재 운동을 정리하세요.', [
-      { text: '이어서 하기', style: 'cancel', onPress: () => router.push('/workout') },
+      { text: '이어서 하기', style: 'cancel', onPress: () => {
+        setPicked(null)
+        router.push('/workout')
+      } },
       { text: '마치고 시작', onPress: () => {
         try {
           finishSession(open.id)
@@ -253,7 +263,7 @@ export default function Index() {
   return (
     <Screen title="오늘" headerAction={<SyncNotice />}>
       {failed ? <Banner tone="warning" title="기록을 열 수 없습니다." message="앱을 종료한 뒤 다시 열어 주세요." /> : model === null ? <ActivityIndicator /> : model.empty ? (
-        <GettingStarted firstRun finish={() => setup(true)} skip={() => setup(false)}
+        <FirstRunStart useDefault={() => setup(false)} pickRoutine={() => setup(true)}
           signIn={cloudAvailable && !signedIn ? () => router.navigate('/settings') : undefined} />
       ) : (
         <View style={{ gap: t.space[6] }}>
@@ -265,15 +275,25 @@ export default function Index() {
                 {adaptation === 0 ? `정식 적응 시작 ${GYMBOX_START} · 미리 기록 가능` : adaptation === 1 ? '1주차 적응 · 종목당 1~2세트 · RIR 3~4' : adaptation === 2 ? '2주차 적응 · 정규 세트의 약 75%' : '정규 루틴'}{setCount === null ? '' : ` · 오늘 ${setCount}세트`}
               </Text>}
               <Button title={model.card.resuming ? '운동 이어서 하기' : '운동 시작'} accessibilityLabel={model.card.cta} icon="play" onPress={() => begin()} />
-              <View style={{ flexDirection: 'row', gap: t.space[2] }}>
-                <View style={{ flex: 1 }}><Button title={picking ? '선택 닫기' : '운동 변경'} icon={picking ? 'close' : 'repeat'} variant="plain" onPress={() => setPicking(!picking)} /></View>
-                <View style={{ flex: 1 }}><Button title="디로드" accessibilityLabel="디로드로 시작" icon="lighter" variant="plain" onPress={() => begin(true)} disabled={model.card.resuming} /></View>
+              <View style={{ flexDirection: stackedActions ? 'column' : 'row', gap: t.space[2] }}>
+                <View style={stackedActions ? undefined : { flex: 1 }}><Button title="운동 변경" icon="swap" variant="outline" onPress={() => setSheet('day')} /></View>
+                <View style={stackedActions ? undefined : { flex: 1 }}><Button title="가볍게 시작" accessibilityLabel="가볍게 시작, 디로드" icon="lighter"
+                  variant="outline" onPress={() => setSheet('deload')} disabled={model.card.resuming} /></View>
               </View>
-              {picking && <>
-                {gymbox && routine ? <Text variant="footnote" tone="secondary">{gymboxSchedule(routine, frequency).map(({ day }) => day.name).join(' → ')}</Text> : null}
-                <ButtonRow items={[{ title: '자동 제안', onPress: () => setPickedDayId(null) }, ...days.map((day) => ({ title: day.name, onPress: () => setPickedDayId(day.id) }))]} />
-              </>}
             </>} />
+          {sheet === 'day' && routine && <WorkoutDayPicker routine={routine} currentDayId={model.card.dayId}
+            recommendedDayId={model.card.recommendedDayId} openDayId={open?.dayId} close={() => setSheet(null)} select={(dayId) => {
+              const next = pickedIdFor(dayId, model.card.recommendedDayId, open?.dayId)
+              setPicked(next === null ? null : { routineId: routine.id, dayId: next })
+              setSheet(null)
+            }} />}
+          {sheet === 'deload' && <PageSheet title="가볍게 시작 · 디로드" close={() => setSheet(null)}
+            footer={<Button title="가벼운 운동 시작" icon="play" onPress={() => { setSheet(null); begin(true) }} />}>
+            <Section><Panel>
+              <Text variant="title2" strong>{model.card.dayName}</Text>
+              <Text tone="secondary">평소 중량으로 세트 수를 절반 정도로 줄여요.</Text>
+            </Panel></Section>
+          </PageSheet>}
         </View>
       )}
     </Screen>

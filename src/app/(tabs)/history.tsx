@@ -21,7 +21,7 @@ const HISTORY_METRICS = [
   { label: '운동량', key: 'volume', unit: 'kg' },
 ] as const
 const periods = ['최근 30일', '최근 90일', '전체 기간']
-const sorts = ['Day 순서', '기록 많은 순', '기록 적은 순']
+const sorts = ['루틴 순서', '기록 많은 순', '기록 적은 순']
 
 export default function HistoryScreen() {
   const router = useRouter()
@@ -78,7 +78,7 @@ export default function HistoryScreen() {
   }
 
   return <Screen title="기록">
-    <Segmented label="기록 보기" values={['달력', '종목']} selectedIndex={tab} onChange={setTab} />
+    <Segmented label="기록 보기" values={['달력', '종목별']} selectedIndex={tab} onChange={setTab} />
     {tab === 0 ? <>
     <Section>
       <DateStrip label={monthLabel(month)} previousLabel="이전 달" nextLabel="다음 달" resetLabel="이번 달"
@@ -153,15 +153,15 @@ export default function HistoryScreen() {
         </View>
         <Button title="기간과 정렬" icon="filter" variant="secondary" onPress={() => setFilterOpen(true)} />
       </View>
-      {filterOpen && <PageSheet title="종목 기록 보기" close={() => setFilterOpen(false)}
+      {filterOpen && <PageSheet title="기간과 정렬" close={() => setFilterOpen(false)}
         footer={<Button title="완료" onPress={() => setFilterOpen(false)} />}>
         <Section title="기간"><Segmented label="기록 기간" values={periods} selectedIndex={period} onChange={(index) => {
           setPeriod(index); setDayFilter(''); setKey(null)
         }} /></Section>
         <Section title="정렬"><Segmented label="종목 정렬" values={sorts} selectedIndex={sort} onChange={setSort} /></Section>
         <Section title="운동일">
-          <ListRow title="모든 운동일" selected={!dayFilter} onPress={() => { setKey(null); setDayFilter('') }} />
-          {dayOptions.map((dayId) => <ListRow key={dayId} title={dayLabel(dayId)} selected={dayId === dayFilter}
+          <ListRow title="모든 운동일" radio selected={!dayFilter} onPress={() => { setKey(null); setDayFilter('') }} />
+          {dayOptions.map((dayId) => <ListRow key={dayId} title={dayLabel(dayId)} radio selected={dayId === dayFilter}
             onPress={() => { setKey(null); setDayFilter(dayId) }} />)}
         </Section>
       </PageSheet>}

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Alert, Keyboard, View } from 'react-native'
+import { Alert, Keyboard, useWindowDimensions, View } from 'react-native'
 import { CommunityCatalog } from '../community/CommunityCatalog'
 import { foodNutrientKeys, logTotals, sortedLog } from '../core/diet'
 import { mealsWithChange } from '../core/dietMeals'
@@ -41,6 +41,8 @@ export function FoodLog({ day, meals, history, foods, presets, mutate }: {
   mutate: ChangeDay
 }) {
   const t = useTheme()
+  const { width, fontScale } = useWindowDimensions()
+  const stackMealAction = width < 355 || fontScale > 1.25
   const [sheet, setSheet] = useState<SheetKind | null>(null)
   const log = sortedLog(day.log)
   const mealIds = new Set(meals.map(({ id }) => id))
@@ -69,11 +71,13 @@ export function FoodLog({ day, meals, history, foods, presets, mutate }: {
       <Panel style={{ padding: 0, gap: 0 }}>
         {meals.map((meal, index) => {
           const entries = log.filter((item) => item.mealId === meal.id)
+          const addFood = <Button title="음식 추가" accessibilityLabel={`${meal.name} 음식 추가`} icon="add" variant="secondary"
+            onPress={() => setSheet({ kind: 'entry', meal })} />
           return <View key={meal.id}>
-            <ListRow title={meal.name} description={meal.time} icon="food" divider={false}
-              value={entries.some(({ kcal }) => kcal !== undefined) ? `${logTotals(entries).kcal.toLocaleString()} kcal` : undefined}
-              control={<Button title="추가" accessibilityLabel={`${meal.name} 음식 추가`} icon="add" variant="plain"
-                onPress={() => setSheet({ kind: 'entry', meal })} />} />
+            <ListRow title={meal.name} icon="food" divider={false}
+              description={[meal.time, entries.some(({ kcal }) => kcal !== undefined) && `${logTotals(entries).kcal.toLocaleString()} kcal`].filter(Boolean).join(' · ') || undefined}
+              control={stackMealAction ? undefined : addFood} />
+            {stackMealAction && <View style={{ paddingHorizontal: t.space[4], paddingBottom: t.space[2] }}>{addFood}</View>}
             {entries.length > 0 && <View style={{ paddingLeft: t.space[5], paddingBottom: t.space[2] }}>
               {entryRows(entries, meal)}
               <Button title="식사 세트로 저장" accessibilityLabel={`${meal.name} 식사 세트로 저장`} icon="add" variant="plain"
@@ -89,7 +93,7 @@ export function FoodLog({ day, meals, history, foods, presets, mutate }: {
         {meals.length === 0 && <ListRow title="식사 시간 추가" icon="add" divider={false} onPress={() => setSheet({ kind: 'meals' })} />}
       </Panel>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: t.space[1] }}>
-        <Button title="식사 시간" icon="timer" variant="plain" onPress={() => setSheet({ kind: 'meals' })} />
+        <Button title="식사 시간 편집" icon="timer" variant="plain" onPress={() => setSheet({ kind: 'meals' })} />
         <Button title="내 음식 관리" icon="food" variant="plain" onPress={() => setSheet({ kind: 'foods' })} />
       </View>
     </Section>
@@ -105,7 +109,7 @@ export function FoodLog({ day, meals, history, foods, presets, mutate }: {
     {sheet?.kind === 'preset' && <PageSheet title="식사 세트 저장" close={close}>
       <SaveMeal name={sheet.meal.name} foods={log.filter((item) => item.mealId === sheet.meal.id)} close={close} />
     </PageSheet>}
-    {sheet?.kind === 'meals' && <PageSheet title="식사 시간" close={close}><MealEditor meals={meals} mutate={mutate} /></PageSheet>}
+    {sheet?.kind === 'meals' && <PageSheet title="식사 시간 편집" close={close}><MealEditor meals={meals} mutate={mutate} /></PageSheet>}
     {sheet?.kind === 'foods' && <PageSheet title="내 음식 관리" close={close}><FoodCatalogEditor foods={foods} /></PageSheet>}
   </>
 }

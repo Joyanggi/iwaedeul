@@ -16,11 +16,14 @@ type Props = {
   icon?: IconName
   checked?: boolean
   selected?: boolean
+  radio?: boolean
 }
 
-export function ListRow({ title, description, value, valueTone = 'secondary', divider = true, onPress, control, icon, checked, selected }: Props) {
+export function ListRow({ title, description, value, valueTone = 'secondary', divider = true, onPress, control, icon, checked, selected, radio }: Props) {
   const t = useTheme()
   const label = [title, description, value].filter(Boolean).join(', ')
+  const marked = radio ? selected ?? false : checked
+  const role = radio || checked === undefined ? 'button' : 'checkbox'
   const row = (
     <View style={{
       minHeight: MIN_TOUCH,
@@ -37,14 +40,14 @@ export function ListRow({ title, description, value, valueTone = 'secondary', di
       </View>
       {value !== undefined && <Text numeric tone={valueTone} style={{ flexShrink: 1, maxWidth: '46%', textAlign: 'right' }}>{value}</Text>}
       {control}
-      {onPress && checked === undefined && <Chevron />}
-      {checked !== undefined && <View accessible={false} style={{
+      {onPress && marked === undefined && <Chevron />}
+      {marked !== undefined && <View accessible={false} style={{
         height: t.space[5], width: t.space[5], borderRadius: t.radius.page,
-        borderWidth: 1.5, borderColor: checked ? t.colors.accent : t.colors.borderEmphasized,
-        backgroundColor: checked ? t.colors.accent : 'transparent',
+        borderWidth: 1.5, borderColor: marked ? t.colors.accent : t.colors.borderEmphasized,
+        backgroundColor: marked ? t.colors.accent : 'transparent',
         alignItems: 'center', justifyContent: 'center',
       }}>
-        {checked && <View style={{
+        {marked && <View style={{
           width: t.space[1.5], height: t.space[2], borderRightWidth: 2, borderBottomWidth: 2,
           borderColor: t.colors.onAccent, transform: [{ rotate: '45deg' }],
         }} />}
@@ -55,8 +58,8 @@ export function ListRow({ title, description, value, valueTone = 'secondary', di
   return (
     <View>
       {onPress
-        ? <Pressable accessibilityRole={checked === undefined ? 'button' : 'checkbox'} accessibilityLabel={label}
-            accessibilityState={checked === undefined ? { selected } : { checked }} onPress={onPress}
+        ? <Pressable accessibilityRole={role} accessibilityLabel={label}
+            accessibilityState={radio || checked === undefined ? { selected } : { checked }} onPress={onPress}
             style={({ pressed }) => ({ backgroundColor: pressed ? t.colors.overlayPressed : selected ? t.colors.accentMuted : 'transparent' })}>{row}</Pressable>
         : row}
       {separator}

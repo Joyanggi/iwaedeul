@@ -17,11 +17,11 @@ import { findDay } from './derive'
 /**
  * 시트에서 고른 Day → 다음 override 값.
  *
- * **제안 Day를 다시 고르면 override를 지운다** (null) — "제안으로 되돌리기"를 별도 행으로
- * 만들지 않는다. 제안 행에 이미 "제안" 칩이 붙어 있으므로 그 행이 곧 되돌리기다.
+ * 진행 중이면 그 운동일, 평소에는 추천 운동일이 기본값이다.
+ * 기본값을 다시 고르면 직접 선택을 지워서 운동을 이어서 하거나 추천을 따른다.
  */
-export function pickedIdFor(pickedDayId: string, suggestedDayId: string): string | null {
-  return pickedDayId === suggestedDayId ? null : pickedDayId
+export function pickedIdFor(pickedDayId: string, suggestedDayId: string, openDayId?: string): string | null {
+  return pickedDayId === (openDayId ?? suggestedDayId) ? null : pickedDayId
 }
 
 /**

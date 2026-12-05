@@ -4,7 +4,7 @@ import { Icon, type IconName } from './Icon'
 import { Text } from './Text'
 import { MIN_TOUCH, useTheme } from './theme'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'plain' | 'destructive'
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'plain' | 'destructive'
 type Props = {
   title: string
   onPress: () => void
@@ -21,11 +21,15 @@ export function Button({ title, onPress, variant = 'primary', disabled, accessib
   const variants = {
     primary: { face: disabled ? t.colors.fillNeutral : t.colors.accent, ink: t.colors.onAccent },
     secondary: { face: t.colors.fillNeutral, ink: t.colors.textPrimary },
+    outline: { face: disabled ? 'transparent' : t.colors.bgCard, ink: t.colors.textPrimary },
     plain: { face: 'transparent', ink: t.colors.textAccent },
     destructive: { face: 'transparent', ink: t.colors.error.text },
   }
   const { face, ink } = variants[variant]
   const color = disabled ? t.colors.textDisabled : ink
+  const border = variant === 'outline' ? {
+    borderWidth: 1, borderColor: disabled ? t.colors.border : t.colors.borderEmphasized,
+  } : undefined
   return (
     <Pressable
       accessibilityRole="button"
@@ -33,7 +37,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, accessib
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={{ minHeight: variant === 'primary' ? t.space[12] : MIN_TOUCH, minWidth: MIN_TOUCH, borderRadius: t.radius.element, backgroundColor: face, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: t.space[2], paddingHorizontal: iconOnly ? t.space[2] : t.space[4], paddingVertical: t.space[2] }}
+      style={[{ minHeight: variant === 'primary' ? t.space[12] : MIN_TOUCH, minWidth: MIN_TOUCH, borderRadius: t.radius.element, backgroundColor: face, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: t.space[2], paddingHorizontal: iconOnly ? t.space[2] : t.space[4], paddingVertical: t.space[2] }, border]}
     >
       {({ pressed }) => (
         <>

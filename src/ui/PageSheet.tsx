@@ -16,7 +16,7 @@ export function PageSheet({ title, close, children, footer }: {
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.colors.bgBody }} accessibilityViewIsModal>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[4], paddingVertical: t.space[2] }}>
         <Button title={`${title} 닫기`} icon="close" iconOnly variant="plain" onPress={close} />
-        <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1 }}>{title}</Text>
+        <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{title}</Text>
       </View>
       <Divider />
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"

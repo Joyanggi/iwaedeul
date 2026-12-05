@@ -22,10 +22,12 @@ export default function RoutinesScreen() {
   const catalog = new Map(tables.exercises.map((exercise) => [exercise.id, exercise]))
   const active = pickActiveRoutine(tables.routines, settingValue<string | null>(tables.settings, 'activeRoutineId', null))
   const blocked = Boolean(pickOpenSession(tables.sessions))
+  const routines = active ? [active, ...tables.routines.filter((routine) => routine.id !== active.id)] : tables.routines
   return <Screen>{header}
     {blocked && <Text tone="secondary">진행 중인 운동을 마치면 루틴을 변경할 수 있습니다.</Text>}
+    <Button title="새 루틴 만들기" icon="add" variant="secondary" disabled={blocked} onPress={() => router.push('/routine-editor')} />
     <Section title="내 루틴">
-      {tables.routines.map((r) => <Panel key={r.id}>
+      {routines.map((r) => <Panel key={r.id}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[2] }}>
           <View style={{ flex: 1, minWidth: 0, gap: t.space[2] }}>
             <Text variant="title3" strong>{r.name}</Text>
@@ -57,7 +59,6 @@ export default function RoutinesScreen() {
           <GymboxProgram routine={r} settings={tables.settings} catalog={catalog} disabled={blocked} />
         </Collapsible>}
       </Panel>)}
-      <Button title="새 루틴" icon="add" disabled={blocked} onPress={() => router.push('/routine-editor')} />
     </Section>
     <Section><Collapsible title="직접 만든 종목"><Panel>
       {tables.exercises.filter((exercise) => exercise.custom).map((item) => <ListRow key={item.id} title={item.name} onPress={() => setEditingExercise({ ...item })} />)}

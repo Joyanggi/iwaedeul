@@ -15,6 +15,11 @@ const other = routine.days[1]
 const fallback = routine.fallbackDays[0]
 
 describe('override 값 결정 (pickedIdFor)', () => {
+  it('진행 중 운동을 다시 고르면 이어서 하고, 별개의 추천 운동을 골라도 선택이 유지된다', () => {
+    expect(pickedIdFor(other.id, suggested.id, other.id)).toBeNull()
+    expect(pickedIdFor(suggested.id, suggested.id, other.id)).toBe(suggested.id)
+  })
+
   it('다른 Day를 고르면 그 Day가 override다', () => {
     expect(pickedIdFor(other.id, suggested.id)).toBe(other.id)
   })

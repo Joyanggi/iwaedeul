@@ -50,17 +50,18 @@ export default function SettingsScreen() {
 
   return <Screen title="설정">
     <AccountPanel />
-    {routine && <Section title="운동">
-      <ListRow title="루틴 관리" description={routine.name} icon="routine" divider={false} onPress={() => router.push('/routines')} />
-    </Section>}
+    <Section title="운동과 도움말">
+      <ListRow title="루틴 관리" description={routine?.name} icon="routine" onPress={() => router.push('/routines')} />
+      <ListRow title="앱 사용법" icon="info" divider={false} onPress={() => setShowGuide(true)} />
+    </Section>
     <HabitRemindersPanel />
-    <Section title="화면">
+    <Section title="화면 테마">
       <Panel>
         <Segmented label="화면 테마" values={['시스템', '라이트', '다크']} selectedIndex={Math.max(0, themeChoices.indexOf(theme))}
           onChange={(i) => { if (themeChoices[i]) set('themePreference', themeChoices[i]) }} />
       </Panel>
     </Section>
-    <Section title="소리와 템포">
+    <Section title="운동 중 소리와 템포">
       {toggle('템포 가이드', usesTempo, (v) => set('tempoGuide', v))}
       <Collapsible title="소리·템포 조절"><Panel>
         <View style={{ gap: t.space[1] }}>
@@ -82,8 +83,8 @@ export default function SettingsScreen() {
       <Divider />
       {toggle('무음 모드에서도 소리 재생', ignoresSilent, (v) => set('ignoreSilent', v), false)}
     </Section>
-    <Section title="복귀 조정">
-      {toggle('공백 후 조정 추천', returnPreference.enabled, (v) => set(RETURN_RECOMMENDATIONS_KEY, v), returnPreference.enabled)}
+    <Section title="쉬었다가 운동할 때">
+      {toggle('복귀 운동 조정 추천', returnPreference.enabled, (v) => set(RETURN_RECOMMENDATIONS_KEY, v), returnPreference.enabled)}
       {returnPreference.enabled && <Panel>
         <Segmented label="복귀 조정 방식" values={returnProfiles.map((profile) => profile.label)}
           selectedIndex={returnProfiles.indexOf(returnPreference.profile)}
@@ -111,9 +112,6 @@ export default function SettingsScreen() {
         onPress={() => { set('bodyWeightKg', bodyWeight.trim() ? Number(bodyWeight.replace(',', '.')) : null); setBodyWeight(null) }} />}
     </Panel></Section>}
     <HealthPanel />
-    <Section title="도움말">
-      <ListRow title="앱 사용 가이드" icon="routine" divider={false} onPress={() => setShowGuide(true)} />
-    </Section>
     {showGuide && <GuideSheet close={() => setShowGuide(false)} />}
     <AccountDeletion />
   </Screen>
