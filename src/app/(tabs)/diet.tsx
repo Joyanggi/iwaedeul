@@ -50,8 +50,9 @@ export default function DietScreen() {
     <Section><DateStrip label={calendarDayLabel(date)} previousLabel="이전 날" nextLabel="다음 날" resetLabel="오늘"
       onPrevious={() => router.setParams({ date: addDays(date, -1) })}
       onNext={() => router.setParams({ date: addDays(date, 1) })}
-      onReset={() => router.setParams({ date: todayLocal() })} />
-    <Panel>
+      onReset={() => router.setParams({ date: todayLocal() })} /></Section>
+    <FoodLog key={date} day={day} meals={meals} history={diet.days} foods={diet.userFoods} presets={presets} mutate={mutate} />
+    <Section title="영양 요약"><Panel>
       <View style={{ gap: t.space[1] }}>
         <Text variant="footnote" tone="secondary">하루 섭취 열량</Text>
         <Text variant="largeTitle" strong numeric tone={hasCalories ? 'accent' : 'secondary'}
@@ -71,7 +72,6 @@ export default function DietScreen() {
       </View>
       {summary.logUnknown > 0 && <Text tone="secondary" variant="footnote">영양 정보 미입력 {summary.logUnknown}개</Text>}
     </Panel></Section>
-    <FoodLog key={date} day={day} meals={meals} history={diet.days} foods={diet.userFoods} presets={presets} mutate={mutate} />
     {priorSlots.length > 0 && <Section><Collapsible title="이전 식단 기록"><Panel>
       {priorSlots.map((slot) => {
         const record = day.slots[slot.id]

@@ -13,13 +13,13 @@ import { Panel } from '../../ui/Panel'
 
 const WEEK_METRICS = [
   { label: '운동 횟수', key: 'count', unit: '회' },
-  { label: '완료 본세트', key: 'sets', unit: '세트' },
+  { label: '완료 세트', key: 'sets', unit: '세트' },
   { label: '운동량', key: 'volume', unit: 'kg' },
 ] as const
 
 const METRICS = [
   { label: '무게×횟수', key: 'topLoad', unit: 'kg·회' },
-  { label: '볼륨', key: 'volume', unit: 'kg' },
+  { label: '운동량', key: 'volume', unit: 'kg' },
   { label: '추정 1RM', key: 'e1rm', unit: 'kg' },
 ] as const
 
@@ -62,9 +62,9 @@ export default function AnalysisScreen() {
     : keys
 
   return <Screen title="분석">
-    <Segmented label="분석 보기" values={['주간', '종목']} selectedIndex={view} onChange={setView} />
+    <Segmented label="분석 보기" values={['주간 요약', '종목 추이']} selectedIndex={view} onChange={setView} />
     <Section>
-      <ListRow title="루틴" icon="routine" value={routine.name} divider={false} onPress={() => setChoosing('routine')} />
+      <ListRow title="분석할 루틴" icon="routine" description={routine.name} divider={false} onPress={() => setChoosing('routine')} />
     </Section>
     {view === 0 ? <Section>
       <Panel>
@@ -83,7 +83,7 @@ export default function AnalysisScreen() {
     </Section> : <>
     <Section><Panel>
       {recordKey ? <>
-        <ListRow title="운동 종목" value={label(recordKey)} divider={false} onPress={() => {
+        <ListRow title="분석할 운동" description={label(recordKey)} divider={false} onPress={() => {
           setExerciseQuery('')
           setChoosing('exercise')
         }} />
@@ -95,7 +95,7 @@ export default function AnalysisScreen() {
           : <TrendChart key={recordKey} points={points.map((point) => ({
             date: point.date, value: point[metric.key], detail: `${point.topWeight}kg × ${point.maxReps}회`,
           }))} unit={metric.unit} />}
-      </> : <Text tone="secondary">완료한 세트가 없습니다.</Text>}
+      </> : <Text tone="secondary">운동 세트를 완료하면 이곳에서 종목별 변화를 볼 수 있어요.</Text>}
     </Panel></Section>
     {sensory.recordKeys.length > 0 && <Section><Collapsible title="최근 4주 감각 점수"><Panel>
       {sensory.recordKeys.map((key) => <View key={key}>
@@ -118,11 +118,11 @@ export default function AnalysisScreen() {
         value={exerciseQuery} onChangeText={setExerciseQuery} autoCorrect={false} clearButtonMode="while-editing" />}
       <Section>
         {choosing === 'routine' ? tables.routines.map((item, index) => <ListRow key={item.id} title={item.name}
-          checked={item.id === routine.id} divider={index < tables.routines.length - 1} onPress={() => {
+          radio selected={item.id === routine.id} divider={index < tables.routines.length - 1} onPress={() => {
             if (item.id !== routine.id) { setPickedRoutine(item.id); setPickedKey(null) }
             setChoosing(null)
           }} />) : matchingKeys.map((item, index) => <ListRow key={item.recordKey} title={label(item.recordKey)}
-          checked={item.recordKey === recordKey} divider={index < matchingKeys.length - 1}
+          radio selected={item.recordKey === recordKey} divider={index < matchingKeys.length - 1}
           onPress={() => { setPickedKey(item.recordKey); setChoosing(null) }} />)}
         {choosing === 'exercise' && matchingKeys.length === 0 && <Panel><Text tone="secondary">일치하는 종목이 없어요.</Text></Panel>}
       </Section>

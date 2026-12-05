@@ -20,6 +20,7 @@ const symbols = {
   calendar: { ios: 'calendar', android: 'calendar_today' },
   star: { ios: 'star', android: 'star_outline' },
   starFill: { ios: 'star.fill', android: 'star' },
+  info: { ios: 'info.circle', android: 'info' },
   bell: { ios: 'bell', android: 'notifications_none' },
   health: { ios: 'heart.text.square', android: 'monitor_heart' },
   food: { ios: 'fork.knife', android: 'restaurant' },

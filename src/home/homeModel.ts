@@ -58,6 +58,7 @@ export interface HomeModel {
   header: { routineName: string; phaseLabel: string; doneLabel: string; importedLabel: string | null }
   card: {
     dayId: string
+    recommendedDayId: string
     dayName: string
     subtitle: string
     reason: string
@@ -127,9 +128,10 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     openSets > 0 && `완료 ${openSession.entries.reduce((n, e) => n + doneSetsAll(e).length, 0)}/${openSets}세트`,
     openCardio.length > 0 && `유산소 ${openCardio.filter(completedEntryCardio).length}/${openCardio.length}`,
   ].filter(Boolean).join(' · ') : ''
+  const recommended = scheduled?.day ?? suggestion.day
   const card = homeCardState({
     routine,
-    suggested: scheduled?.day ?? suggestion.day,
+    suggested: recommended,
     suggestionReason: scheduled?.reason ?? returnChoiceReason({
       suggestionReason: suggestion.reason,
       gapDays: suggestion.gapDays,
@@ -218,6 +220,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     },
     card: {
       dayId: displayed.id,
+      recommendedDayId: recommended.id,
       dayName: displayed.name,
       subtitle: card.resuming ? sessionProgress : displayed.subtitle,
       reason: card.reason,

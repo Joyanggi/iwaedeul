@@ -10,12 +10,12 @@ export function WeekDots({ dots, target, strengthCount, openHistory }: {
   const total = dots.reduce((n, d) => n + d.count, 0)
   return <Section>
     <Panel>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] }}>
-        <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: t.space[2] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: t.space[2] }}>
+        <View style={{ flex: 1, minWidth: 120, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: t.space[2] }}>
           <Text strong accessibilityRole="header">이번 주</Text>
           <Text variant="title2" numeric strong tone="accent" accessibilityLabel={`목표 ${target}회 중 ${total}회`}>{total}<Text variant="footnote" tone="secondary"> / {target}회</Text></Text>
         </View>
-        <Button title="운동 기록 보기" icon="calendar" iconOnly variant="plain" onPress={openHistory} />
+        <Button title="기록 보기" accessibilityLabel="운동 기록 보기" icon="calendar" variant="plain" onPress={openHistory} />
       </View>
       <View style={{ flexDirection: 'row', gap: t.space[1] }}>
         {dots.map((dot) => (
