@@ -8,9 +8,14 @@ import { searchPublicFoods } from '../db/publicFoodCatalog'
 type SearchResult = { query: string; foods: PublicFood[] } | { query: string; failed: true }
 const attributionUrl = 'https://various.foodsafetykorea.go.kr/nutrient/'
 
-export function PublicFoodPicker({ save, recent }: { save: (food: MealFood) => void; recent?: ReactNode }) {
+export function PublicFoodPicker({ save, recent, query, onQueryChange, onEnterManually }: {
+  save: (food: MealFood) => void
+  recent?: ReactNode
+  query: string
+  onQueryChange: (query: string) => void
+  onEnterManually: (name: string) => void
+}) {
   const t = useTheme()
-  const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchResult | null>(null)
   const [retry, setRetry] = useState(0)
   const [selected, setSelected] = useState<PublicFood | null>(null)
@@ -58,7 +63,7 @@ export function PublicFoodPicker({ save, recent }: { save: (food: MealFood) => v
 
   const active = results?.query === term ? results : null
   return <>
-    <TextField accessibilityLabel="공용 음식 DB 검색" placeholder="음식이나 브랜드 검색" value={query} onChangeText={setQuery}
+    <TextField accessibilityLabel="공용 음식 DB 검색" placeholder="음식이나 브랜드 검색" value={query} onChangeText={onQueryChange}
       autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" maxLength={100} />
     {!term ? recent ?? null :
       !active ? <Text tone="secondary" accessibilityLiveRegion="polite">검색 중…</Text> :
@@ -66,7 +71,10 @@ export function PublicFoodPicker({ save, recent }: { save: (food: MealFood) => v
         setResults(null)
         setRetry(retry + 1)
       }} /> :
-      active.foods.length === 0 ? <Text tone="secondary">찾은 음식이 없어요. ‘직접 입력’에서 이름과 영양값을 기록할 수 있어요.</Text> :
+      active.foods.length === 0 ? <Panel>
+        <Text tone="secondary">‘{term}’에 맞는 음식이 없어요.</Text>
+        <Button title="이 이름으로 직접 입력" icon="edit" variant="secondary" onPress={() => onEnterManually(term)} />
+      </Panel> :
       <Panel style={{ padding: 0, gap: 0 }}>
         {active.foods.map((food, index) => <ListRow key={food.id} title={food.name}
           description={food.brand || food.source}

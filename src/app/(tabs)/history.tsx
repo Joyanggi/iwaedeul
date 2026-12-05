@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native'
 import { cardioText } from '../../core/cardio'
 import { addMonths, calendarDayLabel, isSameMonth, monthLabel, todayLocal } from '../../core/dates'
 import { dietMonthStats } from '../../core/diet'
-import { doneSets, findDayForRecord, hasStrengthWork, totalDoneSets, totalVolume } from '../../core/derive'
+import { completedSessions, doneSets, findDayForRecord, hasStrengthWork, totalDoneSets, totalVolume } from '../../core/derive'
 import { allRecordKeys, calendarCells, exerciseHistory, summarize } from '../../core/history'
 import { noteHistory, noteLineText } from '../../core/noteHistory'
 import { buildDietData, exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
@@ -40,6 +40,8 @@ export default function HistoryScreen() {
   const stats = dietMonthStats(diet.days, diet.plans, month)
   const days = calendarCells(sessions, month)
   const selected = days.find((cell) => cell.date === date)?.sessions ?? []
+  const today = todayLocal()
+  const latest = completedSessions(sessions).find((session) => session.date <= today)
   const trainedDays = days.filter((cell) => cell.inMonth && cell.sessions.length > 0)
   const monthSets = trainedDays.flatMap(({ sessions }) => sessions.flatMap(({ entries }) => entries))
     .reduce((total, entry) => total + doneSets(entry).length, 0)
@@ -53,7 +55,6 @@ export default function HistoryScreen() {
   const notes = new Map(key ? noteHistory(sessions, key).map((note) => [note.sessionId, note]) : [])
   const inverse = key ? isInverseKey(catalog, key) : false
   const metric = HISTORY_METRICS[inverse ? 1 : metricIndex]
-  const today = todayLocal()
   const labels = ['월', '화', '수', '목', '금', '토', '일']
 
   function move(amount: number) {
@@ -115,7 +116,11 @@ export default function HistoryScreen() {
         <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1 }}>{calendarDayLabel(date)}</Text>
         <Button title="선택한 날의 식단 기록" icon="food" iconOnly variant="plain" onPress={() => router.navigate({ pathname: '/diet', params: { date } })} />
       </View>
-      {selected.length === 0 && <Text variant="footnote" tone="secondary">이날은 운동 기록이 없어요.</Text>}
+      {selected.length === 0 && <>
+        <Text variant="footnote" tone="secondary">이날은 운동 기록이 없어요.</Text>
+        {latest && latest.date !== date && <Button title="최근 운동일로 이동" accessibilityLabel={`최근 운동일로 이동, ${calendarDayLabel(latest.date)}`}
+          icon="calendar" variant="secondary" onPress={() => { setMonth(latest.date); setDate(latest.date) }} />}
+      </>}
       {selected.map((s) => {
         const routine = routines.get(s.routineId)
         const excludeFromVolume = (recordKey: string) => isInverseKey(catalog, recordKey)
@@ -137,9 +142,12 @@ export default function HistoryScreen() {
       </Panel>}
       {!chosenExercise && keys.length > 0 && <>
         <Panel>
-          <TextField accessibilityLabel="기록할 종목 찾기" placeholder="종목 이름 검색" value={query} onChangeText={setQuery}
+          <TextField accessibilityLabel="기록에서 종목 찾기" placeholder="종목 이름 검색" value={query} onChangeText={setQuery}
             autoCorrect={false} clearButtonMode="while-editing" />
-          {hits.length === 0 && <Text tone="secondary">일치하는 종목이 없습니다.</Text>}
+          {hits.length === 0 && <>
+            <Text tone="secondary">일치하는 종목이 없어요.</Text>
+            <Button title="종목 전체 보기" variant="plain" onPress={() => setQuery('')} />
+          </>}
         </Panel>
         {hits.map((info, index) => <ListRow key={info.recordKey} title={nameFor(info.exerciseId)}
           description={(active && findDayForRecord(active, info.dayId)?.name) ?? undefined} value={`${info.sessionCount}회`}

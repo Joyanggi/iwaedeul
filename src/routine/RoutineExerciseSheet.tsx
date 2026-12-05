@@ -9,10 +9,12 @@ import { newId } from '../platform/id'
 import { currentRecords, saveCustomExercise } from '../state/store'
 import { Button, Collapsible, Divider, Icon, LabeledField, ListRow, NumberField, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
 import { MIN_TOUCH } from '../ui/theme'
+import { useReduceMotion } from '../ui/useReduceMotion'
 
 const exerciseQuery = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 
 const groups = ['A', 'B', 'core'] as const
+const sources = ['전체', '최근', '초급', '직접 등록']
 const measures = [
   [{ key: 'sets', label: '세트', max: 99 }, { key: 'restSec', label: '휴식(초)', max: 3600 }],
   [{ key: 'repMin', label: '최소 반복', max: 999 }, { key: 'repMax', label: '최대 반복', max: 999 }],
@@ -33,6 +35,7 @@ type Props = {
 
 export function RoutineExerciseSheet({ catalog, day, routines, sessions, original, makeLine, save, addMany, remove, close }: Props) {
   const t = useTheme()
+  const reduced = useReduceMotion()
   const [line, setLine] = useState(original)
   const [pickingAlternative, setPickingAlternative] = useState(false)
   const [position, setPosition] = useState(() => original
@@ -70,7 +73,7 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
     save({ ...line, muscle: line.muscle.trim() }, position)
   }
 
-  return <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
+  return <Modal visible animationType={reduced ? 'none' : 'slide'} presentationStyle="pageSheet" onRequestClose={exit}>
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.colors.bgBody }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[4], paddingVertical: t.space[2] }}>
         <Button title={pickingAlternative ? '종목 설정으로 돌아가기' : '닫기'} icon="close" iconOnly variant="plain" onPress={exit} />
@@ -85,11 +88,12 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
           {base?.catalog && <View style={{ flexDirection: 'row', gap: t.space[3], alignItems: 'center', paddingHorizontal: t.space[3] }}>
             <Icon name="routine" color={t.colors.textAccent} />
             <View style={{ flex: 1, gap: t.space[1] }}>
-              <Text strong>{base.catalog.primary.join(' · ')}</Text>
+              <Text strong>{base.catalog.primary.join(', ')}</Text>
               <Text variant="footnote" tone="secondary">{[base.catalog.equipment, base.catalog.difficulty,
                 base.catalog.secondary?.length ? `보조 ${base.catalog.secondary.join(' · ')}` : undefined].filter(Boolean).join('  /  ')}</Text>
             </View>
           </View>}
+          {base?.cueTip && <Text tone="secondary" variant="footnote">{base.cueTip}</Text>}
           <Section title="세트와 반복">
             <Panel>
               {measures.map((row) => <View key={row[0].key} style={{ flexDirection: 'row', gap: t.space[3] }}>
@@ -149,7 +153,11 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
 }) {
   const t = useTheme()
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState('all')
+  const [source, setSource] = useState(0)
+  const [muscle, setMuscle] = useState('')
+  const [equipment, setEquipment] = useState('')
+  const [editingFilters, setEditingFilters] = useState(false)
+  const [filterTab, setFilterTab] = useState(0)
   const [selection, setSelection] = useState<Exercise[] | null>(null)
   const [custom, setCustom] = useState<{ name: string; muscle: string } | null>(null)
   const musclesByExercise = useMemo(() => {
@@ -168,25 +176,31 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
     .flatMap((session) => session.entries.filter((entry) => doneSets(entry).length)
       .map((entry) => parseRecordKey(entry.recordKey).exerciseId)))].slice(0, 20), [sessions])
-  const filters = [
-    { id: 'all', label: '전체' }, { id: 'recent', label: '최근' }, { id: 'beginner', label: '초급' }, { id: 'custom', label: '직접 만든 운동' },
-    ...[...new Set([...musclesByExercise.values()].flatMap((muscles) => [...muscles]))].sort((a, b) => a.localeCompare(b, 'ko'))
-      .map((muscle) => ({ id: `muscle:${muscle}`, label: muscle })),
-  ]
+  const muscleOptions = useMemo(() => [...new Set([...musclesByExercise.values()].flatMap((muscles) => [...muscles]))]
+    .sort((a, b) => a.localeCompare(b, 'ko')), [musclesByExercise])
+  const equipmentOptions = useMemo(() => [...new Set(catalog.flatMap((exercise) => exercise.catalog?.equipment ? [exercise.catalog.equipment] : []))]
+    .sort((a, b) => a.localeCompare(b, 'ko')), [catalog])
   const term = exerciseQuery(query)
-  function matchesFilter(exercise: Exercise) {
-    switch (filter) {
-      case 'all': return true
-      case 'recent': return recentIds.includes(exercise.id)
-      case 'beginner': return exercise.catalog?.difficulty === '초급'
-      case 'custom': return exercise.custom
-      default: return musclesByExercise.get(exercise.id)?.has(filter.slice('muscle:'.length))
-    }
-  }
-  const matches = catalog.filter((exercise) => !excluded.includes(exercise.id) && matchesFilter(exercise) &&
+  const activeFilters = [muscle, equipment].filter(Boolean)
+  const matches = catalog.filter((exercise) => !excluded.includes(exercise.id) &&
+    (source !== 1 || recentIds.includes(exercise.id)) &&
+    (source !== 2 || exercise.catalog?.difficulty === '초급') &&
+    (source !== 3 || exercise.custom) &&
+    (!muscle || musclesByExercise.get(exercise.id)?.has(muscle)) &&
+    (!equipment || exercise.catalog?.equipment === equipment) &&
     (!term || [exercise.name, exercise.shortName, ...(exercise.catalog?.aliases ?? [])].some((name) => exerciseQuery(name).includes(term))))
-  if (filter === 'recent') matches.sort((a, b) => recentIds.indexOf(a.id) - recentIds.indexOf(b.id))
+  if (source === 1) matches.sort((a, b) => recentIds.indexOf(a.id) - recentIds.indexOf(b.id))
   else matches.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'ko'))
+
+  function clearFilters() {
+    setMuscle('')
+    setEquipment('')
+  }
+
+  function showCustom() {
+    Keyboard.dismiss()
+    setCustom({ name: query.trim(), muscle: '' })
+  }
 
   function rank(exercise: Exercise) {
     if (term && [exercise.name, exercise.shortName, ...(exercise.catalog?.aliases ?? [])].some((name) => exerciseQuery(name) === term)) return 0
@@ -219,28 +233,57 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
     <Button title="카탈로그로 돌아가기" variant="plain" onPress={() => setCustom(null)} />
   </ScrollView>
 
-  return <>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], padding: t.space[5] }}>
-      <Icon name="search" />
-      <TextField style={{ flex: 1 }} accessibilityLabel="운동 이름 검색" placeholder="운동 이름 검색"
-        value={query} onChangeText={setQuery} autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" />
-      {selection === null && <Button title="직접 등록" accessibilityLabel="새 운동 직접 등록" variant="secondary" icon="add"
-        onPress={() => setCustom({ name: query.trim(), muscle: '' })} />}
-      {addMany && <Button title={selection ? '다중 선택 취소' : '여러 종목 선택'} variant="plain" icon={selection ? 'close' : 'multiSelect'}
-        iconOnly onPress={() => setSelection(selection ? null : [])} />}
-    </View>
-    <View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ gap: t.space[2], paddingHorizontal: t.space[5], paddingBottom: t.space[3] }}>
-        {filters.map((item) => <Pressable key={item.id} onPress={() => setFilter(item.id)} accessibilityRole="button"
-          accessibilityState={{ selected: filter === item.id }}
-          style={({ pressed }) => ({
-            minHeight: MIN_TOUCH, paddingHorizontal: t.space[3], justifyContent: 'center', borderRadius: t.radius.element,
-            backgroundColor: pressed ? t.colors.overlayPressed : filter === item.id ? t.colors.accentMuted : t.colors.fillNeutral,
-          })}>
-          <Text variant="footnote" strong tone={filter === item.id ? 'accent' : 'primary'}>{item.label}</Text>
-        </Pressable>)}
+  if (editingFilters) {
+    const { title, options, selected, change } = filterTab === 0
+      ? { title: '부위', options: muscleOptions, selected: muscle, change: setMuscle }
+      : { title: '기구', options: equipmentOptions, selected: equipment, change: setEquipment }
+    return <View style={{ flex: 1 }}>
+      <View style={{ padding: t.space[4] }}>
+        <Segmented label="필터 종류" values={['부위', '기구']} selectedIndex={filterTab} onChange={setFilterTab} />
+      </View>
+      <ScrollView key={title} contentContainerStyle={{ paddingHorizontal: t.space[4], paddingBottom: t.space[4] }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
+          {['', ...options].map((value) => <Pressable key={value} accessibilityRole="button"
+            accessibilityLabel={value ? `${title} ${value}` : `${title} 전체`}
+            accessibilityState={{ selected: selected === value }} onPress={() => change(value)}
+            style={({ pressed }) => ({
+              minHeight: MIN_TOUCH, paddingHorizontal: t.space[3], justifyContent: 'center', borderRadius: t.radius.element,
+              backgroundColor: pressed ? t.colors.overlayPressed : selected === value ? t.colors.accentMuted : t.colors.fillNeutral,
+            })}>
+            <Text variant="footnote" strong tone={selected === value ? 'accent' : 'primary'}>{value || '전체'}</Text>
+          </Pressable>)}
+        </View>
       </ScrollView>
+      <View style={{ padding: t.space[4], gap: t.space[2], backgroundColor: t.colors.bgCard }}>
+        {activeFilters.length > 0 && <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+          <Text tone="secondary" variant="footnote" style={{ flex: 1 }}>{activeFilters.join(' / ')}</Text>
+          <Button title="필터 초기화" variant="plain" onPress={clearFilters} />
+        </View>}
+        <Button title={`종목 ${matches.length.toLocaleString()}개 보기`} onPress={() => setEditingFilters(false)} />
+      </View>
+    </View>
+  }
+
+  return <>
+    <View style={{ gap: t.space[2], padding: t.space[4] }}>
+      <TextField accessibilityLabel="운동 이름 검색" placeholder="운동 이름 검색"
+        value={query} onChangeText={setQuery} autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" />
+      <Segmented label="카탈로그 범위" values={sources} selectedIndex={source} onChange={setSource} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[1] }}>
+        <View style={{ flex: 1, minWidth: 125 }}>
+          <Button title={activeFilters.length ? activeFilters.join(' / ') : '부위·기구 필터'}
+            accessibilityLabel={activeFilters.length ? `필터 변경, ${activeFilters.join(', ')}` : '부위·기구 필터'}
+            icon="filter" variant="secondary" onPress={() => { Keyboard.dismiss(); setEditingFilters(true) }} />
+        </View>
+        {addMany && <View style={{ flex: 1, minWidth: 125 }}>
+          <Button title={selection ? '선택 취소' : '여러 종목 선택'} variant="plain" icon={selection ? 'close' : 'multiSelect'}
+            onPress={() => setSelection(selection ? null : [])} />
+        </View>}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[1] }}>
+        <Text variant="footnote" tone="secondary" numeric accessibilityLiveRegion="polite">종목 {matches.length.toLocaleString()}개</Text>
+        {selection === null && <Button title="새 운동 등록" variant="plain" icon="add" onPress={showCustom} />}
+      </View>
     </View>
     <FlatList data={matches} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" keyExtractor={(exercise) => exercise.id}
       automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingHorizontal: t.space[5], paddingBottom: t.space[6] }}
@@ -254,7 +297,11 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
               ? selection.filter((exercise) => exercise.id !== item.id) : [...selection, item])
           }} />
       </View>}
-      ListEmptyComponent={<Text tone="secondary" style={{ paddingVertical: t.space[2] }}>{term ? '검색 결과가 없습니다.' : filter === 'recent' ? '최근 완료한 운동이 없어요.' : filter === 'custom' ? '직접 등록한 운동이 없어요.' : '표시할 운동이 없어요.'}</Text>}
+      ListEmptyComponent={<Panel>
+        <Text strong>{term || activeFilters.length > 0 ? '조건에 맞는 종목이 없어요.' : source === 1 ? '최근 완료한 운동이 없어요.' : source === 3 ? '직접 등록한 운동이 없어요.' : '표시할 운동이 없어요.'}</Text>
+        {(term || source !== 0 || activeFilters.length > 0) && <Button title="전체 종목 보기" variant="secondary"
+          onPress={() => { setQuery(''); setSource(0); clearFilters() }} />}
+      </Panel>}
       />
     {selection && addMany && <View style={{ padding: t.space[5], gap: t.space[2], backgroundColor: t.colors.bgCard }}>
       {selection.length > 0 && <Text variant="footnote" tone="secondary" numberOfLines={2}>{selection.map((exercise) => exercise.shortName).join(' · ')}</Text>}

@@ -22,6 +22,7 @@ const symbols = {
   up: { ios: 'arrow.up', android: 'arrow_upward' },
   down: { ios: 'arrow.down', android: 'arrow_downward' },
   grip: { ios: 'line.3.horizontal', android: 'drag_handle' },
+  filter: { ios: 'line.3.horizontal.decrease', android: 'filter_list' },
   search: { ios: 'magnifyingglass', android: 'search' },
   repeat: { ios: 'arrow.triangle.2.circlepath', android: 'sync' },
   share: { ios: 'square.and.arrow.up', android: 'ios_share' },
