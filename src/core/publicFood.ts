@@ -8,30 +8,49 @@ export type PublicFood = {
   basis: number
   unit: 'g' | 'mL'
   source: string
+  packaged: 0 | 1
+  packageSize: number | null
+  serving: number | null
+  sourceUrl: string | null
 } & Record<keyof FoodNutrients, number | null>
 
 function normalized(value: string): string {
   return value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 }
 
-export function publicFoodQuery(input: string) {
+export function publicFoodQuery(input: string, packagedOnly = false) {
   const term = normalized(input)
   if (!term) return null
-  const tokens = [...new Set(input.normalize('NFKC').split(/\s+/).map(normalized).filter(Boolean))].slice(0, 6)
+  const words = input.normalize('NFKC').replace(/(\d)\s+(g|ml)\b/gi, '$1$2')
+    .split(/\s+|(?<=[가-힣])(?=\d+(?:\.\d+)?(?:g|ml)\b)/i)
+  const tokens = [...new Set(words.map(normalized).filter(Boolean))].slice(0, 6)
+  const size = /^(\d+(?:\.\d+)?)(g|ml)$/i.exec(words.filter(Boolean).at(-1) ?? '')
   const combined = tokens.length > 1 ? ` OR (${tokens.map(() => 'instr(search_text, ?) > 0').join(' AND ')})` : ''
+  // Numeric claims such as '40g' can also be part of the official product name.
+  const sizeFilter = size ? ' AND (packageSize IS NULL OR (packageSize = ? AND unit = ?) OR instr(search_name, ?) > 0)' : ''
   return {
-    sql: `SELECT id, name, brand, basis, unit, kcal, proteinG, carbsG, fatG, source FROM catalog_foods
-      WHERE instr(search_text, ?) > 0${combined}
+    sql: `SELECT id, name, brand, basis, unit, kcal, proteinG, carbsG, fatG, source, packaged, packageSize, serving, sourceUrl
+      FROM catalog_foods
+      WHERE (instr(search_text, ?) > 0${combined})${packagedOnly ? ' AND packaged = 1' : ''}${sizeFilter}
       ORDER BY CASE
         WHEN search_name = ? THEN 0
         WHEN instr(' ' || search_text || ' ', ' ' || ? || ' ') > 0 THEN 1
         WHEN instr(search_name, ?) = 1 THEN 2
         WHEN instr(search_name, ?) > 0 THEN 3
         ELSE 4 END,
-        brand <> '', unit <> 'g', length(name), name, id
+        sourceUrl IS NULL, brand <> '', length(name), name, id
       LIMIT 40`,
-    params: [term, ...(tokens.length > 1 ? tokens : []), term, term, term, term],
+    params: [term, ...(tokens.length > 1 ? tokens : []),
+      ...(size ? [Number(size[1]), size[2].toLowerCase() === 'ml' ? 'mL' : 'g', normalized(size[0])] : []),
+      term, term, term, term],
   }
+}
+
+/** Large packages may contain several portions. Use the stated serving or show the nutrient basis. */
+export function defaultPublicFoodAmount(food: PublicFood) {
+  const { packageSize, serving } = food
+  if (packageSize !== null && packageSize <= 500 && (serving === null || packageSize < 2 * serving)) return packageSize
+  return food.serving ?? food.basis
 }
 
 export function publicFoodPortion(food: PublicFood, input: string) {

@@ -1,0 +1,68 @@
+import { equipmentTags } from './exerciseFilters'
+import type { Exercise } from './types'
+
+// Display and search names live outside the user's saved exercises.
+const names: Record<string, readonly [string, ...string[]]> = {
+  'library-thigh-abductor': ['힙 어브덕션 머신', '힙 아웃', '고관절 외전', '어브덕터'],
+  'library-thigh-adductor': ['힙 어덕션 머신', '힙 인', '고관절 내전', '어덕터'],
+  'library-leverage-chest-press': ['레버 체스트 프레스', '해머 체스트 프레스', '플레이트 로드'],
+  'library-leverage-incline-chest-press': ['레버 인클라인 체스트 프레스', '해머 인클라인 체스트 프레스'],
+  'library-leverage-decline-chest-press': ['레버 디클라인 체스트 프레스', '해머 디클라인 체스트 프레스'],
+  'library-cable-chest-press': ['케이블 체스트 프레스'],
+  'library-straight-arm-pulldown': ['스트레이트 암 풀다운', '케이블 풀오버', '암풀다운'],
+  'library-rope-straight-arm-pulldown': ['로프 스트레이트 암 풀다운', '로프 풀오버'],
+  'library-v-bar-pulldown': ['브이바 랫풀다운', 'V바 풀다운', '뉴트럴 그립 풀다운'],
+  'library-one-arm-lat-pulldown': ['원암 랫풀다운', '한팔 랫풀다운', '싱글암 랫풀다운'],
+  'library-band-assisted-pull-up': ['밴드 보조 풀업', '밴드 턱걸이', '어시스트 풀업'],
+  'library-reverse-flyes': ['덤벨 리버스 플라이', '덤벨 리어 델트 플라이'],
+  'library-seated-side-lateral-raise': ['시티드 덤벨 레터럴 레이즈', '시티드 사레레'],
+  'library-cable-seated-lateral-raise': ['시티드 케이블 레터럴 레이즈', '케이블 사레레'],
+  'library-glute-kickback': ['맨몸 글루트 킥백', '힙 킥백'],
+  'library-single-leg-glute-bridge': ['싱글 레그 글루트 브리지', '원레그 힙 브릿지'],
+  'library-barbell-glute-bridge': ['바벨 글루트 브리지', '바벨 힙 브릿지'],
+  'library-calf-press-on-the-leg-press-machine': ['레그프레스 카프 레이즈', '카프 프레스'],
+  'library-reverse-hyperextension': ['리버스 하이퍼익스텐션', '리버스 백 익스텐션'],
+  'library-smith-machine-bent-over-row': ['스미스 머신 벤트오버 로우', '스미스 바벨 로우'],
+  'library-smith-machine-overhead-shoulder-press': ['스미스 머신 숄더 프레스', '스미스 오버헤드 프레스'],
+  'library-smith-machine-calf-raise': ['스미스 머신 카프 레이즈'],
+}
+
+const otherNames: Record<string, string[]> = {
+  'library-hack-squat': ['핵스쿼트 머신', '해크 스쿼트', 'hack squat'],
+  'library-side-lateral-raise': ['사레레', '덤벨 레터럴 레이즈'],
+  'library-barbell-hip-thrust': ['힙스러스트', '힙트러스트'],
+  'library-wide-grip-lat-pulldown': ['와이드 그립 렛풀다운', '넓게 랫풀다운'],
+  'lat-pulldown': ['랫풀다운', '렛풀다운', 'lat pulldown'],
+  'assisted-pullup': ['어시스트 풀업', '보조 턱걸이', 'assisted pull up'],
+  'pec-deck-fly': ['팩덱', '펙플라이', '머신 플라이', 'pec deck fly'],
+}
+
+const compact = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+
+export function exerciseCatalogName(exercise: Exercise) {
+  return names[exercise.id]?.[0] ?? exercise.shortName
+}
+
+export function exerciseCatalogEquipment(exercise: Exercise) {
+  const equipment = equipmentTags(exercise.catalog?.equipment)
+  if (!exercise.custom && /(?:^|-)smith(?:-|$)/.test(exercise.id) && !equipment.includes('스미스 머신')) equipment.push('스미스 머신')
+  return equipment
+}
+
+export function exerciseSearchTerms(query: string) {
+  return { full: compact(query), words: query.trim().split(/\s+/).map(compact).filter(Boolean) }
+}
+
+export function exerciseSearchRank(exercise: Exercise, terms: ReturnType<typeof exerciseSearchTerms>) {
+  if (!terms.full) return 3
+  const searchableNames = [exercise.name, exercise.shortName, ...(names[exercise.id] ?? []),
+    ...(otherNames[exercise.id] ?? []), ...(exercise.catalog?.aliases ?? [])].map(compact)
+  if (searchableNames.includes(terms.full)) return 0
+  if (searchableNames.some((name) => name.startsWith(terms.full))) return 1
+  if (searchableNames.some((name) => name.includes(terms.full))) return 2
+  const metadata = [...exerciseCatalogEquipment(exercise), ...(exercise.catalog?.primary ?? []),
+    ...(exercise.catalog?.secondary ?? [])].map(compact)
+  if (terms.words.every((word) => searchableNames.some((name) => name.includes(word)))) return 2
+  const fields = [...searchableNames, ...metadata]
+  return terms.words.every((word) => fields.some((field) => field.includes(word))) ? 3 : Infinity
+}

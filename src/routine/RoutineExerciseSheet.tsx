@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Alert, FlatList, Keyboard, Modal, Pressable, ScrollView, View } from 'react-native'
+import { Alert, FlatList, Keyboard, Linking, Modal, Pressable, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { doneSets } from '../core/derive'
-import { equipmentTags, filterMuscleName } from '../core/exerciseFilters'
+import { filterMuscleName } from '../core/exerciseFilters'
+import { exerciseCatalogEquipment, exerciseCatalogName, exerciseSearchRank, exerciseSearchTerms } from '../core/exerciseSearch'
 import { CUSTOM_EXERCISE_PREFIX, MUSCLE_SUGGESTIONS, uniqueId, validateExercise } from '../core/routineEdit'
 import { routineSubstitutes } from '../core/substitute'
 import { exerciseMuscles, parseRecordKey, type Exercise, type RoutineDay, type RoutineExercise, type RoutineTemplate, type Session } from '../core/types'
@@ -12,7 +13,7 @@ import { Button, Collapsible, Divider, Icon, LabeledField, ListRow, NumberField,
 import { MIN_TOUCH } from '../ui/theme'
 import { useReduceMotion } from '../ui/useReduceMotion'
 
-const exerciseQuery = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+const exerciseSourceUrl = 'https://github.com/yuhonas/free-exercise-db/tree/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5'
 
 const groups = ['A', 'B', 'core'] as const
 const sources = ['전체', '최근', '초급', '직접 등록']
@@ -48,7 +49,7 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
     .filter((option) => catalog.some((exercise) => exercise.id === option.exerciseId))
     .map((option) => option.exerciseId)
   const excluded = line ? [line.exerciseId, ...candidateIds] : day.exercises.map((exercise) => exercise.exerciseId)
-  const title = isPicking ? (pickingAlternative ? '대체 운동 선택' : '운동 선택') : base?.shortName ?? '종목 설정'
+  const title = isPicking ? (pickingAlternative ? '대체 운동 선택' : '운동 선택') : base ? exerciseCatalogName(base) : '종목 설정'
   const patch = (value: Partial<RoutineExercise>) => setLine((previous) => previous && { ...previous, ...value })
 
   function select(exercise: Exercise) {
@@ -90,8 +91,12 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
             <Icon name="routine" color={t.colors.textAccent} />
             <View style={{ flex: 1, gap: t.space[1] }}>
               <Text strong>{base.catalog.primary.join(', ')}</Text>
-              <Text variant="footnote" tone="secondary">{[base.catalog.equipment, base.catalog.difficulty,
-                base.catalog.secondary?.length ? `보조 ${base.catalog.secondary.join(' · ')}` : undefined].filter(Boolean).join('  /  ')}</Text>
+              <Text variant="footnote" tone="secondary">{[exerciseCatalogEquipment(base).join(' · '), base.catalog.difficulty].filter(Boolean).join(' · ')}</Text>
+              {!!base.catalog.secondary?.length && <Text variant="footnote" tone="secondary">보조 {base.catalog.secondary.join(' · ')}</Text>}
+              {base.id.startsWith('library-') && <Pressable style={{ alignSelf: 'flex-start', minHeight: MIN_TOUCH, justifyContent: 'center' }}
+                accessibilityRole="link" onPress={() => { void Linking.openURL(exerciseSourceUrl).catch(() => {}) }}>
+                <Text variant="footnote" tone="accent">Free Exercise DB</Text>
+              </Pressable>}
             </View>
           </View>}
           {base?.cueTip && <Text tone="secondary" variant="footnote">{base.cueTip}</Text>}
@@ -179,19 +184,24 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
       .map((entry) => parseRecordKey(entry.recordKey).exerciseId)))].slice(0, 20), [sessions])
   const muscleOptions = useMemo(() => [...new Set([...musclesByExercise.values()].flatMap((muscles) => [...muscles]))]
     .sort((a, b) => a.localeCompare(b, 'ko')), [musclesByExercise])
-  const equipmentOptions = useMemo(() => [...new Set(catalog.flatMap((exercise) => equipmentTags(exercise.catalog?.equipment)))]
+  const equipmentOptions = useMemo(() => [...new Set(catalog.flatMap(exerciseCatalogEquipment))]
     .sort((a, b) => a.localeCompare(b, 'ko')), [catalog])
-  const term = exerciseQuery(query)
+  const term = exerciseSearchTerms(query)
+  const scores = useMemo(() => {
+    const terms = exerciseSearchTerms(query)
+    return new Map(catalog.map((exercise) => [exercise.id, exerciseSearchRank(exercise, terms)]))
+  }, [catalog, query])
   const activeFilters = [muscle, equipment].filter(Boolean)
   const matches = catalog.filter((exercise) => !excluded.includes(exercise.id) &&
     (source !== 1 || recentIds.includes(exercise.id)) &&
     (source !== 2 || exercise.catalog?.difficulty === '초급') &&
     (source !== 3 || exercise.custom) &&
     (!muscle || musclesByExercise.get(exercise.id)?.has(muscle)) &&
-    (!equipment || equipmentTags(exercise.catalog?.equipment).includes(equipment)) &&
-    (!term || [exercise.name, exercise.shortName, ...(exercise.catalog?.aliases ?? [])].some((name) => exerciseQuery(name).includes(term))))
+    (!equipment || exerciseCatalogEquipment(exercise).includes(equipment)) &&
+    scores.get(exercise.id) !== Infinity)
   if (source === 1) matches.sort((a, b) => recentIds.indexOf(a.id) - recentIds.indexOf(b.id))
-  else matches.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'ko'))
+  else matches.sort((a, b) => (scores.get(a.id) ?? 0) - (scores.get(b.id) ?? 0) || rank(a) - rank(b)
+    || exerciseCatalogName(a).localeCompare(exerciseCatalogName(b), 'ko'))
 
   function clearFilters() {
     setMuscle('')
@@ -204,8 +214,7 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
   }
 
   function rank(exercise: Exercise) {
-    if (term && [exercise.name, exercise.shortName, ...(exercise.catalog?.aliases ?? [])].some((name) => exerciseQuery(name) === term)) return 0
-    const korean = /[가-힣]/.test(exercise.name)
+    const korean = /[가-힣]/.test(exerciseCatalogName(exercise))
     if (korean && !exercise.id.startsWith('gymbox-')) return exercise.catalog?.difficulty === '초급' ? 1 : 2
     return korean ? 3 : 4
   }
@@ -267,7 +276,7 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
 
   return <>
     <View style={{ gap: t.space[2], padding: t.space[4] }}>
-      <TextField accessibilityLabel="운동 이름 검색" placeholder="운동 이름 검색"
+      <TextField accessibilityLabel="운동 이름 검색" placeholder="운동 이름, 부위, 기구 검색"
         value={query} onChangeText={setQuery} autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" />
       <Segmented label="카탈로그 범위" values={sources} selectedIndex={source} onChange={setSource} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[1] }}>
@@ -289,7 +298,7 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
     <FlatList data={matches} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" keyExtractor={(exercise) => exercise.id}
       automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingHorizontal: t.space[5], paddingBottom: t.space[6] }}
       renderItem={({ item }) => <View style={{ backgroundColor: t.colors.bgCard }}>
-        <ListRow title={item.shortName} description={[...((item.catalog?.primary ?? [...(musclesByExercise.get(item.id) ?? [])]).slice(0, 2)), item.catalog?.equipment].filter(Boolean).join(' · ') || undefined}
+        <ListRow title={exerciseCatalogName(item)} description={[...((item.catalog?.primary ?? [...(musclesByExercise.get(item.id) ?? [])]).slice(0, 2)), exerciseCatalogEquipment(item).at(-1)].filter(Boolean).join(' · ') || undefined}
           value={item.catalog?.difficulty}
           checked={selection?.some((exercise) => exercise.id === item.id)}
           onPress={() => {
@@ -299,13 +308,13 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
           }} />
       </View>}
       ListEmptyComponent={<Panel>
-        <Text strong>{term || activeFilters.length > 0 ? '조건에 맞는 종목이 없어요.' : source === 1 ? '최근 완료한 운동이 없어요.' : source === 3 ? '직접 등록한 운동이 없어요.' : '표시할 운동이 없어요.'}</Text>
-        {(term || source !== 0 || activeFilters.length > 0) && <Button title="전체 종목 보기" variant="secondary"
+        <Text strong>{term.full || activeFilters.length > 0 ? '조건에 맞는 종목이 없어요.' : source === 1 ? '최근 완료한 운동이 없어요.' : source === 3 ? '직접 등록한 운동이 없어요.' : '표시할 운동이 없어요.'}</Text>
+        {(term.full || source !== 0 || activeFilters.length > 0) && <Button title="전체 종목 보기" variant="secondary"
           onPress={() => { setQuery(''); setSource(0); clearFilters() }} />}
       </Panel>}
       />
     {selection && addMany && <View style={{ padding: t.space[5], gap: t.space[2], backgroundColor: t.colors.bgCard }}>
-      {selection.length > 0 && <Text variant="footnote" tone="secondary" numberOfLines={2}>{selection.map((exercise) => exercise.shortName).join(' · ')}</Text>}
+      {selection.length > 0 && <Text variant="footnote" tone="secondary" numberOfLines={2}>{selection.map(exerciseCatalogName).join(' · ')}</Text>}
       <Button title={selection.length ? `${selection.length}개 종목 추가` : '추가할 종목 선택'} disabled={selection.length === 0}
         onPress={() => { Keyboard.dismiss(); addMany(selection) }} />
     </View>}
