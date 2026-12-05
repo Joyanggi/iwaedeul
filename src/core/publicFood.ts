@@ -1,4 +1,5 @@
 import { foodNutrientKeys } from './diet'
+import { normalizeCatalogSearch as normalized } from './catalogSearch'
 import type { FoodNutrients } from './types'
 
 export type PublicFood = {
@@ -13,10 +14,6 @@ export type PublicFood = {
   serving: number | null
   sourceUrl: string | null
 } & Record<keyof FoodNutrients, number | null>
-
-function normalized(value: string): string {
-  return value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
-}
 
 export function publicFoodQuery(input: string, packagedOnly = false) {
   const term = normalized(input)

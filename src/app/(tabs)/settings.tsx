@@ -9,6 +9,7 @@ import type { Phase } from '../../core/types'
 import { readReturnPreference, RETURN_PROFILE_KEY, RETURN_RECOMMENDATIONS_KEY, returnProfiles } from '../../core/returnPreference'
 import { GuideSheet } from '../../onboarding/GettingStarted'
 import { HealthPanel } from '../../settings/HealthPanel'
+import { HabitRemindersPanel } from '../../settings/HabitRemindersPanel'
 import { AccountDeletion, AccountPanel } from '../../settings/AccountPanel'
 import { useCloudStatus } from '../../state/cloudSync'
 import { saveSetting, useRecords } from '../../state/store'
@@ -52,6 +53,7 @@ export default function SettingsScreen() {
     {routine && <Section title="운동">
       <ListRow title="루틴 관리" description={routine.name} icon="routine" divider={false} onPress={() => router.push('/routines')} />
     </Section>}
+    <HabitRemindersPanel />
     <Section title="화면">
       <Panel>
         <Segmented label="화면 테마" values={['시스템', '라이트', '다크']} selectedIndex={Math.max(0, themeChoices.indexOf(theme))}

@@ -29,6 +29,7 @@ let state: { status: CloudStatus; busy: boolean; phase: SyncPhase } = {
   status: { kind: 'signedOut' }, busy: false, phase: 'idle',
 }
 let session: CloudSession | null = null
+let refreshInFlight: { forSession: CloudSession; refresh: Promise<CloudSession | null> } | null = null
 let pendingJoin: CloudSession | null = null
 let cloudTimer: ReturnType<typeof setTimeout> | undefined
 let busy: Promise<void> | null = null
@@ -93,11 +94,28 @@ function run(job: () => Promise<void>) {
 async function readySession(client: NonNullable<typeof api>) {
   if (!session) return null
   if (session.expiresAt - 60_000 > Date.now()) return session
-  const next = await client.refresh(session.refreshToken)
-  if (next.userId !== session.userId) throw new CloudError('auth')
-  await setCloudSession(next)
-  session = next
-  return next
+  const previous = session
+  if (refreshInFlight?.forSession === previous) return refreshInFlight.refresh
+  const refresh = client.refresh(previous.refreshToken).then(async (next) => {
+    if (session !== previous) return null
+    if (next.userId !== previous.userId) throw new CloudError('auth')
+    await setCloudSession(next)
+    if (session !== previous) return null
+    session = next
+    return next
+  }).finally(() => {
+    if (refreshInFlight?.forSession === previous) refreshInFlight = null
+  })
+  refreshInFlight = { forSession: previous, refresh }
+  return refresh
+}
+
+export async function communityRequest(procedure: 'list' | 'comments' | 'profile' | 'publish' | 'action', body: object) {
+  await busy
+  if (!session || state.status.kind !== 'active' || !api) throw new CloudError('auth')
+  const current = await readySession(api)
+  if (!current || session !== current || state.status.kind !== 'active') throw new CloudError('auth')
+  return await api.community(current.accessToken, procedure, body)
 }
 
 async function sync(client: NonNullable<typeof api>) {

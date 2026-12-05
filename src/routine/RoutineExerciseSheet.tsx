@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Alert, FlatList, Keyboard, Linking, Modal, Pressable, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { CommunityCatalog } from '../community/CommunityCatalog'
 import { doneSets } from '../core/derive'
 import { filterMuscleName } from '../core/exerciseFilters'
 import { exerciseCatalogEquipment, exerciseCatalogName, exerciseSearchRank, exerciseSearchTerms } from '../core/exerciseSearch'
@@ -16,7 +17,7 @@ import { useReduceMotion } from '../ui/useReduceMotion'
 const exerciseSourceUrl = 'https://github.com/yuhonas/free-exercise-db/tree/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5'
 
 const groups = ['A', 'B', 'core'] as const
-const sources = ['전체', '최근', '초급', '직접 등록']
+const sources = ['전체', '최근', '초급', '직접 등록', '사용자 등록']
 const measures = [
   [{ key: 'sets', label: '세트', max: 99 }, { key: 'restSec', label: '휴식(초)', max: 3600 }],
   [{ key: 'repMin', label: '최소 반복', max: 999 }, { key: 'repMax', label: '최대 반복', max: 999 }],
@@ -39,6 +40,7 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
   const t = useTheme()
   const reduced = useReduceMotion()
   const [line, setLine] = useState(original)
+  const [sharing, setSharing] = useState(false)
   const [pickingAlternative, setPickingAlternative] = useState(false)
   const [position, setPosition] = useState(() => original
     ? day.exercises.findIndex((exercise) => exercise.exerciseId === original.exerciseId)
@@ -49,7 +51,8 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
     .filter((option) => catalog.some((exercise) => exercise.id === option.exerciseId))
     .map((option) => option.exerciseId)
   const excluded = line ? [line.exerciseId, ...candidateIds] : day.exercises.map((exercise) => exercise.exerciseId)
-  const title = isPicking ? (pickingAlternative ? '대체 운동 선택' : '운동 선택') : base ? exerciseCatalogName(base) : '종목 설정'
+  const title = sharing ? '운동 공유'
+    : isPicking ? (pickingAlternative ? '대체 운동 선택' : '운동 선택') : base ? exerciseCatalogName(base) : '종목 설정'
   const patch = (value: Partial<RoutineExercise>) => setLine((previous) => previous && { ...previous, ...value })
 
   function select(exercise: Exercise) {
@@ -61,7 +64,8 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
   }
 
   function exit() {
-    if (pickingAlternative) setPickingAlternative(false)
+    if (sharing) setSharing(false)
+    else if (pickingAlternative) setPickingAlternative(false)
     else close()
   }
 
@@ -80,10 +84,13 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[4], paddingVertical: t.space[2] }}>
         <Button title={pickingAlternative ? '종목 설정으로 돌아가기' : '닫기'} icon="close" iconOnly variant="plain" onPress={exit} />
         <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1 }}>{title}</Text>
-        {!isPicking && <Button title={original ? '완료' : '추가'} variant="plain" onPress={commit} />}
+        {!isPicking && !sharing && <Button title={original ? '완료' : '추가'} variant="plain" onPress={commit} />}
       </View>
       <Divider />
-      {isPicking ? <ExerciseCatalog catalog={catalog} excluded={excluded} routines={routines} sessions={sessions} select={select}
+      {sharing && base && line ? <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
+        contentContainerStyle={{ padding: t.space[5] }}>
+        <CommunityCatalog kind="exercise" initial={{ name: base.name, muscle: line.muscle }} close={() => setSharing(false)} />
+      </ScrollView> : isPicking ? <ExerciseCatalog catalog={catalog} excluded={excluded} routines={routines} sessions={sessions} select={select}
         addMany={pickingAlternative ? undefined : addMany} /> : (
         <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           contentContainerStyle={{ gap: t.space[5], padding: t.space[5] }}>
@@ -100,6 +107,8 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
             </View>
           </View>}
           {base?.cueTip && <Text tone="secondary" variant="footnote">{base.cueTip}</Text>}
+          {base?.custom && !base.id.startsWith(`${CUSTOM_EXERCISE_PREFIX}community-`) &&
+            <Button title="사용자 목록에 공유" icon="share" variant="secondary" onPress={() => setSharing(true)} />}
           <Section title="세트와 반복">
             <Panel>
               {measures.map((row) => <View key={row[0].key} style={{ flexDirection: 'row', gap: t.space[3] }}>
@@ -231,6 +240,16 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
     try { saveCustomExercise(exercise); select(exercise) } catch { Alert.alert('종목을 저장하지 못했습니다.') }
   }
 
+  function useCommunityExercise(item: { id: string; name: string; muscle: string }) {
+    const id = `${CUSTOM_EXERCISE_PREFIX}community-${item.id}`
+    if (excluded.includes(id)) { Alert.alert('이 운동은 이미 추가됐어요.'); return }
+    const current = currentRecords()?.exercises.find((exercise) => exercise.id === id)
+    if (current) { select(current); return }
+    const exercise: Exercise = { id, name: item.name, shortName: item.name, cueTip: '', compensationSigns: [],
+      custom: true, catalog: { primary: [item.muscle] } }
+    try { saveCustomExercise(exercise); select(exercise) } catch { Alert.alert('종목을 저장하지 못했습니다.') }
+  }
+
   if (custom) return <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
     contentContainerStyle={{ padding: t.space[5], gap: t.space[4] }}>
     <LabeledField label="운동 이름" value={custom.name} onChange={(name) => setCustom({ ...custom, name })} />
@@ -274,11 +293,21 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
     </View>
   }
 
+  if (source === 4) return <View style={{ flex: 1 }}>
+    <View style={{ padding: t.space[4] }}>
+      <Segmented label="카탈로그 범위" values={sources} selectedIndex={source} onChange={setSource} />
+    </View>
+    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
+      contentContainerStyle={{ paddingHorizontal: t.space[4], paddingBottom: t.space[6], gap: t.space[3] }}>
+      <CommunityCatalog kind="exercise" onExercise={useCommunityExercise} />
+    </ScrollView>
+  </View>
+
   return <>
     <View style={{ gap: t.space[2], padding: t.space[4] }}>
       <TextField accessibilityLabel="운동 이름 검색" placeholder="운동 이름, 부위, 기구 검색"
         value={query} onChangeText={setQuery} autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" />
-      <Segmented label="카탈로그 범위" values={sources} selectedIndex={source} onChange={setSource} />
+      <Segmented label="카탈로그 범위" values={sources} selectedIndex={source} onChange={(index) => { if (index === 4) setSelection(null); setSource(index) }} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[1] }}>
         <View style={{ flex: 1, minWidth: 125 }}>
           <Button title={activeFilters.length ? activeFilters.join(' / ') : '부위·기구 필터'}

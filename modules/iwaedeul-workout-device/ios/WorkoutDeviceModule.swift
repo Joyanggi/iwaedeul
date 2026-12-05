@@ -15,6 +15,41 @@ public final class WorkoutDeviceModule: Module {
   public func definition() -> ModuleDefinition {
     Name("IwaedeulWorkoutDevice")
 
+    AsyncFunction("authorizeHabitReminders") { (promise: Promise) in
+      UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { allowed, _ in
+        promise.resolve(allowed)
+      }
+    }
+
+    AsyncFunction("replaceHabitReminders") { (ids: [String], times: [Double], kinds: [String], promise: Promise) in
+      let prefix = "iwaedeul.habit."
+      guard ids.count == times.count, ids.count == kinds.count, ids.count <= 8,
+            ids.allSatisfy({ $0.hasPrefix(prefix) }) else { promise.resolve(false); return }
+      let center = UNUserNotificationCenter.current()
+      Task {
+        let pending = await center.pendingNotificationRequests()
+        let oldIds = pending.map(\.identifier).filter { $0.hasPrefix(prefix) }
+        center.removePendingNotificationRequests(withIdentifiers: oldIds)
+        if ids.isEmpty { promise.resolve(true); return }
+        let permission = await center.notificationSettings().authorizationStatus
+        guard permission == .authorized || permission == .provisional else { promise.resolve(false); return }
+        do {
+          for index in ids.indices {
+            let remaining = times[index] / 1000 - Date().timeIntervalSince1970
+            guard remaining.isFinite, remaining > 0 else { continue }
+            let workout = kinds[index] == "workout"
+            let content = UNMutableNotificationContent()
+            content.title = workout ? "다시 몸을 풀어볼까요?" : "오늘 먹은 것, 기억날 때"
+            content.body = workout ? "평소보다 가볍게 시작해도 좋아요." : "한 끼부터 간단히 기록해 보세요."
+            content.sound = .default
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, remaining), repeats: false)
+            try await center.add(UNNotificationRequest(identifier: ids[index], content: content, trigger: trigger))
+          }
+          promise.resolve(true)
+        } catch { promise.resolve(false) }
+      }
+    }
+
     AsyncFunction("scheduleRest") { (id: String, at: Double, title: String, promise: Promise) in
       let center = UNUserNotificationCenter.current()
       center.requestAuthorization(options: [.alert, .sound]) { allowed, _ in

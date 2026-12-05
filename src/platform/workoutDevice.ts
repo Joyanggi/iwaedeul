@@ -1,10 +1,13 @@
 import { requireOptionalNativeModule } from 'expo'
 import { Share, Vibration } from 'react-native'
 import { healthWorkoutFrom } from '../core/healthWorkout'
+import type { HabitNotice } from '../core/habitReminders'
 import type { Session } from '../core/types'
 
 type DeviceModule = {
   scheduleRest(id: string, at: number, title: string): Promise<boolean>
+  authorizeHabitReminders?(): Promise<boolean>
+  replaceHabitReminders?(ids: string[], times: number[], kinds: string[]): Promise<boolean>
   cancelRest(id: string): void
   showRestActivity?(sessionId: string, at: number, label: string, remaining: number | null, total: number | null): Promise<boolean>
   endRestActivity?(sessionId: string): Promise<void>
@@ -19,6 +22,12 @@ type DeviceModule = {
 }
 
 const device = requireOptionalNativeModule<DeviceModule>('IwaedeulWorkoutDevice')
+
+export const supportsHabitReminders = typeof device?.replaceHabitReminders === 'function'
+export const authorizeHabitReminders = () => device?.authorizeHabitReminders?.() ?? Promise.resolve(false)
+export const replaceHabitReminders = (notices: HabitNotice[]) =>
+  device?.replaceHabitReminders?.(notices.map(({ id }) => id), notices.map(({ at }) => at), notices.map(({ kind }) => kind))
+    ?? Promise.resolve(false)
 
 export const scheduleRest = (id: string, at: number, title: string) =>
   device?.scheduleRest(id, at, title) ?? Promise.resolve(false)

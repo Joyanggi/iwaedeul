@@ -13,7 +13,7 @@ import {
   type Phase0Progress,
   type WeekDot,
 } from '../core/dashboard'
-import { daysBetween, formatDateTimeLocal, localDateOf } from '../core/dates'
+import { daysBetween, formatDateTimeLocal, localDateOf, weekStart } from '../core/dates'
 import { homeCardState, returnChoiceReason } from '../core/dayChoice'
 import { dayGapNotice, dayLastDone, staleDaysLine } from '../core/dayGap'
 import { gymboxNextDay, type GymboxFrequency } from '../core/gymbox'
@@ -70,6 +70,7 @@ export interface HomeModel {
   queue: BannerId[]
   banners: BannerView[]
   diet: { label: string; value: string } | null
+  weekDietDays: number
   week: { dots: WeekDot[]; target: number; strengthCount: number }
   volume: { bars: MuscleBar[]; sessionCount: number; minSessionsToJudge: number }
   cycle: { currentPhase: Phase; phase0: Phase0Progress; deload: DeloadState; minSessionsPerWeek: number }
@@ -94,6 +95,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const stored = diet.days.find((day) => day.date === today)
   const plan = diet.plans.find((item) => item.id === stored?.planId)
   const summary = summarizeDietDay(plan ?? PERSONAL_DIET_PLAN, stored)
+  const startOfWeek = weekStart(today)
   const dietChip = {
     label: '오늘 식단',
     value: !hasDietRecord(summary) ? '음식 기록'
@@ -227,6 +229,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     queue,
     banners,
     diet: dietChip,
+    weekDietDays: tables.dietDays.filter((day) => day.date >= startOfWeek && day.date <= today && Boolean(day.log?.length)).length,
     week: { dots: weekDots(sessions, today), target: gymbox ? frequency : routine.days.length, strengthCount: strengthCountThisWeek(sessions, today) },
     volume: { bars: volume.bars, sessionCount: volume.sessionCount, minSessionsToJudge: routine.rules.deloadMinSessionsPerWeek },
     cycle: { currentPhase, phase0, deload, minSessionsPerWeek: routine.rules.deloadMinSessionsPerWeek },
