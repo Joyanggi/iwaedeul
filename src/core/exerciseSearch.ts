@@ -1,4 +1,5 @@
 import { equipmentTags } from './exerciseFilters'
+import { normalizeCatalogSearch as compact } from './catalogSearch'
 import type { Exercise } from './types'
 
 // Display and search names live outside the user's saved exercises.
@@ -36,8 +37,6 @@ const otherNames: Record<string, string[]> = {
   'assisted-pullup': ['어시스트 풀업', '보조 턱걸이', 'assisted pull up'],
   'pec-deck-fly': ['팩덱', '펙플라이', '머신 플라이', 'pec deck fly'],
 }
-
-const compact = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 
 export function exerciseCatalogName(exercise: Exercise) {
   return names[exercise.id]?.[0] ?? exercise.shortName

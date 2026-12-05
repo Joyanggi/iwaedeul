@@ -1,6 +1,10 @@
+import { ExerciseMotion } from '../session/ExerciseMotion'
+import { motionFor } from '../session/exerciseMotionAssets'
 import { useMemo, useState } from 'react'
 import { Alert, FlatList, Keyboard, Linking, Modal, Pressable, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { CommunityCatalog } from '../community/CommunityCatalog'
+import { completedEntryCardio } from '../core/cardio'
 import { doneSets } from '../core/derive'
 import { filterMuscleName } from '../core/exerciseFilters'
 import { exerciseCatalogEquipment, exerciseCatalogName, exerciseSearchRank, exerciseSearchTerms } from '../core/exerciseSearch'
@@ -16,7 +20,7 @@ import { useReduceMotion } from '../ui/useReduceMotion'
 const exerciseSourceUrl = 'https://github.com/yuhonas/free-exercise-db/tree/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5'
 
 const groups = ['A', 'B', 'core'] as const
-const sources = ['전체', '최근', '초급', '직접 등록']
+const sources = ['전체', '최근', '초급', '직접 등록', '사용자 등록']
 const measures = [
   [{ key: 'sets', label: '세트', max: 99 }, { key: 'restSec', label: '휴식(초)', max: 3600 }],
   [{ key: 'repMin', label: '최소 반복', max: 999 }, { key: 'repMax', label: '최대 반복', max: 999 }],
@@ -39,17 +43,20 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
   const t = useTheme()
   const reduced = useReduceMotion()
   const [line, setLine] = useState(original)
+  const [sharing, setSharing] = useState(false)
   const [pickingAlternative, setPickingAlternative] = useState(false)
   const [position, setPosition] = useState(() => original
     ? day.exercises.findIndex((exercise) => exercise.exerciseId === original.exerciseId)
     : day.exercises.length)
   const isPicking = !line || pickingAlternative
   const base = catalog.find((exercise) => exercise.id === line?.exerciseId)
+  const motion = base && motionFor(base.id)
   const candidateIds = routineSubstitutes(line, base)
-    .filter((option) => catalog.some((exercise) => exercise.id === option.exerciseId))
+    .filter((option) => catalog.some((exercise) => exercise.id === option.exerciseId && Boolean(exercise.cardioType) === Boolean(line?.cardio)))
     .map((option) => option.exerciseId)
   const excluded = line ? [line.exerciseId, ...candidateIds] : day.exercises.map((exercise) => exercise.exerciseId)
-  const title = isPicking ? (pickingAlternative ? '대체 운동 선택' : '운동 선택') : base ? exerciseCatalogName(base) : '종목 설정'
+  const title = sharing ? '운동 공유'
+    : isPicking ? (pickingAlternative ? '대체 운동 선택' : '운동 선택') : base ? exerciseCatalogName(base) : '종목 설정'
   const patch = (value: Partial<RoutineExercise>) => setLine((previous) => previous && { ...previous, ...value })
 
   function select(exercise: Exercise) {
@@ -61,13 +68,14 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
   }
 
   function exit() {
-    if (pickingAlternative) setPickingAlternative(false)
+    if (sharing) setSharing(false)
+    else if (pickingAlternative) setPickingAlternative(false)
     else close()
   }
 
   function commit() {
     if (!line) return
-    if (!line.muscle.trim() || line.repMin > line.repMax) {
+    if (!line.cardio && (!line.muscle.trim() || line.repMin > line.repMax)) {
       Alert.alert('종목 설정을 확인해 주세요', !line.muscle.trim() ? '주로 쓰는 부위를 입력해 주세요.' : '최소 반복은 최대 반복보다 클 수 없습니다.')
       return
     }
@@ -79,17 +87,20 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.colors.bgBody }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[4], paddingVertical: t.space[2] }}>
         <Button title={pickingAlternative ? '종목 설정으로 돌아가기' : '닫기'} icon="close" iconOnly variant="plain" onPress={exit} />
-        <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1 }}>{title}</Text>
-        {!isPicking && <Button title={original ? '완료' : '추가'} variant="plain" onPress={commit} />}
+        <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{title}</Text>
+        {!isPicking && !sharing && <Button title={original ? '완료' : '추가'} variant="plain" onPress={commit} />}
       </View>
       <Divider />
-      {isPicking ? <ExerciseCatalog catalog={catalog} excluded={excluded} routines={routines} sessions={sessions} select={select}
-        addMany={pickingAlternative ? undefined : addMany} /> : (
+      {sharing && base && line ? <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
+        contentContainerStyle={{ padding: t.space[5] }}>
+        <CommunityCatalog kind="exercise" initial={{ name: base.name, muscle: line.cardio ? '유산소' : line.muscle }} close={() => setSharing(false)} />
+      </ScrollView> : isPicking ? <ExerciseCatalog catalog={pickingAlternative ? catalog.filter((exercise) => Boolean(exercise.cardioType) === Boolean(line?.cardio)) : catalog} excluded={excluded} routines={routines} sessions={sessions} select={select}
+        addMany={pickingAlternative ? undefined : addMany} onlyCardio={pickingAlternative && Boolean(line?.cardio)} allowCardio={!pickingAlternative || Boolean(line?.cardio)} /> : (
         <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           contentContainerStyle={{ gap: t.space[5], padding: t.space[5] }}>
           {base?.catalog && <View style={{ flexDirection: 'row', gap: t.space[3], alignItems: 'center', paddingHorizontal: t.space[3] }}>
             <Icon name="routine" color={t.colors.textAccent} />
-            <View style={{ flex: 1, gap: t.space[1] }}>
+            <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
               <Text strong>{base.catalog.primary.join(', ')}</Text>
               <Text variant="footnote" tone="secondary">{[exerciseCatalogEquipment(base).join(' · '), base.catalog.difficulty].filter(Boolean).join(' · ')}</Text>
               {!!base.catalog.secondary?.length && <Text variant="footnote" tone="secondary">보조 {base.catalog.secondary.join(' · ')}</Text>}
@@ -99,7 +110,18 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
               </Pressable>}
             </View>
           </View>}
+          {motion && <Section><Collapsible title="운동 자세"><Panel>
+            <ExerciseMotion key={base?.id} motion={motion} machineExample={base?.id.startsWith('gymbox-')} />
+          </Panel></Collapsible></Section>}
           {base?.cueTip && <Text tone="secondary" variant="footnote">{base.cueTip}</Text>}
+          {base?.custom && !base.id.startsWith(`${CUSTOM_EXERCISE_PREFIX}community-`) &&
+            <Button title="사용자 목록에 공유" icon="share" variant="secondary" onPress={() => setSharing(true)} />}
+          {line.cardio ? <Section title="운동 시간"><Panel>
+            <Text variant="footnote" tone="secondary">목표 시간(분)</Text>
+            <NumberField label="목표 시간(분)" value={line.cardio.minutes} whole onChange={(minutes) => {
+              if (line.cardio && minutes >= 1 && minutes <= 1440) patch({ cardio: { ...line.cardio, minutes } })
+            }} />
+          </Panel></Section> : <>
           <Section title="세트와 반복">
             <Panel>
               {measures.map((row) => <View key={row[0].key} style={{ flexDirection: 'row', gap: t.space[3] }}>
@@ -113,6 +135,7 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
               <LabeledField label="주 부위" value={line.muscle} onChange={(muscle) => patch({ muscle })} />
             </Panel>
           </Section>
+          </>}
           <Section title="대체 운동">
             {candidateIds.map((id) => <ListRow key={id} title={catalog.find((exercise) => exercise.id === id)?.shortName ?? id}
               control={<Button title={`${catalog.find((exercise) => exercise.id === id)?.shortName ?? id} 대체 목록에서 제거`}
@@ -122,9 +145,9 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
             </Panel>
           </Section>
           <Section>
-            <Collapsible title="운동 그룹과 메모"><Panel>
-              <Segmented label="운동 그룹" values={['A', 'B', '코어']} selectedIndex={groups.indexOf(line.group)}
-                onChange={(index) => { if (groups[index]) patch({ group: groups[index] }) }} />
+            <Collapsible title={line.cardio ? '운동 메모' : '운동 그룹과 메모'}><Panel>
+              {!line.cardio && <Segmented label="운동 그룹" values={['A', 'B', '코어']} selectedIndex={groups.indexOf(line.group)}
+                onChange={(index) => { if (groups[index]) patch({ group: groups[index] }) }} />}
               <LabeledField label="운동 메모" value={line.note} onChange={(note) => patch({ note })} multiline />
             </Panel></Collapsible>
           </Section>
@@ -149,8 +172,10 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
   </Modal>
 }
 
-function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMany }: {
+function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMany, onlyCardio = false, allowCardio = true }: {
   catalog: Exercise[]
+  onlyCardio?: boolean
+  allowCardio?: boolean
   excluded: string[]
   routines: RoutineTemplate[]
   sessions: Session[]
@@ -165,7 +190,7 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
   const [editingFilters, setEditingFilters] = useState(false)
   const [filterTab, setFilterTab] = useState(0)
   const [selection, setSelection] = useState<Exercise[] | null>(null)
-  const [custom, setCustom] = useState<{ name: string; muscle: string } | null>(null)
+  const [custom, setCustom] = useState<{ name: string; muscle: string; cardio: boolean } | null>(null)
   const musclesByExercise = useMemo(() => {
     const result = new Map(catalog.map((exercise) => [exercise.id, new Set(exercise.catalog?.primary.map(filterMuscleName).filter(Boolean))]))
     for (const routine of routines) {
@@ -180,7 +205,7 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
   }, [catalog, routines])
   const recentIds = useMemo(() => [...new Set(sessions.filter((session) => session.endedAt)
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
-    .flatMap((session) => session.entries.filter((entry) => doneSets(entry).length)
+    .flatMap((session) => session.entries.filter((entry) => doneSets(entry).length || completedEntryCardio(entry))
       .map((entry) => parseRecordKey(entry.recordKey).exerciseId)))].slice(0, 20), [sessions])
   const muscleOptions = useMemo(() => [...new Set([...musclesByExercise.values()].flatMap((muscles) => [...muscles]))]
     .sort((a, b) => a.localeCompare(b, 'ko')), [musclesByExercise])
@@ -210,7 +235,7 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
 
   function showCustom() {
     Keyboard.dismiss()
-    setCustom({ name: query.trim(), muscle: '' })
+    setCustom({ name: query.trim(), muscle: '', cardio: onlyCardio })
   }
 
   function rank(exercise: Exercise) {
@@ -227,19 +252,38 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
     const problems = validateExercise(input, latest)
     if (problems.length) { Alert.alert('종목 이름을 확인해 주세요', problems.join('\n')); return }
     const id = uniqueId(CUSTOM_EXERCISE_PREFIX, new Set(latest.map((exercise) => exercise.id)), newId)
-    const exercise: Exercise = { id, ...input, custom: true, compensationSigns: [], catalog: { primary: [custom.muscle.trim()] } }
+    const exercise: Exercise = {
+      id, ...input, custom: true, compensationSigns: [], catalog: { primary: [custom.cardio ? '유산소' : custom.muscle.trim()] },
+      ...(custom.cardio ? { cardioType: name } : {}),
+    }
+    try { saveCustomExercise(exercise); select(exercise) } catch { Alert.alert('종목을 저장하지 못했습니다.') }
+  }
+
+  function useCommunityExercise(item: { id: string; name: string; muscle: string }) {
+    const id = `${CUSTOM_EXERCISE_PREFIX}community-${item.id}`
+    const cardio = item.muscle.trim() === '유산소'
+    if (cardio && !allowCardio) { Alert.alert('근력 대체 운동을 골라 주세요.'); return }
+    if (excluded.includes(id)) { Alert.alert('이 운동은 이미 추가됐어요.'); return }
+    const current = currentRecords()?.exercises.find((exercise) => exercise.id === id)
+    if (current) { select(current); return }
+    const exercise: Exercise = { id, name: item.name, shortName: item.name, cueTip: '', compensationSigns: [],
+      custom: true, catalog: { primary: [item.muscle] }, ...(cardio ? { cardioType: item.name } : {}) }
     try { saveCustomExercise(exercise); select(exercise) } catch { Alert.alert('종목을 저장하지 못했습니다.') }
   }
 
   if (custom) return <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
     contentContainerStyle={{ padding: t.space[5], gap: t.space[4] }}>
     <LabeledField label="운동 이름" value={custom.name} onChange={(name) => setCustom({ ...custom, name })} />
+    {allowCardio && !onlyCardio && <Segmented label="운동 종류" values={['근력', '유산소']} selectedIndex={custom.cardio ? 1 : 0}
+      onChange={(index) => setCustom({ ...custom, cardio: index === 1 })} />}
+    {!custom.cardio && <>
     <LabeledField label="주로 쓰는 부위" value={custom.muscle} onChange={(muscle) => setCustom({ ...custom, muscle })} />
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
       {MUSCLE_SUGGESTIONS.map((muscle) => <Button key={muscle} title={muscle} variant={custom.muscle === muscle ? 'primary' : 'secondary'}
         onPress={() => setCustom({ ...custom, muscle })} />)}
     </View>
-    <Button title="새 운동 등록" disabled={!custom.name.trim() || !custom.muscle.trim()} onPress={create} />
+    </>}
+    <Button title="새 운동 등록" disabled={!custom.name.trim() || (!custom.cardio && !custom.muscle.trim())} onPress={create} />
     <Button title="카탈로그로 돌아가기" variant="plain" onPress={() => setCustom(null)} />
   </ScrollView>
 
@@ -274,12 +318,22 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
     </View>
   }
 
+  if (source === 4) return <View style={{ flex: 1 }}>
+    <View style={{ padding: t.space[4] }}>
+      <Segmented label="카탈로그 범위" values={sources} selectedIndex={source} onChange={setSource} />
+    </View>
+    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
+      contentContainerStyle={{ paddingHorizontal: t.space[4], paddingBottom: t.space[6], gap: t.space[3] }}>
+      <CommunityCatalog kind="exercise" onExercise={useCommunityExercise} />
+    </ScrollView>
+  </View>
+
   return <>
     <View style={{ gap: t.space[2], padding: t.space[4] }}>
       <TextField accessibilityLabel="운동 이름 검색" placeholder="운동 이름, 부위, 기구 검색"
         value={query} onChangeText={setQuery} autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" />
-      <Segmented label="카탈로그 범위" values={sources} selectedIndex={source} onChange={setSource} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[1] }}>
+      {!onlyCardio && <Segmented label="카탈로그 범위" values={sources} selectedIndex={source} onChange={(index) => { if (index === 4) setSelection(null); setSource(index) }} />}
+      {!onlyCardio && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[1] }}>
         <View style={{ flex: 1, minWidth: 125 }}>
           <Button title={activeFilters.length ? activeFilters.join(' / ') : '부위·기구 필터'}
             accessibilityLabel={activeFilters.length ? `필터 변경, ${activeFilters.join(', ')}` : '부위·기구 필터'}
@@ -289,7 +343,7 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
           <Button title={selection ? '선택 취소' : '여러 종목 선택'} variant="plain" icon={selection ? 'close' : 'multiSelect'}
             onPress={() => setSelection(selection ? null : [])} />
         </View>}
-      </View>
+      </View>}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[1] }}>
         <Text variant="footnote" tone="secondary" numeric accessibilityLiveRegion="polite">종목 {matches.length.toLocaleString()}개</Text>
         {selection === null && <Button title="새 운동 등록" variant="plain" icon="add" onPress={showCustom} />}

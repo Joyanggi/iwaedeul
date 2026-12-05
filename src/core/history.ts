@@ -1,5 +1,6 @@
-import type { RecordKey, RoutineTemplate, Session, SetRecord } from './types'
-import { parseRecordKey, recordDayIdOf } from './types'
+import { completedEntryCardio, legacyCardioExerciseId } from './cardio'
+import type { CardioRecord, RecordKey, RoutineTemplate, Session, SetRecord } from './types'
+import { makeRecordKey, parseRecordKey, recordDayIdOf } from './types'
 import { isSameMonth, monthGrid } from './dates'
 import { hasPain } from './pain'
 import { completedSessions, doneSets, e1rm, findDayForRecord, findDay, plannedInDay, totalDoneSets, totalVolume } from './derive'
@@ -73,6 +74,7 @@ export interface HistoryPoint {
   dayId: string
   mode: Session['mode']
   sets: SetRecord[]
+  cardio?: CardioRecord
   /** 최고 무게 */
   topWeight: number
   totalReps: number
@@ -84,27 +86,35 @@ export interface HistoryPoint {
   pain: boolean
 }
 
+function legacyCardioKey(session: Session) {
+  const cardio = session.cardio
+  return cardio && Number.isFinite(cardio.minutes) && cardio.minutes > 0
+    ? makeRecordKey(legacyCardioExerciseId(cardio.type), session.dayId)
+    : undefined
+}
+
 /** recordKey의 세션 히스토리, 최신순 (무게·반복수 추이) */
 export function exerciseHistory(sessions: Session[], recordKey: RecordKey): HistoryPoint[] {
   const out: HistoryPoint[] = []
   for (const session of completedSessions(sessions)) {
     const entry = session.entries.find((e) => e.recordKey === recordKey)
-    if (!entry) continue
-    const sets = doneSets(entry)
-    if (sets.length === 0) continue
+    const sets = entry ? doneSets(entry) : []
+    const cardio = (entry && completedEntryCardio(entry)) ?? (legacyCardioKey(session) === recordKey ? session.cardio : undefined)
+    if (sets.length === 0 && !cardio) continue
     out.push({
       sessionId: session.id,
       date: session.date,
       dayId: session.dayId,
       mode: session.mode,
       sets,
-      topWeight: Math.max(...sets.map((s) => s.weight)),
+      ...(cardio ? { cardio } : {}),
+      topWeight: sets.length ? Math.max(...sets.map((s) => s.weight)) : 0,
       totalReps: sets.reduce((n, s) => n + s.reps, 0),
       volume: sets.reduce((n, s) => n + s.weight * s.reps, 0),
-      bestE1rm: Math.max(...sets.map((s) => e1rm(s.weight, s.reps))),
-      sensoryScore: entry.sensoryScore,
-      compensation: entry.compensation,
-      pain: hasPain(entry),
+      bestE1rm: sets.length ? Math.max(...sets.map((s) => e1rm(s.weight, s.reps))) : 0,
+      sensoryScore: entry?.sensoryScore,
+      compensation: entry?.compensation ?? '',
+      pain: entry ? hasPain(entry) : false,
     })
   }
   return out
@@ -129,10 +139,11 @@ export interface RecordKeyInfo {
 export function allRecordKeys(sessions: Session[], routine: RoutineTemplate): RecordKeyInfo[] {
   const counts = new Map<RecordKey, number>()
   for (const session of completedSessions(sessions)) {
-    for (const entry of session.entries) {
-      if (doneSets(entry).length === 0) continue
-      counts.set(entry.recordKey, (counts.get(entry.recordKey) ?? 0) + 1)
-    }
+    const logged = new Set(session.entries.flatMap((entry) =>
+      doneSets(entry).length > 0 || completedEntryCardio(entry) ? [entry.recordKey] : []))
+    const legacy = legacyCardioKey(session)
+    if (legacy) logged.add(legacy)
+    for (const key of logged) counts.set(key, (counts.get(key) ?? 0) + 1)
   }
 
   // 루틴 순서(Day → plannedOrder)를 따르고, 루틴에 없는 것은 뒤로 보낸다

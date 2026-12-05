@@ -25,12 +25,13 @@ export function LabeledField({ label, value, onChange, multiline, numeric, place
   )
 }
 
-export function NumberField({ label, value, onChange, whole = false, blank = false, style }: {
+export function NumberField({ label, value, onChange, whole = false, blank = false, style, onClear }: {
   label: string
   value: number
   onChange: (value: number) => void
   whole?: boolean
   blank?: boolean
+  onClear?: () => void
   style?: StyleProp<TextStyle>
 }) {
   const [draft, setDraft] = useState<string | null>(null)
@@ -40,6 +41,7 @@ export function NumberField({ label, value, onChange, whole = false, blank = fal
       const normalized = text.replace(',', '.')
       if (!(whole ? /^\d*$/ : /^\d*(\.\d*)?$/).test(normalized)) return
       setDraft(text)
+      if (normalized === '') onClear?.()
       const n = Number(normalized)
       if (normalized !== '' && Number.isFinite(n)) onChange(n)
     }} style={[{ minWidth: 55, textAlign: 'center' }, style]} />

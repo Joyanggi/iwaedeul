@@ -5,6 +5,7 @@ import { Appearance } from 'react-native'
 import { settingValue } from '../core/readModel'
 import { clearLegacyGistToken } from '../platform/secureToken'
 import { useCloudLifecycle } from '../state/cloudSync'
+import { useHabitReminders } from '../state/habitReminders'
 import { useRecords } from '../state/store'
 import { useRestSignal } from '../session/rest'
 import { useTheme } from '../ui'
@@ -18,6 +19,7 @@ export default function RootLayout() {
   useRestSignal()
   useEffect(() => { void clearLegacyGistToken().catch(() => undefined) }, [])
   useCloudLifecycle()
+  useHabitReminders()
   return <ThemePreferenceContext.Provider value={selected}><Navigation /></ThemePreferenceContext.Provider>
 }
 

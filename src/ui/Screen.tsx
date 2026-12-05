@@ -14,7 +14,7 @@ export function Screen({ children, title, headerAction, footer }: { children: Re
     >
       {title && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-          <Text variant="largeTitle" accessibilityRole="header" style={{ fontWeight: t.weight.bold }}>
+          <Text variant="largeTitle" accessibilityRole="header" style={{ fontWeight: t.weight.bold, flex: 1, minWidth: 0 }}>
             {title}
           </Text>
           {headerAction}

@@ -13,12 +13,13 @@ import {
   type Phase0Progress,
   type WeekDot,
 } from '../core/dashboard'
-import { daysBetween, formatDateTimeLocal, localDateOf } from '../core/dates'
+import { daysBetween, formatDateTimeLocal, localDateOf, weekStart } from '../core/dates'
 import { homeCardState, returnChoiceReason } from '../core/dayChoice'
 import { dayGapNotice, dayLastDone, staleDaysLine } from '../core/dayGap'
 import { gymboxNextDay, type GymboxFrequency } from '../core/gymbox'
 import { hasDietRecord, summarizeDietDay } from '../core/diet'
 import { PERSONAL_DIET_PLAN } from '../core/dietMeals'
+import { completedEntryCardio } from '../core/cardio'
 import { completedSessions, doneSetsAll, findDayForRecord } from '../core/derive'
 import { phaseReadiness } from '../core/phaseReadiness'
 import { progressionSuggestions } from '../core/progression'
@@ -42,7 +43,7 @@ export interface HomeInput {
   dismissed: Partial<Record<BannerId, true>>
 }
 
-export type BannerTone = 'info' | 'success' | 'warning'
+export type BannerTone = 'accent' | 'success' | 'warning'
 export type BannerAction = 'dismiss' | 'returnChoice' | 'openAccount'
 export interface BannerView {
   id: BannerId
@@ -70,6 +71,7 @@ export interface HomeModel {
   queue: BannerId[]
   banners: BannerView[]
   diet: { label: string; value: string } | null
+  weekDietDays: number
   week: { dots: WeekDot[]; target: number; strengthCount: number }
   volume: { bars: MuscleBar[]; sessionCount: number; minSessionsToJudge: number }
   cycle: { currentPhase: Phase; phase0: Phase0Progress; deload: DeloadState; minSessionsPerWeek: number }
@@ -94,6 +96,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const stored = diet.days.find((day) => day.date === today)
   const plan = diet.plans.find((item) => item.id === stored?.planId)
   const summary = summarizeDietDay(plan ?? PERSONAL_DIET_PLAN, stored)
+  const startOfWeek = weekStart(today)
   const dietChip = {
     label: '오늘 식단',
     value: !hasDietRecord(summary) ? '음식 기록'
@@ -117,9 +120,13 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const done = completedSessions(sessions)
 
   // ── 카드 ──
-  const sessionProgress = openSession
-    ? `진행 중 · ${Math.max(0, Math.floor((now.getTime() - new Date(openSession.startedAt).getTime()) / 60_000))}분 · 완료 ${openSession.entries.reduce((n, e) => n + doneSetsAll(e).length, 0)}/${openSession.entries.reduce((n, e) => n + e.sets.length, 0)}세트`
-    : ''
+  const openSets = openSession?.entries.reduce((n, e) => n + e.sets.length, 0) ?? 0
+  const openCardio = openSession?.entries.filter((entry) => entry.cardio && !entry.skipped) ?? []
+  const sessionProgress = openSession ? [
+    `진행 중 · ${Math.max(0, Math.floor((now.getTime() - new Date(openSession.startedAt).getTime()) / 60_000))}분`,
+    openSets > 0 && `완료 ${openSession.entries.reduce((n, e) => n + doneSetsAll(e).length, 0)}/${openSets}세트`,
+    openCardio.length > 0 && `유산소 ${openCardio.filter(completedEntryCardio).length}/${openCardio.length}`,
+  ].filter(Boolean).join(' · ') : ''
   const card = homeCardState({
     routine,
     suggested: scheduled?.day ?? suggestion.day,
@@ -158,7 +165,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const BANNER_VIEW: Record<BannerId, BannerView | null> = {
     return: {
       id: 'return',
-      tone: 'info',
+      tone: 'accent',
       title: `${suggestion.gapDays}일 공백 — ${returnStep ? `${returnStepText(returnStep)}로` : '조정 없이'} 복귀할까요?`,
       message: '복귀 조정은 이번 세션에만 적용',
       actions: ['returnChoice'],
@@ -171,7 +178,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       actions: ['dismiss'],
     },
     backup: {
-      id: 'backup', tone: accountUnset ? 'info' : 'warning',
+      id: 'backup', tone: 'accent',
       title: accountUnset ? '계정에 기록 백업하기' : '계정 동기화를 확인해 주세요',
       message: backupMessage,
       actions: ['openAccount', 'dismiss'],
@@ -192,7 +199,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     },
     progression: {
       id: 'progression',
-      tone: 'info',
+      tone: 'accent',
       title: '증량 제안',
       message: progressions.map((p) => `${exerciseLabel(catalog, p.exerciseId)} ${gymbox ? `${p.from}kg에서 최소 단위 검토` : formatProgression(p.from, p.to, p.inverse)}`).join(' · '),
       actions: [],
@@ -227,6 +234,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     queue,
     banners,
     diet: dietChip,
+    weekDietDays: tables.dietDays.filter((day) => day.date >= startOfWeek && day.date <= today && Boolean(day.log?.length)).length,
     week: { dots: weekDots(sessions, today), target: gymbox ? frequency : routine.days.length, strengthCount: strengthCountThisWeek(sessions, today) },
     volume: { bars: volume.bars, sessionCount: volume.sessionCount, minSessionsToJudge: routine.rules.deloadMinSessionsPerWeek },
     cycle: { currentPhase, phase0, deload, minSessionsPerWeek: routine.rules.deloadMinSessionsPerWeek },

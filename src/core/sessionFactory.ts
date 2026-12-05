@@ -66,10 +66,14 @@ export function buildSession(args: {
 
   const prefills = new Map<string, RecordPrefill>()
   const entries: SessionEntry[] = day.exercises
-    .filter((e) => !args.setLimits || args.setLimits.has(e.exerciseId))
+    .filter((e) => e.cardio || !args.setLimits || args.setLimits.has(e.exerciseId))
     .sort((a, b) => a.plannedOrder - b.plannedOrder)
     .map((routineExercise) => {
       const recordKey = makeRecordKey(routineExercise.exerciseId, recordDayIdOf(day))
+      if (routineExercise.cardio) return {
+        recordKey, plannedOrder: routineExercise.plannedOrder, performedOrder: null,
+        sets: [], compensation: NO_COMPENSATION, skipped: false, cardio: { ...routineExercise.cardio, done: false },
+      }
       const prefill = buildPrefill({
         sessions,
         routine,

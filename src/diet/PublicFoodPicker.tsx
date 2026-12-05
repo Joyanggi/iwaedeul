@@ -1,11 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Keyboard, Linking, View } from 'react-native'
+import { searchDeliveryFoods } from '../core/deliveryCatalog'
 import type { MealFood } from '../core/mealPresets'
 import { defaultPublicFoodAmount, publicFoodPortion, type PublicFood } from '../core/publicFood'
 import { Button, LabeledField, ListRow, Panel, Segmented, Text, TextField, useTheme } from '../ui'
 import { searchPublicFoods } from '../db/publicFoodCatalog'
 
-type SearchResult = { query: string; packagedOnly: boolean } & ({ foods: PublicFood[] } | { failed: true })
+const scopes = ['all', 'packaged', 'delivery'] as const
+type Scope = (typeof scopes)[number]
+type SearchResult = { query: string; scope: Scope } & ({ foods: PublicFood[] } | { failed: true })
 const attributionUrl = 'https://various.foodsafetykorea.go.kr/nutrient/'
 const packagedUrl = 'https://www.data.go.kr/data/15100066/standard.do'
 
@@ -23,21 +26,24 @@ export function PublicFoodPicker({ selected, onSelect, add, record, recent, quer
   const [results, setResults] = useState<SearchResult | null>(null)
   const [retry, setRetry] = useState(0)
   const [amount, setAmount] = useState('')
-  const [packagedOnly, setPackagedOnly] = useState(false)
+  const [scope, setScope] = useState<Scope>('all')
   const term = query.trim()
 
   useEffect(() => {
-    if (!term) return
+    if (!term && scope !== 'delivery') return
     let current = true
     const timer = setTimeout(() => {
-      void searchPublicFoods(term, packagedOnly).then((foods) => {
-        if (current) setResults({ query: term, packagedOnly, foods })
+      const delivery = scope === 'packaged' ? [] : searchDeliveryFoods(term)
+      const request = scope === 'delivery' ? Promise.resolve(delivery)
+        : searchPublicFoods(term, scope === 'packaged').then((foods) => [...delivery, ...foods].slice(0, 40))
+      void request.then((foods) => {
+        if (current) setResults({ query: term, scope, foods })
       }).catch(() => {
-        if (current) setResults({ query: term, packagedOnly, failed: true })
+        if (current) setResults({ query: term, scope, failed: true })
       })
     }, 140)
     return () => { current = false; clearTimeout(timer) }
-  }, [term, packagedOnly, retry])
+  }, [term, scope, retry])
 
   if (selected) {
     const portion = publicFoodPortion(selected, amount)
@@ -88,13 +94,13 @@ export function PublicFoodPicker({ selected, onSelect, add, record, recent, quer
     </>
   }
 
-  const active = results?.query === term && results.packagedOnly === packagedOnly ? results : null
+  const active = results?.query === term && results.scope === scope ? results : null
   return <>
     <TextField accessibilityLabel="공용 음식 DB 검색" placeholder="음식이나 브랜드 검색" value={query} onChangeText={onQueryChange}
       autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" maxLength={100} />
-    {!!term && <Segmented label="음식 검색 범위" values={['전체', '가공식품']} selectedIndex={packagedOnly ? 1 : 0}
-      onChange={(index) => setPackagedOnly(index === 1)} />}
-    {!term ? recent ?? null :
+    <Segmented label="음식 검색 범위" values={['전체', '가공식품', '배달 메뉴']} selectedIndex={scopes.indexOf(scope)}
+      onChange={(index) => setScope(scopes[index] ?? 'all')} />
+    {!term && scope !== 'delivery' ? recent ?? null :
       !active ? <Text tone="secondary" accessibilityLiveRegion="polite">검색 중…</Text> :
       'failed' in active ? <Button title="공용 음식 검색 다시 시도" variant="secondary" onPress={() => {
         setResults(null)
@@ -102,7 +108,7 @@ export function PublicFoodPicker({ selected, onSelect, add, record, recent, quer
       }} /> :
       active.foods.length === 0 ? <Panel>
         <Text tone="secondary">‘{term}’에 맞는 음식이 없어요.</Text>
-        {packagedOnly && <Button title="전체 음식에서 검색" variant="secondary" onPress={() => setPackagedOnly(false)} />}
+        {scope !== 'all' && <Button title="전체 음식에서 검색" variant="secondary" onPress={() => setScope('all')} />}
         <Button title="이 이름으로 직접 입력" icon="edit" variant="secondary" onPress={() => onEnterManually(term)} />
       </Panel> :
       <Panel style={{ padding: 0, gap: 0 }}>

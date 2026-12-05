@@ -232,6 +232,10 @@ export function validateDraft(draft: RoutineTemplate, catalog: Exercise[]): stri
     if (day.name.trim() === '') problems.push('Day 이름을 적어 주세요')
     if (day.exercises.length === 0) problems.push(`${label}: 종목을 하나 이상 넣어 주세요`)
     for (const ex of day.exercises) {
+      if (ex.cardio) {
+        if (!Number.isFinite(ex.cardio.minutes) || ex.cardio.minutes < 1 || ex.cardio.minutes > 1440) problems.push(`${label} · ${nameOf(ex.exerciseId)}: 목표 시간을 확인해 주세요`)
+        continue
+      }
       if (ex.muscle.trim() === '') problems.push(`${label} · ${nameOf(ex.exerciseId)}: 부위를 골라 주세요`)
       if (ex.repMin > ex.repMax) problems.push(`${label} · ${nameOf(ex.exerciseId)}: 반복 최소가 최대보다 큽니다`)
     }

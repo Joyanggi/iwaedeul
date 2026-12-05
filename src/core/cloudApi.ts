@@ -113,6 +113,12 @@ export function createCloudApi(config: CloudConfig, send: typeof fetch = fetch, 
   }
 
   return {
+    async community(token: string, procedure: 'list' | 'comments' | 'profile' | 'publish' | 'action', body: object) {
+      const response = await request(`/rest/v1/rpc/community_catalog_${procedure}`, {
+        method: 'POST', body: JSON.stringify(body),
+      }, token)
+      return procedure === 'publish' || procedure === 'action' ? undefined : await json(response)
+    },
     signInWithIdToken: (provider: 'google' | 'apple', token: string, nonce?: string) =>
       authenticate('/auth/v1/token?grant_type=id_token', { provider, id_token: token, nonce }),
     refresh: (refreshToken: string) => authenticate('/auth/v1/token?grant_type=refresh_token', { refresh_token: refreshToken }),

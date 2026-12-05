@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Animated, Easing, Modal, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Button, Icon, Panel, Screen, Section, Text, useTheme } from '../ui'
+import { HabitOtter } from '../ui/HabitOtter'
 import { useReduceMotion } from '../ui/useReduceMotion'
 
 const pages = [
@@ -75,6 +76,7 @@ export function GettingStarted({ finish, skip, signIn, firstRun = false }: { fin
       transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
     }}>
       <View accessibilityLiveRegion="polite" style={{ gap: t.space[2] }}>
+        {page === 0 && <HabitOtter size={t.space[12] * 2} />}
         <Text variant="title1" strong accessibilityRole="header">{current.title}</Text>
         <Text tone="secondary">{current.description}</Text>
       </View>

@@ -17,6 +17,7 @@ import { GettingStarted } from '../../onboarding/GettingStarted'
 import { SyncNotice } from '../../home/SyncNotice'
 import { WeekDots } from '../../home/WeekDots'
 import { Banner, Button, Collapsible, Divider, Icon, ListRow, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../../ui'
+import { HabitOtter } from '../../ui/HabitOtter'
 
 function BannerCard({ banner, dismiss, openAccount }: {
   banner: BannerView
@@ -25,7 +26,7 @@ function BannerCard({ banner, dismiss, openAccount }: {
 }) {
   const t = useTheme()
   return (
-    <Banner tone={banner.id === 'backup' ? 'accent' : banner.tone} title={banner.title} message={banner.message}>
+    <Banner tone={banner.tone} title={banner.title} message={banner.message}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] }}>
         {banner.actions.includes('openAccount') && <Button title="계정 설정" variant="secondary" onPress={openAccount} />}
         {banner.actions.includes('dismiss') && <Button title="알림 닫기" icon="close" iconOnly variant="plain" onPress={() => dismiss(banner.id)} />}
@@ -62,11 +63,11 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
             </Text>
             <Pressable accessibilityRole="button" accessibilityLabel={`루틴 변경 · 현재 ${header.routineName}`} onPress={openRoutines}
               style={({ pressed }) => ({
-                flexDirection: 'row', alignItems: 'center', gap: t.space[1], maxWidth: '68%', minWidth: MIN_TOUCH,
+                flexDirection: 'row', alignItems: 'center', gap: t.space[1], flexShrink: 1, maxWidth: '68%', minWidth: MIN_TOUCH,
                 minHeight: MIN_TOUCH, paddingHorizontal: t.space[2], borderRadius: t.radius.element,
                 backgroundColor: pressed ? t.colors.overlayPressed : 'transparent',
               })}>
-              <Text variant="footnote" tone="accent" strong numberOfLines={1} style={{ flexShrink: 1 }}>{header.routineName}</Text>
+              <Text variant="footnote" tone="accent" strong numberOfLines={2} style={{ flexShrink: 1, minWidth: 0 }}>{header.routineName}</Text>
               <Icon name="swap" size={t.type.footnote} color={t.colors.textAccent} />
             </Pressable>
           </View>
@@ -75,9 +76,10 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
               <Text variant="largeTitle" strong accessibilityRole="header" style={{ fontWeight: t.weight.bold }}>{card.dayName}</Text>
               {card.subtitle && <Text variant="footnote" tone="secondary">{card.subtitle}</Text>}
             </View>
-            <View style={{ width: t.space[12], height: t.space[12], borderRadius: t.radius.container, backgroundColor: t.colors.bgCard,
+            <View style={{ width: t.space[12] + t.space[4], height: t.space[12] + t.space[4], borderRadius: t.radius.container, backgroundColor: t.colors.bgCard,
               alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="strength" size={t.type.title1} color={t.colors.textAccent} />
+              {card.resuming ? <Icon name="strength" size={t.type.title1} color={t.colors.textAccent} />
+                : <HabitOtter size={t.space[12] + t.space[3]} />}
             </View>
           </View>
           {actions}
@@ -99,7 +101,8 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
 
       {m.diet ? (
         <Section>
-          <ListRow icon="food" title={m.diet.label} value={m.diet.value} divider={false} onPress={openDiet} />
+          <ListRow icon="food" title={m.diet.label} description={m.weekDietDays ? `이번 주 ${m.weekDietDays}일 기록` : undefined}
+            value={m.diet.value} divider={false} onPress={openDiet} />
         </Section>
       ) : null}
 

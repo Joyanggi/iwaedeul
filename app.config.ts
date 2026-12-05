@@ -2,8 +2,8 @@ import type { ExpoConfig } from 'expo/config'
 import { AndroidConfig, withStringsXml } from 'expo/config-plugins'
 
 const displayName = '이왜들'
-const launchBackgroundColor = '#B44303'
-const launchMark = './assets/splash-icon.png'
+const launchBackgroundColor = '#FFDCB0'
+const launchMark = './assets/habit-otter.png'
 const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
 
 // 식별자는 PLAN v2.0 17절. 번들 ID를 바꾸면 무료 계정 7일 App ID 한도(10개)를 먹는다.
@@ -33,7 +33,7 @@ const config: ExpoConfig = {
     adaptiveIcon: {
       backgroundColor: launchBackgroundColor,
       foregroundImage: launchMark,
-      monochromeImage: launchMark,
+      monochromeImage: './assets/splash-icon.png',
     },
   },
   plugins: [

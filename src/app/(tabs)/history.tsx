@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
-import { cardioText } from '../../core/cardio'
-import { addMonths, calendarDayLabel, isSameMonth, monthLabel, todayLocal } from '../../core/dates'
+import { cardioText, completedCardio } from '../../core/cardio'
+import { addDays, addMonths, calendarDayLabel, isSameMonth, monthLabel, todayLocal } from '../../core/dates'
 import { dietMonthStats } from '../../core/diet'
 import { completedSessions, doneSets, findDayForRecord, hasStrengthWork, totalDoneSets, totalVolume } from '../../core/derive'
 import { allRecordKeys, calendarCells, exerciseHistory, summarize } from '../../core/history'
@@ -11,7 +11,7 @@ import { buildDietData, exerciseLabel, pickActiveRoutine, settingValue } from '.
 import { isInverseKey } from '../../core/weightScale'
 import { TrendChart } from '../../records/Charts'
 import { useRecords } from '../../state/store'
-import { Button, DateStrip, Icon, ListRow, Screen, Section, Segmented, Text, TextField, useTheme } from '../../ui'
+import { Button, DateStrip, Icon, ListRow, PageSheet, Screen, Section, Segmented, Text, TextField, useTheme } from '../../ui'
 import { Panel } from '../../ui/Panel'
 import { MIN_TOUCH } from '../../ui/theme'
 
@@ -20,6 +20,8 @@ const HISTORY_METRICS = [
   { label: '반복 수', key: 'totalReps', unit: '회' },
   { label: '운동량', key: 'volume', unit: 'kg' },
 ] as const
+const periods = ['최근 30일', '최근 90일', '전체 기간']
+const sorts = ['Day 순서', '기록 많은 순', '기록 적은 순']
 
 export default function HistoryScreen() {
   const router = useRouter()
@@ -31,6 +33,10 @@ export default function HistoryScreen() {
   const [tab, setTab] = useState(0)
   const [query, setQuery] = useState('')
   const [metricIndex, setMetricIndex] = useState(0)
+  const [period, setPeriod] = useState(2)
+  const [sort, setSort] = useState(0)
+  const [dayFilter, setDayFilter] = useState('')
+  const [filterOpen, setFilterOpen] = useState(false)
   if (!tables) return <Screen title="기록"><Text>기록을 여는 중입니다.</Text></Screen>
   const { sessions } = tables
   const active = pickActiveRoutine(tables.routines, settingValue<string | null>(tables.settings, 'activeRoutineId', null))
@@ -45,16 +51,24 @@ export default function HistoryScreen() {
   const trainedDays = days.filter((cell) => cell.inMonth && cell.sessions.length > 0)
   const monthSets = trainedDays.flatMap(({ sessions }) => sessions.flatMap(({ entries }) => entries))
     .reduce((total, entry) => total + doneSets(entry).length, 0)
-  const keys = active ? allRecordKeys(sessions, active) : []
+  const start = period < 2 ? addDays(today, period === 0 ? -29 : -89) : null
+  const inPeriod = start ? sessions.filter((session) => session.date >= start && session.date <= today) : sessions
+  const keys = active ? allRecordKeys(inPeriod, active) : []
+  const dayLabel = (dayId: string) => (active && findDayForRecord(active, dayId)?.name)
+    ?? tables.routines.map((routine) => findDayForRecord(routine, dayId)?.name).find(Boolean) ?? dayId
+  const dayOptions = [...new Set(keys.map((item) => item.dayId))]
   const queryText = query.trim().toLowerCase()
   const nameFor = (exerciseId: string) => exerciseLabel(catalog, exerciseId)
-  const hits = keys.filter((item) => (catalog.get(item.exerciseId)?.name ?? '').toLowerCase().includes(queryText) ||
-    nameFor(item.exerciseId).toLowerCase().includes(queryText))
+  const hits = keys.filter((item) => (!dayFilter || item.dayId === dayFilter) &&
+    ((catalog.get(item.exerciseId)?.name ?? '').toLowerCase().includes(queryText) || nameFor(item.exerciseId).toLowerCase().includes(queryText)))
+  if (sort !== 0) hits.sort((a, b) => sort === 1 ? b.sessionCount - a.sessionCount : a.sessionCount - b.sessionCount)
   const chosenExercise = keys.find((item) => item.recordKey === key)
-  const points = key ? exerciseHistory(sessions, key) : []
+  const points = key ? exerciseHistory(inPeriod, key) : []
   const notes = new Map(key ? noteHistory(sessions, key).map((note) => [note.sessionId, note]) : [])
   const inverse = key ? isInverseKey(catalog, key) : false
+  const cardioMetric = points.some((point) => point.cardio)
   const metric = HISTORY_METRICS[inverse ? 1 : metricIndex]
+  const filterDetails = [start ? `${start} ~ ${today}` : dayFilter && periods[period], sort !== 0 && sorts[sort]].filter(Boolean).join(' · ')
   const labels = ['월', '화', '수', '목', '금', '토', '일']
 
   function move(amount: number) {
@@ -79,7 +93,7 @@ export default function HistoryScreen() {
             const grade = stats.byDate.get(cell.date)
             const ring = grade && grade !== 'unlogged' || stats.partialDates.has(cell.date)
             const strength = cell.sessions.some(hasStrengthWork)
-            const cardio = cell.sessions.some((session) => session.cardio)
+            const cardio = cell.sessions.some((session) => completedCardio(session).length > 0)
             const chosen = date === cell.date
             const foreground = chosen ? t.colors.onAccent : cell.inMonth ? t.colors.textPrimary : t.colors.textSecondary
             return <Pressable key={cell.date} accessibilityRole="button" accessibilityLabel={[cell.date, strength && '근력 운동', cardio && '유산소 운동', ring && '식단 기록'].filter(Boolean).join(', ')}
@@ -125,23 +139,45 @@ export default function HistoryScreen() {
         const routine = routines.get(s.routineId)
         const excludeFromVolume = (recordKey: string) => isInverseKey(catalog, recordKey)
         const summary = routine ? summarize(s, routine, excludeFromVolume) : { dayName: s.dayId, setCount: totalDoneSets(s), volume: totalVolume(s, excludeFromVolume), durationMin: null }
-        return <ListRow key={s.id} title={summary.dayName} value={`${summary.setCount}세트`}
-          description={[`${Math.round(summary.volume)}kg`, summary.durationMin === null ? '' : `${summary.durationMin}분`, s.cardio ? cardioText(s.cardio) : ''].filter(Boolean).join(' · ')}
+        return <ListRow key={s.id} title={summary.dayName} value={summary.setCount ? `${summary.setCount}세트` : undefined}
+          description={[summary.setCount ? `${Math.round(summary.volume)}kg` : '', summary.durationMin === null ? '' : `총 ${summary.durationMin}분`, ...completedCardio(s).map(cardioText)].filter(Boolean).join(' · ')}
           onPress={() => router.push({ pathname: '/workout', params: { id: s.id } })} />
       })}
     </Panel></Section>
-    </> : <Section title={chosenExercise ? nameFor(chosenExercise.exerciseId) : '종목별 기록'}>
-      {keys.length === 0 && <Panel><Text tone="secondary">완료한 세트가 없습니다.</Text></Panel>}
-      {chosenExercise && <Panel>
+    </> : <View style={{ gap: t.space[3] }}>
+      <Text variant="title2" strong accessibilityRole="header">{chosenExercise ? nameFor(chosenExercise.exerciseId) : '종목별 기록'}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[2] }}>
+        <View style={{ flex: 1, minWidth: 130, gap: t.space[1] }}>
+          <Text strong>{dayFilter ? dayLabel(dayFilter) : periods[period]}</Text>
+          {!!filterDetails && <Text variant="footnote" tone="secondary">{filterDetails}</Text>}
+        </View>
+        <Button title="기간과 정렬" icon="filter" variant="secondary" onPress={() => setFilterOpen(true)} />
+      </View>
+      {filterOpen && <PageSheet title="종목 기록 보기" close={() => setFilterOpen(false)}
+        footer={<Button title="완료" onPress={() => setFilterOpen(false)} />}>
+        <Section title="기간"><Segmented label="기록 기간" values={periods} selectedIndex={period} onChange={(index) => {
+          setPeriod(index); setDayFilter(''); setKey(null)
+        }} /></Section>
+        <Section title="정렬"><Segmented label="종목 정렬" values={sorts} selectedIndex={sort} onChange={setSort} /></Section>
+        <Section title="운동일">
+          <ListRow title="모든 운동일" selected={!dayFilter} onPress={() => { setKey(null); setDayFilter('') }} />
+          {dayOptions.map((dayId) => <ListRow key={dayId} title={dayLabel(dayId)} selected={dayId === dayFilter}
+            onPress={() => { setKey(null); setDayFilter(dayId) }} />)}
+        </Section>
+      </PageSheet>}
+      {keys.length === 0 && <Panel><Text tone="secondary">이 기간에 완료한 운동 기록이 없어요.</Text></Panel>}
+      {chosenExercise && <Section><Panel>
         <Button title="종목 목록" icon="previous" variant="plain" onPress={() => setKey(null)} />
-        {!inverse && <Segmented label="종목 기록 지표" values={HISTORY_METRICS.map(({ label }) => label)} selectedIndex={metricIndex} onChange={setMetricIndex} />}
-        {inverse && <Text variant="footnote" tone="secondary">완료한 반복 수</Text>}
+        {!inverse && !cardioMetric && <Segmented label="종목 기록 지표" values={HISTORY_METRICS.map(({ label }) => label)} selectedIndex={metricIndex} onChange={setMetricIndex} />}
+        {inverse && !cardioMetric && <Text variant="footnote" tone="secondary">완료한 반복 수</Text>}
+        {cardioMetric && <Text variant="footnote" tone="secondary">운동 시간</Text>}
         <TrendChart key={key ?? undefined} points={[...points].reverse().map((point) => ({
-          date: point.date, value: point[metric.key], detail: `${point.sets.length}세트 · ${point.totalReps}회`,
-        }))} unit={metric.unit} />
-      </Panel>}
+          date: point.date, value: point.cardio?.minutes ?? point[metric.key],
+          detail: point.cardio ? cardioText(point.cardio) : `${point.sets.length}세트 · ${point.totalReps}회`,
+        }))} unit={cardioMetric ? '분' : metric.unit} />
+      </Panel></Section>}
       {!chosenExercise && keys.length > 0 && <>
-        <Panel>
+        <Panel style={{ padding: 0 }}>
           <TextField accessibilityLabel="기록에서 종목 찾기" placeholder="종목 이름 검색" value={query} onChangeText={setQuery}
             autoCorrect={false} clearButtonMode="while-editing" />
           {hits.length === 0 && <>
@@ -149,16 +185,18 @@ export default function HistoryScreen() {
             <Button title="종목 전체 보기" variant="plain" onPress={() => setQuery('')} />
           </>}
         </Panel>
-        {hits.map((info, index) => <ListRow key={info.recordKey} title={nameFor(info.exerciseId)}
-          description={(active && findDayForRecord(active, info.dayId)?.name) ?? undefined} value={`${info.sessionCount}회`}
-          divider={index < hits.length - 1} onPress={() => setKey(info.recordKey)} />)}
+        {hits.map((info) => <Section key={info.recordKey}>
+          <ListRow title={nameFor(info.exerciseId)} description={dayLabel(info.dayId)} divider={false}
+            icon={catalog.get(info.exerciseId)?.cardioType ? 'cardio' : 'strength'}
+            value={`기록 ${info.sessionCount}회`} valueTone="accent" onPress={() => setKey(info.recordKey)} />
+        </Section>)}
       </>}
-      {!!key && points.map((point) => <ListRow key={point.sessionId} title={calendarDayLabel(point.date)} description={[
-        point.sets.map((s) => `${s.weight}kg×${s.reps}`).join(' · '),
+      {!!key && points.map((point) => <Section key={point.sessionId}><ListRow divider={false} title={calendarDayLabel(point.date)} description={[
+        point.cardio ? cardioText(point.cardio) : point.sets.map((s) => `${s.weight}kg×${s.reps}`).join(' · '),
         point.pain ? '통증 기록' : '',
         notes.has(point.sessionId) ? noteLineText(notes.get(point.sessionId)!) : '',
-      ].filter(Boolean).join('\n')} value={inverse ? `${point.totalReps}회` : `추정 1RM ${Math.round(point.bestE1rm)}kg`}
-        onPress={() => router.push({ pathname: '/workout', params: { id: point.sessionId } })} />)}
-    </Section>}
+      ].filter(Boolean).join('\n')} value={point.cardio ? undefined : inverse ? `${point.totalReps}회` : `추정 1RM ${Math.round(point.bestE1rm)}kg`}
+        onPress={() => router.push({ pathname: '/workout', params: { id: point.sessionId } })} /></Section>)}
+    </View>}
   </Screen>
 }

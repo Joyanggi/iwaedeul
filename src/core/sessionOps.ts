@@ -1,4 +1,4 @@
-import { NO_COMPENSATION, type RecordKey, type Session, type SessionEntry, type SetRecord } from './types'
+import { NO_COMPENSATION, type CardioRecord, type RecordKey, type Session, type SessionEntry, type SetRecord } from './types'
 
 /**
  * 세션 변형 로직 — 순수 함수. store는 이걸 호출하고 저장만 담당한다.
@@ -131,7 +131,9 @@ export function applySkipped(session: Session, recordKey: RecordKey, skipped: bo
  */
 export function applyAddExercise(
   session: Session,
-  args: { recordKey: RecordKey; setCount: number; weight: number; reps: number },
+  args: { recordKey: RecordKey } & ({ setCount: number; weight: number; reps: number } | {
+    cardio: Pick<CardioRecord, 'type' | 'minutes'>
+  }),
 ): Session {
   if (session.entries.some((e) => e.recordKey === args.recordKey)) return session
   const maxPlanned = session.entries.reduce((n, e) => Math.max(n, e.plannedOrder), 0)
@@ -139,7 +141,8 @@ export function applyAddExercise(
     recordKey: args.recordKey,
     plannedOrder: maxPlanned + 1,
     performedOrder: null,
-    sets: Array.from({ length: Math.max(1, args.setCount) }, () => ({
+    ...('cardio' in args ? { cardio: { ...args.cardio, done: false } } : {}),
+    sets: 'cardio' in args ? [] : Array.from({ length: Math.max(1, args.setCount) }, () => ({
       weight: args.weight,
       reps: args.reps,
       done: false,
@@ -151,13 +154,29 @@ export function applyAddExercise(
   return { ...session, entries: [...session.entries, entry] }
 }
 
+export function applyCardio(session: Session, recordKey: RecordKey, patch: Partial<NonNullable<SessionEntry['cardio']>>, now: Date): Session {
+  return mapEntry(session, recordKey, (entry, entries) => {
+    if (!entry.cardio || entry.skipped) return entry
+    const cardio = { ...entry.cardio, ...patch }
+    if (!Number.isFinite(cardio.minutes) || cardio.minutes < 1 || cardio.minutes > 1440) return entry
+    if (cardio.distanceKm !== undefined && (!Number.isFinite(cardio.distanceKm) || cardio.distanceKm <= 0 || cardio.distanceKm > 999)) return entry
+    return {
+      ...entry, cardio,
+      ...(cardio.done && entry.performedOrder === null ? { performedOrder: nextPerformedOrder(entries), firstSetAt: now.toISOString() } : {}),
+      ...(!cardio.done ? { performedOrder: null, firstSetAt: undefined } : {}),
+    }
+  })
+}
+
 export function applySubstitute(
   session: Session,
   recordKey: RecordKey,
-  next: { recordKey: RecordKey; setCount: number; weight: number; reps: number },
+  next: { recordKey: RecordKey } & ({ setCount: number; weight: number; reps: number } | {
+    cardio: Pick<CardioRecord, 'type' | 'minutes'>
+  }),
 ): Session {
   const target = session.entries.find((e) => e.recordKey === recordKey)
-  if (!target || target.sets.some((s) => s.done)) return session
+  if (!target || Boolean(target.cardio) !== ('cardio' in next) || target.cardio?.done || target.sets.some((s) => s.done)) return session
   if (session.entries.some((e) => e.recordKey === next.recordKey || (e !== target && e.substituteFor === next.recordKey))) return session
 
   return mapEntry(session, recordKey, (entry) => ({
@@ -167,7 +186,8 @@ export function applySubstitute(
       next.recordKey === (entry.substituteFor ?? entry.recordKey)
         ? undefined
         : (entry.substituteFor ?? entry.recordKey),
-    sets: Array.from({ length: next.setCount }, () => ({
+    ...('cardio' in next ? { cardio: { ...next.cardio, done: false } } : {}),
+    sets: 'cardio' in next ? [] : Array.from({ length: next.setCount }, () => ({
       weight: next.weight,
       reps: next.reps,
       done: false,

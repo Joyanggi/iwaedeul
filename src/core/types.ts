@@ -94,10 +94,12 @@ export interface RoutineExercise {
   weightHint?: string // "Day 1 무게의 60~70%"
   /** 지정 순서대로 사용한다. 없으면 카탈로그 추천, 빈 배열이면 대체하지 않는다. */
   substituteExerciseIds?: string[]
+  cardio?: Pick<CardioRecord, 'type' | 'minutes'>
 }
 
 /** 복귀 무게 규칙 (KK1). 'keep' 그대로 · 'oneStep' 종목 무게 단위로 한 칸 · 'pctSnapDown' weightPct만큼 줄인 값 이하의 기구 무게 */
 export function exerciseMuscles(exercise: RoutineExercise): MuscleKey[] {
+  if (exercise.cardio) return []
   return [...new Set([exercise.muscle, ...(exercise.secondaryMuscles ?? [])])]
 }
 
@@ -146,6 +148,7 @@ export interface ExerciseCatalogDetails {
 
 export interface Exercise {
   id: string // "incline-chest-press"
+  cardioType?: string
   name: string // "인클라인 체스트프레스 머신"
   shortName: string // "인클라인 프레스"
   /**
@@ -267,6 +270,7 @@ export interface SessionEntry {
   performedOrder: number | null // 첫 세트 입력 시각 순으로 자동 부여
   firstSetAt?: string // 순서 분석용 타임스탬프
   sets: SetRecord[]
+  cardio?: CardioRecord & { done: boolean }
   sensoryScore?: 0 | 1 | 2 | 3 // B그룹
   sensoryNote?: string // "가슴 바깥쪽 — 벌릴 때 느낌 옴"
   compensation: string // 기본값 "없음". 비우기 불가(루틴 문서 규칙)
@@ -321,6 +325,7 @@ export interface SessionEntry {
 export interface CardioRecord {
   type: string
   minutes: number
+  distanceKm?: number
   note?: string // 강도(단계·속도·경사). 저장 키는 note 그대로 (LL4)
 }
 
