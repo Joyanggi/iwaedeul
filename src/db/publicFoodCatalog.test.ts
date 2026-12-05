@@ -7,7 +7,7 @@ afterAll(() => db.close())
 
 function search(text: string, packagedOnly = false) {
   const query = publicFoodQuery(text, packagedOnly)
-  return query ? db.prepare<string[], PublicFood>(query.sql).all(...query.params) : []
+  return query ? db.prepare<Array<string | number>, PublicFood>(query.sql).all(...query.params) : []
 }
 
 describe('번들 공용 음식 DB', () => {
@@ -45,6 +45,9 @@ describe('번들 공용 음식 DB', () => {
       source: '제품 표시사항 · CJ제일제당',
     })
     expect(search('햇반', true).filter((food) => food.name === '햇반' && food.packageSize === 210)).toHaveLength(1)
+    expect(search('햇반210g', true).every((food) => food.packageSize === 210 || food.packageSize === null)).toBe(true)
+    expect(search('햇반 210 g', true).map(({ id }) => id)).toEqual(search('햇반210g', true).map(({ id }) => id))
+    expect(search('닥터유 40g', true).some((food) => food.packageSize === 350 && food.name.includes('40 g'))).toBe(true)
     const coconut = search('셀렉스 코코넛 330mL', true).find((food) => food.sourceUrl)
     expect(coconut).toMatchObject({ packageSize: 330, basis: 330, kcal: 90, proteinG: 20, carbsG: 4.5 })
     expect(publicFoodPortion(coconut!, '165')).toMatchObject({ qty: '165mL', kcal: 45, proteinG: 10, carbsG: 2.25, fatG: 0 })
@@ -56,6 +59,7 @@ describe('번들 공용 음식 DB', () => {
     expect(defaultPublicFoodAmount(drink)).toBe(250)
     expect(publicFoodPortion(drink, '250')).toMatchObject({ qty: '250mL', proteinG: 20 })
     expect(defaultPublicFoodAmount({ ...drink, packageSize: 4500 })).toBe(200)
+    expect(defaultPublicFoodAmount({ ...drink, packageSize: 400 })).toBe(200)
     expect(defaultPublicFoodAmount({ ...drink, basis: 100, packageSize: 4500, serving: null })).toBe(100)
     const double = search('더단백 더블초코 350ml', true)[0]
     expect(publicFoodPortion(double, '350')).toMatchObject({ kcal: 182, proteinG: 40 })

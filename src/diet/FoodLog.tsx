@@ -5,6 +5,7 @@ import { mealsWithChange } from '../core/dietMeals'
 import { applyAddLogs, applyRemoveLog, applyUpdateLog } from '../core/dietOps'
 import { applyAddFood, applyRemoveFood, applyUpdateFood, foodCatalog, foodKey, recentLoggedFoods, validateFood } from '../core/foods'
 import { mealFood, mealLogEntries, mealPresetKey, type MealFood, type MealPreset } from '../core/mealPresets'
+import type { PublicFood } from '../core/publicFood'
 import type { DietDay, DietMeal, Food, FoodLogEntry, FoodNutrients } from '../core/types'
 import { newId } from '../platform/id'
 import { saveSetting } from '../state/store'
@@ -164,6 +165,7 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
   const [source, setSource] = useState<FoodSource>(entry ? 'direct' : 'public')
   const [query, setQuery] = useState('')
   const [publicQuery, setPublicQuery] = useState('')
+  const [publicFood, setPublicFood] = useState<PublicFood | null>(null)
   const [presetKey, setPresetKey] = useState<string>()
   const [selected, setSelected] = useState<MealFood[]>([])
   const [editingSelected, setEditingSelected] = useState<MealFood>()
@@ -174,7 +176,7 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
   const choices = (source === 'recent' ? recent : saved).filter((food) => foodKey(food.name, food.qty).toLowerCase().includes(query.trim().toLowerCase())).slice(0, 40)
   const preset = source === 'presets' ? presets.find(({ key }) => key === presetKey) : undefined
   const pending = source === 'direct' ? selected.filter((food) => food !== editingSelected) : selected
-  const batch = !meal || source === 'direct' ? undefined : [...selected, ...(preset?.foods ?? [])]
+  const batch = !meal || source === 'direct' || publicFood ? undefined : [...selected, ...(preset?.foods ?? [])]
 
   function toggle(food: MealFood) {
     Keyboard.dismiss()
@@ -199,9 +201,9 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
         if (meal) saveBatch(mealLogEntries(batch, meal, newId))
       }} />
     </> : undefined}>
-    {!entry && <Segmented label="음식 선택 방법" values={['음식 검색', '최근', '내 음식', '식사 세트', '직접 입력']} selectedIndex={choicesOfSource.indexOf(source)}
+    {!entry && !publicFood && <Segmented label="음식 선택 방법" values={['음식 검색', '최근', '내 음식', '식사 세트', '직접 입력']} selectedIndex={choicesOfSource.indexOf(source)}
       onChange={(index) => { setQuery(''); setPresetKey(undefined); setEditingSelected(undefined); setSource(choicesOfSource[index] ?? 'public') }} />}
-    {pending.length > 0 && <Collapsible title={`담은 음식 ${pending.length}개`}>
+    {!publicFood && pending.length > 0 && <Collapsible title={`담은 음식 ${pending.length}개`}>
       <Panel style={{ gap: 0, padding: 0 }}>
         {pending.map((food, index) => <ListRow key={index} title={food.name} description={food.qty}
           divider={index < pending.length - 1}
@@ -210,6 +212,7 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
       </Panel>
     </Collapsible>}
     {source === 'public' && <PublicFoodPicker
+      selected={publicFood} onSelect={setPublicFood}
       add={(food) => setSelected((items) => [...items, mealFood(food)])}
       record={meal && !selected.length ? (food) => saveBatch(mealLogEntries([food], meal, newId)) : undefined}
       query={publicQuery} onQueryChange={setPublicQuery} onEnterManually={(name) => {

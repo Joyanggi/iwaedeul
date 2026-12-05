@@ -9,7 +9,9 @@ type SearchResult = { query: string; packagedOnly: boolean } & ({ foods: PublicF
 const attributionUrl = 'https://various.foodsafetykorea.go.kr/nutrient/'
 const packagedUrl = 'https://www.data.go.kr/data/15100066/standard.do'
 
-export function PublicFoodPicker({ add, record, recent, query, onQueryChange, onEnterManually }: {
+export function PublicFoodPicker({ selected, onSelect, add, record, recent, query, onQueryChange, onEnterManually }: {
+  selected: PublicFood | null
+  onSelect: (food: PublicFood | null) => void
   add: (food: MealFood) => void
   record?: (food: MealFood) => void
   recent?: ReactNode
@@ -20,7 +22,6 @@ export function PublicFoodPicker({ add, record, recent, query, onQueryChange, on
   const t = useTheme()
   const [results, setResults] = useState<SearchResult | null>(null)
   const [retry, setRetry] = useState(0)
-  const [selected, setSelected] = useState<PublicFood | null>(null)
   const [amount, setAmount] = useState('')
   const [packagedOnly, setPackagedOnly] = useState(false)
   const term = query.trim()
@@ -71,13 +72,13 @@ export function PublicFoodPicker({ add, record, recent, query, onQueryChange, on
         if (!portion) return
         Keyboard.dismiss()
         add(portion)
-        setSelected(null)
+        onSelect(null)
         onQueryChange('')
       }} />
       {record && <Button title="이 음식 바로 기록" disabled={!portion} variant="secondary" onPress={() => {
         if (portion) { Keyboard.dismiss(); record(portion) }
       }} />}
-      <Button title="검색 결과로 돌아가기" icon="previous" variant="plain" onPress={() => { Keyboard.dismiss(); setSelected(null) }} />
+      <Button title="검색 결과로 돌아가기" icon="previous" variant="plain" onPress={() => { Keyboard.dismiss(); onSelect(null) }} />
       <View style={{ alignItems: 'flex-start' }}>
         <Text variant="footnote" tone="secondary">원본 기준 {basis} {unit}</Text>
         <Button title={selected.source} variant="plain" onPress={() => {
@@ -109,10 +110,10 @@ export function PublicFoodPicker({ add, record, recent, query, onQueryChange, on
           const displayAmount = String(defaultPublicFoodAmount(food))
           const portion = publicFoodPortion(food, displayAmount)
           const description = [food.brand, `${displayAmount} ${food.unit}`,
-            food.packaged && portion?.proteinG !== undefined ? `단백질 ${portion.proteinG} g` : null].filter(Boolean).join(' · ')
+            food.packaged && portion?.proteinG !== undefined ? `단백질 ${(Math.round(portion.proteinG * 10) / 10).toLocaleString()} g` : null].filter(Boolean).join(' · ')
           return <ListRow key={food.id} title={food.name} description={description}
-            value={portion?.kcal === undefined ? undefined : `${portion.kcal.toLocaleString()} kcal`} divider={index < active.foods.length - 1}
-            onPress={() => { Keyboard.dismiss(); setAmount(displayAmount); setSelected(food) }} />
+            value={portion?.kcal === undefined ? undefined : `${Math.round(portion.kcal).toLocaleString()} kcal`} divider={index < active.foods.length - 1}
+            onPress={() => { Keyboard.dismiss(); setAmount(displayAmount); onSelect(food) }} />
         })}
       </Panel>}
     <Button title="영양 데이터 출처" variant="plain" onPress={() => { void Linking.openURL(attributionUrl).catch(() => {}) }} />
