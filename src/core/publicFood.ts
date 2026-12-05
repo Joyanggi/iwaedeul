@@ -15,9 +15,13 @@ export type PublicFood = {
   sourceUrl: string | null
 } & Record<keyof FoodNutrients, number | null>
 
-export function publicFoodQuery(input: string, packagedOnly = false) {
+export function publicFoodQuery(input: string, packagedOnly = false, deliveryOnly = false) {
   const term = normalized(input)
-  if (!term) return null
+  if (!term) return deliveryOnly ? {
+    sql: `SELECT id, name, brand, basis, unit, kcal, proteinG, carbsG, fatG, source, packaged, packageSize, serving, sourceUrl
+      FROM catalog_foods WHERE delivery = 1 ORDER BY brand, id LIMIT 40`,
+    params: [],
+  } : null
   const words = input.normalize('NFKC').replace(/(\d)\s+(g|ml)\b/gi, '$1$2')
     .split(/\s+|(?<=[가-힣])(?=\d+(?:\.\d+)?(?:g|ml)\b)/i)
   const tokens = [...new Set(words.map(normalized).filter(Boolean))].slice(0, 6)
@@ -28,7 +32,7 @@ export function publicFoodQuery(input: string, packagedOnly = false) {
   return {
     sql: `SELECT id, name, brand, basis, unit, kcal, proteinG, carbsG, fatG, source, packaged, packageSize, serving, sourceUrl
       FROM catalog_foods
-      WHERE (instr(search_text, ?) > 0${combined})${packagedOnly ? ' AND packaged = 1' : ''}${sizeFilter}
+      WHERE (instr(search_text, ?) > 0${combined})${packagedOnly ? ' AND packaged = 1' : ''}${deliveryOnly ? ' AND delivery = 1' : ''}${sizeFilter}
       ORDER BY CASE
         WHEN search_name = ? THEN 0
         WHEN instr(' ' || search_text || ' ', ' ' || ? || ' ') > 0 THEN 1

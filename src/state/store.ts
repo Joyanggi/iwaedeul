@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { SYNC_BOOKKEEPING_KEYS, type BackupTables } from '../core/backup'
 import { db, dbReady } from '../db/client'
+import { mergeExerciseCatalog } from '../db/managedExercises'
 import { readAllTables } from '../db/readAll'
 import * as records from '../db/records'
 import { writeHealthWorkout } from '../platform/workoutDevice'
@@ -38,6 +39,7 @@ export function refreshRecords(changed = false) {
     tables = readAllTables(db)
   }
   if (tables.routines.length && records.installExerciseLibrary(db, tables.exercises)) tables = readAllTables(db)
+  if (tables.routines.length) tables.exercises = mergeExerciseCatalog(db, tables.exercises)
   publish({ tables, failed: false }, changed)
 }
 

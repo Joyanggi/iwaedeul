@@ -318,14 +318,19 @@ export function validateExercise(input: ExerciseInput, catalog: Exercise[], edit
 }
 
 /** 어느 루틴(보관 포함)이나 기록(대체 원 종목 포함)이 쓰는 종목이면 true. 지우면 그 줄이 이름 없이 남는다 */
-export function exerciseInUse(exerciseId: string, routines: RoutineTemplate[], used: UsedKeys): boolean {
-  for (const r of routines) {
-    for (const day of [...r.days, ...r.fallbackDays, ...(r.retiredDays ?? [])]) {
-      for (const ex of [...day.exercises, ...(day.retiredExercises ?? [])]) {
-        if (ex.exerciseId === exerciseId || ex.substituteExerciseIds?.includes(exerciseId)) return true
-      }
+export function routineExerciseIds(routine: RoutineTemplate): Set<string> {
+  const result = new Set<string>()
+  for (const day of [...routine.days, ...routine.fallbackDays, ...(routine.retiredDays ?? [])]) {
+    for (const line of [...day.exercises, ...(day.retiredExercises ?? [])]) {
+      result.add(line.exerciseId)
+      for (const candidate of line.substituteExerciseIds ?? []) result.add(candidate)
     }
   }
+  return result
+}
+
+export function exerciseInUse(exerciseId: string, routines: RoutineTemplate[], used: UsedKeys): boolean {
+  if (routines.some((routine) => routineExerciseIds(routine).has(exerciseId))) return true
   for (const key of used.recordKeys) if (parseRecordKey(key).exerciseId === exerciseId) return true
   return false
 }

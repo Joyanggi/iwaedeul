@@ -217,7 +217,7 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
     return new Map(catalog.map((exercise) => [exercise.id, exerciseSearchRank(exercise, terms)]))
   }, [catalog, query])
   const activeFilters = [muscle, equipment].filter(Boolean)
-  const matches = catalog.filter((exercise) => !excluded.includes(exercise.id) &&
+  const matches = catalog.filter((exercise) => !exercise.catalogHidden && !excluded.includes(exercise.id) &&
     (source !== 1 || recentIds.includes(exercise.id)) &&
     (source !== 2 || exercise.catalog?.difficulty === '초급') &&
     (source !== 3 || exercise.custom) &&

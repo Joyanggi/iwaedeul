@@ -1,11 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { AppState, Modal, View } from 'react-native'
-import { BREATH_LABEL, PHASE_LABEL, phaseTone, tempoPositionAt, tempoRepState, type TempoPhase } from '../core/tempo'
-import { keepScreenAwake, stopTone, tone } from '../platform/workoutDevice'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { BREATH_LABEL, PHASE_LABEL, tempoPositionAt, tempoRepState, type TempoPhase } from '../core/tempo'
+import { keepScreenAwake, speakTempo, stopTone } from '../platform/workoutDevice'
 import { Button, ProgressBar, Text, useTheme } from '../ui'
 import { soundOptions } from './rest'
 
-export type GuideRequest = { phases: TempoPhase[]; max: number; countIn: number; onDone: (reps: number) => void }
+const voiceCue = { concentric: '힘 줘요', squeeze: '멈춰요', eccentric: '천천히 내려요', stretch: '잠깐 유지해요' }
+const countCue = ['준비', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟']
+
+export type GuideRequest = {
+  phases: TempoPhase[]
+  max: number
+  countIn: number
+  label: string
+  onDone: (reps: number) => void
+}
 
 export function TempoGuide({ request, close }: { request: GuideRequest; close: () => void }) {
   const t = useTheme()
@@ -33,18 +43,28 @@ export function TempoGuide({ request, close }: { request: GuideRequest; close: (
     }
     if (previous.current === position.phaseIndex) return
     previous.current = position.phaseIndex
-    const sound = position.phase ? phaseTone(position.phase) : { freq: 660, duration: 0.14, gain: 0.38 }
     const { volume, ignoresSilent } = soundOptions()
-    tone(sound.freq, sound.duration, sound.gain * volume, ignoresSilent)
-  }, [state.complete, state.reps, request, position.phase, position.phaseIndex])
+    const voice = position.phase ? voiceCue[position.phase.kind] : (countCue[position.countIn ?? 0] ?? '준비')
+    speakTempo(voice, volume, ignoresSilent)
+  }, [state.complete, state.reps, request, position.phase, position.phaseIndex, position.countIn])
 
-  return <Modal visible animationType="slide" onRequestClose={close}>
-    <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.colors.bgBody, padding: t.space[6], gap: t.space[5] }}>
-      <Text variant="title2" strong>{position.countIn ?? (position.phase ? PHASE_LABEL[position.phase.kind] : '준비')}</Text>
-      {position.phase && <Text>{BREATH_LABEL[position.phase.kind]} · {state.currentRep}/{request.max}회째{state.lastCycle ? ' · 마지막' : ''}</Text>}
-      <ProgressBar value={position.phaseProgress} />
-      <Button title={`${state.reps}회 기록하고 종료`} disabled={state.reps === 0} onPress={() => request.onDone(state.reps)} />
-      <Button title="취소" variant="secondary" onPress={close} />
+  return <Modal visible transparent animationType="fade" onRequestClose={close}>
+    <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: t.colors.overlayPressed }}>
+      <SafeAreaView edges={['bottom', 'left', 'right']} accessibilityViewIsModal
+        style={{ backgroundColor: t.colors.bgCard, padding: t.space[4], gap: t.space[2],
+          borderTopLeftRadius: t.radius.container, borderTopRightRadius: t.radius.container }}>
+        <View style={{ flexDirection: 'row', gap: t.space[2], alignItems: 'center' }}>
+          <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
+            <Text tone="secondary" variant="footnote">{request.label}</Text>
+            <Text variant="title2" tone="accent" strong>{position.phase ? PHASE_LABEL[position.phase.kind] : `준비 ${position.countIn ?? ''}`}</Text>
+          </View>
+          <Button title="템포 가이드 닫기" icon="close" iconOnly variant="plain" onPress={close} />
+        </View>
+        {position.phase && <Text numeric variant="footnote">{state.currentRep}/{request.max}회째 · {BREATH_LABEL[position.phase.kind]}</Text>}
+        <ProgressBar value={position.phaseProgress} />
+        <Button title={state.reps > 0 ? `${state.reps}회 기록하고 종료` : '첫 반복 진행 중'} variant="secondary"
+          disabled={state.reps === 0} onPress={() => request.onDone(state.reps)} />
+      </SafeAreaView>
     </View>
   </Modal>
 }

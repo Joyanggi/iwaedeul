@@ -21,14 +21,14 @@ export function Button({ title, onPress, variant = 'primary', disabled, accessib
   const variants = {
     primary: { face: disabled ? t.colors.fillNeutral : t.colors.accent, ink: t.colors.onAccent },
     secondary: { face: t.colors.fillNeutral, ink: t.colors.textPrimary },
-    outline: { face: disabled ? 'transparent' : t.colors.bgCard, ink: t.colors.textPrimary },
+    outline: { face: t.colors.bgCard, ink: t.colors.textPrimary },
     plain: { face: 'transparent', ink: t.colors.textAccent },
     destructive: { face: 'transparent', ink: t.colors.error.text },
   }
   const { face, ink } = variants[variant]
   const color = disabled ? t.colors.textDisabled : ink
   const border = variant === 'outline' ? {
-    borderWidth: 1, borderColor: disabled ? t.colors.border : t.colors.borderEmphasized,
+    borderWidth: 1, borderColor: t.colors.borderEmphasized,
   } : undefined
   return (
     <Pressable
