@@ -13,7 +13,6 @@ type DeviceModule = {
   endRestActivity?(sessionId: string): Promise<void>
   playTone(frequency: number, seconds: number, volume: number, ignoreSilent: boolean): void
   stopTone(): void
-  speakTempo?(text: string, volume: number, ignoreSilent: boolean): void
   pickReminderTime?(value: string): Promise<string | null>
   setAwake(awake: boolean): void
   shareFile(name: string, content: string): Promise<void>
@@ -48,9 +47,6 @@ export const endRestActivity = (sessionId: string) => device?.endRestActivity?.(
 export function tone(frequency: number, seconds: number, volume: number, ignoreSilent: boolean) {
   device?.playTone(frequency, seconds, volume, ignoreSilent)
 }
-
-export const speakTempo = (text: string, volume: number, ignoreSilent: boolean) =>
-  device?.speakTempo?.(text, volume, ignoreSilent)
 
 export const pickReminderTime = (value: string) => device?.pickReminderTime?.(value) ?? Promise.resolve(null)
 

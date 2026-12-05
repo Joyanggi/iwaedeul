@@ -58,17 +58,6 @@ function Figure({ back, skinWidth, intensity, color, showLabel = true }: {
   </View>
 }
 
-export function MuscleTargetsFigure({ names }: { names: string[] }) {
-  const t = useTheme()
-  const labels = new Set(names.map(bodyRegion))
-  const intensity = (region: Region) => labels.has(region) ? 1 : 0
-  const skinWidth = 42
-  return <View style={{ flexDirection: 'row', gap: t.space[1] }}>
-    <Figure back={false} skinWidth={skinWidth} intensity={intensity} color={t.colors.error.text} showLabel={false} />
-    <Figure back skinWidth={skinWidth} intensity={intensity} color={t.colors.error.text} showLabel={false} />
-  </View>
-}
-
 export function MuscleVolumeMap({ bars, sessionCount, minSessionsToJudge }: {
   bars: MuscleBar[]; sessionCount: number; minSessionsToJudge: number
 }) {

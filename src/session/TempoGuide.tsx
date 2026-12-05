@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { AppState, Modal, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { BREATH_LABEL, PHASE_LABEL, tempoPositionAt, tempoRepState, type TempoPhase } from '../core/tempo'
-import { keepScreenAwake, speakTempo, stopTone } from '../platform/workoutDevice'
+import { BREATH_LABEL, PHASE_LABEL, phaseTone, tempoPositionAt, tempoRepState, type TempoPhase } from '../core/tempo'
+import { keepScreenAwake, tone, stopTone } from '../platform/workoutDevice'
 import { Button, ProgressBar, Text, useTheme } from '../ui'
 import { soundOptions } from './rest'
-
-const voiceCue = { concentric: '힘 줘요', squeeze: '멈춰요', eccentric: '천천히 내려요', stretch: '잠깐 유지해요' }
-const countCue = ['준비', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟']
 
 export type GuideRequest = {
   phases: TempoPhase[]
@@ -44,8 +41,8 @@ export function TempoGuide({ request, close }: { request: GuideRequest; close: (
     if (previous.current === position.phaseIndex) return
     previous.current = position.phaseIndex
     const { volume, ignoresSilent } = soundOptions()
-    const voice = position.phase ? voiceCue[position.phase.kind] : (countCue[position.countIn ?? 0] ?? '준비')
-    speakTempo(voice, volume, ignoresSilent)
+    const sound = position.phase ? phaseTone(position.phase) : { freq: 660, duration: 0.14, gain: 0.38 }
+    tone(sound.freq, sound.duration, sound.gain * volume, ignoresSilent)
   }, [state.complete, state.reps, request, position.phase, position.phaseIndex, position.countIn])
 
   return <Modal visible transparent animationType="fade" onRequestClose={close}>
