@@ -52,21 +52,23 @@ export default function DietScreen() {
       onNext={() => router.setParams({ date: addDays(date, 1) })}
       onReset={() => router.setParams({ date: todayLocal() })} />
     <Panel>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[4] }}>
-        {[{ label: '칼로리', value: hasCalories ? summary.kcal : undefined, unit: 'kcal' },
-          { label: '단백질', value: hasProtein ? summary.proteinG : undefined, unit: 'g' }].map(({ label, value, unit }) =>
-          <View key={label} style={{ flex: 1, minWidth: 90, borderRadius: t.radius.element, backgroundColor: t.colors.bgSurface, padding: t.space[3], gap: t.space[1] }}>
+      <View style={{ gap: t.space[1] }}>
+        <Text variant="footnote" tone="secondary">하루 섭취 열량</Text>
+        <Text variant="largeTitle" strong numeric tone={hasCalories ? 'accent' : 'secondary'}
+          accessibilityLabel={hasCalories ? `칼로리 ${summary.kcal} kcal` : '칼로리 미입력'}>
+          {hasCalories ? summary.kcal.toLocaleString() : '–'} <Text tone="secondary">kcal</Text>
+        </Text>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[3] }}>
+        {[{ label: '단백질', value: hasProtein ? summary.proteinG : undefined },
+          { label: '탄수화물', value: carbsG }, { label: '지방', value: fatG }].map(({ label, value }) =>
+          <View key={label} style={{ flex: 1, minWidth: 72, gap: t.space[1] }}>
             <Text variant="footnote" tone="secondary">{label}</Text>
-            <Text variant="title2" numeric strong tone={value === undefined ? 'secondary' : 'accent'}
-              accessibilityLabel={value === undefined ? `${label} 미입력` : `${label} ${value} ${unit}`}>
-              {value === undefined ? '–' : value.toLocaleString()} <Text variant="footnote" tone="secondary">{unit}</Text>
+            <Text strong numeric accessibilityLabel={value === undefined ? `${label} 미입력` : `${label} ${value} g`}>
+              {value === undefined ? '–' : `${value.toLocaleString()} g`}
             </Text>
           </View>)}
       </View>
-      {(carbsG !== undefined || fatG !== undefined) && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[3], paddingHorizontal: t.space[3] }}>
-        {carbsG !== undefined && <Text variant="footnote" numeric>탄수화물 {carbsG.toLocaleString()} g</Text>}
-        {fatG !== undefined && <Text variant="footnote" numeric>지방 {fatG.toLocaleString()} g</Text>}
-      </View>}
       {summary.logUnknown > 0 && <Text tone="secondary" variant="footnote">영양 정보 미입력 {summary.logUnknown}개</Text>}
     </Panel></Section>
     <FoodLog key={date} day={day} meals={meals} history={diet.days} foods={diet.userFoods} presets={presets} mutate={mutate} />
