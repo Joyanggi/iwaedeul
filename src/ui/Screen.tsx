@@ -3,10 +3,9 @@ import { ScrollView, View } from 'react-native'
 import { Text } from './Text'
 import { useTheme } from './theme'
 
-export function Screen({ children, title, headerAction }: { children: ReactNode; title?: string; headerAction?: ReactNode }) {
+export function Screen({ children, title, headerAction, footer }: { children: ReactNode; title?: string; headerAction?: ReactNode; footer?: ReactNode }) {
   const t = useTheme()
-  return (
-    <ScrollView
+  const scroll = <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
@@ -23,5 +22,5 @@ export function Screen({ children, title, headerAction }: { children: ReactNode;
       )}
       {children}
     </ScrollView>
-  )
+  return footer === undefined ? scroll : <View style={{ flex: 1, backgroundColor: t.colors.bgBody }}>{scroll}{footer}</View>
 }

@@ -5,7 +5,7 @@ import { holdReasonText, progressionVerdicts } from '../core/progression'
 import { exerciseLabel } from '../core/readModel'
 import { parseRecordKey, type Exercise, type Phase, type RoutineTemplate, type Session } from '../core/types'
 import { formatProgression, isInverseKey, type WeightScaleMap } from '../core/weightScale'
-import { ListRow, Section, Text } from '../ui'
+import { Collapsible, ListRow, Section } from '../ui'
 import { Panel } from '../ui/Panel'
 import { RankedBars } from '../records/Charts'
 
@@ -32,19 +32,23 @@ export function WorkoutSummary({ session, sessions, routine, catalog, phase, sca
     {areas.length > 0 && <Section title="이 운동의 부위별 세트"><Panel>
       <RankedBars rows={areas} unit="세트" />
     </Panel></Section>}
-    {order.length > 0 && <Section title="수행 순서"><Panel>
-      <Text>{order.map((e) => name(e.recordKey)).join(' → ')}</Text>
-      {changes.length > 0 && <Text variant="footnote" tone="secondary">{changes.map(({ entry, shift }) => `${name(entry.recordKey)} ${Math.abs(shift)}칸 ${shift < 0 ? '앞' : '뒤'}`).join(' · ')}</Text>}
-    </Panel></Section>}
     {milestones.length > 0 && <Section title="개인 최고 기록">
-      {milestones.map((row) => <ListRow key={row.recordKey} title={name(row.recordKey)} value={PR_LABEL[row.kind]} />)}
+      {milestones.map((row) => <ListRow key={row.recordKey} title={name(row.recordKey)} icon="chart" value={PR_LABEL[row.kind]} />)}
     </Section>}
-    {verdicts.size > 0 && <Section title="다음 운동">
+    {order.length > 0 && <Section><Collapsible title="수행 순서">
+      {order.map((entry, index) => {
+        const change = changes.find(({ entry: changed }) => changed.recordKey === entry.recordKey)
+        return <ListRow key={entry.recordKey} title={name(entry.recordKey)} value={`${index + 1}번째`}
+          description={change && `계획보다 ${Math.abs(change.shift)}칸 ${change.shift < 0 ? '앞' : '뒤'}`}
+          divider={index < order.length - 1} />
+      })}
+    </Collapsible></Section>}
+    {verdicts.size > 0 && <Section><Collapsible title="다음 운동 참고">
       {[...verdicts].map(([key, verdict]) => <ListRow key={key} title={name(key)}
         description={verdict.kind === 'hold' ? holdReasonText(verdict.reason) : routine.program === 'gymbox-v3'
           ? '반복수·RIR 조건 충족 · 기구와 발 상태를 확인해 증량 검토'
           : formatProgression(verdict.from, verdict.to, inverse(key))} />)}
-    </Section>}
+    </Collapsible></Section>}
     {compensationEntriesOf(session).length > 0 && <Section title="보상작용">
       {compensationEntriesOf(session).map((entry) => <ListRow key={entry.recordKey} title={name(entry.recordKey)} description={entry.note} />)}
     </Section>}

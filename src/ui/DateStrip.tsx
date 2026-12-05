@@ -26,7 +26,7 @@ export function DateStrip({ label, previousLabel, nextLabel, resetLabel, onPrevi
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', padding: t.space[1] }}>
       {arrow('left', previousLabel, onPrevious)}
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${resetLabel}`} onPress={onReset}
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${resetLabel}로 이동`} onPress={onReset}
         style={{ flex: 1, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', gap: t.space[0.5], paddingHorizontal: t.space[1] }}>
         <Text strong numeric style={{ textAlign: 'center' }}>{label}</Text>
         <Text variant="caption1" tone="accent" style={{ textAlign: 'center' }}>{resetLabel}</Text>

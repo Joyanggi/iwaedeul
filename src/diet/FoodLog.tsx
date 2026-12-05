@@ -1,6 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { Alert, Keyboard, Modal, ScrollView, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { useMemo, useState } from 'react'
+import { Alert, Keyboard, View } from 'react-native'
 import { foodNutrientKeys, logTotals, sortedLog } from '../core/diet'
 import { mealsWithChange } from '../core/dietMeals'
 import { applyAddLogs, applyRemoveLog, applyUpdateLog } from '../core/dietOps'
@@ -10,7 +9,7 @@ import type { DietDay, DietMeal, Food, FoodLogEntry, FoodNutrients } from '../co
 import { newId } from '../platform/id'
 import { saveSetting } from '../state/store'
 import { PublicFoodPicker } from './PublicFoodPicker'
-import { Button, Collapsible, Divider, LabeledField, ListRow, NumberField, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
+import { Button, Collapsible, Divider, LabeledField, ListRow, NumberField, PageSheet, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
 
 const hhmm = () => new Date().toTimeString().slice(0, 5)
 const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/
@@ -64,14 +63,15 @@ export function FoodLog({ day, meals, history, foods, presets, mutate }: {
   }
 
   return <>
-    <Section title="끼니">
+    <Section title="끼니별 기록">
       <Panel style={{ padding: 0, gap: 0 }}>
         {meals.map((meal, index) => {
           const entries = log.filter((item) => item.mealId === meal.id)
           return <View key={meal.id}>
             <ListRow title={meal.name} description={meal.time} icon="food" divider={false}
               value={entries.some(({ kcal }) => kcal !== undefined) ? `${logTotals(entries).kcal.toLocaleString()} kcal` : undefined}
-              control={<Button title={`${meal.name} 음식 추가`} icon="add" iconOnly variant="secondary" onPress={() => setSheet({ kind: 'entry', meal })} />} />
+              control={<Button title="추가" accessibilityLabel={`${meal.name} 음식 추가`} icon="add" variant="plain"
+                onPress={() => setSheet({ kind: 'entry', meal })} />} />
             {entries.length > 0 && <View style={{ paddingLeft: t.space[5], paddingBottom: t.space[2] }}>
               {entryRows(entries, meal)}
               <Button title="식사 세트로 저장" accessibilityLabel={`${meal.name} 식사 세트로 저장`} icon="add" variant="plain"
@@ -100,30 +100,12 @@ export function FoodLog({ day, meals, history, foods, presets, mutate }: {
           { text: '삭제', style: 'destructive', onPress: () => { if (mutate((current) => applyRemoveLog(current, entry.id))) close() } },
         ])
       })} />}
-    {sheet?.kind === 'preset' && <DietSheet title="식사 세트 저장" close={close}>
+    {sheet?.kind === 'preset' && <PageSheet title="식사 세트 저장" close={close}>
       <SaveMeal name={sheet.meal.name} foods={log.filter((item) => item.mealId === sheet.meal.id)} close={close} />
-    </DietSheet>}
-    {sheet?.kind === 'meals' && <DietSheet title="식사 시간" close={close}><MealEditor meals={meals} mutate={mutate} /></DietSheet>}
-    {sheet?.kind === 'foods' && <DietSheet title="내 음식 관리" close={close}><FoodCatalogEditor foods={foods} /></DietSheet>}
+    </PageSheet>}
+    {sheet?.kind === 'meals' && <PageSheet title="식사 시간" close={close}><MealEditor meals={meals} mutate={mutate} /></PageSheet>}
+    {sheet?.kind === 'foods' && <PageSheet title="내 음식 관리" close={close}><FoodCatalogEditor foods={foods} /></PageSheet>}
   </>
-}
-
-function DietSheet({ title, close, children, footer }: { title: string; close: () => void; children: ReactNode; footer?: ReactNode }) {
-  const t = useTheme()
-  return <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
-    <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.colors.bgBody }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[4], paddingVertical: t.space[2] }}>
-        <Button title="닫기" icon="close" iconOnly variant="plain" onPress={close} />
-        <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1 }}>{title}</Text>
-      </View>
-      <Divider />
-      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-        contentContainerStyle={{ padding: t.space[5], gap: t.space[4] }}>
-        {children}
-      </ScrollView>
-      {footer && <View style={{ gap: t.space[2], paddingHorizontal: t.space[5], paddingVertical: t.space[2], backgroundColor: t.colors.bgCard }}>{footer}</View>}
-    </SafeAreaView>
-  </Modal>
 }
 
 function NutrientFields({ draft, change }: {
@@ -198,14 +180,15 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
       ? items.filter((item) => foodKey(item.name, item.qty) !== key) : [...items, mealFood(food)])
   }
 
-  return <DietSheet title={entry ? '음식 수정' : `${meal?.name ?? ''} 음식 추가`.trim()} close={close}
+  function editPortion(food: MealFood) {
+    setForm({ ...form, name: food.name, qty: food.qty, count: food.count })
+    setDraft(nutrientDraft(food))
+    setSource('direct')
+  }
+
+  return <PageSheet title={entry ? '음식 수정' : `${meal?.name ?? ''} 음식 추가`.trim()} close={close}
     footer={batch?.length ? <>
-      {!preset && batch.length === 1 && <Button title="분량과 영양 수정" variant="plain" onPress={() => {
-        const food = batch[0]
-        setForm({ ...form, name: food.name, qty: food.qty, count: food.count })
-        setDraft(nutrientDraft(food))
-        setSource('direct')
-      }} />}
+      {!preset && batch.length === 1 && <Button title="분량과 영양 수정" variant="plain" onPress={() => editPortion(batch[0])} />}
       <Button title={preset ? '이 식사 세트 기록' : `${batch.length}개 음식 기록`} onPress={() => {
         Keyboard.dismiss()
         if (meal) saveBatch(mealLogEntries(batch, meal, newId))
@@ -213,7 +196,12 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
     </> : undefined}>
     {!entry && <Segmented label="음식 선택 방법" values={['음식 검색', '최근', '내 음식', '식사 세트', '직접 입력']} selectedIndex={choicesOfSource.indexOf(source)}
       onChange={(index) => { setQuery(''); setPresetKey(undefined); setSource(choicesOfSource[index] ?? 'public') }} />}
-    {source === 'public' && <PublicFoodPicker save={(food) => { if (meal) saveBatch(mealLogEntries([food], meal, newId)) }} />}
+    {source === 'public' && <PublicFoodPicker save={(food) => { if (meal) saveBatch(mealLogEntries([food], meal, newId)) }}
+      recent={recent.length > 0 ? <Section title="최근 먹은 음식">
+        {recent.slice(0, 4).map((food, index) => <ListRow key={food.id} title={food.name} description={food.qty || undefined}
+          value={food.kcal === undefined ? undefined : `${food.kcal} kcal`} divider={index < Math.min(4, recent.length) - 1}
+          onPress={() => editPortion({ ...food, count: 1 })} />)}
+      </Section> : undefined} />}
     {source === 'direct' && <>
       <Panel>
         <LabeledField label="음식 이름" value={form.name} onChange={(name) => setForm({ ...form, name })} />
@@ -265,7 +253,7 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
         value={item.foods.some(({ kcal }) => kcal !== undefined) ? `${logTotals(item.foods).kcal.toLocaleString()} kcal` : undefined}
         divider={index < presets.length - 1} onPress={() => setPresetKey(item.key)} />)}
     </Panel> : <Text tone="secondary">끼니에 음식을 기록하면 식사 세트로 저장할 수 있어요.</Text>)}
-  </DietSheet>
+  </PageSheet>
 }
 
 function MealEditor({ meals, mutate }: { meals: DietMeal[]; mutate: ChangeDay }) {
