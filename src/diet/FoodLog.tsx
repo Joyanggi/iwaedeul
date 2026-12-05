@@ -163,6 +163,7 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
   const saved = useMemo(() => foodCatalog([], foods, history), [foods, history])
   const [source, setSource] = useState<FoodSource>(entry ? 'direct' : 'public')
   const [query, setQuery] = useState('')
+  const [publicQuery, setPublicQuery] = useState('')
   const [presetKey, setPresetKey] = useState<string>()
   const [selected, setSelected] = useState<MealFood[]>([])
   const [form, setForm] = useState(() => entry ?? { id: newId(), time: meal?.time ?? hhmm(), mealId: meal?.id, name: '', qty: '', count: 1 })
@@ -197,6 +198,12 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
     {!entry && <Segmented label="음식 선택 방법" values={['음식 검색', '최근', '내 음식', '식사 세트', '직접 입력']} selectedIndex={choicesOfSource.indexOf(source)}
       onChange={(index) => { setQuery(''); setPresetKey(undefined); setSource(choicesOfSource[index] ?? 'public') }} />}
     {source === 'public' && <PublicFoodPicker save={(food) => { if (meal) saveBatch(mealLogEntries([food], meal, newId)) }}
+      query={publicQuery} onQueryChange={setPublicQuery} onEnterManually={(name) => {
+        Keyboard.dismiss()
+        setForm({ ...form, name, qty: '', count: 1 })
+        setDraft(nutrientDraft())
+        setSource('direct')
+      }}
       recent={recent.length > 0 ? <Section title="최근 먹은 음식">
         {recent.slice(0, 4).map((food, index) => <ListRow key={food.id} title={food.name} description={food.qty || undefined}
           value={food.kcal === undefined ? undefined : `${food.kcal} kcal`} divider={index < Math.min(4, recent.length) - 1}
