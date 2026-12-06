@@ -111,7 +111,7 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
             </View>
           </View>}
           {motion && <Section><Collapsible title="운동 자세"><Panel>
-            <ExerciseMotion key={base?.id} motion={motion} machineExample={base?.id.startsWith('gymbox-')} />
+            <ExerciseMotion key={base?.id} motion={motion} />
           </Panel></Collapsible></Section>}
           {base?.cueTip && <Text tone="secondary" variant="footnote">{base.cueTip}</Text>}
           {base?.custom && !base.id.startsWith(`${CUSTOM_EXERCISE_PREFIX}community-`) &&

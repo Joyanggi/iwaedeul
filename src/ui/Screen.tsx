@@ -1,11 +1,13 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
 import { Text } from './Text'
 import { useTheme } from './theme'
 
-export function Screen({ children, title, headerAction, footer }: { children: ReactNode; title?: string; headerAction?: ReactNode; footer?: ReactNode }) {
+export function Screen({ children, title, headerAction, footer, scrollReset }: { children: ReactNode; title?: string; headerAction?: ReactNode; footer?: ReactNode; scrollReset?: number }) {
   const t = useTheme()
-  const scroll = <ScrollView
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
+  useEffect(() => { if (scrollReset) scrollRef.current?.scrollTo({ y: 0, animated: false }) }, [scrollReset])
+  const scroll = <ScrollView ref={scrollRef}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
