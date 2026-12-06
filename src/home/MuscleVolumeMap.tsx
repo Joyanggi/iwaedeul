@@ -1,4 +1,5 @@
-import { Image, View, useWindowDimensions } from 'react-native'
+import { useState } from 'react'
+import { Image, Pressable, View, useWindowDimensions } from 'react-native'
 import type { MuscleBar } from '../core/dashboard'
 import { Collapsible, ListRow, Panel, Section, Text, useTheme } from '../ui'
 import { bodyMask, muscleMasks } from './muscleMapAssets'
@@ -78,7 +79,10 @@ export function MuscleVolumeMap({ bars, sessionCount, minSessionsToJudge }: {
     return levels[Math.min(4, Math.ceil(4 * value / max))]
   }
 
+  const [selected, setSelected] = useState<string | null>(null)
   const leading = bars.filter(({ performed }) => performed > 0).sort((a, b) => b.performed - a.performed).slice(0, 3)
+
+  const active = leading.find((bar) => bar.muscle === selected)
 
   return <Section title="주간 부위별 볼륨"><Panel>
     <View accessible accessibilityLabel={leading.length ? leading.map(({ muscle, performed }) => `${muscle} ${performed}세트`).join(', ') : '이번 주 완료한 근력 세트가 없습니다'}
@@ -88,9 +92,16 @@ export function MuscleVolumeMap({ bars, sessionCount, minSessionsToJudge }: {
       <Figure back skinWidth={skinWidth} intensity={intensity} />
     </View>
     {leading.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
-      {leading.map(({ muscle, performed }) => <View key={muscle} style={{ backgroundColor: t.colors.accentMuted, padding: t.space[2], borderRadius: t.radius.element }}>
-        <Text variant="footnote" tone="accent" strong numeric>{muscle} {performed}세트</Text>
-      </View>)}
+      {leading.map(({ muscle, performed }) => <Pressable key={muscle} accessibilityRole="button"
+        accessibilityLabel={`${muscle} ${performed}세트, 목표 보기`} accessibilityState={{ selected: muscle === active?.muscle }}
+        onPress={() => setSelected(muscle === selected ? null : muscle)}
+        style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: t.space[3],
+          backgroundColor: muscle === active?.muscle ? t.colors.accent : t.colors.accentMuted, borderRadius: t.radius.element }}>
+        <Text variant="footnote" strong numeric style={{ color: muscle === active?.muscle ? t.colors.onAccent : t.colors.textAccent }}>{muscle} {performed}세트</Text>
+      </Pressable>)}
+      {active && <Text accessibilityLiveRegion="polite" variant="footnote" tone="secondary" style={{ width: '100%' }}>
+        {active.muscle} · 주간 목표 {active.target}세트 중 {active.performed}세트 · {active.exposures}회 운동
+      </Text>}
     </View> : <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>이번 주 완료한 근력 세트가 없어요.</Text>}
     <View accessibilityLabel="밝은 색은 세트가 적고 진한 색은 세트가 많음"
       style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space[2] }}>

@@ -448,9 +448,53 @@ private final class FormDemoView: ExpoView {
     return node
   }
 
+  // Elliptical cross-sections produce a single continuous surface through the
+  // silhouette, including the taper from the ribs to the waist and the jaw.
+  private func surface(_ parent: SCNNode, _ color: UIColor, _ rings: [(Float, Float, Float, Float)]) {
+    let segments = 40
+    var vertices: [SCNVector3] = []
+    var normals: [SCNVector3] = []
+    var indices: [Int32] = []
+    for (row, ring) in rings.enumerated() {
+      let (height, width, depth, center) = ring
+      let before = rings[max(0, row - 1)]
+      let after = rings[min(rings.count - 1, row + 1)]
+      for column in 0..<segments {
+        let angle = 2 * Float.pi * Float(column) / Float(segments)
+        vertices.append(SCNVector3(width * cos(angle), height, center + depth * sin(angle)))
+        let along = SIMD3((after.1 - before.1) * cos(angle), after.0 - before.0,
+                          (after.2 - before.2) * sin(angle) + after.3 - before.3)
+        let around = SIMD3(-width * sin(angle), 0, depth * cos(angle))
+        normals.append(SCNVector3(simd_normalize(simd_cross(along, around))))
+        guard row > 0 else { continue }
+        let lower = Int32((row - 1) * segments + column)
+        let next = Int32((row - 1) * segments + (column + 1) % segments)
+        let stride = Int32(segments)
+        indices += [lower, lower + stride, next, next, lower + stride, next + stride]
+      }
+    }
+    let element = SCNGeometryElement(indices: indices, primitiveType: .triangles)
+    let geometry = SCNGeometry(sources: [SCNGeometrySource(vertices: vertices), SCNGeometrySource(normals: normals)], elements: [element])
+    _ = shape(parent, geometry, color, 0, 0, 0)
+  }
+
   private func pad(_ parent: SCNNode, _ color: UIColor, _ x: Float, _ y: Float, _ z: Float,
       _ width: CGFloat, _ height: CGFloat, _ depth: CGFloat) -> SCNNode {
     shape(parent, SCNBox(width: width, height: height, length: depth, chamferRadius: 0.022), color, x, y, z)
+  }
+
+  private func linkage(_ root: SCNNode, from pivot: SIMD3<Float>, to grip: SCNNode) {
+    let bar = shape(root, SCNCylinder(radius: 0.018, height: 1), steel, 0, 0, 0)
+    bar.constraints = [SCNTransformConstraint(inWorldSpace: true) { [weak grip] _, original in
+      guard let tip = grip?.presentation.simdWorldPosition else { return original }
+      let direction = tip - pivot
+      let length = simd_length(direction)
+      guard length > 0.01 else { return original }
+      var matrix = simd_float4x4(simd_quatf(from: SIMD3(0, 1, 0), to: direction / length))
+      matrix.columns.1 *= length
+      matrix.columns.3 = SIMD4((pivot + tip) / 2, 1)
+      return SCNMatrix4(matrix)
+    }]
   }
 
   private func swing(_ node: SCNNode, _ start: SCNVector3, _ end: SCNVector3) {
@@ -474,12 +518,15 @@ private final class FormDemoView: ExpoView {
     let recline: Float = value == "incline" ? -0.43 : standing ? 0 : -0.10
     body.eulerAngles.x = recline
     oval(body, fabric, 0, 0.02, 0, 0.20, 0.15, 0.145)
-    oval(body, skin, 0, 0.27, 0, 0.186, 0.235, 0.135)
-    oval(body, skin, 0, 0.44, 0, 0.246, 0.21, 0.153)
-    oval(body, skin, 0, 0.65, 0, 0.074, 0.11, 0.076)
-    oval(body, skin, 0, 0.80, 0.014, 0.119, 0.147, 0.107)
-    oval(body, skin, 0, 0.75, 0.05, 0.092, 0.093, 0.080)
-    oval(body, skin, 0, 0.79, 0.117, 0.023, 0.034, 0.024)
+    surface(body, skin, [(0.06,0.15,0.115,0), (0.14,0.155,0.123,0),
+      (0.22,0.15,0.127,0), (0.31,0.177,0.14,0), (0.42,0.221,0.157,0),
+      (0.51,0.245,0.15,0), (0.555,0.224,0.126,0), (0.60,0.123,0.083,0),
+      (0.635,0.069,0.07,0), (0.69,0.065,0.068,0)])
+    surface(body, skin, [(0.672,0.047,0.046,0.035), (0.70,0.078,0.077,0.027),
+      (0.745,0.098,0.095,0.016), (0.80,0.109,0.108,0.008),
+      (0.85,0.109,0.105,0.001), (0.892,0.092,0.091,-0.004),
+      (0.921,0.062,0.063,-0.004), (0.938,0.001,0.001,-0.004)])
+    oval(body, skin, 0, 0.779, 0.111, 0.018, 0.030, 0.016)
     if !standing {
       _ = pad(root, steel, 0, 0.20, 0, 0.11, 0.4, 0.12)
       _ = pad(root, steel, 0, 0.04, 0, 0.60, 0.06, 0.63)
@@ -490,10 +537,10 @@ private final class FormDemoView: ExpoView {
     for side: Float in [-1, 1] {
       oval(body, skin, side * 0.11, 0.80, 0, 0.018, 0.037, 0.021)
       let pec = oval(body, ["press", "incline", "fly"].contains(value) ? muscle : skin,
-                     side * 0.108, 0.47, 0.086, 0.127, 0.103, 0.090)
+                     side * 0.104, 0.482, 0.112, 0.119, value == "incline" ? 0.057 : 0.079, 0.050)
       pec.eulerAngles.z = side * 0.15
       for row in 0..<3 {
-        oval(body, skin, side * 0.045, 0.34 - Float(row) * 0.065, 0.117, 0.049, 0.047, 0.027)
+        oval(body, skin, side * 0.045, 0.34 - Float(row) * 0.065, 0.127, 0.047, 0.039, 0.017)
       }
       let thigh = joint(hip, side * 0.115, -0.05, 0)
       thigh.eulerAngles.x = standing ? -0.05 : -1.46
@@ -512,9 +559,12 @@ private final class FormDemoView: ExpoView {
       let elbow = joint(arm, 0, -0.29, 0)
       oval(arm, value == "lateral" || value == "overhead" ? muscle : skin,
            side * 0.008, -0.014, 0, 0.090, 0.106, 0.089)
-      oval(arm, skin, 0, -0.153, -0.012, 0.064, 0.151, 0.069)
+      surface(arm, skin, [(-0.308,0.043,0.047,0), (-0.266,0.053,0.058,0),
+        (-0.18,0.067,0.071,-0.006), (-0.12,0.073,0.076,-0.004), (-0.06,0.074,0.07,0)])
       oval(arm, value == "hammer" ? muscle : skin, side * 0.026, -0.175, 0.022, 0.048, 0.108, 0.053)
-      oval(elbow, skin, 0, -0.12, 0.006, 0.055, 0.158, 0.059)
+      surface(elbow, skin, [(-0.275,0.035,0.038,0), (-0.23,0.040,0.040,0),
+        (-0.15,0.050,0.052,0.003), (-0.085,0.059,0.062,0.005), (-0.035,0.054,0.057,0),
+        (0.015,0.043,0.046,0)])
       let hand = joint(elbow, 0, -0.274, 0.007)
       oval(hand, skin, 0, 0, 0, 0.048, 0.065, 0.046)
       if standing {
@@ -522,7 +572,10 @@ private final class FormDemoView: ExpoView {
         _ = pad(grip, steel, 0, 0, 0, 0.04, 0.04, 0.23)
         for end: Float in [-1,1] { _ = pad(grip, fabric, 0, 0, end * 0.095, 0.105, 0.105, 0.058) }
       } else if value != "extension" {
-        _ = pad(hand, steel, side * 0.045, 0, 0, 0.19, 0.041, 0.041)
+        let grip = pad(hand, steel, side * 0.075, 0, 0, 0.20, 0.041, 0.041)
+        let pivot = SIMD3<Float>(side * 0.46, 0.45, -0.30)
+        _ = pad(root, fabric, pivot.x, 0.24, pivot.z, 0.055, 0.47, 0.07)
+        linkage(root, from: pivot, to: grip)
       }
       switch value {
       case "lateral":

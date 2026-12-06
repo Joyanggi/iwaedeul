@@ -25,8 +25,9 @@ const readNutrients = (draft: ReturnType<typeof nutrientDraft>): FoodNutrients =
   kcal: optionalNumber(draft.kcal), proteinG: optionalNumber(draft.proteinG), carbsG: optionalNumber(draft.carbsG), fatG: optionalNumber(draft.fatG),
 })
 
-const choicesOfSource = ['public', 'recent', 'saved', 'presets', 'direct', 'community'] as const
-type FoodSource = typeof choicesOfSource[number]
+const foodMethods = ['public', 'recent', 'direct', 'community'] as const
+const collections = ['recent', 'saved', 'presets'] as const
+type FoodSource = typeof foodMethods[number] | typeof collections[number]
 
 type ChangeDay = (change: (day: DietDay) => DietDay) => boolean
 type SheetKind = { kind: 'entry'; meal?: DietMeal; entry?: FoodLogEntry } | { kind: 'meals' } | { kind: 'foods' }
@@ -183,6 +184,14 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
   const pending = source === 'direct' ? selected.filter((food) => food !== editingSelected) : selected
   const batch = !meal || source === 'direct' || source === 'community' || publicFood ? undefined : [...selected, ...(preset?.foods ?? [])]
 
+  const inCollection = collections.some((choice) => choice === source)
+  function chooseSource(value: FoodSource) {
+    setQuery('')
+    setPresetKey(undefined)
+    setEditingSelected(undefined)
+    setSource(value)
+  }
+
   function toggle(food: MealFood) {
     Keyboard.dismiss()
     const key = foodKey(food.name, food.qty)
@@ -206,8 +215,14 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
         if (meal) saveBatch(mealLogEntries(batch, meal, newId))
       }} />
     </> : undefined}>
-    {!entry && !publicFood && <Segmented label="음식 선택 방법" values={['검색', '최근', '내 음식', '식사 세트', '직접 입력', '사용자 등록']} selectedIndex={choicesOfSource.indexOf(source)}
-      onChange={(index) => { setQuery(''); setPresetKey(undefined); setEditingSelected(undefined); setSource(choicesOfSource[index] ?? 'public') }} />}
+    {!entry && !publicFood && <>
+      <Segmented label="음식 선택 방법" values={['검색', '보관함', '직접 입력', '사용자 등록']}
+        selectedIndex={foodMethods.indexOf(inCollection ? 'recent' : source as typeof foodMethods[number])}
+        onChange={(index) => chooseSource(foodMethods[index] ?? 'public')} />
+      {inCollection && <Segmented label="보관함" values={['최근 음식', '내 음식', '식사 세트']}
+        selectedIndex={collections.findIndex((choice) => choice === source)}
+        onChange={(index) => chooseSource(collections[index] ?? 'recent')} />}
+    </>}
     {!publicFood && pending.length > 0 && <Collapsible title={`담은 음식 ${pending.length}개`}>
       <Panel style={{ gap: 0, padding: 0 }}>
         {pending.map((food, index) => <ListRow key={index} title={food.name} description={food.qty}
