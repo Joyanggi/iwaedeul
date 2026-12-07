@@ -1,4 +1,3 @@
-import SceneKit
 import ActivityKit
 import AVFoundation
 import ExpoModulesCore
@@ -16,11 +15,6 @@ public final class WorkoutDeviceModule: Module {
 
   public func definition() -> ModuleDefinition {
     Name("IwaedeulWorkoutDevice")
-    View(FormDemoView.self) {
-      Prop("movement") { (view, value: String) in view.setMovement(value) }
-      Prop("playing") { (view, value: Bool) in view.playing = value }
-    }
-
     AsyncFunction("authorizeHabitReminders") { (promise: Promise) in
       UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { allowed, _ in
         promise.resolve(allowed)
@@ -169,7 +163,10 @@ public final class WorkoutDeviceModule: Module {
       let navigation = UINavigationController(rootViewController: controller)
       navigation.modalPresentationStyle = .pageSheet
       navigation.isModalInPresentation = true
-      navigation.sheetPresentationController?.detents = [.medium(), .large()]
+      // 시간 바퀴(216pt)와 내비게이션 막대까지만 올라오게 한다 — 중간 높이로 열면 아래가 텅 빈다
+      navigation.sheetPresentationController?.detents = [.custom { [weak navigation] _ in
+        (navigation?.navigationBar.frame.height ?? 56) + 16 + controller.pickerHeight + 16
+      }]
       presenter.present(navigation, animated: true)
     }.runOnQueue(.main)
 
@@ -319,6 +316,7 @@ public final class WorkoutDeviceModule: Module {
 
 private final class ReminderTimeSheet: UIViewController {
   private let picker = UIDatePicker()
+  var pickerHeight: CGFloat { picker.intrinsicContentSize.height > 0 ? picker.intrinsicContentSize.height : 216 }
   private let value: String
   private let finish: (String?) -> Void
   private var calendar: Calendar {
@@ -392,226 +390,5 @@ private final class JsonPicker: NSObject, UIDocumentPickerDelegate {
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
     promise.resolve(nil)
     finish()
-  }
-}
-
-// Local, articulated movement studies. Each muscle surface is attached to its moving bone.
-private final class FormDemoView: ExpoView {
-  private let viewport = SCNView()
-  private var movement = ""
-  var playing = false { didSet { updatePlayback() } }
-  private let skin = UIColor(red: 0.80, green: 0.76, blue: 0.68, alpha: 1)
-  private let muscle = UIColor(red: 0.96, green: 0.24, blue: 0.15, alpha: 1)
-  private let fabric = UIColor(red: 0.19, green: 0.22, blue: 0.25, alpha: 1)
-  private let steel = UIColor(white: 0.45, alpha: 1)
-
-  required init(appContext: AppContext? = nil) {
-    super.init(appContext: appContext)
-    viewport.backgroundColor = .clear
-    viewport.isOpaque = false
-    viewport.autoenablesDefaultLighting = true
-    viewport.antialiasingMode = .multisampling2X
-    viewport.preferredFramesPerSecond = 30
-    addSubview(viewport)
-  }
-
-  override func layoutSubviews() { super.layoutSubviews(); viewport.frame = bounds }
-  override func didMoveToWindow() { super.didMoveToWindow(); updatePlayback() }
-  private func updatePlayback() {
-    viewport.scene?.isPaused = !playing || window == nil
-    viewport.isPlaying = playing && window != nil
-  }
-
-  private func joint(_ parent: SCNNode, _ x: Float, _ y: Float, _ z: Float) -> SCNNode {
-    let node = SCNNode()
-    node.position = SCNVector3(x, y, z)
-    parent.addChildNode(node)
-    return node
-  }
-
-  @discardableResult private func shape(_ parent: SCNNode, _ geometry: SCNGeometry, _ color: UIColor,
-      _ x: Float, _ y: Float, _ z: Float) -> SCNNode {
-    let node = joint(parent, x, y, z)
-    let material = SCNMaterial()
-    material.diffuse.contents = color
-    geometry.materials = [material]
-    node.geometry = geometry
-    return node
-  }
-
-  @discardableResult private func oval(_ parent: SCNNode, _ color: UIColor, _ x: Float, _ y: Float, _ z: Float,
-      _ width: Float, _ height: Float, _ depth: Float) -> SCNNode {
-    let sphere = SCNSphere(radius: 1)
-    sphere.segmentCount = 28
-    let node = shape(parent, sphere, color, x, y, z)
-    node.scale = SCNVector3(width, height, depth)
-    return node
-  }
-
-  // Elliptical cross-sections produce a single continuous surface through the
-  // silhouette, including the taper from the ribs to the waist and the jaw.
-  private func surface(_ parent: SCNNode, _ color: UIColor, _ rings: [(Float, Float, Float, Float)]) {
-    let segments = 40
-    var vertices: [SCNVector3] = []
-    var normals: [SCNVector3] = []
-    var indices: [Int32] = []
-    for (row, ring) in rings.enumerated() {
-      let (height, width, depth, center) = ring
-      let before = rings[max(0, row - 1)]
-      let after = rings[min(rings.count - 1, row + 1)]
-      for column in 0..<segments {
-        let angle = 2 * Float.pi * Float(column) / Float(segments)
-        vertices.append(SCNVector3(width * cos(angle), height, center + depth * sin(angle)))
-        let along = SIMD3((after.1 - before.1) * cos(angle), after.0 - before.0,
-                          (after.2 - before.2) * sin(angle) + after.3 - before.3)
-        let around = SIMD3(-width * sin(angle), 0, depth * cos(angle))
-        normals.append(SCNVector3(simd_normalize(simd_cross(along, around))))
-        guard row > 0 else { continue }
-        let lower = Int32((row - 1) * segments + column)
-        let next = Int32((row - 1) * segments + (column + 1) % segments)
-        let stride = Int32(segments)
-        indices += [lower, lower + stride, next, next, lower + stride, next + stride]
-      }
-    }
-    let element = SCNGeometryElement(indices: indices, primitiveType: .triangles)
-    let geometry = SCNGeometry(sources: [SCNGeometrySource(vertices: vertices), SCNGeometrySource(normals: normals)], elements: [element])
-    _ = shape(parent, geometry, color, 0, 0, 0)
-  }
-
-  private func pad(_ parent: SCNNode, _ color: UIColor, _ x: Float, _ y: Float, _ z: Float,
-      _ width: CGFloat, _ height: CGFloat, _ depth: CGFloat) -> SCNNode {
-    shape(parent, SCNBox(width: width, height: height, length: depth, chamferRadius: 0.022), color, x, y, z)
-  }
-
-  private func linkage(_ root: SCNNode, from pivot: SIMD3<Float>, to grip: SCNNode) {
-    let bar = shape(root, SCNCylinder(radius: 0.018, height: 1), steel, 0, 0, 0)
-    bar.constraints = [SCNTransformConstraint(inWorldSpace: true) { [weak grip] _, original in
-      guard let tip = grip?.presentation.simdWorldPosition else { return original }
-      let direction = tip - pivot
-      let length = simd_length(direction)
-      guard length > 0.01 else { return original }
-      var matrix = simd_float4x4(simd_quatf(from: SIMD3(0, 1, 0), to: direction / length))
-      matrix.columns.1 *= length
-      matrix.columns.3 = SIMD4((pivot + tip) / 2, 1)
-      return SCNMatrix4(matrix)
-    }]
-  }
-
-  private func swing(_ node: SCNNode, _ start: SCNVector3, _ end: SCNVector3) {
-    node.eulerAngles = start
-    let forward = SCNAction.rotateTo(x: CGFloat(end.x), y: CGFloat(end.y), z: CGFloat(end.z), duration: 1.35)
-    let back = SCNAction.rotateTo(x: CGFloat(start.x), y: CGFloat(start.y), z: CGFloat(start.z), duration: 1.75)
-    forward.timingMode = .easeInEaseOut
-    back.timingMode = .easeInEaseOut
-    node.runAction(.repeatForever(.sequence([forward, .wait(duration: 0.18), back])))
-  }
-
-  func setMovement(_ value: String) {
-    guard value != movement else { return }
-    movement = value
-    let scene = SCNScene()
-    viewport.scene = scene
-    let root = scene.rootNode
-    let standing = value == "hammer" || value == "lateral"
-    let hip = joint(root, 0, standing ? 0.93 : 0.54, 0)
-    let body = joint(hip, 0, 0, 0)
-    let recline: Float = value == "incline" ? -0.43 : standing ? 0 : -0.10
-    body.eulerAngles.x = recline
-    oval(body, fabric, 0, 0.02, 0, 0.20, 0.15, 0.145)
-    surface(body, skin, [(0.06,0.15,0.115,0), (0.14,0.155,0.123,0),
-      (0.22,0.15,0.127,0), (0.31,0.177,0.14,0), (0.42,0.221,0.157,0),
-      (0.51,0.245,0.15,0), (0.555,0.224,0.126,0), (0.60,0.123,0.083,0),
-      (0.635,0.069,0.07,0), (0.69,0.065,0.068,0)])
-    surface(body, skin, [(0.672,0.047,0.046,0.035), (0.70,0.078,0.077,0.027),
-      (0.745,0.098,0.095,0.016), (0.80,0.109,0.108,0.008),
-      (0.85,0.109,0.105,0.001), (0.892,0.092,0.091,-0.004),
-      (0.921,0.062,0.063,-0.004), (0.938,0.001,0.001,-0.004)])
-    oval(body, skin, 0, 0.779, 0.111, 0.018, 0.030, 0.016)
-    if !standing {
-      _ = pad(root, steel, 0, 0.20, 0, 0.11, 0.4, 0.12)
-      _ = pad(root, steel, 0, 0.04, 0, 0.60, 0.06, 0.63)
-      _ = pad(hip, fabric, 0, -0.10, 0.1, 0.44, 0.085, 0.55)
-      let support = pad(body, fabric, 0, 0.32, value == "rear" ? 0.19 : -0.16, 0.38, 0.81, 0.075)
-      support.eulerAngles.x = -0.025
-    }
-    for side: Float in [-1, 1] {
-      oval(body, skin, side * 0.11, 0.80, 0, 0.018, 0.037, 0.021)
-      let pec = oval(body, ["press", "incline", "fly"].contains(value) ? muscle : skin,
-                     side * 0.104, 0.482, 0.112, 0.119, value == "incline" ? 0.057 : 0.079, 0.050)
-      pec.eulerAngles.z = side * 0.15
-      for row in 0..<3 {
-        oval(body, skin, side * 0.045, 0.34 - Float(row) * 0.065, 0.127, 0.047, 0.039, 0.017)
-      }
-      let thigh = joint(hip, side * 0.115, -0.05, 0)
-      thigh.eulerAngles.x = standing ? -0.05 : -1.46
-      oval(thigh, fabric, 0, -0.089, 0, 0.119, 0.168, 0.118)
-      oval(thigh, value == "extension" ? muscle : skin, 0, -0.235, 0.011, 0.09, 0.19, 0.090)
-      let shin = joint(thigh, 0, -0.405, 0)
-      if value == "extension" { swing(shin, SCNVector3(1.58,0,0), SCNVector3(0.12,0,0)) }
-      else { shin.eulerAngles.x = standing ? 0.09 : 1.48 }
-      oval(shin, skin, 0, -0.015, 0, 0.073, 0.078, 0.07)
-      oval(shin, skin, 0, -0.196, -0.012, 0.072, 0.196, 0.067)
-      oval(shin, fabric, 0, -0.38, 0.049, 0.072, 0.055, 0.127)
-      if value == "extension" { oval(shin, steel, 0, -0.31, 0.08, 0.12, 0.06, 0.06) }
-
-      let shoulder = joint(body, side * 0.237, 0.536, 0)
-      let arm = joint(shoulder, 0, 0, 0)
-      let elbow = joint(arm, 0, -0.29, 0)
-      oval(arm, value == "lateral" || value == "overhead" ? muscle : skin,
-           side * 0.008, -0.014, 0, 0.090, 0.106, 0.089)
-      surface(arm, skin, [(-0.308,0.043,0.047,0), (-0.266,0.053,0.058,0),
-        (-0.18,0.067,0.071,-0.006), (-0.12,0.073,0.076,-0.004), (-0.06,0.074,0.07,0)])
-      oval(arm, value == "hammer" ? muscle : skin, side * 0.026, -0.175, 0.022, 0.048, 0.108, 0.053)
-      surface(elbow, skin, [(-0.275,0.035,0.038,0), (-0.23,0.040,0.040,0),
-        (-0.15,0.050,0.052,0.003), (-0.085,0.059,0.062,0.005), (-0.035,0.054,0.057,0),
-        (0.015,0.043,0.046,0)])
-      let hand = joint(elbow, 0, -0.274, 0.007)
-      oval(hand, skin, 0, 0, 0, 0.048, 0.065, 0.046)
-      if standing {
-        let grip = joint(hand, 0, -0.014, 0)
-        _ = pad(grip, steel, 0, 0, 0, 0.04, 0.04, 0.23)
-        for end: Float in [-1,1] { _ = pad(grip, fabric, 0, 0, end * 0.095, 0.105, 0.105, 0.058) }
-      } else if value != "extension" {
-        let grip = pad(hand, steel, side * 0.075, 0, 0, 0.20, 0.041, 0.041)
-        let pivot = SIMD3<Float>(side * 0.46, 0.45, -0.30)
-        _ = pad(root, fabric, pivot.x, 0.24, pivot.z, 0.055, 0.47, 0.07)
-        linkage(root, from: pivot, to: grip)
-      }
-      switch value {
-      case "lateral":
-        swing(arm, SCNVector3(-0.10,0,side * 0.12), SCNVector3(-0.22,0,side * 1.50))
-        elbow.eulerAngles.x = -0.18
-      case "fly", "rear":
-        arm.eulerAngles.z = side * 1.43
-        elbow.eulerAngles.x = -0.35
-        let open = SCNVector3(0, -side * 0.07, 0)
-        let closed = SCNVector3(0, -side * 1.70, 0)
-        swing(shoulder, value == "rear" ? closed : open, value == "rear" ? open : closed)
-        if value == "rear" { oval(arm, muscle, side * 0.02, -0.02, -0.053, 0.067, 0.080, 0.045) }
-      case "hammer":
-        arm.eulerAngles.z = side * 0.12
-        swing(elbow, SCNVector3(-0.08,0,0), SCNVector3(-2.30,0,0))
-      case "overhead":
-        swing(arm, SCNVector3(-0.30,0,side * 1.18), SCNVector3(-0.28,0,side * 2.93))
-        swing(elbow, SCNVector3(-0.45,0,side * 1.65), SCNVector3(-0.10,0,side * 0.12))
-      case "press", "incline":
-        let elevation: Float = value == "incline" ? -1.73 : -1.51
-        swing(arm, SCNVector3(0.18,0,side * 0.73), SCNVector3(elevation,0,side * 0.08))
-        swing(elbow, SCNVector3(-1.67,0,0), SCNVector3(-0.17,0,0))
-      default:
-        arm.eulerAngles = SCNVector3(-0.15,0,side * 0.16)
-        elbow.eulerAngles.x = -0.42
-      }
-    }
-
-    let camera = SCNNode()
-    camera.camera = SCNCamera()
-    camera.camera?.usesOrthographicProjection = true
-    camera.camera?.orthographicScale = standing ? 1.05 : 0.91
-    camera.position = SCNVector3(value == "lateral" ? 1.3 : 2.9, 1.48, value == "rear" ? -3.8 : 3.8)
-    camera.look(at: SCNVector3(0, standing ? 0.95 : 0.78, 0.05))
-    root.addChildNode(camera)
-    viewport.pointOfView = camera
-    updatePlayback()
   }
 }

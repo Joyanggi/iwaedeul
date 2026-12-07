@@ -3,8 +3,6 @@ import { useCallback, useState } from 'react'
 import { ActivityIndicator, Alert, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { cardioText, completedCardio, completedEntryCardio, intensityHintFor } from '../core/cardio'
-import { parseCompensation, serializeCompensation } from '../core/compensation'
-import { compensationWatches, watchFor } from '../core/compensationWatch'
 import { calendarDayLabel, mmss } from '../core/dates'
 import { applyDayChange, planDayChange } from '../core/dayChange'
 import { doneSets, doneSetsAll, findDayForRecord, routineExerciseOfEntry, totalDoneSets, totalVolume, workSetRows } from '../core/derive'
@@ -16,13 +14,13 @@ import { lastPainChipText } from '../core/pain'
 import { buildPrefill } from '../core/prefill'
 import { holdReasonText } from '../core/progression'
 import { buildRoutineBundle, exerciseLabel, pickOpenSession, settingValue } from '../core/readModel'
-import { applyAddExercise, applyAddSet, applyCardio, applyCompensation, applyPain, applyPatchSet, applyRemoveSet, applySensoryNote, applySensoryScore, applySkipped, applySubstitute, applyToggleDone } from '../core/sessionOps'
+import { applyAddExercise, applyAddSet, applyCardio, applyPain, applyPatchSet, applyRemoveSet, applySensoryNote, applySensoryScore, applySkipped, applySubstitute, applyToggleDone } from '../core/sessionOps'
 import { partialEntries, resolveSessionAdjust, returnRepsFor, returnWeightFor, sessionAdjustText, sessionReturnRirText, sessionSetPlan } from '../core/setPlan'
 import { zeroWeightHint } from '../core/setRowState'
 import { availableSubstituteKeys, previewSubstitutes, routineSubstitutes } from '../core/substitute'
 import { DEFAULT_A_ECCENTRIC, DEFAULT_COUNT_IN_SEC, tempoPhasesFor, type AEccentricSec, type CountInSec } from '../core/tempo'
 import { makeRecordKey, parseRecordKey, recordDayIdOf, type Phase, type Session, type SessionEntry, type SetRecord } from '../core/types'
-import { buildScaleMap, formatLadder, isInverseKey, parseLadder, scaleFor } from '../core/weightScale'
+import { buildScaleMap, isInverseKey, scaleFor } from '../core/weightScale'
 import { healthWorkoutStatus, writeHealthWorkout } from '../platform/workoutDevice'
 import { changeSession, finishSession, removeSession, saveExerciseNote, useRecords } from '../state/store'
 import { Badge, Button, Collapsible, ListRow, PageSheet, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
@@ -30,8 +28,6 @@ import { ButtonRow, LabeledField, NumberField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
 import { CardioFields } from '../session/CardioFields'
 import { nextPendingExercise, isPendingExercise } from '../core/focusNavigation'
-import { ExerciseMotion } from '../session/ExerciseMotion'
-import { motionFor } from '../session/exerciseMotionAssets'
 import { ExerciseHistoryRows } from '../session/ExerciseHistoryRows'
 import { restFor, startRest, stopRest, useRestCountdown, type RestState } from '../session/rest'
 import { SetInputs } from '../session/SetInputs'
@@ -71,17 +67,23 @@ function RestDock({ rest }: { rest: RestState }) {
   </SafeAreaView>
 }
 
-function ManualRest({ session, exercise, progress }: {
-  session: Session; exercise?: string; progress?: RestState['progress']
+function ManualRest({ session, exercise, progress, close }: {
+  session: Session; exercise?: string; progress?: RestState['progress']; close: () => void
 }) {
+  const t = useTheme()
   const [seconds, setSeconds] = useState(90)
-  return <Collapsible title="휴식 직접 시작">
-    <Panel>
-      <NumberField value={seconds} label="휴식 시간(초)" whole onChange={setSeconds} />
-      <Button title="휴식 시작" disabled={seconds < 1 || seconds > 3600}
-        onPress={() => startRest(session.id, `${session.id}:manual`, seconds, exercise ?? '운동 휴식', progress)} />
-    </Panel>
-  </Collapsible>
+  const presets = [60, 90, 120, 180]
+  const step = (delta: number) => setSeconds((value) => Math.min(3600, Math.max(15, value + delta)))
+  return <PageSheet compact title="휴식 직접 시작" close={close} footer={<Button title="휴식 시작"
+    onPress={() => { startRest(session.id, `${session.id}:manual`, seconds, exercise ?? '운동 휴식', progress); close() }} />}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
+      <Button title="15초 줄이기" icon="remove" iconOnly variant="secondary" disabled={seconds <= 15} onPress={() => step(-15)} />
+      <Text variant="largeTitle" strong numeric accessibilityLiveRegion="polite" style={{ flex: 1, textAlign: 'center' }}>{mmss(seconds)}</Text>
+      <Button title="15초 늘리기" icon="add" iconOnly variant="secondary" disabled={seconds >= 3600} onPress={() => step(15)} />
+    </View>
+    <Segmented label="자주 쓰는 휴식 시간" values={presets.map(mmss)} selectedIndex={presets.indexOf(seconds)}
+      onChange={(index) => setSeconds(presets[index] ?? seconds)} />
+  </PageSheet>
 }
 
 export default function WorkoutScreen() {
@@ -103,6 +105,7 @@ export default function WorkoutScreen() {
   const [focus, setFocus] = useState(true)
   const [focusIndex, setFocusIndex] = useState<number | null>(null)
   const [jumpOpen, setJumpOpen] = useState(false)
+  const [restOpen, setRestOpen] = useState(false)
 
   const shown = finishedId ? tables?.sessions.find((s) => s.id === finishedId) : session
   const shownRoutine = routine ?? (shown && tables?.routines.find((r) => r.id === shown.routineId))
@@ -118,7 +121,6 @@ export default function WorkoutScreen() {
   const defaultStep = shownRoutine?.rules.weightIncrementKg ?? 2.5
   const scales = buildScaleMap(tables.exerciseNotes, defaultStep)
   const phase = settingValue<Phase>(tables.settings, 'currentPhase', 0)
-  const watches = compensationWatches(tables.sessions)
   const rest = restFor(tables.settings)
   const activeRest = !editing && rest?.sessionId === workout.id ? rest : null
   const adjust = shownRoutine ? resolveSessionAdjust(workout, shownRoutine, tables.sessions) : null
@@ -132,9 +134,15 @@ export default function WorkoutScreen() {
   const cardioRecords = completedCardio(workout)
   const completedUnits = completedWork + cardioCount
   const plannedUnits = workSetCount + cardioEntries.length
+  const statusLine = [
+    workout.mode === 'deload' ? '디로드' : workout.mode === 'normal' ? '' : '복귀 조정',
+    workSetCount > 0 && `본세트 ${completedWork}/${workSetCount}`,
+    cardioEntries.length > 0 && `유산소 ${cardioCount}/${cardioEntries.length}`,
+  ].filter(Boolean).join(' · ')
   const missing = finishing ? scheduledWork.filter((entry) => entry.cardio ? !entry.cardio.done : doneSets(entry).length === 0) : []
   const partial = finishing ? partialEntries(workout) : []
   const unfinishedIndex = workout.entries.findIndex(isPendingExercise)
+  const openIndex = unfinishedIndex < 0 ? 0 : unfinishedIndex // 다 끝난 기록을 고칠 때는 첫 종목을 편다
   const visibleIndex = Math.min(focusIndex ?? Math.max(0, unfinishedIndex), workout.entries.length - 1)
   const focusedEntry = workout.entries[visibleIndex]
   const upcoming = nextPendingExercise(workout.entries, visibleIndex)
@@ -210,7 +218,6 @@ export default function WorkoutScreen() {
   function renderCardio(entry: SessionEntry, cardio: NonNullable<SessionEntry['cardio']>, index: number) {
     const key = entry.recordKey
     const name = exerciseName(key)
-    const motion = motionFor(parseRecordKey(key).exerciseId)
     const originKey = entry.substituteFor ?? key
     const origin = parseRecordKey(originKey)
     const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry)
@@ -264,9 +271,8 @@ export default function WorkoutScreen() {
           </View>
           {tools}
         </View>
-        {motion && <Panel><ExerciseMotion key={key} motion={motion} autoPlay /></Panel>}
         {body}
-      </> : <Collapsible title={`${name} · ${status}`} defaultOpen={index === 0} action={tools}>{body}</Collapsible>}
+      </> : <Collapsible key={String(index === openIndex)} title={`${name} · ${status}`} defaultOpen={index === openIndex} action={tools}>{body}</Collapsible>}
     </Section>
   }
 
@@ -274,7 +280,6 @@ export default function WorkoutScreen() {
     if (entry.cardio) return renderCardio(entry, entry.cardio, entryIndex)
     const key = entry.recordKey
     const exercise = catalog.get(parseRecordKey(key).exerciseId)
-    const motion = exercise && motionFor(exercise.id)
     const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry)
     const originKey = entry.substituteFor ?? key
     const originRecord = parseRecordKey(originKey)
@@ -283,12 +288,9 @@ export default function WorkoutScreen() {
     const settings = tables?.exerciseNotes.find((s) => s.recordKey === key)
     const inverse = isInverseKey(catalog, key)
     const scale = scaleFor(scales, key, defaultStep)
-    const signs = exercise?.compensationSigns ?? []
-    const comp = parseCompensation(entry.compensation, signs)
     const prefill = line && shownRoutine ? buildPrefill({
       sessions: tables?.sessions ?? [], routine: shownRoutine, recordKey: key, routineExercise: line, phase, scales, inverse,
     }) : undefined
-    const watch = watchFor(watches, key)
     const pain = lastPainChipText(prefill?.lastPain, prefill?.lastVerdict, workout.mode)
     const bodyWeightKg = settingValue<number | undefined>(tables?.settings ?? [], 'bodyWeightKg', undefined)
     const past = tables?.sessions ?? []
@@ -351,7 +353,6 @@ export default function WorkoutScreen() {
         {entry.substituteFor && origin ? <Badge label={`${origin.shortName} 대체`} /> : null}
         {entry.extra ? <Badge label="추가 종목" /> : null}
         {!editing && pain && <Text variant="footnote" tone="error">{pain}</Text>}
-        {!editing && watch && <Text variant="footnote" tone="error">보상작용 {watch.streak}회 연속</Text>}
         {!editing && prefill?.bGroup?.kind === 'revert' && <Text variant="footnote" tone="error">감각 저하로 이전 무게 {prefill.bGroup.to}kg 권장</Text>}
         {entry.sets.map((set, i) => {
           const ordinal = entry.sets.slice(0, i + 1).filter((s) => Boolean(s.warmup) === Boolean(set.warmup)).length
@@ -383,8 +384,7 @@ export default function WorkoutScreen() {
           { title: '워밍업', accessibilityLabel: '워밍업 추가', onPress: () => { stopRest(workout.id); save((s) => applyAddSet(s, key, { warmup: true })) } },
           { title: entry.skipped ? '건너뛰기 해제' : '건너뛰기', onPress: () => save((s) => applySkipped(s, key, !entry.skipped)), disabled: entry.sets.some((s) => s.done) },
         ]} />
-        {((!focused && (motion || exercise?.cueTip)) || previousNote || entry.performedOrder !== null || line?.note || (!editing && prefill?.lastSets.length)) && <Collapsible title="자세와 직전 세트"><Panel>
-          {!focused && motion && <ExerciseMotion key={exercise?.id} motion={motion}  />}
+        {((!focused && exercise?.cueTip) || previousNote || entry.performedOrder !== null || line?.note || (!editing && prefill?.lastSets.length)) && <Collapsible title="자세와 직전 세트"><Panel>
           {!focused && exercise?.cueTip && <Text tone="secondary">{exercise.cueTip}</Text>}
           {line?.note && <Text variant="footnote" tone="secondary">{line.note}</Text>}
           {!editing && !!prefill?.lastSets.length && <Text variant="footnote" tone="secondary">직전 {prefill.lastSets.map((set) => `${set.weight}kg×${set.reps}`).join(' · ')}</Text>}
@@ -398,9 +398,13 @@ export default function WorkoutScreen() {
         </Panel></Collapsible>}
         <Collapsible title="기구와 컨디션">
           <Panel>
-            <LabeledField label="기구 설정 메모" value={settings?.note ?? ''} onChange={(note) => setNote({ note })} multiline />
-            <NumberField label="무게 증감 단위(kg)" value={settings?.weightStepKg ?? defaultStep} onChange={(weightStepKg) => { if (weightStepKg > 0) setNote({ weightStepKg }) }} />
-            <LadderField value={formatLadder(settings?.weightLadderKg ?? [])} onSave={(weightLadderKg) => setNote({ weightLadderKg })} />
+            <LabeledField label="기구 설정 메모" placeholder="예: 시트 3칸, 등받이 2번" value={settings?.note ?? ''} onChange={(note) => setNote({ note })} multiline />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
+              <Text tone="secondary" style={{ flex: 1 }}>무게 증감 단위(kg)</Text>
+              <View style={{ width: 96 }}>
+                <NumberField label="무게 증감 단위(kg)" value={settings?.weightStepKg ?? defaultStep} onChange={(weightStepKg) => { if (weightStepKg > 0) setNote({ weightStepKg, weightLadderKg: [] }) }} />
+              </View>
+            </View>
             <Button title={entry.pain ? '통증 있음 ✓' : '통증 기록'} variant="secondary" onPress={() => save((s) => applyPain(s, key, entry.pain ? undefined : { note: '' }))} />
             {entry.pain && <LabeledField label="통증 메모" value={entry.pain.note} onChange={(note) => save((s) => applyPain(s, key, { note }))} />}
             {line?.group === 'B' && <ButtonRow items={([0, 1, 2, 3] as const).map((score) => ({
@@ -408,11 +412,6 @@ export default function WorkoutScreen() {
               onPress: () => save((s) => applySensoryScore(s, key, score)),
             }))} />}
             <LabeledField label="운동 메모" value={entry.sensoryNote ?? ''} onChange={(note) => save((s) => applySensoryNote(s, key, note))} />
-            <ButtonRow items={signs.map((sign) => ({
-              title: `${comp.signs.includes(sign) ? '✓ ' : ''}${sign}`,
-              onPress: () => save((s) => applyCompensation(s, key, serializeCompensation({ ...comp, signs: comp.signs.includes(sign) ? comp.signs.filter((x) => x !== sign) : [...comp.signs, sign] }))),
-            }))} />
-            <LabeledField label="보상작용 직접 입력" value={comp.free} onChange={(free) => save((s) => applyCompensation(s, key, serializeCompensation({ ...comp, free })))} />
           </Panel>
         </Collapsible>
         <Collapsible title="지난 기록">
@@ -420,6 +419,8 @@ export default function WorkoutScreen() {
         </Collapsible>
       </Panel>
     )
+    // 현재 종목이 바뀌면 이 접기만 새로 그려 지난 종목은 접고 다음 종목을 편다
+    const current = entryIndex === openIndex
     return <Section key={focused ? `focus-${originKey}` : originKey}>
       {swapSheet(key, originKey, replacements, switchExercise)}
       {focused ? <>
@@ -431,12 +432,9 @@ export default function WorkoutScreen() {
           </View>
           {tools}
         </View>
-        {(motion || exercise?.cueTip) && <Panel>
-          {motion ? <ExerciseMotion key={key} motion={motion} autoPlay
-            cue={exercise?.cueTip} /> : <Text tone="secondary">{exercise?.cueTip}</Text>}
-        </Panel>}
+        {exercise?.cueTip && <Panel><Text tone="secondary">{exercise.cueTip}</Text></Panel>}
         {rows}
-      </> : <Collapsible title={`${exercise?.shortName ?? key} · ${setStatus}`} defaultOpen={entryIndex === 0} action={tools}>
+      </> : <Collapsible key={String(current)} title={`${exercise?.shortName ?? key} · ${setStatus}`} defaultOpen={current} action={tools}>
         {rows}
       </Collapsible>}
     </Section>
@@ -447,9 +445,18 @@ export default function WorkoutScreen() {
   </>
   return <Screen scrollReset={scrollReset} footer={activeRest ? <RestDock rest={activeRest} /> : null}>
     <Stack.Screen options={{
-      headerShown: true, title: editing ? '운동 기록' : '운동 중',
-      headerStyle: { backgroundColor: t.colors.bgBody }, headerTintColor: t.colors.textPrimary,
-      headerRight: !editing ? () => <Button title="마치기" variant="plain" onPress={() => setFinishing(true)} /> : undefined,
+      headerShown: true, title: editing ? '운동 기록' : title,
+      headerStyle: { backgroundColor: t.colors.bgBody }, headerTintColor: t.colors.textPrimary, headerShadowVisible: false,
+      headerRight: !editing ? () => <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {workSetCount > 0 && <Button title="휴식 직접 시작" icon="timer" iconOnly variant="plain" onPress={() => setRestOpen(true)} />}
+        <Button title="마치기" variant="plain" onPress={() => setFinishing(true)} />
+      </View> : undefined,
+      // iOS 26: 한 묶음 유리 캡슐로 붙지 않도록 간격 아이템으로 두 버튼을 떼어 놓는다(headerRight는 안드로이드용)
+      unstable_headerRightItems: !editing ? () => [
+        ...(workSetCount > 0 ? [{ type: 'button' as const, label: '휴식 직접 시작', icon: { type: 'sfSymbol' as const, name: 'timer' as const }, onPress: () => setRestOpen(true) },
+          { type: 'spacing' as const, spacing: 8 }] : []),
+        { type: 'button' as const, label: '마치기', variant: 'prominent' as const, tintColor: t.colors.accent, onPress: () => setFinishing(true) },
+      ] : undefined,
     }} />
     {editing ? <>
       <Section tone="accent"><Panel>
@@ -469,21 +476,12 @@ export default function WorkoutScreen() {
       </Panel></Section>
       {healthWorkoutStatus() !== 'unsupported' && healthWorkoutFrom(workout) &&
         <Button title="Apple 건강에 보내기" icon="health" variant="secondary" disabled={exportingHealth} onPress={() => { void exportHealth() }} />}
-    </> : <Section><Panel>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
-        <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
-          <Text variant="title2" strong accessibilityRole="header">{title}</Text>
-          {workout.mode !== 'normal' && <Text variant="footnote" tone="accent">{workout.mode === 'deload' ? '디로드' : '복귀 조정 적용'}</Text>}
-
-        </View>
-        <View style={{ alignItems: 'flex-end', gap: t.space[1] }}>
-          {workSetCount > 0 && <Text variant="footnote" numeric tone="accent">본세트 {completedWork}/{workSetCount}</Text>}
-          {cardioEntries.length > 0 && <Text variant="footnote" numeric tone="accent">유산소 {cardioCount}/{cardioEntries.length}</Text>}
-        </View>
-      </View>
-      <ProgressBar value={plannedUnits > 0 ? completedUnits / plannedUnits : 0} />
-      {workSetCount > 0 && <ManualRest session={workout} exercise={restEntry && exerciseName(restEntry.recordKey)} progress={restProgress(restEntry)} />}
-    </Panel></Section>}
+    </> : <View style={{ gap: t.space[2] }}>
+      <ProgressBar thin label="운동 진행" value={plannedUnits > 0 ? completedUnits / plannedUnits : 0} />
+      {/* 디로드·복귀 조정은 헤더 제목이 잘려도 보이도록 여기 적는다 */}
+      {statusLine !== '' && <Text variant="footnote" tone={workout.mode === 'normal' ? 'secondary' : 'accent'} numeric>{statusLine}</Text>}
+    </View>}
+    {!editing && restOpen && <ManualRest session={workout} exercise={restEntry && exerciseName(restEntry.recordKey)} progress={restProgress(restEntry)} close={() => setRestOpen(false)} />}
     {!editing && finishing && <PageSheet title="운동 마치기" close={() => setFinishing(false)}
       footer={<Button title="운동 저장" onPress={finish} />}>
       <Section><Panel>
@@ -593,14 +591,4 @@ export default function WorkoutScreen() {
     } />
     {guide && <TempoGuide request={guide} close={closeGuide} />}
   </Screen>
-}
-
-function LadderField({ value, onSave }: { value: string; onSave: (ladder?: number[]) => void }) {
-  const [draft, setDraft] = useState<string | null>(null)
-  const parsed = parseLadder(draft ?? value)
-  return <>
-    <LabeledField label="실제 핀 무게(쉼표로 구분)" value={draft ?? value} onChange={setDraft} />
-    {parsed.error && <Text variant="footnote" tone="error">{parsed.error}</Text>}
-    {draft !== null && <Button title="핀 무게 저장" variant="secondary" disabled={Boolean(parsed.error)} onPress={() => { onSave(parsed.ladder); setDraft(null) }} />}
-  </>
 }

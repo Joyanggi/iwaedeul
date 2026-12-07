@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Image, Pressable, View, useWindowDimensions } from 'react-native'
 import type { MuscleBar } from '../core/dashboard'
 import { Collapsible, ListRow, Panel, Section, Text, useTheme } from '../ui'
-import { bodyMask, muscleMasks } from './muscleMapAssets'
+import { MAP_ASPECT, muscleMap } from './muscleMapAssets'
 
 type Region = 'chest' | 'upperChest' | 'shoulders' | 'frontShoulders' | 'rearShoulders' | 'biceps' | 'triceps' | 'arms' |
   'forearms' | 'core' | 'upperBack' | 'lats' | 'lowerBack' | 'hips' | 'quads' | 'hamstrings' | 'adductors' | 'calves' | 'legs'
@@ -30,30 +30,26 @@ function bodyRegion(name: string): Region | undefined {
   if (/하체|^다리$|^legs?$/.test(key)) return 'legs'
 }
 
-const levels = [0, 0.37, 0.61, 0.81, 1]
 
-function Figure({ back, skinWidth, intensity, color, showLabel = true }: {
+function Figure({ back, skinWidth, level, showLabel = true }: {
   back: boolean
   skinWidth: number
-  color?: string
   showLabel?: boolean
-  intensity: (region: Region) => number
+  level: (region: Region) => number
 }) {
   const t = useTheme()
-  const { lines, ...masks } = muscleMasks[back ? 'back' : 'front']
+  const { body, shade, light, regions } = muscleMap[back ? 'back' : 'front']
   const layer = { position: 'absolute' as const, width: '100%' as const, height: '100%' as const }
   return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
     style={{ alignItems: 'center', gap: t.space[1] }}>
-    <View style={{ width: skinWidth, aspectRatio: 160 / 288 }}>
-      <Image source={bodyMask} style={[layer, { tintColor: t.colors.border }]} />
-      {Object.entries(masks).map(([region, asset]) => <Image key={region} source={asset} style={[layer, {
-        tintColor: t.colors.textSecondary, opacity: t.scheme === 'dark' ? 0.22 : 0.17,
-      }]} />)}
-      {Object.entries(masks).map(([region, asset]) => {
-        const alpha = intensity(region as Region)
-        return alpha > 0 ? <Image key={region} source={asset} style={[layer, { tintColor: color ?? t.colors.accent, opacity: alpha }]} /> : null
+    <View style={{ width: skinWidth, aspectRatio: MAP_ASPECT }}>
+      <Image source={body} style={[layer, { tintColor: t.colors.muscleBase }]} />
+      {Object.entries(regions).map(([region, asset]) => {
+        const value = level(region as Region)
+        return value > 0 ? <Image key={region} source={asset} style={[layer, { tintColor: t.colors.heat[value - 1] }]} /> : null
       })}
-      <Image source={lines} style={[layer, { tintColor: t.colors.textPrimary, opacity: 0.21 }]} />
+      <Image source={shade} style={layer} />
+      <Image source={light} style={layer} />
     </View>
     {showLabel && <Text variant="footnote" tone="secondary">{back ? '뒤' : '앞'}</Text>}
   </View>
@@ -64,19 +60,19 @@ export function MuscleVolumeMap({ bars, sessionCount, minSessionsToJudge }: {
 }) {
   const t = useTheme()
   const { width } = useWindowDimensions()
-  const skinWidth = Math.max(72, Math.min(138, (width - t.space[5] * 2 - t.space[4] * 2 - t.space[3] * 3) / 2))
+  const skinWidth = Math.max(80, Math.min(170, (width - t.space[5] * 2 - t.space[4] * 2 - t.space[3]) / 2))
   const regions = new Map<Region, number>()
   for (const { muscle, performed } of bars) {
     const region = bodyRegion(muscle)
     if (region) regions.set(region, Math.max(regions.get(region) ?? 0, performed))
   }
   const max = Math.max(1, ...bars.map(({ performed }) => performed))
-  const intensity = (region: Region) => {
+  const level = (region: Region) => {
     const fallback = region === 'biceps' || region === 'triceps' ? 'arms'
       : region === 'quads' || region === 'hamstrings' ? 'legs' : undefined
     const broad = region === 'rearShoulders' || region === 'frontShoulders' ? regions.get('shoulders') : undefined
     const value = regions.get(region) ?? broad ?? (fallback ? regions.get(fallback) : undefined) ?? 0
-    return levels[Math.min(4, Math.ceil(4 * value / max))]
+    return Math.min(4, Math.ceil(4 * value / max))
   }
 
   const [selected, setSelected] = useState<string | null>(null)
@@ -88,8 +84,8 @@ export function MuscleVolumeMap({ bars, sessionCount, minSessionsToJudge }: {
     <View accessible accessibilityLabel={leading.length ? leading.map(({ muscle, performed }) => `${muscle} ${performed}세트`).join(', ') : '이번 주 완료한 근력 세트가 없습니다'}
       style={{ flexDirection: 'row', justifyContent: 'space-evenly', backgroundColor: t.colors.bgSurface,
         borderRadius: t.radius.container, paddingVertical: t.space[3] }}>
-      <Figure back={false} skinWidth={skinWidth} intensity={intensity} />
-      <Figure back skinWidth={skinWidth} intensity={intensity} />
+      <Figure back={false} skinWidth={skinWidth} level={level} />
+      <Figure back skinWidth={skinWidth} level={level} />
     </View>
     {leading.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
       {leading.map(({ muscle, performed }) => <Pressable key={muscle} accessibilityRole="button"
@@ -106,9 +102,7 @@ export function MuscleVolumeMap({ bars, sessionCount, minSessionsToJudge }: {
     <View accessibilityLabel="밝은 색은 세트가 적고 진한 색은 세트가 많음"
       style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space[2] }}>
       <Text variant="footnote" tone="secondary">0세트</Text>
-      {levels.map((opacity) => <View key={opacity} style={{ width: 14, height: 10, borderRadius: 3, backgroundColor: t.colors.fillNeutral }}>
-        <View style={{ flex: 1, borderRadius: 3, opacity, backgroundColor: t.colors.accent }} />
-      </View>)}
+      {[t.colors.muscleBase, ...t.colors.heat].map((color) => <View key={color} style={{ width: 18, height: 8, borderRadius: 4, backgroundColor: color }} />)}
       <Text variant="footnote" tone="secondary">{max > 1 ? `${max}세트` : '많음'}</Text>
     </View>
     <Collapsible title="부위별 세트와 목표">

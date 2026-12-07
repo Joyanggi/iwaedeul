@@ -1,5 +1,3 @@
-import { ExerciseMotion } from '../session/ExerciseMotion'
-import { motionFor } from '../session/exerciseMotionAssets'
 import { useMemo, useState } from 'react'
 import { Alert, FlatList, Keyboard, Linking, Modal, Pressable, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -50,7 +48,6 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
     : day.exercises.length)
   const isPicking = !line || pickingAlternative
   const base = catalog.find((exercise) => exercise.id === line?.exerciseId)
-  const motion = base && motionFor(base.id)
   const candidateIds = routineSubstitutes(line, base)
     .filter((option) => catalog.some((exercise) => exercise.id === option.exerciseId && Boolean(exercise.cardioType) === Boolean(line?.cardio)))
     .map((option) => option.exerciseId)
@@ -110,9 +107,6 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
               </Pressable>}
             </View>
           </View>}
-          {motion && <Section><Collapsible title="운동 자세"><Panel>
-            <ExerciseMotion key={base?.id} motion={motion} />
-          </Panel></Collapsible></Section>}
           {base?.cueTip && <Text tone="secondary" variant="footnote">{base.cueTip}</Text>}
           {base?.custom && !base.id.startsWith(`${CUSTOM_EXERCISE_PREFIX}community-`) &&
             <Button title="사용자 목록에 공유" icon="share" variant="secondary" onPress={() => setSharing(true)} />}

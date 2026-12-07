@@ -127,7 +127,3 @@ export function saveCustomExercise(exercise: Parameters<typeof records.writeCust
   replaceRow('exercises', (e) => e.id, exercise.id, exercise)
 }
 
-export function removeCustomExercise(id: string) {
-  records.deleteCustomExercise(db, id)
-  replaceRow('exercises', (e) => e.id, id)
-}

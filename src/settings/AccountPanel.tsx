@@ -77,10 +77,8 @@ export function AccountPanel() {
 export function AccountDeletion() {
   const { status, busy, phase } = useCloudStatus()
   if (!cloudAvailable || status.kind !== 'active') return null
-  return <Section><Panel>
-    <Button title="계정 삭제" variant="destructive" disabled={busy || phase === 'offline'} onPress={() => confirm(
-      '계정을 삭제할까요?', '계정과 서버에 있는 기록을 영구 삭제합니다. 이 기기의 기록은 남습니다.',
-      '계정과 서버 기록 삭제', () => signOutCloud(true),
-    )} />
-  </Panel></Section>
+  return <Button title="계정 삭제" variant="destructive" disabled={busy || phase === 'offline'} onPress={() => confirm(
+    '계정을 삭제할까요?', '계정과 서버에 있는 기록을 영구 삭제합니다. 이 기기의 기록은 남습니다.',
+    '계정과 서버 기록 삭제', () => signOutCloud(true),
+  )} />
 }
