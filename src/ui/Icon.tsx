@@ -14,6 +14,7 @@ const symbols = {
   play: { ios: 'play.fill', android: 'play_arrow' },
   pause: { ios: 'pause.fill', android: 'pause' },
   timer: { ios: 'timer', android: 'timer' },
+  tempo: { ios: 'metronome', android: 'music_note' },
   routine: { ios: 'list.bullet', android: 'list' },
   previous: { ios: 'chevron.left', android: 'chevron_left' },
   next: { ios: 'chevron.right', android: 'chevron_right' },
