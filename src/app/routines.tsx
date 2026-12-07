@@ -19,7 +19,7 @@ export default function RoutinesScreen() {
   const blocked = Boolean(pickOpenSession(tables.sessions))
   const routines = active ? [active, ...tables.routines.filter((routine) => routine.id !== active.id)] : tables.routines
   return <Screen>{header}
-    <Text tone="secondary">{blocked ? '진행 중인 운동을 마치거나 버리면 루틴을 바꿀 수 있어요.' : '바꿀 루틴에서 "이 루틴으로 바꾸기"를 누르세요.'}</Text>
+    <Text tone="secondary">{blocked ? '진행 중인 운동을 마치거나 버리면 루틴을 바꿀 수 있어요.' : '바꿀 루틴 오른쪽의 화살표 버튼을 누르면 그 루틴으로 바꿔요.'}</Text>
     <Button title="새 루틴 만들기" icon="add" variant="secondary" disabled={blocked} onPress={() => router.push('/routine-editor')} />
     <Section title="내 루틴">
       {routines.map((r) => <Panel key={r.id}>
@@ -31,20 +31,20 @@ export default function RoutinesScreen() {
               <Text tone="secondary" variant="footnote">운동일 {r.days.length}개{r.fallbackDays.length > 0 ? ` / 축소 ${r.fallbackDays.length}개` : ''}</Text>
             </View>
           </View>
-          <Button title="편집" accessibilityLabel={`${r.name} 편집`} icon="edit" variant="secondary" disabled={blocked}
+          {r.id !== active?.id && <Button title={`${r.name}(으)로 바꾸기`} icon="swap" iconOnly variant="secondary" disabled={blocked} onPress={() => {
+            try { saveRoutine(r) } catch { Alert.alert('루틴을 변경하지 못했습니다.') }
+          }} />}
+          <Button title={`${r.name} 편집`} icon="edit" iconOnly variant="secondary" disabled={blocked}
             onPress={() => router.push({ pathname: '/routine-editor', params: { id: r.id } })} />
         </View>
-        {r.id !== active?.id && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[2] }}>
-          <Button title="이 루틴으로 바꾸기" icon="swap" disabled={blocked} variant="secondary" onPress={() => {
-            try { saveRoutine(r) } catch { Alert.alert('루틴을 변경하지 못했습니다.') }
-          }} />
-          {r.id !== BUNDLED_ROUTINE.id && r.id !== GYMBOX_ROUTINE.id && <Button title={`${r.name} 삭제`} icon="trash" iconOnly variant="plain"
+        {r.id !== active?.id && r.id !== BUNDLED_ROUTINE.id && r.id !== GYMBOX_ROUTINE.id && <View style={{ flexDirection: 'row' }}>
+          <Button title={`${r.name} 삭제`} icon="trash" iconOnly variant="plain"
             onPress={() => Alert.alert('루틴을 삭제할까요?', r.name, [
             { text: '취소', style: 'cancel' },
             { text: '삭제', style: 'destructive', onPress: () => {
               try { removeRoutine(r.id) } catch (e) { Alert.alert('루틴을 삭제하지 못했습니다.', e instanceof Error ? e.message : undefined) }
             } },
-          ])} />}
+          ])} />
         </View>}
         {!!r.days.length && <Collapsible title="운동일 미리보기">
           {r.days.map((day, index) => <ListRow key={day.id} title={day.name} description={day.subtitle || undefined}

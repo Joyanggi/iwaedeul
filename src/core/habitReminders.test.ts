@@ -27,4 +27,12 @@ describe('기록 알림', () => {
   it('잘못된 이전 설정에서 시간을 복원하고 알림을 새로 켜지 않는다', () => {
     expect(readHabitPreference({ workoutSince: '2026-02-31', diet: 'yes', gap: 30, time: '29:99' })).toEqual(defaultHabits)
   })
+
+  it('식단 알림은 따로 정한 시간에 울리고, 예전 설정은 운동 알림 시간을 이어받는다', () => {
+    expect(readHabitPreference({ diet: true, time: '08:30' }).dietTime).toBe('08:30')
+    const pref = readHabitPreference({ ...preferences, time: '19:00', dietTime: '21:15' })
+    const notices = planHabitNotices(pref, [], [], now)
+    expect(notices.find(({ kind }) => kind === 'diet')?.at).toBe(new Date(2026, 11, 5, 21, 15).getTime())
+    expect(notices.find(({ kind }) => kind === 'workout')?.at).toBe(new Date(2026, 11, 5, 19).getTime())
+  })
 })

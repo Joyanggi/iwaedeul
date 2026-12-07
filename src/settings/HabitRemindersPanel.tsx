@@ -41,14 +41,14 @@ export function HabitRemindersPanel() {
     finally { setBusy(false) }
   }
 
-  async function chooseTime() {
+  async function chooseTime(field: 'time' | 'dietTime', title: string) {
     if (busy) return
     setBusy(true)
     try {
-      const chosen = await pickReminderTime(preferences.time)
-      if (chosen && habitTime.test(chosen) && chosen !== preferences.time) {
+      const chosen = await pickReminderTime(preferences[field], title)
+      if (chosen && habitTime.test(chosen) && chosen !== preferences[field]) {
         const current = readHabitPreference(settingValue(currentRecords()?.settings ?? [], HABIT_REMINDERS_KEY, null))
-        save({ ...current, time: chosen })
+        save({ ...current, [field]: chosen })
       }
     } catch { Alert.alert('알림 시간 선택을 열지 못했어요.') }
     finally { setBusy(false) }
@@ -62,14 +62,17 @@ export function HabitRemindersPanel() {
         control={<Switch accessibilityLabel="식단 기록 알림" value={preferences.diet}
           disabled={busy} onValueChange={(enabled) => { void change('diet', enabled) }} trackColor={{ true: t.colors.accent }} />} />
     </Panel>
-    <Panel>
+    {(preferences.workoutSince || preferences.diet) && <Panel>
       {preferences.workoutSince && <>
         <Text variant="footnote" tone="secondary" strong>운동 공백</Text>
         <Segmented label="운동 공백" values={habitGaps.map((gap) => `${gap}일`)}
           selectedIndex={habitGaps.findIndex((gap) => gap === preferences.gap)}
           onChange={(index) => { if (habitGaps[index]) save({ ...preferences, gap: habitGaps[index] }) }} />
+        <ListRow title="운동 알림 시간" value={preferences.time} icon="timer" divider={preferences.diet}
+          onPress={() => { void chooseTime('time', '운동 알림 시간') }} />
       </>}
-      <ListRow title="알림 시간" value={preferences.time} icon="timer" divider={false} onPress={() => { void chooseTime() }} />
-    </Panel>
+      {preferences.diet && <ListRow title="식단 알림 시간" value={preferences.dietTime} icon="timer" divider={false}
+        onPress={() => { void chooseTime('dietTime', '식단 알림 시간') }} />}
+    </Panel>}
   </Section>
 }
