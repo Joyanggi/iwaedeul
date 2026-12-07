@@ -2,7 +2,7 @@ import { eq, isNull } from 'drizzle-orm'
 import { GYMBOX_CATALOG, GYMBOX_ROUTINE } from '../core/gymbox'
 import { isSecretSettingKey } from '../core/secrets'
 import { pickActiveRoutine } from '../core/readModel'
-import { routineExerciseIds } from '../core/routineEdit'
+import { exerciseInUse, routineExerciseIds, usedKeys } from '../core/routineEdit'
 import { BUNDLED_DIET_PLANS, BUNDLED_EXERCISES, BUNDLED_ROUTINE } from '../core/seed'
 import type { DietDay, DietPlan, Exercise, ExerciseSetting, RoutineTemplate, Session } from '../core/types'
 import type { AppDb } from './importBackup'
@@ -145,3 +145,13 @@ export function writeCustomExercise(db: AppDb, exercise: Exercise) {
   db.insert(t.exercises).values(row).onConflictDoUpdate({ target: t.exercises.id, set: { body: row.body } }).run()
 }
 
+export function deleteCustomExercise(db: AppDb, id: string) {
+  db.transaction((tx) => {
+    const stored = tx.select().from(t.exercises).where(eq(t.exercises.id, id)).get()?.body
+    if (!stored?.custom) throw new Error('직접 만든 종목만 삭제할 수 있습니다.')
+    const used = usedKeys(tx.select({ body: t.sessions.body }).from(t.sessions).all().map((s) => s.body))
+    const routines = tx.select({ body: t.routines.body }).from(t.routines).all().map((r) => r.body)
+    if (exerciseInUse(id, routines, used)) throw new Error('루틴이나 기록에서 쓰는 종목은 삭제할 수 없습니다.')
+    tx.delete(t.exercises).where(eq(t.exercises.id, id)).run()
+  })
+}

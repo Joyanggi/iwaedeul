@@ -6,11 +6,11 @@ import { completedEntryCardio } from '../core/cardio'
 import { doneSets } from '../core/derive'
 import { filterMuscleName } from '../core/exerciseFilters'
 import { exerciseCatalogEquipment, exerciseCatalogName, exerciseSearchRank, exerciseSearchTerms } from '../core/exerciseSearch'
-import { CUSTOM_EXERCISE_PREFIX, MUSCLE_SUGGESTIONS, uniqueId, validateExercise } from '../core/routineEdit'
+import { CUSTOM_EXERCISE_PREFIX, exerciseInUse, MUSCLE_SUGGESTIONS, uniqueId, usedKeys, validateExercise } from '../core/routineEdit'
 import { routineSubstitutes } from '../core/substitute'
 import { exerciseMuscles, parseRecordKey, type Exercise, type RoutineDay, type RoutineExercise, type RoutineTemplate, type Session } from '../core/types'
 import { newId } from '../platform/id'
-import { currentRecords, saveCustomExercise } from '../state/store'
+import { currentRecords, removeCustomExercise, saveCustomExercise } from '../state/store'
 import { Button, Collapsible, Divider, Icon, LabeledField, ListRow, NumberField, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
 import { MIN_TOUCH } from '../ui/theme'
 import { useReduceMotion } from '../ui/useReduceMotion'
@@ -184,7 +184,8 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
   const [editingFilters, setEditingFilters] = useState(false)
   const [filterTab, setFilterTab] = useState(0)
   const [selection, setSelection] = useState<Exercise[] | null>(null)
-  const [custom, setCustom] = useState<{ name: string; muscle: string; cardio: boolean } | null>(null)
+  // id가 있으면 직접 만든 종목을 고치는 중이다
+  const [custom, setCustom] = useState<{ id?: string; name: string; muscle: string; cardio: boolean } | null>(null)
   const musclesByExercise = useMemo(() => {
     const result = new Map(catalog.map((exercise) => [exercise.id, new Set(exercise.catalog?.primary.map(filterMuscleName).filter(Boolean))]))
     for (const routine of routines) {
@@ -253,6 +254,42 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
     try { saveCustomExercise(exercise); select(exercise) } catch { Alert.alert('종목을 저장하지 못했습니다.') }
   }
 
+  function editCustom(exercise: Exercise) {
+    Keyboard.dismiss()
+    setCustom({ id: exercise.id, name: exercise.name, muscle: exercise.catalog?.primary[0] ?? '', cardio: Boolean(exercise.cardioType) })
+  }
+
+  function update() {
+    const latest = currentRecords()?.exercises ?? catalog
+    const existing = latest.find((exercise) => exercise.id === custom?.id)
+    if (!custom || !existing) return
+    const name = custom.name.trim()
+    const problems = validateExercise({ name, shortName: name }, latest, existing.id)
+    if (problems.length) { Alert.alert('종목 이름을 확인해 주세요', problems.join('\n')); return }
+    // 첫 부위만 고칠 수 있다 — 나머지 부위는 그대로 둬야 지난 부위별 볼륨이 바뀌지 않는다
+    const primary = custom.cardio ? existing.catalog?.primary ?? ['유산소'] : [custom.muscle.trim(), ...(existing.catalog?.primary.slice(1) ?? [])]
+    try {
+      saveCustomExercise({ ...existing, name, shortName: name, catalog: { ...existing.catalog, primary } })
+      setCustom(null)
+    } catch { Alert.alert('종목을 저장하지 못했습니다.') }
+  }
+
+  function removeCustom() {
+    const id = custom?.id
+    if (!id) return
+    // 저장 전 루틴(편집 중인 초안)까지 본다 — DB 검사는 저장된 루틴만 안다
+    if (exerciseInUse(id, routines, usedKeys(sessions))) {
+      Alert.alert('종목을 삭제하지 못했습니다.', '루틴이나 기록에서 쓰는 종목은 삭제할 수 없습니다.')
+      return
+    }
+    Alert.alert('종목을 삭제할까요?', custom.name, [
+      { text: '취소', style: 'cancel' },
+      { text: '삭제', style: 'destructive', onPress: () => {
+        try { removeCustomExercise(id); setCustom(null) } catch (e) { Alert.alert('종목을 삭제하지 못했습니다.', e instanceof Error ? e.message : undefined) }
+      } },
+    ])
+  }
+
   function useCommunityExercise(item: { id: string; name: string; muscle: string }) {
     const id = `${CUSTOM_EXERCISE_PREFIX}community-${item.id}`
     const cardio = item.muscle.trim() === '유산소'
@@ -268,7 +305,7 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
   if (custom) return <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
     contentContainerStyle={{ padding: t.space[5], gap: t.space[4] }}>
     <LabeledField label="운동 이름" value={custom.name} onChange={(name) => setCustom({ ...custom, name })} />
-    {allowCardio && !onlyCardio && <Segmented label="운동 종류" values={['근력', '유산소']} selectedIndex={custom.cardio ? 1 : 0}
+    {!custom.id && allowCardio && !onlyCardio && <Segmented label="운동 종류" values={['근력', '유산소']} selectedIndex={custom.cardio ? 1 : 0}
       onChange={(index) => setCustom({ ...custom, cardio: index === 1 })} />}
     {!custom.cardio && <>
     <LabeledField label="주로 쓰는 부위" value={custom.muscle} onChange={(muscle) => setCustom({ ...custom, muscle })} />
@@ -277,8 +314,9 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
         onPress={() => setCustom({ ...custom, muscle })} />)}
     </View>
     </>}
-    <Button title="새 운동 등록" disabled={!custom.name.trim() || (!custom.cardio && !custom.muscle.trim())} onPress={create} />
+    <Button title={custom.id ? '저장' : '새 운동 등록'} disabled={!custom.name.trim() || (!custom.cardio && !custom.muscle.trim())} onPress={custom.id ? update : create} />
     <Button title="카탈로그로 돌아가기" variant="plain" onPress={() => setCustom(null)} />
+    {custom.id && <Button title="종목 삭제" icon="trash" variant="destructive" onPress={removeCustom} />}
   </ScrollView>
 
   if (editingFilters) {
@@ -345,15 +383,16 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
     </View>
     <FlatList data={matches} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" keyExtractor={(exercise) => exercise.id}
       automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingHorizontal: t.space[5], paddingBottom: t.space[6] }}
-      renderItem={({ item }) => <View style={{ backgroundColor: t.colors.bgCard }}>
-        <ListRow title={exerciseCatalogName(item)} description={[...((item.catalog?.primary ?? [...(musclesByExercise.get(item.id) ?? [])]).slice(0, 2)), exerciseCatalogEquipment(item).at(-1)].filter(Boolean).join(' · ') || undefined}
+      renderItem={({ item }) => <View style={{ backgroundColor: t.colors.bgCard, flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ flex: 1, minWidth: 0 }}><ListRow title={exerciseCatalogName(item)} description={[...((item.catalog?.primary ?? [...(musclesByExercise.get(item.id) ?? [])]).slice(0, 2)), exerciseCatalogEquipment(item).at(-1)].filter(Boolean).join(' · ') || undefined}
           value={item.catalog?.difficulty}
           checked={selection?.some((exercise) => exercise.id === item.id)}
           onPress={() => {
             if (!selection) { select(item); return }
             setSelection(selection.some((exercise) => exercise.id === item.id)
               ? selection.filter((exercise) => exercise.id !== item.id) : [...selection, item])
-          }} />
+          }} /></View>
+        {item.custom && !selection && <Button title={`${exerciseCatalogName(item)} 이름 변경·삭제`} icon="edit" iconOnly variant="plain" onPress={() => editCustom(item)} />}
       </View>}
       ListEmptyComponent={<Panel>
         <Text strong>{term.full || activeFilters.length > 0 ? '조건에 맞는 종목이 없어요.' : source === 1 ? '최근 완료한 운동이 없어요.' : source === 3 ? '직접 등록한 운동이 없어요.' : '표시할 운동이 없어요.'}</Text>

@@ -150,13 +150,13 @@ public final class WorkoutDeviceModule: Module {
       }
     }.runOnQueue(.main)
 
-    AsyncFunction("pickReminderTime") { (value: String, promise: Promise) in
+    AsyncFunction("pickReminderTime") { (value: String, title: String, promise: Promise) in
       guard !self.timePickerOpen, let presenter = self.appContext?.utilities?.currentViewController() else {
         promise.resolve(nil)
         return
       }
       self.timePickerOpen = true
-      let controller = ReminderTimeSheet(value: value) { result in
+      let controller = ReminderTimeSheet(value: value, title: title) { result in
         self.timePickerOpen = false
         promise.resolve(result)
       }
@@ -318,6 +318,7 @@ private final class ReminderTimeSheet: UIViewController {
   private let picker = UIDatePicker()
   var pickerHeight: CGFloat { picker.intrinsicContentSize.height > 0 ? picker.intrinsicContentSize.height : 216 }
   private let value: String
+  private let sheetTitle: String
   private let finish: (String?) -> Void
   private var calendar: Calendar {
     var calendar = Calendar(identifier: .gregorian)
@@ -325,8 +326,9 @@ private final class ReminderTimeSheet: UIViewController {
     return calendar
   }
 
-  init(value: String, finish: @escaping (String?) -> Void) {
+  init(value: String, title: String, finish: @escaping (String?) -> Void) {
     self.value = value
+    self.sheetTitle = title
     self.finish = finish
     super.init(nibName: nil, bundle: nil)
   }
@@ -335,7 +337,7 @@ private final class ReminderTimeSheet: UIViewController {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    title = "알림 시간"
+    title = sheetTitle
     view.backgroundColor = .systemGroupedBackground
     navigationItem.leftBarButtonItem = UIBarButtonItem(title: "취소", style: .plain, target: self, action: #selector(cancel))
     navigationItem.rightBarButtonItem = UIBarButtonItem(title: "완료", style: .done, target: self, action: #selector(save))
@@ -343,7 +345,7 @@ private final class ReminderTimeSheet: UIViewController {
     picker.preferredDatePickerStyle = .wheels
     picker.calendar = calendar
     picker.timeZone = calendar.timeZone
-    picker.accessibilityLabel = "알림 시간"
+    picker.accessibilityLabel = sheetTitle
     let time = value.split(separator: ":").compactMap { Int($0) }
     if time.count == 2, let date = calendar.date(from: DateComponents(year: 2000, month: 1, day: 1, hour: time[0], minute: time[1])) {
       picker.date = date
