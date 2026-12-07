@@ -13,7 +13,7 @@
 
 ## 이 앱
 
-1인용 운동·식단 기록 앱 **이왜들**(레포 `iwaedeul`, 2026-11-27에 `workout-tracker`에서 이름을 바꿨다). 서버·로그인이 없고, 데이터는 기기 안에 있으며 Gist로 백업한다(웹 시절 IndexedDB, 앱은 SQLite).
+1인용 운동·식단 기록 앱 **이왜들**(레포 `iwaedeul`, 2026-11-27에 `workout-tracker`에서 이름을 바꿨다). 데이터는 기기 SQLite에 있고(웹 시절 IndexedDB), 로그인하면 Supabase로 기기 간 동기화한다(선택, v2.4). Gist 백업은 v2.4에서 없앴고 예전 Gist JSON은 데이터 파일 메뉴에서 복원한다.
 백업 형식의 `APP_ID`(`"workout-tracker"`)와 Gist 파일 이름 `workout-tracker-backup.json`은 **데이터 식별자라 바꾸지 않는다** — 바꾸면 기존 백업을 못 읽는다.
 `README.md`의 "핵심 설계 결정"을 뒤집는 변경은 하지 않는다.
 
