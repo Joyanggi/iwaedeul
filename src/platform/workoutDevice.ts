@@ -15,9 +15,10 @@ type DeviceModule = {
   stopTone(): void
   pickReminderTime?(value: string, title: string): Promise<string | null>
   setAwake(awake: boolean): void
+  celebrate?(): void
   shareFile(name: string, content: string): Promise<void>
   pickJson(): Promise<string | null>
-  healthWorkoutStatus?(): 'unsupported' | 'off' | 'on'
+  healthWorkoutStatus?(): 'unsupported' | 'unset' | 'off' | 'on'
   setHealthWorkoutSync?(enabled: boolean): Promise<boolean>
   writeHealthWorkout?(id: string, start: number, end: number, kind: string, automatic: boolean): Promise<boolean>
 }
@@ -57,6 +58,11 @@ export function stopTone() {
 
 export function restHaptic() {
   Vibration.vibrate()
+}
+
+/** 새 기록을 세웠을 때의 성공 진동 */
+export function celebrate() {
+  device?.celebrate?.()
 }
 
 export function keepScreenAwake(awake: boolean) {

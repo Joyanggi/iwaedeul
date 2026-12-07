@@ -40,6 +40,7 @@ const symbols = {
   lighter: { ios: 'arrow.down.circle', android: 'arrow_circle_down' },
   trash: { ios: 'trash', android: 'delete_outline' },
   skip: { ios: 'forward.end', android: 'skip_next' },
+  trophy: { ios: 'trophy.fill', android: 'emoji_events' },
 } satisfies Record<string, SymbolViewProps['name']>
 
 export type IconName = keyof typeof symbols

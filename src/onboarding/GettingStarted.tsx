@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { healthWorkoutStatus, supportsRestActivity } from '../platform/workoutDevice'
 import { Button, ListRow, PageSheet, Panel, Section, Text, useTheme } from '../ui'
 import type { IconName } from '../ui/Icon'
-import { HabitOtter } from '../ui/HabitOtter'
+import { Mascot } from '../ui/Mascot'
 
 // 넘겨 보는 슬라이드 대신, 할 일마다 "어디서 무엇을 누르는지"만 적은 한 장짜리 안내
 const guide: { title: string; items: { icon: IconName; title: string; description: string }[] }[] = [
@@ -53,7 +53,7 @@ export function FirstRunStart({ useDefault, pickRoutine, signIn }: {
   const [guide, setGuide] = useState(false)
   return <>
     <Section tone="accent"><Panel style={{ padding: t.space[5] }}>
-      <HabitOtter size={t.space[12] * 2} />
+      <Mascot size={t.space[12] * 2} />
       <Text variant="title1" strong accessibilityRole="header">오늘 운동부터 시작해요</Text>
       <Button title="기본 루틴으로 시작" icon="play" onPress={useDefault} />
       <Button title="루틴 골라서 시작" icon="routine" variant="outline" onPress={pickRoutine} />

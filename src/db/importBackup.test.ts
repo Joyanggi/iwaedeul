@@ -16,7 +16,7 @@ import { suggestNextDay } from '../core/suggestNextDay'
 import { completedSession } from '../core/testFixtures'
 import type { DietDay, Session, SettingRow } from '../core/types'
 import { importBackup, type AppDb } from './importBackup'
-import { insertSession, installExerciseLibrary, installGymbox, seedNewInstall, updateSession, writeDietDay, writeSetting } from './records'
+import { deleteRoutine, insertSession, installExerciseLibrary, installGymbox, needsGymboxInstall, seedNewInstall, updateSession, writeDietDay, writeSetting } from './records'
 import { readAllTables } from './readAll'
 import * as schema from './schema'
 
@@ -262,6 +262,36 @@ describe('네이티브 기록과 짐박스 전환', () => {
       expect(after.sessions).toEqual(before.sessions)
       expect(after.dietDays).toEqual(before.dietDays)
       expect(after.sessions.length).toBe(source.sessions.length)
+    } finally {
+      sqlite.close()
+    }
+  })
+
+  it('기본 루틴도 지울 수 있고, 지운 짐박스 루틴을 다시 깔지 않는다', () => {
+    const { sqlite, db } = freshDb()
+    try {
+      seedNewInstall(db)
+      expect(needsGymboxInstall(db)).toBe(false)
+      writeSetting(db, 'activeRoutineId', BUNDLED_ROUTINE.id)
+      deleteRoutine(db, GYMBOX_ID)
+      expect(needsGymboxInstall(db)).toBe(false)
+      installGymbox(db)
+      expect(readAllTables(db).routines.map((r) => r.id)).toEqual([BUNDLED_ROUTINE.id])
+      // 마지막 하나와 사용 중인 루틴은 여전히 못 지운다
+      expect(() => deleteRoutine(db, BUNDLED_ROUTINE.id)).toThrow()
+    } finally {
+      sqlite.close()
+    }
+  })
+
+  it('짐박스를 깐 적 없는 예전 웹 백업(seededRoutineRevision 3)에는 한 번만 깐다', () => {
+    const { sqlite, db } = freshDb()
+    try {
+      expect(importBackup(db, backup({ settings: [{ key: 'seededRoutineRevision', value: 3 }] }), NOW).ok).toBe(true)
+      expect(needsGymboxInstall(db)).toBe(true)
+      installGymbox(db)
+      expect(needsGymboxInstall(db)).toBe(false)
+      expect(readAllTables(db).routines.some((r) => r.id === GYMBOX_ID)).toBe(true)
     } finally {
       sqlite.close()
     }
