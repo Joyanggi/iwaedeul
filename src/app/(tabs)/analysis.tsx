@@ -6,6 +6,7 @@ import { todayLocal } from '../../core/dates'
 import { exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
 import { parseRecordKey, type Phase } from '../../core/types'
 import { BarChart, RankedBars, ScoreCells, TrendChart } from '../../records/Charts'
+import { Footprint } from '../../records/Footprint'
 import { isInverseKey } from '../../core/weightScale'
 import { useRecords } from '../../state/store'
 import { Collapsible, ListRow, PageSheet, Screen, Section, Segmented, Text, TextField, useTheme } from '../../ui'
@@ -66,6 +67,7 @@ export default function AnalysisScreen() {
     <Section>
       <ListRow title="분석할 루틴" icon="routine" description={routine.name} divider={false} onPress={() => setChoosing('routine')} />
     </Section>
+    {view === 0 && <Section><Panel><Footprint sessions={tables.sessions} today={today} /></Panel></Section>}
     {view === 0 ? <Section>
       <Panel>
         <View style={{ gap: t.space[1] }}>

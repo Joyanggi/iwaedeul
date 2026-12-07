@@ -28,6 +28,7 @@ import { applyReturnPreference, readReturnPreference } from '../core/returnPrefe
 import { returnStepText } from '../core/setPlan'
 import { suggestNextDay } from '../core/suggestNextDay'
 import { parseRecordKey, type Phase } from '../core/types'
+import { weekStreak } from '../core/consistency'
 import { buildScaleMap, formatProgression } from '../core/weightScale'
 
 // 홈에서 보여주는 Day와 운동 시작 버튼이 같은 선택을 사용한다.
@@ -73,7 +74,7 @@ export interface HomeModel {
   banners: BannerView[]
   diet: { label: string; value: string } | null
   weekDietDays: number
-  week: { dots: WeekDot[]; target: number; strengthCount: number }
+  week: { dots: WeekDot[]; target: number; strengthCount: number; streak: number }
   volume: { bars: MuscleBar[]; sessionCount: number; minSessionsToJudge: number }
   cycle: { currentPhase: Phase; phase0: Phase0Progress; deload: DeloadState; minSessionsPerWeek: number }
   scores: { dayId: string; name: string; penalized: boolean; detail: string; scoreText: string }[]
@@ -238,7 +239,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     banners,
     diet: dietChip,
     weekDietDays: tables.dietDays.filter((day) => day.date >= startOfWeek && day.date <= today && Boolean(day.log?.length)).length,
-    week: { dots: weekDots(sessions, today), target: gymbox ? frequency : routine.days.length, strengthCount: strengthCountThisWeek(sessions, today) },
+    week: { dots: weekDots(sessions, today), target: gymbox ? frequency : routine.days.length, strengthCount: strengthCountThisWeek(sessions, today), streak: weekStreak(sessions, today) },
     volume: { bars: volume.bars, sessionCount: volume.sessionCount, minSessionsToJudge: routine.rules.deloadMinSessionsPerWeek },
     cycle: { currentPhase, phase0, deload, minSessionsPerWeek: routine.rules.deloadMinSessionsPerWeek },
     scores: (gymbox ? [] : suggestion.scores).map((s) => ({

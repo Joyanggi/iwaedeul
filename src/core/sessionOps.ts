@@ -35,6 +35,33 @@ export function applyPatchSet(
 }
 
 /**
+ * 세트 값을 `from`에서 `to`로 고칠 때, **뒤에 남은 세트가 모두 `from`이었으면 함께** 바꾼다
+ * (번핏 "같은 값 세트 함께 바꾸기"). 첫 세트 무게를 올리면 보통 나머지도 그 무게로 하기 때문이다.
+ * 피라미드처럼 남은 세트 값이 서로 다르면 아무것도 따라 바꾸지 않는다 — 버튼을 연달아 누르는 중간값이
+ * 우연히 뒤 세트와 같아져 끌려가는 일을 막는다. 완료한 세트와 워밍업/본세트가 다른 세트는 대상이 아니다.
+ * 직접 입력은 입력을 마칠 때(포커스를 잃을 때) 처음 값을 `from`으로 한 번만 부른다.
+ */
+export function applyEditSet(
+  session: Session,
+  recordKey: RecordKey,
+  index: number,
+  field: 'weight' | 'reps',
+  from: number,
+  to: number,
+): Session {
+  return mapEntry(session, recordKey, (entry) => {
+    const edited = entry.sets[index]
+    if (!edited) return entry
+    const followers = entry.sets.flatMap((s, i) => i > index && !s.done && Boolean(s.warmup) === Boolean(edited.warmup) ? [i] : [])
+    const follow = followers.length > 0 && followers.every((i) => entry.sets[i][field] === from)
+    return {
+      ...entry,
+      sets: entry.sets.map((s, i) => i === index || (follow && followers.includes(i)) ? { ...s, [field]: to } : s),
+    }
+  })
+}
+
+/**
  * 세트 체크 토글.
  *
  * 첫 세트를 체크한 시각 순으로 performedOrder를 자동 부여한다 (§5.2).

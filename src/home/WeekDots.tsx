@@ -1,10 +1,10 @@
 import { View } from 'react-native'
 import { weekdayKo } from '../core/dates'
 import type { WeekDot } from '../core/dashboard'
-import { Button, Icon, Panel, Section, Text, useTheme } from '../ui'
+import { Badge, Button, Icon, Panel, Section, Text, useTheme } from '../ui'
 
-export function WeekDots({ dots, target, strengthCount, openHistory }: {
-  dots: WeekDot[]; target: number; strengthCount: number; openHistory: () => void
+export function WeekDots({ dots, target, strengthCount, streak, openHistory }: {
+  dots: WeekDot[]; target: number; strengthCount: number; streak: number; openHistory: () => void
 }) {
   const t = useTheme()
   const total = dots.reduce((n, d) => n + d.count, 0)
@@ -14,6 +14,8 @@ export function WeekDots({ dots, target, strengthCount, openHistory }: {
         <View style={{ flex: 1, minWidth: 120, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: t.space[2] }}>
           <Text strong accessibilityRole="header">이번 주</Text>
           <Text variant="title2" numeric strong tone="accent" accessibilityLabel={`목표 ${target}회 중 ${total}회`}>{total}<Text variant="footnote" tone="secondary"> / {target}회</Text></Text>
+          {/* 주 단위 연속: 매일이 아니라 운동한 주가 이어진 만큼(이번 주에 아직 안 했으면 지난주까지) */}
+          {streak >= 2 && <Badge label={`${streak}주 연속`} tone="accent" />}
         </View>
         <Button title="기록 보기" accessibilityLabel="운동 기록 보기" icon="calendar" variant="plain" onPress={openHistory} />
       </View>

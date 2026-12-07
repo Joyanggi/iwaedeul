@@ -1,5 +1,5 @@
 import { equipmentTags } from './exerciseFilters'
-import { normalizeCatalogSearch as compact } from './catalogSearch'
+import { initialsOf, isInitialsQuery, normalizeCatalogSearch as compact } from './catalogSearch'
 import type { Exercise } from './types'
 
 // Display and search names live outside the user's saved exercises.
@@ -57,6 +57,11 @@ export function exerciseSearchRank(exercise: Exercise, terms: ReturnType<typeof 
   const searchableNames = [exercise.name, exercise.shortName, ...(names[exercise.id] ?? []),
     ...(otherNames[exercise.id] ?? []), ...(exercise.catalog?.aliases ?? [])].map(compact)
   if (searchableNames.includes(terms.full)) return 0
+  // 초성 검색(짐워크 "ㅅㅋㅌ" → 스쿼트): 이름의 첫소리끼리만 비교한다
+  if (isInitialsQuery(terms.full)) {
+    const initials = searchableNames.map(initialsOf)
+    return initials.some((name) => name.startsWith(terms.full)) ? 1 : initials.some((name) => name.includes(terms.full)) ? 2 : Infinity
+  }
   if (searchableNames.some((name) => name.startsWith(terms.full))) return 1
   if (searchableNames.some((name) => name.includes(terms.full))) return 2
   const metadata = [...exerciseCatalogEquipment(exercise), ...(exercise.catalog?.primary ?? []),

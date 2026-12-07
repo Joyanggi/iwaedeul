@@ -16,6 +16,7 @@ type DeviceModule = {
   pickReminderTime?(value: string, title: string): Promise<string | null>
   setAwake(awake: boolean): void
   celebrate?(): void
+  tick?(): void
   shareFile(name: string, content: string): Promise<void>
   pickJson(): Promise<string | null>
   healthWorkoutStatus?(): 'unsupported' | 'unset' | 'off' | 'on'
@@ -58,6 +59,11 @@ export function stopTone() {
 
 export function restHaptic() {
   Vibration.vibrate()
+}
+
+/** 세트를 체크했을 때의 가벼운 진동 */
+export function tick() {
+  device?.tick?.()
 }
 
 /** 새 기록을 세웠을 때의 성공 진동 */

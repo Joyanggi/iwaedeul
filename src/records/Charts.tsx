@@ -49,7 +49,7 @@ export function BarChart({ rows, unit, target }: { rows: BarRow[]; unit: string;
   const [picked, setPicked] = useState<number | null>(null)
   const [width, setWidth] = useState(0)
   const chosen = Math.min(picked ?? rows.length - 1, rows.length - 1)
-  if (chosen < 0) return <Text tone="secondary">표시할 기록이 없습니다.</Text>
+  if (chosen < 0) return <Text tone="secondary">아직 기록이 없어요. 운동을 마치면 여기에 쌓여요.</Text>
   const selected = rows[chosen]
   const tickStep = Math.ceil(Math.max(1, target ?? 0, ...rows.map((row) => row.value)) / 3)
   const max = tickStep * 3
@@ -106,7 +106,7 @@ export function TrendChart({ points, unit }: { points: TrendPoint[]; unit: strin
   const [width, setWidth] = useState(0)
   const [picked, setPicked] = useState<number | null>(null)
   const shown = points.slice(-12)
-  if (!shown.length) return <Text tone="secondary">표시할 기록이 없습니다.</Text>
+  if (!shown.length) return <Text tone="secondary">아직 기록이 없어요. 운동을 마치면 여기에 쌓여요.</Text>
   const chosen = Math.min(picked ?? shown.length - 1, shown.length - 1)
   const first = shown[0]
   const last = shown[shown.length - 1]
