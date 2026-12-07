@@ -21,14 +21,15 @@ export function SetInputs({ set, label, scale, patch, toggle, remove, guide, rir
   const [expanded, setExpanded] = useState<boolean | null>(null)
   const showTools = expanded ?? !!active
   const showRir = rir && !set.warmup
-  const digits = { minWidth: 0, width: '100%' as const, paddingHorizontal: t.space[1] }
+  const digits = { minWidth: 0, width: '100%' as const, paddingHorizontal: t.space[1], fontSize: t.type.title3, fontWeight: t.weight.bold, borderRadius: t.radius.page }
   return <View style={{
-    borderRadius: t.radius.element, padding: t.space[2],
-    backgroundColor: active ? t.colors.accentMuted : set.done ? 'transparent' : t.colors.bgSurface,
+    borderRadius: t.radius.container, padding: t.space[2],
+    backgroundColor: set.done ? t.colors.accentMuted : t.colors.bgSurface,
+    borderWidth: 1.5, borderColor: active ? t.colors.accent : 'transparent',
   }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
       <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
-        <Text variant="footnote" strong tone={active ? 'accent' : 'secondary'} style={{ paddingHorizontal: t.space[1] }}>{label}</Text>
+        <Text variant="footnote" strong tone={active || set.done ? 'accent' : 'secondary'} style={{ paddingHorizontal: t.space[1] }}>{label}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
           <View style={{ flex: 1 }}><NumberField label={`${label} 무게(kg)`} value={set.weight} style={digits} onChange={(weight) => patch({ weight })} /></View>
           <Text variant="caption1" tone="secondary">kg</Text>
@@ -44,7 +45,7 @@ export function SetInputs({ set, label, scale, patch, toggle, remove, guide, rir
       <Button title={`${label} 세트 도구 ${showTools ? '닫기' : '열기'}`} icon="more" iconOnly variant="plain" onPress={() => setExpanded(!showTools)} />
       <Pressable accessibilityRole="checkbox" accessibilityLabel={`${label} 완료`} accessibilityState={{ checked: set.done }} onPress={toggle}
         style={({ pressed }) => ({
-          minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.element,
+          minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.page,
           backgroundColor: pressed ? t.colors.overlayPressed : set.done ? t.colors.accent : t.colors.fillNeutral,
         })}>
         <Icon name={set.done ? 'done' : 'circle'} color={set.done ? t.colors.onAccent : t.colors.textAccent} />

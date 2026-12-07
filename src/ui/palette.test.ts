@@ -63,7 +63,7 @@ describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 가독성', (mode) 
     }
   })
 
-  it('주황 버튼과 선택 날짜의 글자 ≥ 4.5', () => {
+  it('강조 버튼과 선택 날짜의 글자 ≥ 4.5', () => {
     expect(ratio(solid(c.onAccent), solid(c.accent))).toBeGreaterThanOrEqual(4.5)
   })
 

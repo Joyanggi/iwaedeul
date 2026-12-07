@@ -37,7 +37,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, accessib
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[{ minHeight: variant === 'primary' ? t.space[12] : MIN_TOUCH, minWidth: MIN_TOUCH, borderRadius: t.radius.element, backgroundColor: face, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: t.space[2], paddingHorizontal: iconOnly ? t.space[2] : t.space[4], paddingVertical: t.space[2] }, border]}
+      style={[{ minHeight: variant === 'primary' ? 52 : MIN_TOUCH, minWidth: MIN_TOUCH, borderRadius: t.radius.page, backgroundColor: face, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: t.space[2], paddingHorizontal: iconOnly ? t.space[2] : t.space[4], paddingVertical: t.space[2] }, border]}
     >
       {({ pressed }) => (
         <>

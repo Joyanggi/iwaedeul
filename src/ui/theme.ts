@@ -1,7 +1,10 @@
 import { createContext, useContext } from 'react'
 import { useColorScheme } from 'react-native'
 import { colorsIOS } from './palette.ios'
-import { duration, radius, space, type, weight } from './palette.generated'
+import { duration, radius as baseRadius, space, type, weight } from './palette.generated'
+
+// 카드는 크게 둥글게, 버튼은 알약형(radius.page) — 문서 같은 각진 인상을 줄인다
+const rounded = { ...baseRadius, element: 14, container: 20 } as const
 
 export type Scheme = 'light' | 'dark'
 export type ThemePreference = Scheme | 'system'
@@ -10,7 +13,7 @@ export type Theme = {
   scheme: Scheme
   colors: (typeof colorsIOS)[Scheme]
   space: typeof space
-  radius: typeof radius
+  radius: typeof rounded
   type: typeof type
   weight: typeof weight
   duration: typeof duration
@@ -20,8 +23,8 @@ export type Theme = {
 export const MIN_TOUCH = 44
 
 const themes: Record<Scheme, Theme> = {
-  light: { scheme: 'light', colors: colorsIOS.light, space, radius, type, weight, duration },
-  dark: { scheme: 'dark', colors: colorsIOS.dark, space, radius, type, weight, duration },
+  light: { scheme: 'light', colors: colorsIOS.light, space, radius: rounded, type, weight, duration },
+  dark: { scheme: 'dark', colors: colorsIOS.dark, space, radius: rounded, type, weight, duration },
 }
 
 export const themeFor = (scheme: Scheme): Theme => themes[scheme]

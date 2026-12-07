@@ -24,3 +24,6 @@ reports/
 *.db
 !assets/public-foods-*.db
 expo-env.d.ts
+
+# Blender 스크립트 실행 때 생기는 파이썬 캐시
+__pycache__/
