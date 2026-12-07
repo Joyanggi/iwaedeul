@@ -14,6 +14,14 @@ describe('운동 카탈로그 검색', () => {
     }
   })
 
+  it('초성만 쳐도 찾는다(ㅇㅂㄷㅅ → 어브덕션, ㅅㄹㄹ → 사레레)', () => {
+    const abductor = exercise('library-thigh-abductor')
+    expect(exerciseSearchRank(abductor, exerciseSearchTerms('ㅎㅇㅂ'))).toBe(1)
+    expect(exerciseSearchRank(abductor, exerciseSearchTerms('ㅇㅂㄷㅅ'))).toBe(2)
+    expect(exerciseSearchRank(abductor, exerciseSearchTerms('ㅅㅋㅌ'))).toBe(Infinity)
+    expect(exerciseSearchRank(exercise('library-side-lateral-raise'), exerciseSearchTerms('ㅅㄹㄹ'))).toBe(1)
+  })
+
   it('기구와 주 부위를 검색할 때 순서와 무관하게 모두 확인한다', () => {
     const smith = exercise('library-smith-machine-overhead-shoulder-press')
     expect(exerciseCatalogEquipment(smith)).toEqual(['머신', '스미스 머신'])

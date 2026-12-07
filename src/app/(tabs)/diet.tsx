@@ -9,7 +9,7 @@ import { buildDietData, settingValue } from '../../core/readModel'
 import type { DietDay, DietMeal } from '../../core/types'
 import { FoodLog } from '../../diet/FoodLog'
 import { changeDietDay, removeDietDay, useRecords } from '../../state/store'
-import { Button, Collapsible, DateStrip, ListRow, Panel, Screen, Section, Text, useTheme } from '../../ui'
+import { Button, Collapsible, DateStrip, EmptyState, ListRow, Panel, Screen, Section, Text, useTheme } from '../../ui'
 import { LabeledField } from '../../ui/Fields'
 
 export default function DietScreen() {
@@ -31,6 +31,8 @@ export default function DietScreen() {
   const hasCalories = priorSlots.length > 0 || day.log?.some((entry) => entry.kcal !== undefined)
   const hasProtein = priorSlots.length > 0 || day.log?.some((entry) => entry.proteinG !== undefined)
   const { carbsG, fatG } = logTotals(day.log)
+  // 단백질만 적은 음식도 기록이므로 열량이 아니라 기록 유무로 비었는지 판단한다
+  const nothingLogged = !day.log?.length && priorSlots.length === 0
   const presets = mealPresets(tables.settings)
 
   function mutate(change: (current: DietDay) => DietDay) {
@@ -53,6 +55,8 @@ export default function DietScreen() {
       onReset={() => router.setParams({ date: todayLocal() })} /></Section>
     <FoodLog key={date} day={day} meals={meals} history={diet.days} foods={diet.userFoods} presets={presets} mutate={mutate} />
     <Section title="영양 요약"><Panel>
+      {nothingLogged && <EmptyState title="아직 기록한 음식이 없어요" description="끼니의 ‘음식 추가’로 한 끼부터 적어 보세요." />}
+      {!nothingLogged && <>
       <View style={{ gap: t.space[1] }}>
         <Text variant="footnote" tone="secondary">하루 섭취 열량</Text>
         <Text variant="largeTitle" strong numeric tone={hasCalories ? 'accent' : 'secondary'}
@@ -71,6 +75,7 @@ export default function DietScreen() {
           </View>)}
       </View>
       {summary.logUnknown > 0 && <Text tone="secondary" variant="footnote">영양 정보 미입력 {summary.logUnknown}개</Text>}
+      </>}
     </Panel></Section>
     {priorSlots.length > 0 && <Section><Collapsible title="이전 식단 기록"><Panel>
       {priorSlots.map((slot) => {

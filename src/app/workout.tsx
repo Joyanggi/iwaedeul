@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { cardioText, completedCardio, completedEntryCardio, intensityHintFor } from '../core/cardio'
 import { parseCompensation, serializeCompensation } from '../core/compensation'
 import { compensationWatches, WATCH_WINDOW, watchFor } from '../core/compensationWatch'
-import { calendarDayLabel, mmss } from '../core/dates'
+import { calendarDayLabel, mmss, todayLocal } from '../core/dates'
 import { applyDayChange, planDayChange } from '../core/dayChange'
 import { doneSets, doneSetsAll, findDayForRecord, routineExerciseOfEntry, totalDoneSets, totalVolume, workSetRows } from '../core/derive'
 import { gymboxAdaptation, gymboxManualWeight } from '../core/gymbox'
@@ -16,14 +16,14 @@ import { hasPain, lastPainChipText } from '../core/pain'
 import { buildPrefill } from '../core/prefill'
 import { holdReasonText } from '../core/progression'
 import { buildRoutineBundle, exerciseLabel, pickOpenSession, settingValue } from '../core/readModel'
-import { applyAddExercise, applyAddSet, applyCardio, applyCompensation, applyPain, applyPatchSet, applyRemoveSet, applySensoryNote, applySensoryScore, applySkipped, applySubstitute, applyToggleDone } from '../core/sessionOps'
+import { applyAddExercise, applyAddSet, applyCardio, applyCompensation, applyEditSet, applyPain, applyPatchSet, applyRemoveSet, applySensoryNote, applySensoryScore, applySkipped, applySubstitute, applyToggleDone } from '../core/sessionOps'
 import { partialEntries, resolveSessionAdjust, returnRepsFor, returnWeightFor, sessionAdjustText, sessionReturnRirText, sessionSetPlan } from '../core/setPlan'
 import { zeroWeightHint } from '../core/setRowState'
 import { availableSubstituteKeys, previewSubstitutes, routineSubstitutes } from '../core/substitute'
 import { DEFAULT_A_ECCENTRIC, DEFAULT_COUNT_IN_SEC, tempoPhasesFor, type AEccentricSec, type CountInSec } from '../core/tempo'
 import { makeRecordKey, parseRecordKey, recordDayIdOf, type Phase, type Session, type SessionEntry, type SetRecord } from '../core/types'
 import { buildScaleMap, describeScale, isInverseKey, scaleFor } from '../core/weightScale'
-import { healthWorkoutStatus, writeHealthWorkout } from '../platform/workoutDevice'
+import { healthWorkoutStatus, tick, writeHealthWorkout } from '../platform/workoutDevice'
 import { changeSession, finishSession, removeSession, saveExerciseNote, useRecords } from '../state/store'
 import { Badge, Button, Collapsible, Icon, ListRow, PageSheet, ProgressBar, Screen, Section, Segmented, Text, TextField, useTheme } from '../ui'
 import { ButtonRow, LabeledField, NumberField } from '../ui/Fields'
@@ -36,6 +36,7 @@ import { SetInputs } from '../session/SetInputs'
 import { TempoGuide, type GuideRequest } from '../session/TempoGuide'
 import { WorkoutSummary } from '../session/WorkoutSummary'
 import { FinishReport } from '../session/FinishReport'
+import { homeModel } from '../home/homeModel'
 
 function restProgress(entry?: SessionEntry) {
   const total = entry ? workSetRows(entry) : 0
@@ -112,6 +113,7 @@ export default function WorkoutScreen() {
   const [focusIndex, setFocusIndex] = useState<number | null>(null)
   const [jumpOpen, setJumpOpen] = useState(false)
   const [restOpen, setRestOpen] = useState(false)
+  const [sharing, setSharing] = useState(false)
 
   const shown = finishedId ? tables?.sessions.find((s) => s.id === finishedId) : session
   const shownRoutine = routine ?? (shown && tables?.routines.find((r) => r.id === shown.routineId))
@@ -124,10 +126,15 @@ export default function WorkoutScreen() {
   const day = shownRoutine && findDayForRecord(shownRoutine, workout.dayId)
   const title = day?.name ?? workout.dayId
   // 막 마친 운동은 간결한 보고만 보여 주고, 고치기는 기록 탭(?id=)에서만 한다
-  if (finishedId) return <Screen>
+  if (finishedId) {
+    // 홈과 같은 규칙으로 다음 운동을 미리 알려 준다(번핏·짐워크의 '다음 루틴')
+    const home = homeModel({ tables, today: todayLocal(), now: new Date(), applyReturn: false, dismissed: {} })
+    const next = home.empty ? undefined : { name: home.card.dayName, detail: home.card.subtitle || home.card.exerciseLine }
+    return <Screen>
     <Stack.Screen options={{ headerShown: true, title: '운동 완료', headerStyle: { backgroundColor: t.colors.bgBody }, headerTintColor: t.colors.textPrimary, headerShadowVisible: false }} />
-    <FinishReport session={workout} sessions={tables.sessions} catalog={catalog} title={title} healthSaved={healthSaved} onDone={() => router.back()} />
+    <FinishReport session={workout} sessions={tables.sessions} catalog={catalog} title={title} healthSaved={healthSaved} next={next} onDone={() => router.back()} />
   </Screen>
+  }
   const gymbox = shownRoutine?.program === 'gymbox-v3'
   const defaultStep = shownRoutine?.rules.weightIncrementKg ?? 2.5
   const scales = buildScaleMap(tables.exerciseNotes, defaultStep)
@@ -226,6 +233,7 @@ export default function WorkoutScreen() {
     const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry)
     const updated = next.entries.find((entry) => entry.recordKey === key)
     if (updated?.sets[index]?.done) {
+      tick()
       startRest(workout.id, owner, line?.restSec ?? 90, exerciseName(key), restProgress(updated))
     } else stopRest(workout.id, owner)
   }
@@ -387,9 +395,11 @@ export default function WorkoutScreen() {
         {entry.sets.map((set, i) => {
           const ordinal = setOrdinal(entry.sets, i)
           const patch = (p: Partial<SetRecord>) => save((s) => applyPatchSet(s, key, i, p))
+          // 운동 중 무게·반복수를 고치면 뒤에 남은 같은 값 세트도 따라 바뀐다(기록을 고칠 때는 그 세트만)
+          const follow = editing ? undefined : (field: 'weight' | 'reps', from: number, to: number) => save((s) => applyEditSet(s, key, i, field, from, to))
           // 세트에 고유 id가 없어 개수가 바뀌면 다시 그린다 — 밀어 둔 칸이 옆 세트로 옮겨 가지 않게
           return <View key={`${i}/${entry.sets.length}`} style={{ gap: t.space[1] }}>
-            <SetInputs set={set} label={`${set.warmup ? '워밍업' : '세트'} ${ordinal}`} scale={scale} patch={patch}
+            <SetInputs set={set} label={`${set.warmup ? '워밍업' : '세트'} ${ordinal}`} scale={scale} patch={patch} follow={follow}
               toggle={() => replaceSet(entry, i)} active={i === nextSet} rir={gymbox && line?.group !== 'core'}
               guide={!editing && line && settingValue(tables?.settings ?? [], 'tempoGuide', false) ? () => {
                 stopRest(workout.id)
@@ -497,13 +507,14 @@ export default function WorkoutScreen() {
       headerRight: !editing ? () => <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {workSetCount > 0 && <Button title="휴식 직접 시작" icon="timer" iconOnly variant="plain" onPress={() => setRestOpen(true)} />}
         <Button title="마치기" variant="plain" onPress={() => setFinishing(true)} />
-      </View> : undefined,
+      </View> : () => <Button title="이 운동 공유" icon="share" iconOnly variant="plain" onPress={() => setSharing(true)} />,
       // iOS 26: 한 묶음 유리 캡슐로 붙지 않도록 간격 아이템으로 두 버튼을 떼어 놓는다(headerRight는 안드로이드용)
       unstable_headerRightItems: !editing ? () => [
         ...(workSetCount > 0 ? [{ type: 'button' as const, label: '휴식 직접 시작', icon: { type: 'sfSymbol' as const, name: 'timer' as const }, onPress: () => setRestOpen(true) },
           { type: 'spacing' as const, spacing: 8 }] : []),
         { type: 'button' as const, label: '마치기', variant: 'prominent' as const, tintColor: t.colors.accent, onPress: () => setFinishing(true) },
-      ] : undefined,
+        // 지난 기록은 Planfit처럼 공유 카드로 내보낼 수 있다
+      ] : () => [{ type: 'button' as const, label: '이 운동 공유', icon: { type: 'sfSymbol' as const, name: 'square.and.arrow.up' as const }, onPress: () => setSharing(true) }],
     }} />
     {editing ? <>
       <Section tone="accent"><Panel>
@@ -634,6 +645,9 @@ export default function WorkoutScreen() {
     {editing && <Button title="완료" onPress={() => router.back()} />}
     {editing && <Button title="이 운동 기록 삭제" variant="destructive" onPress={discard} />}
     {guide && <TempoGuide request={guide} close={closeGuide} />}
+    {editing && sharing && <PageSheet title="기록 공유" close={() => setSharing(false)}>
+      <FinishReport session={workout} sessions={tables.sessions} catalog={catalog} title={title} />
+    </PageSheet>}
   </Screen>
 }
 

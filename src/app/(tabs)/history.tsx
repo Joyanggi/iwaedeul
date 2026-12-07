@@ -11,7 +11,7 @@ import { buildDietData, exerciseLabel, pickActiveRoutine, settingValue } from '.
 import { isInverseKey } from '../../core/weightScale'
 import { TrendChart } from '../../records/Charts'
 import { useRecords } from '../../state/store'
-import { Button, DateStrip, Icon, ListRow, PageSheet, Screen, Section, Segmented, Text, TextField, useTheme } from '../../ui'
+import { Button, DateStrip, EmptyState, Icon, ListRow, PageSheet, Screen, Section, Segmented, Text, TextField, useTheme } from '../../ui'
 import { Panel } from '../../ui/Panel'
 import { MIN_TOUCH } from '../../ui/theme'
 
@@ -130,11 +130,10 @@ export default function HistoryScreen() {
         <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1 }}>{calendarDayLabel(date)}</Text>
         <Button title="선택한 날의 식단 기록" icon="food" iconOnly variant="plain" onPress={() => router.navigate({ pathname: '/diet', params: { date } })} />
       </View>
-      {selected.length === 0 && <>
-        <Text variant="footnote" tone="secondary">이날은 운동 기록이 없어요.</Text>
-        {latest && latest.date !== date && <Button title="최근 운동일로 이동" accessibilityLabel={`최근 운동일로 이동, ${calendarDayLabel(latest.date)}`}
-          icon="calendar" variant="secondary" onPress={() => { setMonth(latest.date); setDate(latest.date) }} />}
-      </>}
+      {selected.length === 0 && <EmptyState title={date > todayLocal() ? '아직 오지 않은 날이에요' : '이날은 운동 기록이 없어요'}
+        description={date > todayLocal() ? '그날 운동을 마치면 여기에 기록돼요.' : latest ? '쉬는 날도 운동의 일부예요.' : '첫 운동을 마치면 달력에 표시돼요.'}
+        action={latest && latest.date !== date ? <Button title="최근 운동일로 이동" accessibilityLabel={`최근 운동일로 이동, ${calendarDayLabel(latest.date)}`}
+          icon="calendar" variant="secondary" onPress={() => { setMonth(latest.date); setDate(latest.date) }} /> : undefined} />}
       {selected.map((s) => {
         const routine = routines.get(s.routineId)
         const excludeFromVolume = (recordKey: string) => isInverseKey(catalog, recordKey)
@@ -165,7 +164,7 @@ export default function HistoryScreen() {
             onPress={() => { setKey(null); setDayFilter(dayId) }} />)}
         </Section>
       </PageSheet>}
-      {keys.length === 0 && <Panel><Text tone="secondary">이 기간에 완료한 운동 기록이 없어요.</Text></Panel>}
+      {keys.length === 0 && <Panel><EmptyState title="이 기간에 완료한 운동이 없어요" description="운동을 마치면 종목별 기록이 여기에 쌓여요." /></Panel>}
       {chosenExercise && <Section><Panel>
         <Button title="종목 목록" icon="previous" variant="plain" onPress={() => setKey(null)} />
         {!inverse && !cardioMetric && <Segmented label="종목 기록 지표" values={HISTORY_METRICS.map(({ label }) => label)} selectedIndex={metricIndex} onChange={setMetricIndex} />}

@@ -46,7 +46,7 @@ export default function RoutinesScreen() {
         </View>}
         {!!r.days.length && <Collapsible title="운동일 미리보기">
           {r.days.map((day, index) => <ListRow key={day.id} title={day.name} description={day.subtitle || undefined}
-            value={`${day.exercises.length}종목`} divider={index < r.days.length - 1} />)}
+            value={`${day.exercises.length}종목 · ${day.exercises.reduce((total, line) => total + (line.cardio ? 0 : line.sets), 0)}세트`} divider={index < r.days.length - 1} />)}
         </Collapsible>}
         {r.id === active?.id && r.program === 'gymbox-v3' && <Collapsible title="이 루틴의 주간 계획">
           <GymboxProgram routine={r} settings={tables.settings} catalog={catalog} disabled={blocked} />

@@ -13,11 +13,13 @@ function settle(offset: Animated.Value) {
   offset.stopAnimation((value) => Animated.spring(offset, { toValue: value > TRASH_WIDTH / 2 ? TRASH_WIDTH : 0, useNativeDriver: false, bounciness: 0 }).start())
 }
 
-export function SetInputs({ set, label, scale, patch, toggle, remove, guide, rir, active }: {
+export function SetInputs({ set, label, scale, patch, follow, toggle, remove, guide, rir, active }: {
   set: SetRecord
   label: string
   scale: WeightScale
   patch: (patch: Partial<SetRecord>) => void
+  /** 무게·반복수를 from→to로 고칠 때 뒤에 남은 같은 값 세트도 함께(운동 중에만) */
+  follow?: (field: 'weight' | 'reps', from: number, to: number) => void
   toggle: () => void
   remove?: () => void
   guide?: () => void
@@ -45,9 +47,11 @@ export function SetInputs({ set, label, scale, patch, toggle, remove, guide, rir
     const weight = field === 'weight'
     const name = weight ? '무게' : '반복수'
     const value = weight ? set.weight : set.reps
-    const step = (dir: 1 | -1) => patch(weight
-      ? { weight: Math.max(0, dir > 0 ? stepUp(set.weight, scale) : stepDown(set.weight, scale)) }
-      : { reps: Math.max(0, set.reps + dir) })
+    const step = (dir: 1 | -1) => {
+      const next = weight ? Math.max(0, dir > 0 ? stepUp(set.weight, scale) : stepDown(set.weight, scale)) : Math.max(0, set.reps + dir)
+      if (follow) follow(field, value, next)
+      else patch(weight ? { weight: next } : { reps: next })
+    }
     const side = (dir: 1 | -1) => <Pressable accessibilityRole="button" accessibilityLabel={`${label} ${name} ${dir > 0 ? '올리기' : '줄이기'}`}
       hitSlop={5} onPress={() => step(dir)} style={({ pressed }) => ({
         width: 34, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.page,
@@ -59,6 +63,7 @@ export function SetInputs({ set, label, scale, patch, toggle, remove, guide, rir
       {side(-1)}
       <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
         <NumberField label={`${label} ${name}${weight ? '(kg)' : ''}`} value={value} whole={!weight} onChange={(n) => patch(weight ? { weight: n } : { reps: n })}
+          onCommit={follow && ((from, to) => follow(field, from, to))}
           style={{ minWidth: 0, width: '100%', minHeight: 0, paddingHorizontal: 0, paddingVertical: 0, borderWidth: 0, backgroundColor: 'transparent', fontSize: t.type.body, fontWeight: t.weight.bold }} />
         <Text variant="caption2" tone="secondary">{weight ? 'kg' : '회'}</Text>
       </View>

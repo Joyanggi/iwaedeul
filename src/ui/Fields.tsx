@@ -30,19 +30,23 @@ export function LabeledField({ label, value, onChange, multiline, numeric, place
   )
 }
 
-export function NumberField({ label, value, onChange, whole = false, blank = false, style, onClear }: {
+export function NumberField({ label, value, onChange, onCommit, whole = false, blank = false, style, onClear }: {
   label: string
   value: number
   onChange: (value: number) => void
+  /** 입력을 마쳤을 때(포커스를 잃을 때) 처음 값과 마지막 값. 값이 바뀌었을 때만 부른다 */
+  onCommit?: (from: number, to: number) => void
   whole?: boolean
   blank?: boolean
   onClear?: () => void
   style?: StyleProp<TextStyle>
 }) {
   const [draft, setDraft] = useState<string | null>(null)
+  const [start, setStart] = useState<number | null>(null)
   return <TextField accessibilityLabel={label} value={draft ?? (blank ? '' : String(value))} placeholder={blank ? '–' : undefined} keyboardType={whole ? 'number-pad' : 'decimal-pad'} maxLength={whole ? 4 : LIMIT.number}
     autoComplete="off" textContentType="none" selectTextOnFocus
-    onBlur={() => setDraft(null)} onChangeText={(text) => {
+    onFocus={() => setStart(value)}
+    onBlur={() => { setDraft(null); if (start !== null && start !== value) onCommit?.(start, value); setStart(null) }} onChangeText={(text) => {
       const normalized = text.replace(',', '.')
       if (!(whole ? /^\d*$/ : /^\d*(\.\d*)?$/).test(normalized)) return
       setDraft(text)

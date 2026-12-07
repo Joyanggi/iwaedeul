@@ -194,6 +194,10 @@ public final class WorkoutDeviceModule: Module {
       DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = awake }
     }
 
+    Function("tick") {
+      DispatchQueue.main.async { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+    }
+
     Function("celebrate") {
       DispatchQueue.main.async { UINotificationFeedbackGenerator().notificationOccurred(.success) }
     }

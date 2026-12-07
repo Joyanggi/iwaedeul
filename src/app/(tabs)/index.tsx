@@ -88,7 +88,7 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
           <Segmented label="복귀 조정" values={['적용', '안 함']} selectedIndex={applyReturn ? 0 : 1} onChange={(i) => setApplyReturn(i === 0)} />
         </Banner>
       </Section>}
-      <WeekDots dots={m.week.dots} target={m.week.target} strengthCount={m.week.strengthCount} openHistory={openHistory} />
+      <WeekDots dots={m.week.dots} target={m.week.target} strengthCount={m.week.strengthCount} streak={m.week.streak} openHistory={openHistory} />
 
       {m.diet ? (
         <Section>

@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest'
+import { monthOrdinal, volumeAnalogy, weekStreak, workoutFootprint } from './consistency'
+import { completedSession } from './testFixtures'
+import type { Session } from './types'
+
+const done = (date: string, hour = 18) => completedSession({ dayId: 'd1', date, startedAt: `${date}T${String(hour).padStart(2, '0')}:00:00.000Z` })
+const empty = (date: string): Session => ({ ...done(date), entries: done(date).entries.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, done: false })) })) })
+const open = (date: string): Session => ({ ...done(date), endedAt: undefined })
+
+describe('weekStreak', () => {
+  // 2026-12-07은 월요일
+  it('이번 주까지 이어진 주를 센다', () => {
+    expect(weekStreak([done('2026-12-07'), done('2026-12-02'), done('2026-11-24')], '2026-12-08')).toBe(3)
+  })
+  it('이번 주에 아직 안 했으면 지난주까지로 센다', () => {
+    expect(weekStreak([done('2026-12-02'), done('2026-11-24')], '2026-12-07')).toBe(2)
+  })
+  it('한 주를 건너뛰면 끊긴다', () => {
+    expect(weekStreak([done('2026-12-07'), done('2026-11-24')], '2026-12-08')).toBe(1)
+  })
+  it('진행 중 기록은 이어 주지 않고, 마친 기록은 홈·달력과 같이 센다', () => {
+    expect(weekStreak([open('2026-12-07')], '2026-12-08')).toBe(0)
+    expect(weekStreak([empty('2026-12-07')], '2026-12-08')).toBe(1)
+  })
+})
+
+describe('monthOrdinal', () => {
+  it('같은 달에서 시작 시각 순 몇 번째인지', () => {
+    const a = done('2026-12-01'), b = done('2026-12-07', 9), c = done('2026-12-07', 20), prev = done('2026-11-30')
+    const all = [c, a, prev, b, open('2026-12-05')]
+    expect(monthOrdinal(all, a)).toBe(1)
+    expect(monthOrdinal(all, b)).toBe(2)
+    expect(monthOrdinal(all, c)).toBe(3)
+    expect(monthOrdinal(all, open('2026-12-05'))).toBeNull()
+  })
+})
+
+describe('volumeAnalogy', () => {
+  it('가장 큰 맞는 사물로, 소수 한 자리까지 내려 적는다', () => {
+    expect(volumeAnalogy(50)).toBeNull()
+    expect(volumeAnalogy(100)).toBe('냉장고 1대를 들어 올린 셈이에요')
+    expect(volumeAnalogy(1_650)).toBe('경차 1.6대를 들어 올린 셈이에요')
+    expect(volumeAnalogy(6_052)).toBe('코끼리 1마리를 들어 올린 셈이에요')
+    expect(volumeAnalogy(25_000)).toBe('시내버스 2.2대를 들어 올린 셈이에요')
+  })
+})
+
+describe('workoutFootprint', () => {
+  it('마지막 열이 이번 주이고 미래 날짜를 표시한다', () => {
+    const grid = workoutFootprint([done('2026-12-07'), done('2026-12-07', 20), done('2026-11-30')], '2026-12-08', 2)
+    expect(grid).toHaveLength(2)
+    expect(grid[0][0]).toEqual({ date: '2026-11-30', count: 1, future: false })
+    expect(grid[1][0]).toEqual({ date: '2026-12-07', count: 2, future: false })
+    expect(grid[1][2]).toEqual({ date: '2026-12-09', count: 0, future: true })
+  })
+})

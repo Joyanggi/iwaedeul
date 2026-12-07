@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyAddSet, applyRemoveSet, applySkipped, applyToggleDone } from './sessionOps'
+import { applyAddSet, applyEditSet, applyRemoveSet, applySkipped, applyToggleDone } from './sessionOps'
 import { buildSession } from './sessionFactory'
 import { ROUTINE } from './testFixtures'
 
@@ -109,5 +109,30 @@ describe('세트 추가/삭제', () => {
     let s = freshSession()
     for (let i = 0; i < 10; i += 1) s = applyRemoveSet(s, INCLINE, 0)
     expect(s.entries.find((e) => e.recordKey === INCLINE)!.sets).toHaveLength(1)
+  })
+})
+
+describe('applyEditSet — 같은 값 세트 함께 바꾸기', () => {
+  const sets = (s: ReturnType<typeof freshSession>) => s.entries.find((e) => e.recordKey === INCLINE)!.sets
+  function seeded(values: { weight: number; reps: number; done?: boolean; warmup?: boolean }[]) {
+    const s = freshSession()
+    return { ...s, entries: s.entries.map((e) => e.recordKey !== INCLINE ? e : { ...e, sets: values.map((v) => ({ done: false, ...v })) }) }
+  }
+  it('남은 세트가 모두 같은 값이면 함께 바꾸고, 완료·워밍업·앞 세트는 그대로', () => {
+    const s = seeded([{ weight: 20, reps: 10, warmup: true }, { weight: 40, reps: 10, done: true }, { weight: 40, reps: 10 }, { weight: 40, reps: 10 }, { weight: 40, reps: 10 }])
+    expect(sets(applyEditSet(s, INCLINE, 2, 'weight', 40, 42.5)).map((x) => x.weight)).toEqual([20, 40, 42.5, 42.5, 42.5])
+    expect(sets(applyEditSet(s, INCLINE, 2, 'reps', 10, 8)).map((x) => x.reps)).toEqual([10, 10, 8, 8, 8])
+    // 워밍업을 고치면 본세트는 따라가지 않는다
+    expect(sets(applyEditSet(s, INCLINE, 0, 'weight', 20, 30)).map((x) => x.weight)).toEqual([30, 40, 40, 40, 40])
+  })
+  it('피라미드는 + 버튼을 연달아 눌러도 뒤 세트가 끌려가지 않는다', () => {
+    let s = seeded([{ weight: 50, reps: 10 }, { weight: 52.5, reps: 10 }, { weight: 55, reps: 10 }])
+    s = applyEditSet(s, INCLINE, 0, 'weight', 50, 52.5)
+    s = applyEditSet(s, INCLINE, 0, 'weight', 52.5, 55)
+    expect(sets(s).map((x) => x.weight)).toEqual([55, 52.5, 55])
+  })
+  it('직접 입력은 처음 값 기준으로 한 번만 따라 바꾼다(중간 입력값과 우연히 같아도 끌려가지 않음)', () => {
+    const s = seeded([{ weight: 100, reps: 5 }, { weight: 10, reps: 5 }])
+    expect(sets(applyEditSet(s, INCLINE, 0, 'weight', 100, 105)).map((x) => x.weight)).toEqual([105, 10])
   })
 })
