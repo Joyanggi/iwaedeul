@@ -28,7 +28,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, accessib
   const { face, ink } = variants[variant]
   const color = disabled ? t.colors.textDisabled : ink
   const border = variant === 'outline' ? {
-    borderWidth: 1, borderColor: t.colors.borderEmphasized,
+    borderWidth: 1.5, borderColor: t.colors.borderAccent,
   } : undefined
   return (
     <Pressable

@@ -6,13 +6,17 @@ import { TextField } from './TextField'
 import type { IconName } from './Icon'
 import { useTheme } from './theme'
 
-export function LabeledField({ label, value, onChange, multiline, numeric, placeholder }: {
+// 글자 수 상한: 짧은 이름·숫자는 한 줄에 보이게, 메모는 넉넉히. 필요한 곳만 maxLength로 좁힌다
+const LIMIT = { line: 60, multiline: 500, number: 7 }
+
+export function LabeledField({ label, value, onChange, multiline, numeric, placeholder, maxLength }: {
   label: string
   value: string
   onChange: (value: string) => void
   multiline?: boolean
   numeric?: boolean
   placeholder?: string
+  maxLength?: number
 }) {
   const t = useTheme()
   return (
@@ -20,6 +24,7 @@ export function LabeledField({ label, value, onChange, multiline, numeric, place
       <Text variant="footnote" tone="secondary">{label}</Text>
       <TextField accessibilityLabel={label} placeholder={placeholder} value={value} onChangeText={onChange} multiline={multiline}
         keyboardType={numeric ? 'decimal-pad' : 'default'} autoComplete="off" textContentType="none"
+        maxLength={maxLength ?? (numeric ? LIMIT.number : multiline ? LIMIT.multiline : LIMIT.line)}
         style={multiline ? { minHeight: 84, paddingVertical: t.space[2], textAlignVertical: 'top' } : undefined} />
     </View>
   )
@@ -35,7 +40,7 @@ export function NumberField({ label, value, onChange, whole = false, blank = fal
   style?: StyleProp<TextStyle>
 }) {
   const [draft, setDraft] = useState<string | null>(null)
-  return <TextField accessibilityLabel={label} value={draft ?? (blank ? '' : String(value))} placeholder={blank ? '–' : undefined} keyboardType={whole ? 'number-pad' : 'decimal-pad'}
+  return <TextField accessibilityLabel={label} value={draft ?? (blank ? '' : String(value))} placeholder={blank ? '–' : undefined} keyboardType={whole ? 'number-pad' : 'decimal-pad'} maxLength={whole ? 4 : LIMIT.number}
     autoComplete="off" textContentType="none" selectTextOnFocus
     onBlur={() => setDraft(null)} onChangeText={(text) => {
       const normalized = text.replace(',', '.')

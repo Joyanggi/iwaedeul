@@ -16,7 +16,7 @@ export function CardioFields({ cardio, onChange, gymbox = false }: {
       onPress: () => onChange({ type, minutes: cardio?.minutes ?? 20, note: cardio?.note }),
     }))} />
     {cardio && <>
-      <LabeledField label="유산소 종류" value={cardio.type} onChange={(type) => onChange({ ...cardio, type })} />
+      <LabeledField label="유산소 종류" maxLength={20} value={cardio.type} onChange={(type) => onChange({ ...cardio, type })} />
       <NumberField label="유산소 시간(분)" value={cardio.minutes} whole onChange={(minutes) => onChange({ ...cardio, minutes })} />
       <LabeledField label={`강도 ${intensityHintFor(cardio.type)}`} value={cardio.note ?? ''} onChange={(note) => onChange({ ...cardio, note })} />
       <Button title="유산소 지우기" variant="plain" onPress={() => onChange()} />

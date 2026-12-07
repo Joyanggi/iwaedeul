@@ -133,7 +133,7 @@ function NutrientFields({ draft, change }: {
 function SaveMeal({ name, foods, close }: { name: string; foods: MealFood[]; close: () => void }) {
   const [title, setTitle] = useState(name)
   return <>
-    <LabeledField label="식사 세트 이름" value={title} onChange={setTitle} />
+    <LabeledField label="식사 세트 이름" maxLength={30} value={title} onChange={setTitle} />
     <MealContents foods={foods} />
     <Button title="식사 세트 저장" disabled={!title.trim() || !foods.length}
       onPress={() => {
@@ -253,10 +253,10 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
     }} />}
     {source === 'direct' && <>
       <Panel>
-        <LabeledField label="음식 이름" value={form.name} onChange={(name) => setForm({ ...form, name })} />
+        <LabeledField label="음식 이름" maxLength={40} value={form.name} onChange={(name) => setForm({ ...form, name })} />
         <View style={{ flexDirection: 'row', gap: t.space[3], alignItems: 'flex-end' }}>
           <View style={{ flex: 2 }}>
-            <LabeledField label="한 분량" placeholder="예시 100g" value={form.qty} onChange={(qty) => setForm({ ...form, qty })} />
+            <LabeledField label="한 분량" maxLength={20} placeholder="예시 100g" value={form.qty} onChange={(qty) => setForm({ ...form, qty })} />
           </View>
           <View style={{ flex: 1, gap: t.space[1] }}>
             <Text variant="footnote" tone="secondary">먹은 분량 수</Text>
@@ -267,7 +267,7 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
       <Collapsible title="영양과 시간" defaultOpen={Object.values(nutrition).some((value) => value !== undefined)}>
         <Panel>
           <NutrientFields draft={draft} change={(key, value) => setDraft({ ...draft, [key]: value })} />
-          <LabeledField label="먹은 시간" placeholder="13:00" value={form.time} onChange={(time) => setForm({ ...form, time })} />
+          <LabeledField label="먹은 시간" maxLength={5} placeholder="13:00" value={form.time} onChange={(time) => setForm({ ...form, time })} />
         </Panel>
       </Collapsible>
       {(!validTime.test(form.time) || invalid || (form.count > 0 && form.count % 0.5 !== 0)) && <Text variant="footnote" tone="secondary">
@@ -314,8 +314,8 @@ function MealEditor({ meals, mutate }: { meals: DietMeal[]; mutate: ChangeDay })
   const [draft, setDraft] = useState<DietMeal | null>(null)
   return <>
     {draft ? <Panel>
-      <LabeledField label="끼니 이름" value={draft.name} onChange={(name) => setDraft({ ...draft, name })} />
-      <LabeledField label="시간" placeholder="13:00" value={draft.time} onChange={(time) => setDraft({ ...draft, time })} />
+      <LabeledField label="끼니 이름" maxLength={20} value={draft.name} onChange={(name) => setDraft({ ...draft, name })} />
+      <LabeledField label="시간" maxLength={5} placeholder="13:00" value={draft.time} onChange={(time) => setDraft({ ...draft, time })} />
       <Button title="식사 시간 저장" disabled={!mealsWithChange(meals, draft)} onPress={() => {
         if (mutate((current) => ({ ...current, meals: mealsWithChange(current.meals ?? meals, draft) ?? meals }))) setDraft(null)
       }} />
@@ -361,8 +361,8 @@ function FoodCatalogEditor({ foods }: { foods: Food[] }) {
 
   if (sharing && food && food !== 'new') return <CommunityCatalog kind="food" initial={food} close={() => setSharing(false)} />
   return food ? <Panel>
-    <LabeledField label="음식 이름" value={draft.name} onChange={(name) => setDraft({ ...draft, name })} />
-    <LabeledField label="한 분량" value={draft.qty} onChange={(qty) => setDraft({ ...draft, qty })} />
+    <LabeledField label="음식 이름" maxLength={40} value={draft.name} onChange={(name) => setDraft({ ...draft, name })} />
+    <LabeledField label="한 분량" maxLength={20} value={draft.qty} onChange={(qty) => setDraft({ ...draft, qty })} />
     <NutrientFields draft={draft} change={(key, value) => setDraft({ ...draft, [key]: value })} />
     <Button title="내 음식 저장" onPress={save} />
     {food !== 'new' && <Button title="사용자 목록에 공유" icon="share" variant="secondary" onPress={() => setSharing(true)} />}

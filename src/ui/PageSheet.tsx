@@ -34,7 +34,7 @@ export function PageSheet({ title, close, children, footer, compact }: {
         contentContainerStyle={{ padding: t.space[5], gap: t.space[4] }}>
         {children}
       </ScrollView>
-      {footer && <View style={{ gap: t.space[2], paddingHorizontal: t.space[5], paddingVertical: t.space[2], backgroundColor: t.colors.bgCard }}>{footer}</View>}
+      {footer && <View style={{ gap: t.space[2], paddingHorizontal: t.space[5], paddingTop: t.space[3], paddingBottom: t.space[2], backgroundColor: t.colors.bgBody }}>{footer}</View>}
     </SafeAreaView>
   </Modal>
 }

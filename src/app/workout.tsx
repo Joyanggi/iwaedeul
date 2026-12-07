@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { ActivityIndicator, Alert, View } from 'react-native'
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { cardioText, completedCardio, completedEntryCardio, intensityHintFor } from '../core/cardio'
 import { parseCompensation, serializeCompensation } from '../core/compensation'
@@ -25,11 +25,11 @@ import { makeRecordKey, parseRecordKey, recordDayIdOf, type Phase, type Session,
 import { buildScaleMap, describeScale, isInverseKey, scaleFor } from '../core/weightScale'
 import { healthWorkoutStatus, writeHealthWorkout } from '../platform/workoutDevice'
 import { changeSession, finishSession, removeSession, saveExerciseNote, useRecords } from '../state/store'
-import { Badge, Button, Collapsible, ListRow, PageSheet, ProgressBar, Screen, Section, Segmented, Text, TextField, useTheme } from '../ui'
+import { Badge, Button, Collapsible, Icon, ListRow, PageSheet, ProgressBar, Screen, Section, Segmented, Text, TextField, useTheme } from '../ui'
 import { ButtonRow, LabeledField, NumberField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
 import { CardioFields } from '../session/CardioFields'
-import { nextPendingExercise, isPendingExercise } from '../core/focusNavigation'
+import { nextPendingExercise, isPendingExercise, setOrdinal } from '../core/focusNavigation'
 import { ExerciseHistoryRows } from '../session/ExerciseHistoryRows'
 import { restFor, startRest, stopRest, useRestCountdown, type RestState } from '../session/rest'
 import { SetInputs } from '../session/SetInputs'
@@ -44,44 +44,46 @@ function restProgress(entry?: SessionEntry) {
 function RestDock({ rest }: { rest: RestState }) {
   const t = useTheme()
   const remaining = useRestCountdown(rest)
-  if (remaining === null) return null
-  function adjust(seconds: number) {
-    if (remaining === null) return
-    startRest(rest.sessionId, rest.id, Math.max(1, remaining + seconds), rest.label, rest.progress)
-  }
+  const [picking, setPicking] = useState(false)
+  // 휴식이 끝나면 확인 버튼 없이 그냥 사라진다(종료 알림·소리는 따로 울린다)
+  if (!remaining) return null
+  const restart = (seconds: number) => startRest(rest.sessionId, rest.id, seconds, rest.label, rest.progress)
   return <SafeAreaView edges={['bottom', 'left', 'right']}
     style={{ backgroundColor: t.colors.accentMuted, paddingHorizontal: t.space[4], paddingTop: t.space[2], paddingBottom: t.space[2] }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[1] }}>
-      <View style={{ flex: 1, minWidth: 118, gap: t.space[0.5], paddingRight: t.space[2] }}>
-        <Text variant="title2" tone="accent" strong numeric>{remaining === 0 ? '휴식 끝' : mmss(remaining)}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={`휴식 ${mmss(remaining)} 남음, 휴식 시간 바꾸기`} onPress={() => setPicking(true)}
+        style={({ pressed }) => ({ flex: 1, minWidth: 118, gap: t.space[0.5], paddingRight: t.space[2], opacity: pressed ? 0.6 : 1 })}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
+          <Text variant="title2" tone="accent" strong numeric>{mmss(remaining)}</Text>
+          <Icon name="edit" color={t.colors.textAccent} />
+        </View>
         <Text variant="footnote" tone="secondary">
           {rest.label}{rest.progress ? ` / 남은 세트 ${rest.progress.remaining}/${rest.progress.total}` : ''}
         </Text>
-      </View>
-      {remaining > 0 && <>
-        <Button title="−30초" accessibilityLabel="휴식 30초 줄이기" variant="plain" onPress={() => adjust(-30)} />
-        <Button title="+30초" accessibilityLabel="휴식 30초 늘리기" variant="plain" onPress={() => adjust(30)} />
-      </>}
-      <Button title={remaining === 0 ? '휴식 완료 확인' : '휴식 건너뛰기'} icon={remaining === 0 ? 'done' : 'skip'} iconOnly
-        variant="secondary" onPress={() => stopRest(rest.sessionId, rest.id)} />
+      </Pressable>
+      <Button title="−10초" accessibilityLabel="휴식 10초 줄이기" variant="plain" onPress={() => restart(Math.max(1, remaining - 10))} />
+      <Button title="+10초" accessibilityLabel="휴식 10초 늘리기" variant="plain" onPress={() => restart(remaining + 10)} />
+      <Button title="휴식 건너뛰기" icon="skip" iconOnly variant="secondary" onPress={() => stopRest(rest.sessionId, rest.id)} />
     </View>
-    {rest.alerts === 'off' && remaining > 0 && <Text variant="caption1" tone="secondary">휴식 종료 알림 꺼짐</Text>}
+    {rest.alerts === 'off' && <Text variant="caption1" tone="secondary">휴식 종료 알림 꺼짐</Text>}
+    {picking && <RestTimeSheet title="휴식 시간 바꾸기" action="이 시간으로 바꾸기" initial={remaining}
+      close={() => setPicking(false)} onPick={restart} />}
   </SafeAreaView>
 }
 
-function ManualRest({ session, exercise, progress, close }: {
-  session: Session; exercise?: string; progress?: RestState['progress']; close: () => void
+/** 휴식 시간 고르기: 10초씩 미세 조정하거나 자주 쓰는 시간으로 바로 바꾼다 */
+function RestTimeSheet({ title, action, initial, close, onPick }: {
+  title: string; action: string; initial: number; close: () => void; onPick: (seconds: number) => void
 }) {
   const t = useTheme()
-  const [seconds, setSeconds] = useState(90)
-  const presets = [60, 90, 120, 180]
-  const step = (delta: number) => setSeconds((value) => Math.min(3600, Math.max(15, value + delta)))
-  return <PageSheet compact title="휴식 직접 시작" close={close} footer={<Button title="휴식 시작"
-    onPress={() => { startRest(session.id, `${session.id}:manual`, seconds, exercise ?? '운동 휴식', progress); close() }} />}>
+  const [seconds, setSeconds] = useState(initial)
+  const presets = [60, 90, 120, 180, 300]
+  const step = (delta: number) => setSeconds((value) => Math.min(3600, Math.max(10, value + delta)))
+  return <PageSheet compact title={title} close={close} footer={<Button title={action} onPress={() => { onPick(seconds); close() }} />}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
-      <Button title="15초 줄이기" icon="remove" iconOnly variant="secondary" disabled={seconds <= 15} onPress={() => step(-15)} />
+      <Button title="10초 줄이기" icon="remove" iconOnly variant="secondary" disabled={seconds <= 10} onPress={() => step(-10)} />
       <Text variant="largeTitle" strong numeric accessibilityLiveRegion="polite" style={{ flex: 1, textAlign: 'center' }}>{mmss(seconds)}</Text>
-      <Button title="15초 늘리기" icon="add" iconOnly variant="secondary" disabled={seconds >= 3600} onPress={() => step(15)} />
+      <Button title="10초 늘리기" icon="add" iconOnly variant="secondary" disabled={seconds >= 3600} onPress={() => step(10)} />
     </View>
     <Segmented label="자주 쓰는 휴식 시간" values={presets.map(mmss)} selectedIndex={presets.indexOf(seconds)}
       onChange={(index) => setSeconds(presets[index] ?? seconds)} />
@@ -376,7 +378,7 @@ export default function WorkoutScreen() {
         {!editing && watch && <Text variant="footnote" tone="error">{watch.streak >= 2 ? `보상작용 ${watch.streak}회 연속` : `보상작용 최근 ${WATCH_WINDOW}회 중 ${watch.count}회`}</Text>}
         {!editing && prefill?.bGroup?.kind === 'revert' && <Text variant="footnote" tone="error">감각 저하로 이전 무게 {prefill.bGroup.to}kg 권장</Text>}
         {entry.sets.map((set, i) => {
-          const ordinal = entry.sets.slice(0, i + 1).filter((s) => Boolean(s.warmup) === Boolean(set.warmup)).length
+          const ordinal = setOrdinal(entry.sets, i)
           const patch = (p: Partial<SetRecord>) => save((s) => applyPatchSet(s, key, i, p))
           // 세트에 고유 id가 없어 개수가 바뀌면 다시 그린다 — 밀어 둔 칸이 옆 세트로 옮겨 가지 않게
           return <View key={`${i}/${entry.sets.length}`} style={{ gap: t.space[1] }}>
@@ -406,6 +408,7 @@ export default function WorkoutScreen() {
           { title: '워밍업', accessibilityLabel: '워밍업 추가', onPress: () => { stopRest(workout.id); save((s) => applyAddSet(s, key, { warmup: true })) } },
           { title: entry.skipped ? '건너뛰기 해제' : '건너뛰기', onPress: () => save((s) => applySkipped(s, key, !entry.skipped)), disabled: entry.sets.some((s) => s.done) },
         ]} />
+        <LabeledField label="종목 메모" placeholder="자극, 자세, 기구 상태 등" value={entry.sensoryNote ?? ''} onChange={(note) => save((s) => applySensoryNote(s, key, note))} maxLength={200} />
         {((!focused && exercise?.cueTip) || previousNote || entry.performedOrder !== null || line?.note || (!editing && prefill?.lastSets.length)) && <Collapsible title="자세와 직전 세트"><Panel>
           {!focused && exercise?.cueTip && <Text tone="secondary">{exercise.cueTip}</Text>}
           {line?.note && <Text variant="footnote" tone="secondary">{line.note}</Text>}
@@ -424,7 +427,7 @@ export default function WorkoutScreen() {
               onPress={() => save((s) => applyPain(s, key, entry.pain ? undefined : { note: '' }))} />
           </Panel>
           <Panel>
-            {entry.pain && <LabeledField label="통증 메모" placeholder="예: 왼쪽 어깨 앞쪽, 찌릿함" value={entry.pain.note} onChange={(note) => save((s) => applyPain(s, key, { note }))} />}
+            {entry.pain && <LabeledField label="통증 메모" placeholder="예: 왼쪽 어깨 앞쪽, 찌릿함" maxLength={100} value={entry.pain.note} onChange={(note) => save((s) => applyPain(s, key, { note }))} />}
             {line?.group === 'B' && <ButtonRow items={([0, 1, 2, 3] as const).map((score) => ({
               title: `감각 ${score}${entry.sensoryScore === score ? ' ✓' : ''}`,
               onPress: () => save((s) => applySensoryScore(s, key, score)),
@@ -435,7 +438,6 @@ export default function WorkoutScreen() {
               onPress: () => save((s) => applyCompensation(s, key, serializeCompensation({ ...comp, signs: comp.signs.includes(sign) ? comp.signs.filter((x) => x !== sign) : [...comp.signs, sign] }))),
             }))} />}
             <DraftField label="보상작용 직접 입력" value={comp.free} onChange={(free) => save((s) => applyCompensation(s, key, serializeCompensation({ ...comp, free })))} />
-            <LabeledField label="운동 메모" value={entry.sensoryNote ?? ''} onChange={(note) => save((s) => applySensoryNote(s, key, note))} />
           </Panel>
         </Collapsible>
         <Collapsible title="지난 기록">
@@ -444,7 +446,7 @@ export default function WorkoutScreen() {
         {/* 기구 세팅은 한 번 맞추면 잘 안 바꾸니 컨디션과 떼어 맨 아래에 둔다 */}
         <Collapsible title={`기구 설정 · ${describeScale(scale)}`}>
           <Panel>
-            <LabeledField label="기구 설정 메모" placeholder="예: 시트 3칸, 등받이 2번" value={settings?.note ?? ''} onChange={(note) => setNote({ note })} multiline />
+            <LabeledField label="기구 설정 메모" maxLength={200} placeholder="예: 시트 3칸, 등받이 2번" value={settings?.note ?? ''} onChange={(note) => setNote({ note })} multiline />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
               <Text tone="secondary" style={{ flex: 1 }}>무게 증감 단위(kg)</Text>
               <View style={{ width: 96 }}>
@@ -479,7 +481,7 @@ export default function WorkoutScreen() {
   const sessionDetails = <>
     <LabeledField label="운동 메모" value={workout.sessionNote ?? ''} onChange={(sessionNote) => save((s) => ({ ...s, sessionNote }))} multiline />
   </>
-  return <Screen scrollReset={scrollReset} footer={activeRest ? <RestDock rest={activeRest} /> : null}>
+  return <Screen scrollReset={scrollReset} footer={activeRest ? <RestDock key={activeRest.at} rest={activeRest} /> : null}>
     <Stack.Screen options={{
       headerShown: true, title: editing ? '운동 기록' : title,
       // iOS 26의 화면 어디서나 밀어 뒤로 가기가 세트 칸 밀기(삭제)를 가로채므로 가장자리 밀기만 남긴다
@@ -513,7 +515,8 @@ export default function WorkoutScreen() {
       {/* 디로드·복귀 조정은 헤더 제목이 잘려도 보이도록 여기 적는다 */}
       {statusLine !== '' && <Text variant="footnote" tone={workout.mode === 'normal' ? 'secondary' : 'accent'} numeric>{statusLine}</Text>}
     </View>}
-    {!editing && restOpen && <ManualRest session={workout} exercise={restEntry && exerciseName(restEntry.recordKey)} progress={restProgress(restEntry)} close={() => setRestOpen(false)} />}
+    {!editing && restOpen && <RestTimeSheet title="휴식 직접 시작" action="휴식 시작" initial={90} close={() => setRestOpen(false)}
+      onPick={(seconds) => startRest(workout.id, `${workout.id}:manual`, seconds, restEntry ? exerciseName(restEntry.recordKey) : '운동 휴식', restProgress(restEntry))} />}
     {!editing && finishing && <PageSheet title="운동 마치기" close={() => setFinishing(false)}
       footer={<Button title="운동 저장" onPress={finish} />}>
       <Section tone="accent"><Panel>
@@ -632,7 +635,7 @@ function DraftField({ label, value, onChange }: { label: string; value: string; 
   const [draft, setDraft] = useState<string | null>(null)
   return <View style={{ gap: t.space[1] }}>
     <Text variant="footnote" tone="secondary">{label}</Text>
-    <TextField accessibilityLabel={label} value={draft ?? value} autoComplete="off" textContentType="none"
+    <TextField accessibilityLabel={label} value={draft ?? value} maxLength={100} autoComplete="off" textContentType="none"
       onChangeText={(text) => { setDraft(text); onChange(text) }} onBlur={() => setDraft(null)} />
   </View>
 }
