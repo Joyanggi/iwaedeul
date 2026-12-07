@@ -515,7 +515,8 @@ export default function WorkoutScreen() {
         </View>}
         {cardioRecords.map((cardio, index) => <Text key={index} variant="footnote" tone="secondary">{cardioText(cardio)}</Text>)}
       </Panel></Section>
-      {healthWorkoutStatus() !== 'unsupported' && healthWorkoutFrom(workout) &&
+      {/* 자동 저장이 켜져 있으면 마칠 때 이미 저장했으므로 수동 버튼은 자동 저장을 끈 기기에만 보인다 */}
+      {healthWorkoutStatus() !== 'unsupported' && healthWorkoutStatus() !== 'on' && healthWorkoutFrom(workout) &&
         <Button title="Apple 건강에 보내기" icon="health" variant="secondary" disabled={exportingHealth} onPress={() => { void exportHealth() }} />}
     </> : <View style={{ gap: t.space[2] }}>
       <ProgressBar thin label="운동 진행" value={plannedUnits > 0 ? completedUnits / plannedUnits : 0} />
