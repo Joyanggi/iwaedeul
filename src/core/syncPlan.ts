@@ -1,5 +1,5 @@
 import { SYNC_BOOKKEEPING_KEYS, type BackupTables } from './backup'
-import { GYMBOX_CATALOG, GYMBOX_ROUTINE } from './gymbox'
+import { GYMBOX_CATALOG, GYMBOX_INSTALLED_KEY, GYMBOX_ROUTINE } from './gymbox'
 import { HABIT_REMINDERS_KEY } from './habitReminders'
 import { isSecretSettingKey } from './secrets'
 import { BUNDLED_DIET_PLANS, BUNDLED_EXERCISES, BUNDLED_ROUTINE } from './seed'
@@ -29,6 +29,7 @@ const deviceSettingKeys = new Set([
   'themePreference',
   'ignoreSilent',
   HABIT_REMINDERS_KEY,
+  GYMBOX_INSTALLED_KEY,
 ])
 
 export interface SyncKey {

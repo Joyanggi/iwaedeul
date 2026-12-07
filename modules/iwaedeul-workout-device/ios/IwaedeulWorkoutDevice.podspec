@@ -11,4 +11,6 @@ Pod::Spec.new do |spec|
   spec.static_framework = true
   spec.dependency 'ExpoModulesCore'
   spec.source_files = '*.swift'
+  # 휴식 끝 알림에 붙이는 마스코트 썸네일
+  spec.resources = ['RestMascot.png']
 end

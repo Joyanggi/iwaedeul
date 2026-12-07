@@ -1,5 +1,5 @@
 import { eq, isNull } from 'drizzle-orm'
-import { GYMBOX_CATALOG, GYMBOX_ROUTINE } from '../core/gymbox'
+import { GYMBOX_CATALOG, GYMBOX_INSTALLED_KEY, GYMBOX_ROUTINE } from '../core/gymbox'
 import { isSecretSettingKey } from '../core/secrets'
 import { pickActiveRoutine } from '../core/readModel'
 import { exerciseInUse, routineExerciseIds, usedKeys } from '../core/routineEdit'
@@ -35,6 +35,10 @@ export function installExerciseLibrary(db: AppDb, existing: Exercise[]): boolean
   return true
 }
 
+function gymboxInstalled(db: AppDb) {
+  return db.select({ body: t.settings.body }).from(t.settings).where(eq(t.settings.key, GYMBOX_INSTALLED_KEY)).get()?.body.value === true
+}
+
 export function seedNewInstall(db: AppDb) {
   db.transaction((tx) => {
     if (tx.select({ id: t.routines.id }).from(t.routines).get()) return
@@ -43,7 +47,12 @@ export function seedNewInstall(db: AppDb) {
     tx.insert(t.exercises).values(GYMBOX_CATALOG.map(exerciseRow)).onConflictDoNothing().run()
     for (const plan of BUNDLED_DIET_PLANS) tx.insert(t.dietPlans).values(dietPlanRow(plan)).onConflictDoNothing().run()
     writeSetting(tx, 'activeRoutineId', GYMBOX_ROUTINE.id)
+    writeSetting(tx, GYMBOX_INSTALLED_KEY, true)
   })
+}
+
+export function needsGymboxInstall(db: AppDb) {
+  return !gymboxInstalled(db) || !db.select({ id: t.dietPlans.id }).from(t.dietPlans).get()
 }
 
 export function installGymbox(db: AppDb) {
@@ -52,7 +61,10 @@ export function installGymbox(db: AppDb) {
     const active = tx.select({ body: t.settings.body }).from(t.settings).where(eq(t.settings.key, 'activeRoutineId')).get()?.body.value
     const selected = pickActiveRoutine(previous, typeof active === 'string' ? active : null)
     if (selected && selected.id !== active) writeSetting(tx, 'activeRoutineId', selected.id)
-    tx.insert(t.routines).values(routineRow(GYMBOX_ROUTINE)).onConflictDoNothing().run()
+    if (!gymboxInstalled(tx)) {
+      tx.insert(t.routines).values(routineRow(GYMBOX_ROUTINE)).onConflictDoNothing().run()
+      writeSetting(tx, GYMBOX_INSTALLED_KEY, true)
+    }
     if (!tx.select({ id: t.dietPlans.id }).from(t.dietPlans).get()) {
       for (const plan of BUNDLED_DIET_PLANS) tx.insert(t.dietPlans).values(dietPlanRow(plan)).run()
     }
@@ -131,7 +143,7 @@ export function deleteRoutine(db: AppDb, id: string) {
   db.transaction((tx) => {
     const stored = tx.select().from(t.routines).all()
     const active = tx.select({ body: t.settings.body }).from(t.settings).where(eq(t.settings.key, 'activeRoutineId')).get()?.body.value
-    if (stored.length <= 1 || active === id || id === BUNDLED_ROUTINE.id || id === GYMBOX_ROUTINE.id) throw new Error('이 루틴은 삭제할 수 없습니다.')
+    if (stored.length <= 1 || active === id) throw new Error('이 루틴은 삭제할 수 없습니다.')
     if (tx.select({ id: t.sessions.id }).from(t.sessions).where(eq(t.sessions.routineId, id)).get()) {
       throw new Error('이 루틴에 연결된 운동 기록이 있습니다.')
     }

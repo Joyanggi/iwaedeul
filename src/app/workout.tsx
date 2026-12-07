@@ -35,6 +35,7 @@ import { restFor, startRest, stopRest, useRestCountdown, type RestState } from '
 import { SetInputs } from '../session/SetInputs'
 import { TempoGuide, type GuideRequest } from '../session/TempoGuide'
 import { WorkoutSummary } from '../session/WorkoutSummary'
+import { FinishReport } from '../session/FinishReport'
 
 function restProgress(entry?: SessionEntry) {
   const total = entry ? workSetRows(entry) : 0
@@ -105,6 +106,7 @@ export default function WorkoutScreen() {
   const [remap, setRemap] = useState(false)
   const [swapKey, setSwapKey] = useState<string | null>(null)
   const [exportingHealth, setExportingHealth] = useState(false)
+  const [healthSaved, setHealthSaved] = useState<boolean | null>(null)
   const [scrollReset, setScrollReset] = useState(0)
   const [focus, setFocus] = useState(true)
   const [focusIndex, setFocusIndex] = useState<number | null>(null)
@@ -121,6 +123,11 @@ export default function WorkoutScreen() {
   const { catalog, allDays } = shownRoutine ? buildRoutineBundle(shownRoutine, tables.exercises) : { catalog: new Map(tables.exercises.map((e) => [e.id, e])), allDays: [] }
   const day = shownRoutine && findDayForRecord(shownRoutine, workout.dayId)
   const title = day?.name ?? workout.dayId
+  // 막 마친 운동은 간결한 보고만 보여 주고, 고치기는 기록 탭(?id=)에서만 한다
+  if (finishedId) return <Screen>
+    <Stack.Screen options={{ headerShown: true, title: '운동 완료', headerStyle: { backgroundColor: t.colors.bgBody }, headerTintColor: t.colors.textPrimary, headerShadowVisible: false }} />
+    <FinishReport session={workout} sessions={tables.sessions} catalog={catalog} title={title} healthSaved={healthSaved} onDone={() => router.back()} />
+  </Screen>
   const gymbox = shownRoutine?.program === 'gymbox-v3'
   const defaultStep = shownRoutine?.rules.weightIncrementKg ?? 2.5
   const scales = buildScaleMap(tables.exerciseNotes, defaultStep)
@@ -171,7 +178,7 @@ export default function WorkoutScreen() {
   }
 
   function finish() {
-    try { if (!finishSession(workout.id)) return } catch { Alert.alert('운동을 저장하지 못했습니다.'); return }
+    try { if (!finishSession(workout.id, setHealthSaved)) return } catch { Alert.alert('운동을 저장하지 못했습니다.'); return }
     stopRest(workout.id)
     setFinishedId(workout.id)
     setFinishing(false)
@@ -500,7 +507,7 @@ export default function WorkoutScreen() {
     }} />
     {editing ? <>
       <Section tone="accent"><Panel>
-        <Text variant="footnote" tone="accent" strong>{finishedId ? '운동을 저장했어요' : calendarDayLabel(workout.date)}</Text>
+        <Text variant="footnote" tone="accent" strong>{calendarDayLabel(workout.date)}</Text>
         <Text variant="title1" strong accessibilityRole="header">{title}</Text>
         {workSetCount > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[4] }}>
           {stat('완료 세트', `${totalDoneSets(workout)}세트`)}

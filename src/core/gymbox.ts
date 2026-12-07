@@ -141,6 +141,9 @@ const reduced = [
 ]
 const nominalTargets = { 상부가슴: 6, 가슴: 5, 광배: 7, '등 두께': 6, 측면어깨: 8, 후면어깨: 5, 전면어깨: 2, '이두·상완근': 5, 삼두: 4, 대퇴사두근: 5, 햄스트링: 3, 대둔근: 5, 중둔근: 2, '복근·코어': 5 }
 
+/** 짐박스 루틴을 이 기기에 한 번 깔았는지. 깐 뒤에는 사용자가 지워도 다시 깔지 않는다(웹 시절 seededRoutineRevision과 다른 키) */
+export const GYMBOX_INSTALLED_KEY = 'gymboxInstalled'
+
 export const GYMBOX_ROUTINE: RoutineTemplate = {
   id: GYMBOX_ID, name: 'GYMBOXX 분당정자점 · 피지크 v3.0', version: '3.0',
   seedRevision: 1, createdAt: '2026-12-07T00:00:00+09:00', isActive: true,

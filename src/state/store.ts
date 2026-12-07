@@ -4,7 +4,8 @@ import { db, dbReady } from '../db/client'
 import { mergeExerciseCatalog } from '../db/managedExercises'
 import { readAllTables } from '../db/readAll'
 import * as records from '../db/records'
-import { writeHealthWorkout } from '../platform/workoutDevice'
+import type { Session } from '../core/types'
+import { healthWorkoutStatus, setHealthWorkoutSync, writeHealthWorkout } from '../platform/workoutDevice'
 
 type Snapshot = { tables: BackupTables | null; failed: boolean; revision: number }
 let snapshot: Snapshot = { tables: null, failed: false, revision: 0 }
@@ -34,7 +35,7 @@ function replaceRow<K extends keyof BackupTables>(
 
 export function refreshRecords(changed = false) {
   let tables = readAllTables(db)
-  if (tables.routines.length > 0 && (!tables.routines.some((r) => r.program === 'gymbox-v3') || tables.dietPlans.length === 0)) {
+  if (tables.routines.length > 0 && records.needsGymboxInstall(db)) {
     records.installGymbox(db)
     tables = readAllTables(db)
   }
@@ -71,15 +72,21 @@ export function changeSession(id: string, change: Parameters<typeof records.upda
   return value
 }
 
+/** 건강 앱 권한을 한 번도 묻지 않은 기기('unset')만 처음 운동을 마칠 때 묻고 자동 저장을 켠다. 거절하거나 설정에서 끄면 다시 켜지 않는다 */
+async function saveToHealth(session: Session) {
+  if (healthWorkoutStatus() === 'unset') await setHealthWorkoutSync(true)
+  return writeHealthWorkout(session, true)
+}
+
 /** 로컬 완료를 먼저 확정한다. 건강 연동이 실패해도 운동 기록을 보존한다. */
-export function finishSession(id: string) {
+export function finishSession(id: string, onHealth?: (saved: boolean) => void) {
   let justFinished = false
   const session = changeSession(id, (current) => {
     if (current.endedAt) return current
     justFinished = true
     return { ...current, endedAt: new Date().toISOString() }
   })
-  if (session && justFinished) void writeHealthWorkout(session, true).catch(() => undefined)
+  if (session && justFinished) void saveToHealth(session).then((saved) => onHealth?.(saved), () => onHealth?.(false))
   return session
 }
 

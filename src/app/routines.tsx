@@ -1,8 +1,6 @@
 import { Stack, useRouter } from 'expo-router'
 import { Alert, View } from 'react-native'
-import { GYMBOX_ROUTINE } from '../core/gymbox'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../core/readModel'
-import { BUNDLED_ROUTINE } from '../core/seed'
 import { GymboxProgram } from '../routine/GymboxProgram'
 import { removeRoutine, saveRoutine, useRecords } from '../state/store'
 import { Badge, Button, Collapsible, ListRow, Screen, Section, Text, useTheme } from '../ui'
@@ -37,7 +35,7 @@ export default function RoutinesScreen() {
           <Button title={`${r.name} 편집`} icon="edit" iconOnly variant="secondary" disabled={blocked}
             onPress={() => router.push({ pathname: '/routine-editor', params: { id: r.id } })} />
         </View>
-        {r.id !== active?.id && r.id !== BUNDLED_ROUTINE.id && r.id !== GYMBOX_ROUTINE.id && <View style={{ flexDirection: 'row' }}>
+        {r.id !== active?.id && <View style={{ flexDirection: 'row' }}>
           <Button title={`${r.name} 삭제`} icon="trash" iconOnly variant="plain"
             onPress={() => Alert.alert('루틴을 삭제할까요?', r.name, [
             { text: '취소', style: 'cancel' },
