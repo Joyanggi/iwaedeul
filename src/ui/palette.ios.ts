@@ -13,6 +13,8 @@ export const colorsIOS = {
     borderEmphasized: '#7A7F88',
     // 외곽선 버튼: 회색 기본 테두리 대신 강조색을 옅게 깐 테두리
     borderAccent: '#B8CFF5',
+    // 탭 바 위 진행 중 운동 줄: 유리 위에 강조색을 옅게 깐다
+    accessoryTint: '#1E66E01F',
     textPrimary: '#111114',
     textSecondary: '#55575E',
     textDisabled: '#5F6168',
@@ -36,6 +38,7 @@ export const colorsIOS = {
     border: '#2E2E35',
     borderEmphasized: '#6E6E7A',
     borderAccent: '#2B4675',
+    accessoryTint: '#7DB0FF29',
     textPrimary: '#F5F5F7',
     textSecondary: '#A8A8B3',
     textDisabled: '#9A9AA5',

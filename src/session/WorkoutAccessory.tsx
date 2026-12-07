@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router'
 import { NativeTabs } from 'expo-router/native-tabs'
+import { useMemo } from 'react'
 import { Pressable, View } from 'react-native'
 import { mmss } from '../core/dates'
 import { nextSetOf } from '../core/focusNavigation'
@@ -19,18 +20,21 @@ export function WorkoutAccessory({ session }: { session: Session }) {
   const rest = tables ? restFor(tables.settings) : null
   const remaining = useRestCountdown(rest?.sessionId === session.id ? rest : null)
   const routine = tables?.routines.find((r) => r.id === session.routineId)
-  const catalog = routine && tables ? buildRoutineBundle(routine, tables.exercises).catalog : new Map(tables?.exercises.map((e) => [e.id, e]))
+  // 휴식 중에는 0.25초마다 다시 그리므로 종목 목록은 기록이 바뀔 때만 새로 만든다
+  const catalog = useMemo(() => routine && tables ? buildRoutineBundle(routine, tables.exercises).catalog : new Map(tables?.exercises.map((e) => [e.id, e])), [routine, tables])
   const next = nextSetOf(session.entries)
   const name = next && exerciseLabel(catalog, parseRecordKey(next.recordKey).exerciseId)
   const nextText = !next ? '모든 세트 완료 · 운동 화면에서 마치기'
     : next.cardio ? `${name} · 유산소 ${next.cardio.minutes}분`
     : `${name} · ${next.set.warmup ? '워밍업' : '세트'} ${next.ordinal} · ${formatWeight(next.set.weight)}kg × ${next.set.reps}회`
-  const resting = remaining !== null
-  const title = resting ? (remaining === 0 ? '휴식 끝' : `휴식 ${mmss(remaining)}`) : '운동 중'
+  // 휴식이 끝나면(0초) 휴식 표시를 거두고 다음 세트로 돌아간다
+  const resting = !!remaining
+  const title = remaining ? `휴식 ${mmss(remaining)}` : '운동 중'
   const inline = placement === 'inline'
   return <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${resting ? '다음 ' : ''}${nextText}, 운동 화면 열기`}
     onPress={() => router.push('/workout')}
-    style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: t.space[3], paddingHorizontal: t.space[4] }}>
+    style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: t.space[3], paddingHorizontal: t.space[4],
+      borderRadius: t.radius.page, backgroundColor: t.colors.accessoryTint }}>
     <Icon name={resting ? 'timer' : 'strength'} color={t.colors.textAccent} />
     {inline
       ? <Text variant="footnote" strong numeric numberOfLines={1} style={{ flex: 1 }}>{resting ? title : nextText}</Text>

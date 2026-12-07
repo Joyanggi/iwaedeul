@@ -71,7 +71,7 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
   function commit() {
     if (!line) return
     if (!line.cardio && (!line.muscle.trim() || line.repMin > line.repMax)) {
-      Alert.alert('종목 설정을 확인해 주세요', !line.muscle.trim() ? '주 부위를 골라 주세요.' : '최소 반복은 최대 반복보다 클 수 없습니다.')
+      Alert.alert('종목 설정을 확인해 주세요', !line.muscle.trim() ? '주로 쓰는 부위를 입력해 주세요.' : '최소 반복은 최대 반복보다 클 수 없습니다.')
       return
     }
     Keyboard.dismiss()
@@ -120,16 +120,7 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
                   }} />
                 </View>)}
               </View>)}
-              {/* 주 부위는 종목에서 정해진다. 카탈로그에 부위가 없는 종목만 한 번 고르게 한다 */}
-              {line.muscle.trim() ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.space[3] }}>
-                <Text tone="secondary">주 부위</Text>
-                <Text strong>{line.muscle}</Text>
-              </View> : <>
-                <Text variant="footnote" tone="secondary">주 부위 선택</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
-                  {MUSCLE_SUGGESTIONS.map((muscle) => <Button key={muscle} title={muscle} variant="secondary" onPress={() => patch({ muscle })} />)}
-                </View>
-              </>}
+              <LabeledField label="주 부위" maxLength={20} value={line.muscle} onChange={(muscle) => patch({ muscle })} />
             </Panel>
           </Section>
           </>}

@@ -80,16 +80,15 @@ export function useRestSignal() {
 }
 
 export function useRestCountdown(rest: RestState | null) {
-  const [now, setNow] = useState(Date.now)
   const end = rest?.at
+  // 시각을 어느 휴식에서 잰 것인지 같이 들고 있는다 — 새 휴식이 시작된 첫 화면에 지난 시각으로 잰 큰 숫자가 비치지 않게
+  const [clock, setClock] = useState(() => ({ end, now: Date.now() }))
   useEffect(() => {
     if (!end) return
-    const id = setInterval(() => {
-      const tick = Date.now()
-      setNow(tick)
-      if (tick >= end) clearInterval(id)
-    }, 250)
-    return () => clearInterval(id)
+    const tick = () => { const now = Date.now(); setClock({ end, now }); return now }
+    const first = setTimeout(tick, 0)
+    const id = setInterval(() => { if (tick() >= end) clearInterval(id) }, 250)
+    return () => { clearTimeout(first); clearInterval(id) }
   }, [end])
-  return end ? Math.max(0, Math.ceil((end - now) / 1000)) : null
+  return end && clock.end === end ? Math.max(0, Math.ceil((end - clock.now) / 1000)) : null
 }
