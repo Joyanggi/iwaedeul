@@ -115,7 +115,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
       headerTintColor: t.colors.textPrimary,
       headerRight: () => <Button title="저장" accessibilityLabel="루틴 저장 및 적용" variant="plain" onPress={commit} disabled={disabled} />,
     }} />
-    <LabeledField label="루틴 이름" value={draft.name} onChange={(name) => setDraft((previous) => ({ ...previous, name }))} />
+    <LabeledField label="루틴 이름" maxLength={30} value={draft.name} onChange={(name) => setDraft((previous) => ({ ...previous, name }))} />
     <View style={{ gap: t.space[2] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text strong accessibilityRole="header">운동일</Text>
@@ -152,8 +152,8 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
           </View>
           {daySettings && <>
             <Divider />
-            <LabeledField label="운동일 이름" value={current.name} onChange={(name) => patchDay((day) => ({ ...day, name }))} />
-            <LabeledField label="운동일 설명" value={current.subtitle} onChange={(subtitle) => patchDay((day) => ({ ...day, subtitle }))} multiline />
+            <LabeledField label="운동일 이름" maxLength={20} value={current.name} onChange={(name) => patchDay((day) => ({ ...day, name }))} />
+            <LabeledField label="운동일 설명" maxLength={200} value={current.subtitle} onChange={(subtitle) => patchDay((day) => ({ ...day, subtitle }))} multiline />
             <View style={{ alignItems: 'flex-start' }}>
               <Button title="운동일 삭제" variant="destructive" icon="trash" onPress={() => removeDay(current)} />
             </View>

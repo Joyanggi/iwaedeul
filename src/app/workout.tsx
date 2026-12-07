@@ -29,7 +29,7 @@ import { Badge, Button, Collapsible, ListRow, PageSheet, ProgressBar, Screen, Se
 import { ButtonRow, LabeledField, NumberField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
 import { CardioFields } from '../session/CardioFields'
-import { nextPendingExercise, isPendingExercise } from '../core/focusNavigation'
+import { nextPendingExercise, isPendingExercise, setOrdinal } from '../core/focusNavigation'
 import { ExerciseHistoryRows } from '../session/ExerciseHistoryRows'
 import { restFor, startRest, stopRest, useRestCountdown, type RestState } from '../session/rest'
 import { SetInputs } from '../session/SetInputs'
@@ -376,7 +376,7 @@ export default function WorkoutScreen() {
         {!editing && watch && <Text variant="footnote" tone="error">{watch.streak >= 2 ? `보상작용 ${watch.streak}회 연속` : `보상작용 최근 ${WATCH_WINDOW}회 중 ${watch.count}회`}</Text>}
         {!editing && prefill?.bGroup?.kind === 'revert' && <Text variant="footnote" tone="error">감각 저하로 이전 무게 {prefill.bGroup.to}kg 권장</Text>}
         {entry.sets.map((set, i) => {
-          const ordinal = entry.sets.slice(0, i + 1).filter((s) => Boolean(s.warmup) === Boolean(set.warmup)).length
+          const ordinal = setOrdinal(entry.sets, i)
           const patch = (p: Partial<SetRecord>) => save((s) => applyPatchSet(s, key, i, p))
           // 세트에 고유 id가 없어 개수가 바뀌면 다시 그린다 — 밀어 둔 칸이 옆 세트로 옮겨 가지 않게
           return <View key={`${i}/${entry.sets.length}`} style={{ gap: t.space[1] }}>
@@ -406,6 +406,7 @@ export default function WorkoutScreen() {
           { title: '워밍업', accessibilityLabel: '워밍업 추가', onPress: () => { stopRest(workout.id); save((s) => applyAddSet(s, key, { warmup: true })) } },
           { title: entry.skipped ? '건너뛰기 해제' : '건너뛰기', onPress: () => save((s) => applySkipped(s, key, !entry.skipped)), disabled: entry.sets.some((s) => s.done) },
         ]} />
+        <LabeledField label="운동 메모" placeholder="자극, 자세, 기구 상태 등" value={entry.sensoryNote ?? ''} onChange={(note) => save((s) => applySensoryNote(s, key, note))} maxLength={200} />
         {((!focused && exercise?.cueTip) || previousNote || entry.performedOrder !== null || line?.note || (!editing && prefill?.lastSets.length)) && <Collapsible title="자세와 직전 세트"><Panel>
           {!focused && exercise?.cueTip && <Text tone="secondary">{exercise.cueTip}</Text>}
           {line?.note && <Text variant="footnote" tone="secondary">{line.note}</Text>}
@@ -424,7 +425,7 @@ export default function WorkoutScreen() {
               onPress={() => save((s) => applyPain(s, key, entry.pain ? undefined : { note: '' }))} />
           </Panel>
           <Panel>
-            {entry.pain && <LabeledField label="통증 메모" placeholder="예: 왼쪽 어깨 앞쪽, 찌릿함" value={entry.pain.note} onChange={(note) => save((s) => applyPain(s, key, { note }))} />}
+            {entry.pain && <LabeledField label="통증 메모" placeholder="예: 왼쪽 어깨 앞쪽, 찌릿함" maxLength={100} value={entry.pain.note} onChange={(note) => save((s) => applyPain(s, key, { note }))} />}
             {line?.group === 'B' && <ButtonRow items={([0, 1, 2, 3] as const).map((score) => ({
               title: `감각 ${score}${entry.sensoryScore === score ? ' ✓' : ''}`,
               onPress: () => save((s) => applySensoryScore(s, key, score)),
@@ -435,7 +436,6 @@ export default function WorkoutScreen() {
               onPress: () => save((s) => applyCompensation(s, key, serializeCompensation({ ...comp, signs: comp.signs.includes(sign) ? comp.signs.filter((x) => x !== sign) : [...comp.signs, sign] }))),
             }))} />}
             <DraftField label="보상작용 직접 입력" value={comp.free} onChange={(free) => save((s) => applyCompensation(s, key, serializeCompensation({ ...comp, free })))} />
-            <LabeledField label="운동 메모" value={entry.sensoryNote ?? ''} onChange={(note) => save((s) => applySensoryNote(s, key, note))} />
           </Panel>
         </Collapsible>
         <Collapsible title="지난 기록">
@@ -444,7 +444,7 @@ export default function WorkoutScreen() {
         {/* 기구 세팅은 한 번 맞추면 잘 안 바꾸니 컨디션과 떼어 맨 아래에 둔다 */}
         <Collapsible title={`기구 설정 · ${describeScale(scale)}`}>
           <Panel>
-            <LabeledField label="기구 설정 메모" placeholder="예: 시트 3칸, 등받이 2번" value={settings?.note ?? ''} onChange={(note) => setNote({ note })} multiline />
+            <LabeledField label="기구 설정 메모" maxLength={200} placeholder="예: 시트 3칸, 등받이 2번" value={settings?.note ?? ''} onChange={(note) => setNote({ note })} multiline />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
               <Text tone="secondary" style={{ flex: 1 }}>무게 증감 단위(kg)</Text>
               <View style={{ width: 96 }}>
@@ -632,7 +632,7 @@ function DraftField({ label, value, onChange }: { label: string; value: string; 
   const [draft, setDraft] = useState<string | null>(null)
   return <View style={{ gap: t.space[1] }}>
     <Text variant="footnote" tone="secondary">{label}</Text>
-    <TextField accessibilityLabel={label} value={draft ?? value} autoComplete="off" textContentType="none"
+    <TextField accessibilityLabel={label} value={draft ?? value} maxLength={100} autoComplete="off" textContentType="none"
       onChangeText={(text) => { setDraft(text); onChange(text) }} onBlur={() => setDraft(null)} />
   </View>
 }

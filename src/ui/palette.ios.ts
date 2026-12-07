@@ -11,6 +11,8 @@ export const colorsIOS = {
     fillNeutral: '#E9EBEF',
     border: '#E2E4E8',
     borderEmphasized: '#7A7F88',
+    // 외곽선 버튼: 회색 기본 테두리 대신 강조색을 옅게 깐 테두리
+    borderAccent: '#B8CFF5',
     textPrimary: '#111114',
     textSecondary: '#55575E',
     textDisabled: '#5F6168',
@@ -33,6 +35,7 @@ export const colorsIOS = {
     fillNeutral: '#2C2C33',
     border: '#2E2E35',
     borderEmphasized: '#6E6E7A',
+    borderAccent: '#2B4675',
     textPrimary: '#F5F5F7',
     textSecondary: '#A8A8B3',
     textDisabled: '#9A9AA5',

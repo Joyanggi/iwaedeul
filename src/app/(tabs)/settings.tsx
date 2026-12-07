@@ -107,7 +107,7 @@ export default function SettingsScreen() {
           } },
         ])
       }} />}
-      <LabeledField label="체중 (kg) · 보조 운동에 사용" numeric value={bodyWeight ?? (settingValue<number | null>(settings, 'bodyWeightKg', null)?.toString() ?? '')} onChange={setBodyWeight} />
+      <LabeledField label="체중 (kg) · 보조 운동에 사용" numeric maxLength={5} value={bodyWeight ?? (settingValue<number | null>(settings, 'bodyWeightKg', null)?.toString() ?? '')} onChange={setBodyWeight} />
       {bodyWeight !== null && <Button title="체중 저장" variant="secondary" disabled={bodyWeight.trim() !== '' && !(Number(bodyWeight.replace(',', '.')) > 0 && Number(bodyWeight.replace(',', '.')) <= 500)}
         onPress={() => { set('bodyWeightKg', bodyWeight.trim() ? Number(bodyWeight.replace(',', '.')) : null); setBodyWeight(null) }} />}
     </Panel></Section>}

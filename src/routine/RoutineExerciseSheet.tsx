@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Alert, FlatList, Keyboard, Linking, Modal, Pressable, ScrollView, View } from 'react-native'
+import { Alert, FlatList, Keyboard, Modal, Pressable, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { CommunityCatalog } from '../community/CommunityCatalog'
 import { completedEntryCardio } from '../core/cardio'
@@ -14,8 +14,6 @@ import { currentRecords, removeCustomExercise, saveCustomExercise } from '../sta
 import { Button, Collapsible, Divider, Icon, LabeledField, ListRow, NumberField, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
 import { MIN_TOUCH } from '../ui/theme'
 import { useReduceMotion } from '../ui/useReduceMotion'
-
-const exerciseSourceUrl = 'https://github.com/yuhonas/free-exercise-db/tree/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5'
 
 const groups = ['A', 'B', 'core'] as const
 const sources = ['전체', '최근', '초급', '직접 등록', '사용자 등록']
@@ -73,7 +71,7 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
   function commit() {
     if (!line) return
     if (!line.cardio && (!line.muscle.trim() || line.repMin > line.repMax)) {
-      Alert.alert('종목 설정을 확인해 주세요', !line.muscle.trim() ? '주로 쓰는 부위를 입력해 주세요.' : '최소 반복은 최대 반복보다 클 수 없습니다.')
+      Alert.alert('종목 설정을 확인해 주세요', !line.muscle.trim() ? '주 부위를 골라 주세요.' : '최소 반복은 최대 반복보다 클 수 없습니다.')
       return
     }
     Keyboard.dismiss()
@@ -101,10 +99,6 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
               <Text strong>{base.catalog.primary.join(', ')}</Text>
               <Text variant="footnote" tone="secondary">{[exerciseCatalogEquipment(base).join(' · '), base.catalog.difficulty].filter(Boolean).join(' · ')}</Text>
               {!!base.catalog.secondary?.length && <Text variant="footnote" tone="secondary">보조 {base.catalog.secondary.join(' · ')}</Text>}
-              {base.id.startsWith('library-') && <Pressable style={{ alignSelf: 'flex-start', minHeight: MIN_TOUCH, justifyContent: 'center' }}
-                accessibilityRole="link" onPress={() => { void Linking.openURL(exerciseSourceUrl).catch(() => {}) }}>
-                <Text variant="footnote" tone="accent">Free Exercise DB</Text>
-              </Pressable>}
             </View>
           </View>}
           {base?.cueTip && <Text tone="secondary" variant="footnote">{base.cueTip}</Text>}
@@ -126,7 +120,16 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
                   }} />
                 </View>)}
               </View>)}
-              <LabeledField label="주 부위" value={line.muscle} onChange={(muscle) => patch({ muscle })} />
+              {/* 주 부위는 종목에서 정해진다. 카탈로그에 부위가 없는 종목만 한 번 고르게 한다 */}
+              {line.muscle.trim() ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.space[3] }}>
+                <Text tone="secondary">주 부위</Text>
+                <Text strong>{line.muscle}</Text>
+              </View> : <>
+                <Text variant="footnote" tone="secondary">주 부위 선택</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
+                  {MUSCLE_SUGGESTIONS.map((muscle) => <Button key={muscle} title={muscle} variant="secondary" onPress={() => patch({ muscle })} />)}
+                </View>
+              </>}
             </Panel>
           </Section>
           </>}
@@ -304,11 +307,11 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
 
   if (custom) return <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
     contentContainerStyle={{ padding: t.space[5], gap: t.space[4] }}>
-    <LabeledField label="운동 이름" value={custom.name} onChange={(name) => setCustom({ ...custom, name })} />
+    <LabeledField label="운동 이름" maxLength={40} value={custom.name} onChange={(name) => setCustom({ ...custom, name })} />
     {!custom.id && allowCardio && !onlyCardio && <Segmented label="운동 종류" values={['근력', '유산소']} selectedIndex={custom.cardio ? 1 : 0}
       onChange={(index) => setCustom({ ...custom, cardio: index === 1 })} />}
     {!custom.cardio && <>
-    <LabeledField label="주로 쓰는 부위" value={custom.muscle} onChange={(muscle) => setCustom({ ...custom, muscle })} />
+    <LabeledField label="주로 쓰는 부위" maxLength={20} value={custom.muscle} onChange={(muscle) => setCustom({ ...custom, muscle })} />
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
       {MUSCLE_SUGGESTIONS.map((muscle) => <Button key={muscle} title={muscle} variant={custom.muscle === muscle ? 'primary' : 'secondary'}
         onPress={() => setCustom({ ...custom, muscle })} />)}
