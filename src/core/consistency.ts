@@ -34,6 +34,34 @@ export function monthOrdinal(sessions: Session[], target: Session): number | nul
     (s.startedAt < target.startedAt || s.id === target.id)).length
 }
 
+/** 시작 시각 순으로 target까지(target 포함) 마친 운동만 */
+const upTo = (sessions: Session[], target: Session) =>
+  sessions.filter((s) => countsAsWorkout(s) && (s.startedAt < target.startedAt || s.id === target.id))
+
+/** 지금까지 마친 운동 중 몇 번째인지. 세지 않는 기록이면 null */
+export function workoutOrdinal(sessions: Session[], target: Session): number | null {
+  return countsAsWorkout(target) ? upTo(sessions, target).length : null
+}
+
+/** 완료 보고에서 크게 축하할 누적 횟수(짐워크·애슬로직의 "N번째 운동을 완료했어요") */
+const MILESTONES = [1, 10, 30, 50, 100, 200, 300, 500, 1000]
+export const isMilestone = (ordinal: number | null) => ordinal !== null && MILESTONES.includes(ordinal)
+
+/** 이 운동으로 이번 주 목표 횟수를 막 채웠는지 — 넘긴 뒤의 운동에서는 다시 축하하지 않는다.
+ * 홈 '이번 주 N / 목표회'의 큰 숫자(weekDots 합, 마친 운동 전부)와 같은 기준이다 */
+export function reachedWeekGoal(sessions: Session[], target: Session, goal: number): boolean {
+  if (goal <= 0 || !countsAsWorkout(target)) return false
+  const week = weekStart(target.date)
+  return upTo(sessions, target).filter((s) => weekStart(s.date) === week).length === goal
+}
+
+/** 같은 루틴·같은 Day를 지난번에 마친 기록 — 완료 보고의 "지난번보다" 비교 대상 */
+export function previousSameDay(sessions: Session[], target: Session): Session | undefined {
+  return sessions
+    .filter((s) => s.id !== target.id && countsAsWorkout(s) && s.routineId === target.routineId && s.dayId === target.dayId && s.startedAt < target.startedAt)
+    .reduce<Session | undefined>((latest, s) => !latest || s.startedAt > latest.startedAt ? s : latest, undefined)
+}
+
 /** 들어 올린 총무게를 사물에 빗댄다. 화면마다 비유가 다르지 않게 이 표 하나만 쓴다 */
 const ANALOGIES = [
   { kg: 11_000, name: '시내버스', unit: '대' },

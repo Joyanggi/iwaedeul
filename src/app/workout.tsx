@@ -23,19 +23,21 @@ import { availableSubstituteKeys, previewSubstitutes, routineSubstitutes } from 
 import { DEFAULT_A_ECCENTRIC, DEFAULT_COUNT_IN_SEC, tempoPhasesFor, type AEccentricSec, type CountInSec } from '../core/tempo'
 import { makeRecordKey, parseRecordKey, recordDayIdOf, type Phase, type Session, type SessionEntry, type SetRecord } from '../core/types'
 import { buildScaleMap, describeScale, isInverseKey, scaleFor } from '../core/weightScale'
-import { healthWorkoutStatus, tick, writeHealthWorkout } from '../platform/workoutDevice'
+import { celebrate, healthWorkoutStatus, tick, writeHealthWorkout } from '../platform/workoutDevice'
 import { changeSession, finishSession, removeSession, saveExerciseNote, useRecords } from '../state/store'
-import { Badge, Button, Collapsible, Icon, ListRow, PageSheet, ProgressBar, Screen, Section, Segmented, Text, TextField, useTheme } from '../ui'
+import { Badge, Button, Collapsible, Icon, ListRow, PageSheet, PopIn, ProgressBar, Screen, Section, Segmented, Text, TextField, useTheme } from '../ui'
 import { ButtonRow, LabeledField, NumberField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
 import { CardioFields } from '../session/CardioFields'
 import { nextPendingExercise, isPendingExercise, setOrdinal } from '../core/focusNavigation'
 import { ExerciseHistoryRows } from '../session/ExerciseHistoryRows'
 import { restFor, startRest, stopRest, useRestCountdown, type RestState } from '../session/rest'
+import { restNotice } from '../session/nextSet'
 import { SetInputs } from '../session/SetInputs'
 import { TempoGuide, type GuideRequest } from '../session/TempoGuide'
 import { WorkoutSummary } from '../session/WorkoutSummary'
-import { FinishReport } from '../session/FinishReport'
+import { FinishReport, prValue } from '../session/FinishReport'
+import { detectPrs, PR_LABEL, topPrPerRecord, type PrHit } from '../core/pr'
 import { homeModel } from '../home/homeModel'
 
 function restProgress(entry?: SessionEntry) {
@@ -131,8 +133,10 @@ export default function WorkoutScreen() {
     const home = homeModel({ tables, today: todayLocal(), now: new Date(), applyReturn: false, dismissed: {} })
     const next = home.empty ? undefined : { name: home.card.dayName, detail: home.card.subtitle || home.card.exerciseLine }
     return <Screen>
-    <Stack.Screen options={{ headerShown: true, title: '운동 완료', headerStyle: { backgroundColor: t.colors.bgBody }, headerTintColor: t.colors.textPrimary, headerShadowVisible: false }} />
-    <FinishReport session={workout} sessions={tables.sessions} catalog={catalog} title={title} healthSaved={healthSaved} next={next} onDone={() => router.back()} />
+    {/* 운동 화면에서 넘어오면 머리 오른쪽 버튼(휴식·마치기)이 남아 있어 비운다 */}
+    <Stack.Screen options={{ headerShown: true, title: '운동 완료', headerStyle: { backgroundColor: t.colors.bgBody }, headerTintColor: t.colors.textPrimary, headerShadowVisible: false,
+      headerRight: () => null, unstable_headerRightItems: () => [] }} />
+    <FinishReport session={workout} sessions={tables.sessions} catalog={catalog} title={title} healthSaved={healthSaved} next={next} weekGoal={home.empty ? 0 : home.week.target} onDone={() => router.back()} />
   </Screen>
   }
   const gymbox = shownRoutine?.program === 'gymbox-v3'
@@ -140,6 +144,9 @@ export default function WorkoutScreen() {
   const scales = buildScaleMap(tables.exerciseNotes, defaultStep)
   const watches = compensationWatches(tables.sessions)
   const volume = Math.round(totalVolume(workout, (key) => isInverseKey(catalog, key)) * 10) / 10
+  // 운동 중에 세운 새 기록 — 세트를 체크하는 그 순간 종목 위에 띄운다(애슬로직·짐워크)
+  const livePrs = (target: Session) => livePrMap(tables.sessions, target, (key) => isInverseKey(catalog, key))
+  const prs = editing ? new Map<string, PrHit>() : livePrs(workout)
   const stat = (label: string, value: string) => <View key={label} style={{ flex: 1, minWidth: 105, gap: t.space[1] }}>
     <Text variant="footnote" tone="secondary">{label}</Text>
     <Text variant="title2" strong numeric>{value}</Text>
@@ -192,7 +199,7 @@ export default function WorkoutScreen() {
   }
 
   function discard() {
-    Alert.alert(editing ? '이 운동 기록을 삭제할까요?' : '진행 중인 운동을 버릴까요?', '이 운동의 입력 내용이 삭제됩니다.', [
+    Alert.alert(editing ? '이 운동 기록을 삭제할까요?' : '진행 중인 운동을 버릴까요?', editing ? '삭제한 기록은 되돌릴 수 없어요. 로그인한 다른 기기에서도 지워져요.' : '이 운동의 입력 내용이 삭제됩니다.', [
       { text: '취소', style: 'cancel' },
       { text: editing ? '삭제' : '버리기', style: 'destructive', onPress: () => {
         try { removeSession(workout.id); stopRest(workout.id); setFinishing(false); router.back() } catch { Alert.alert('운동을 삭제하지 못했습니다.') }
@@ -233,8 +240,13 @@ export default function WorkoutScreen() {
     const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry)
     const updated = next.entries.find((entry) => entry.recordKey === key)
     if (updated?.sets[index]?.done) {
-      tick()
-      startRest(workout.id, owner, line?.restSec ?? 90, exerciseName(key), restProgress(updated))
+      const before = prs.get(key)
+      const after = livePrs(next).get(key)
+      // 새 기록이 생기거나 더 올라간 세트만 축하 진동, 나머지는 가벼운 체크 진동
+      if (after && (!before || after.kind !== before.kind || after.value > before.value)) celebrate()
+      else tick()
+      // 휴식 끝 알림에는 방금 끝낸 종목 대신 다음에 할 세트를 적는다(Fleek '다음 세트: …')
+      startRest(workout.id, owner, line?.restSec ?? 90, exerciseName(key), restProgress(updated), restNotice(next, catalog))
     } else stopRest(workout.id, owner)
   }
 
@@ -376,11 +388,16 @@ export default function WorkoutScreen() {
       : undefined
 
     const focused = focus && !editing
+    const prHit = prs.get(key)
     const setStatus = entry.skipped ? '건너뜀' : `${doneSetsAll(entry).length}/${entry.sets.length}세트`
     const tools = replacements.length > 0 ? <Button title="대체 운동 선택" icon="swap" iconOnly variant={focus ? "secondary" : "plain"}
       onPress={() => setSwapKey(key)} /> : undefined
     const rows = (
       <Panel key={key} style={focused ? { paddingTop: t.space[2] } : undefined}>
+        {/* 값이 더 오르면 key가 바뀌어 다시 튄다 */}
+        {prHit && <PopIn key={prValue(prHit)}>
+          <Badge tone="accent" label={`새 기록 · ${PR_LABEL[prHit.kind]} ${prValue(prHit)}`} />
+        </PopIn>}
         {line && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
           <Badge label={`목표 ${line.repMin}~${line.repMax}회`} />
           <Badge label={`휴식 ${mmss(line.restSec)}`} />
@@ -400,6 +417,7 @@ export default function WorkoutScreen() {
           // 세트에 고유 id가 없어 개수가 바뀌면 다시 그린다 — 밀어 둔 칸이 옆 세트로 옮겨 가지 않게
           return <View key={`${i}/${entry.sets.length}`} style={{ gap: t.space[1] }}>
             <SetInputs set={set} label={`${set.warmup ? '워밍업' : '세트'} ${ordinal}`} scale={scale} patch={patch} follow={follow}
+              previous={editing || set.warmup ? undefined : prefill?.lastSets[ordinal - 1]}
               toggle={() => replaceSet(entry, i)} active={i === nextSet} rir={gymbox && line?.group !== 'core'}
               guide={!editing && line && settingValue(tables?.settings ?? [], 'tempoGuide', false) ? () => {
                 stopRest(workout.id)
@@ -535,7 +553,7 @@ export default function WorkoutScreen() {
       {statusLine !== '' && <Text variant="footnote" tone={workout.mode === 'normal' ? 'secondary' : 'accent'} numeric>{statusLine}</Text>}
     </View>}
     {!editing && restOpen && <RestTimeSheet title="휴식 직접 시작" action="휴식 시작" initial={90} close={() => setRestOpen(false)}
-      onPick={(seconds) => startRest(workout.id, `${workout.id}:manual`, seconds, restEntry ? exerciseName(restEntry.recordKey) : '운동 휴식', restProgress(restEntry))} />}
+      onPick={(seconds) => startRest(workout.id, `${workout.id}:manual`, seconds, restEntry ? exerciseName(restEntry.recordKey) : '운동 휴식', restProgress(restEntry), restNotice(workout, catalog))} />}
     {!editing && finishing && <PageSheet title="운동 마치기" close={() => setFinishing(false)}
       footer={<Button title="운동 저장" onPress={finish} />}>
       <Section tone="accent"><Panel>
@@ -649,6 +667,15 @@ export default function WorkoutScreen() {
       <FinishReport session={workout} sessions={tables.sessions} catalog={catalog} title={title} />
     </PageSheet>}
   </Screen>
+}
+
+// 휴식 중에는 0.25초마다 다시 그리므로 같은 기록이면 지난 계산을 쓴다(훅을 둘 수 없는 조기 반환 뒤에서 부른다)
+let prCache: { sessions: Session[]; target: Session; result: Map<string, PrHit> } | null = null
+function livePrMap(sessions: Session[], target: Session, isInverse: (key: string) => boolean) {
+  if (prCache?.sessions === sessions && prCache.target === target) return prCache.result
+  const result = new Map(topPrPerRecord(detectPrs(sessions, target, isInverse)).map((hit) => [hit.recordKey, hit]))
+  prCache = { sessions, target, result }
+  return result
 }
 
 // 저장값은 앞뒤 공백을 다듬고 ', '로 나눠 접으므로, 입력 중에는 친 글자 그대로 보여 준다

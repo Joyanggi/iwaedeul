@@ -8,7 +8,7 @@ import { useCloudLifecycle } from '../state/cloudSync'
 import { useManagedCatalogSync } from '../state/managedCatalog'
 import { useHabitReminders } from '../state/habitReminders'
 import { useRecords } from '../state/store'
-import { useRestSignal } from '../session/rest'
+import { useRestSignal, useWorkoutActivity } from '../session/rest'
 import { useTheme } from '../ui'
 import { ThemePreferenceContext, type ThemePreference } from '../ui/theme'
 
@@ -18,6 +18,7 @@ export default function RootLayout() {
   const selected = theme === 'light' || theme === 'dark' ? theme : 'system'
   useEffect(() => { Appearance.setColorScheme(selected === 'system' ? 'unspecified' : selected) }, [selected])
   useRestSignal()
+  useWorkoutActivity()
   useEffect(() => { void clearLegacyGistToken().catch(() => undefined) }, [])
   useCloudLifecycle()
   useHabitReminders()

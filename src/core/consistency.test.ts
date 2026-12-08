@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { monthOrdinal, volumeAnalogy, weekStreak, workoutFootprint } from './consistency'
+import { isMilestone, monthOrdinal, previousSameDay, reachedWeekGoal, volumeAnalogy, weekStreak, workoutFootprint, workoutOrdinal } from './consistency'
 import { completedSession } from './testFixtures'
 import type { Session } from './types'
 
@@ -32,6 +32,32 @@ describe('monthOrdinal', () => {
     expect(monthOrdinal(all, b)).toBe(2)
     expect(monthOrdinal(all, c)).toBe(3)
     expect(monthOrdinal(all, open('2026-12-05'))).toBeNull()
+  })
+})
+
+describe('누적 횟수·이번 주 목표·지난번', () => {
+  // 2026-12-07은 월요일
+  const prev = done('2026-11-30'), a = done('2026-12-07', 9), b = done('2026-12-08'), c = done('2026-12-09')
+  const all = [c, open('2026-12-08'), a, prev, b]
+  it('지금까지 마친 운동 중 몇 번째인지, 진행 중은 세지 않는다', () => {
+    expect(workoutOrdinal(all, prev)).toBe(1)
+    expect(workoutOrdinal(all, b)).toBe(3)
+    expect(workoutOrdinal(all, open('2026-12-08'))).toBeNull()
+  })
+  it('이정표 횟수만 축하한다', () => {
+    expect([1, 10, 100].map(isMilestone)).toEqual([true, true, true])
+    expect([2, 11, null].map(isMilestone)).toEqual([false, false, false])
+  })
+  it('이번 주 목표를 막 채운 운동에서만 참', () => {
+    expect(reachedWeekGoal(all, a, 2)).toBe(false)
+    expect(reachedWeekGoal(all, b, 2)).toBe(true)
+    expect(reachedWeekGoal(all, c, 2)).toBe(false)
+    expect(reachedWeekGoal(all, b, 0)).toBe(false)
+  })
+  it('같은 루틴·Day의 바로 전 마친 운동', () => {
+    const other = { ...done('2026-12-08', 7), dayId: 'd2' }
+    expect(previousSameDay([...all, other], c)?.id).toBe(b.id)
+    expect(previousSameDay(all, prev)).toBeUndefined()
   })
 })
 
