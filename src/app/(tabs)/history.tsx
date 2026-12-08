@@ -104,10 +104,10 @@ export default function HistoryScreen() {
                 backgroundColor: chosen ? t.colors.accent : pressed ? t.colors.overlayPressed : 'transparent',
               })}>
               <Text numeric variant="footnote" strong={chosen || cell.date === today} style={{ color: foreground }}>{Number(cell.date.slice(8))}</Text>
-              <View style={{ height: t.space[1] }}>
-                {(strength || cardio) && <View style={{
-                  height: t.space[1], width: strength ? t.space[2] : t.space[1], borderRadius: t.radius.inner, backgroundColor: chosen ? foreground : t.colors.textAccent,
-                }} />}
+              {/* 근력(막대)과 유산소(점)를 함께 한 날은 둘 다 그린다 */}
+              <View style={{ height: t.space[1], flexDirection: 'row', gap: t.space[0.5] }}>
+                {strength && <View style={{ height: t.space[1], width: t.space[2], borderRadius: t.radius.inner, backgroundColor: chosen ? foreground : t.colors.textAccent }} />}
+                {cardio && <View style={{ height: t.space[1], width: t.space[1], borderRadius: t.radius.inner, backgroundColor: chosen ? foreground : t.colors.textAccent }} />}
               </View>
             </Pressable>
           })}
