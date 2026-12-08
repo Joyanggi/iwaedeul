@@ -29,3 +29,15 @@ it('다음 할 일은 건너뛴 종목을 빼고 첫 미완료 종목이며, 세
   entries[2].cardio.done = true
   expect(nextSetOf(entries)).toBeNull()
 })
+
+it('follows the exercise the user last checked, like the workout screen does after a jump', () => {
+  const { session } = buildSession({ routine: ROUTINE, day: ROUTINE.days[0], phase: 0, mode: 'normal', sessions: [], today: '2026-12-05' })
+  const entries = session.entries.slice(0, 4).map((entry) => ({ ...entry, skipped: false, cardio: undefined, sets: entry.sets.map((set) => ({ ...set, warmup: false, done: false })) }))
+  expect(nextSetOf(entries)).toMatchObject({ recordKey: entries[0].recordKey, ordinal: 1 })
+  // 세 번째 종목으로 건너뛰어 첫 세트를 체크 → 그 종목의 둘째 세트
+  entries[2].sets[0] = { ...entries[2].sets[0], done: true, doneAt: '2026-12-05T10:00:00.000Z' }
+  expect(nextSetOf(entries)).toMatchObject({ recordKey: entries[2].recordKey, ordinal: 2 })
+  // 그 종목을 다 끝내면 첫 종목이 아니라 그다음 남은 종목
+  entries[2].sets = entries[2].sets.map((set, i) => ({ ...set, done: true, doneAt: `2026-12-05T10:0${i}:00.000Z` }))
+  expect(nextSetOf(entries)).toMatchObject({ recordKey: entries[3].recordKey, ordinal: 1 })
+})

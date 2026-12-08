@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import type { SyncMeta, SyncSnapshot } from '../core/syncEngine'
 import { hasUserData, isSyncedRemote, isSyncedRow, pkOf, rowKey, stableStringify, syncTables, type PullAction, type SyncedEntry, type SyncKey } from '../core/syncPlan'
 import type { BackupTables } from '../core/backup'
@@ -101,8 +101,17 @@ function writeRecord(db: AppDb, row: PullAction['row']) {
   }
 }
 
+/**
+ * 장부 저장 키. 메모리에서 쓰는 rowKey는 NUL로 나누는데, 기기의 SQLite(expo-sqlite)는 NUL에서 문자열을 잘라
+ * 모든 행이 'sessions' 같은 키 하나로 겹쳐 버린다 — 그러면 장부가 비어 보여 삭제가 서버에 안 가고 지운 기록이
+ * 되살아났다. 표 이름에는 ':'가 없으니 첫 ':'로 갈라 읽을 수 있다.
+ */
+export function ledgerKey({ tbl, pk }: SyncKey) {
+  return `${tbl}:${pk}`
+}
+
 function writeLedger(db: AppDb, { tbl, pk }: SyncKey, hash: string | null) {
-  const key = rowKey({ tbl, pk })
+  const key = ledgerKey({ tbl, pk })
   if (hash === null) {
     db.delete(t.syncLedger).where(eq(t.syncLedger.key, key)).run()
   } else {
@@ -112,6 +121,9 @@ function writeLedger(db: AppDb, { tbl, pk }: SyncKey, hash: string | null) {
 }
 
 export function createSyncStore(db: AppDb, accountId: string) {
+  // NUL에서 잘려 표 이름만 남은 예전 장부 줄(키가 'sessions'처럼 표 이름 그대로)만 지운다.
+  // 잘리지 않은 줄은 건드리지 않는다 — 장부가 비면 지운 기록이 되살아날 수 있다
+  db.delete(t.syncLedger).where(inArray(t.syncLedger.key, [...syncTables])).run()
   return {
     readSnapshot(): SyncSnapshot {
       return db.transaction((tx) => ({

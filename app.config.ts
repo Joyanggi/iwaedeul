@@ -19,6 +19,8 @@ const config: ExpoConfig = {
   icon: './assets/icon.png',
   ios: {
     bundleIdentifier: 'com.joyanggi.iwaedeul',
+    // 아이콘을 바꾸면 올린다 — iOS는 빌드 번호가 같으면 알림에 예전 아이콘(수달)을 계속 띄운다
+    buildNumber: '2',
     supportsTablet: false,
     entitlements: { 'com.apple.developer.healthkit': true },
     infoPlist: {

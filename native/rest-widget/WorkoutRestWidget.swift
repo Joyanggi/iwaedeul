@@ -2,84 +2,149 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
+/// 운동 중 잠금 화면·다이나믹 아일랜드. 쉬는 중이면 남은 휴식(강조색), 휴식이 끝나면 초과 시간(+),
+/// 아니면 운동 경과 시간을 세고, 아래에는 늘 다음에 할 세트를 적는다.
+/// 색은 앱 팔레트(src/ui/palette.ios.ts)와 같다 — 잠금 화면은 밝게/어둡게 따라가고, 아일랜드는 늘 어두운 쪽을 쓴다.
 @main
 struct WorkoutRestWidget: Widget {
-  private let accent = Color(red: 1, green: 0.59, blue: 0.29)
+  // textAccent(밝게 #1556C4 / 어둡게 #7DB0FF) — 흰 바탕·검은 아일랜드 모두에서 읽히는 파랑
+  private let accent = adaptive(0x1556C4, 0x7DB0FF)
+  // bgCard / textPrimary
+  private let surface = adaptive(0xFFFFFF, 0x18181C)
+  private let ink = adaptive(0x111114, 0xF5F5F7)
   private let workoutURL = URL(string: "iwaedeul://workout")
 
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: WorkoutRestAttributes.self) { context in
-      HStack(spacing: 16) {
-        Image(systemName: "timer")
+      HStack(alignment: .center, spacing: 16) {
+        icon(context)
           .font(.title2)
-          .foregroundStyle(accent)
           .accessibilityHidden(true)
-        exercise(context)
+        next(context)
         Spacer(minLength: 4)
-        countdown(context)
-          .font(.title2.weight(.semibold))
-          .multilineTextAlignment(.trailing)
-          .frame(maxWidth: 104, alignment: .trailing)
+        VStack(alignment: .trailing, spacing: 2) {
+          Text(status(context))
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(tint(context))
+          clock(context)
+            .font(.title2.weight(.semibold))
+            .multilineTextAlignment(.trailing)
+            .frame(maxWidth: 112, alignment: .trailing)
+        }
       }
       .padding(16)
-      .foregroundStyle(.white)
-      .activityBackgroundTint(Color(red: 0.15, green: 0.12, blue: 0.10))
-      .activitySystemActionForegroundColor(.white)
+      .foregroundStyle(ink)
+      .activityBackgroundTint(surface)
+      .activitySystemActionForegroundColor(ink)
       .widgetURL(workoutURL)
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          Image(systemName: "timer").foregroundStyle(accent)
+          icon(context).font(.title3).padding(.leading, 4)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          countdown(context)
-            .font(.headline)
-            .multilineTextAlignment(.trailing)
-            .frame(maxWidth: 82, alignment: .trailing)
+          VStack(alignment: .trailing, spacing: 0) {
+            Text(status(context))
+              .font(.caption2.weight(.semibold))
+              .foregroundStyle(tint(context))
+            clock(context)
+              .font(.title3.weight(.semibold))
+              .multilineTextAlignment(.trailing)
+              .frame(maxWidth: 104, alignment: .trailing)
+          }
         }
         DynamicIslandExpandedRegion(.bottom) {
-          exercise(context)
+          next(context)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
         }
       } compactLeading: {
-        Image(systemName: "timer").foregroundStyle(accent)
+        icon(context)
       } compactTrailing: {
-        countdown(context, compact: true)
+        clock(context)
           .font(.caption.weight(.semibold))
           .multilineTextAlignment(.trailing)
-          .frame(width: 43, alignment: .trailing)
+          .frame(width: 48, alignment: .trailing)
       } minimal: {
-        Image(systemName: "timer").foregroundStyle(accent)
-          .accessibilityLabel("운동 휴식")
+        // 다른 라이브 액티비티와 같이 뜨면 이 작은 칸만 보이므로 아이콘보다 시간을 보여 준다(번핏과 같은 선택)
+        clock(context)
+          .font(.caption2.weight(.semibold))
+          .multilineTextAlignment(.center)
       }
       .widgetURL(workoutURL)
       .keylineTint(accent)
     }
   }
 
-  private func exercise(_ context: ActivityViewContext<WorkoutRestAttributes>) -> some View {
+  private enum Phase { case resting, restOver, working }
+
+  private func phase(_ context: ActivityViewContext<WorkoutRestAttributes>) -> Phase {
+    guard let end = context.state.restEnd else { return .working }
+    return context.isStale || end <= .now ? .restOver : .resting
+  }
+
+  private func status(_ context: ActivityViewContext<WorkoutRestAttributes>) -> String {
+    switch phase(context) {
+    case .resting: return "휴식"
+    case .restOver: return "휴식 끝"
+    case .working: return "운동 중"
+    }
+  }
+
+  private func tint(_ context: ActivityViewContext<WorkoutRestAttributes>) -> Color {
+    phase(context) == .working ? .secondary : accent
+  }
+
+  private func icon(_ context: ActivityViewContext<WorkoutRestAttributes>) -> some View {
+    Image(systemName: phase(context) == .working ? "figure.strengthtraining.traditional" : "timer")
+      .foregroundStyle(accent)
+  }
+
+  private func next(_ context: ActivityViewContext<WorkoutRestAttributes>) -> some View {
     VStack(alignment: .leading, spacing: 3) {
-      Text(context.state.exercise)
+      Text(context.state.title)
         .font(.headline)
         .lineLimit(1)
-      if let remaining = context.state.remaining, let total = context.state.total {
-        Text("남은 세트 \(remaining)/\(total)")
-          .font(.caption)
-          .foregroundStyle(.secondary)
-      }
+      Text(phase(context) == .working ? context.state.detail : "다음 · \(context.state.detail)")
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
     }
   }
 
   @ViewBuilder
-  private func countdown(_ context: ActivityViewContext<WorkoutRestAttributes>, compact: Bool = false) -> some View {
-    if context.isStale || context.state.end <= .now {
-      Text(compact ? "종료" : "휴식 끝")
-    } else {
-      Text(timerInterval: min(.now, context.state.end)...context.state.end, countsDown: true)
+  private func clock(_ context: ActivityViewContext<WorkoutRestAttributes>) -> some View {
+    switch phase(context) {
+    case .resting:
+      if let end = context.state.restEnd {
+        Text(timerInterval: min(.now, end)...end, countsDown: true)
+          .monospacedDigit()
+          .lineLimit(1)
+          .minimumScaleFactor(0.65)
+          .foregroundStyle(accent)
+          .accessibilityLabel("휴식 남은 시간")
+      }
+    case .restOver:
+      // 지난 시각을 .timer로 그리면 그때부터 흐른 시간을 센다
+      (Text("+") + Text(context.state.restEnd ?? .now, style: .timer))
         .monospacedDigit()
         .lineLimit(1)
         .minimumScaleFactor(0.65)
-        .accessibilityLabel("휴식 남은 시간")
+        .foregroundStyle(accent)
+        .accessibilityLabel("휴식이 끝난 뒤 지난 시간")
+    case .working:
+      Text(context.state.started, style: .timer)
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.65)
+        .accessibilityLabel("운동 경과 시간")
     }
   }
+}
+
+private func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {
+  func rgb(_ hex: UInt32) -> UIColor {
+    UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+  }
+  return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? rgb(dark) : rgb(light) })
 }

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AppState } from 'react-native'
-import { settingValue } from '../core/readModel'
-import { cancelRest, endRestActivity, restHaptic, scheduleRest, showRestActivity, tone, type RestProgress } from '../platform/workoutDevice'
+import { buildRoutineBundle, pickOpenSession, settingValue } from '../core/readModel'
+import { cancelRest, endWorkoutActivity, restHaptic, scheduleRest, showWorkoutActivity, tone, type RestProgress } from '../platform/workoutDevice'
 import { currentRecords, saveSetting, useRecords } from '../state/store'
+import { describeNextSet } from './nextSet'
 
 export type RestState = { sessionId: string; id: string; label: string; at: number; alerts: 'pending' | 'on' | 'off'; progress?: RestProgress }
 const setting = 'nativeRestTimer'
@@ -32,21 +33,20 @@ export function stopRest(sessionId: string, owner?: string) {
   const rest = restFor(currentRecords()?.settings ?? [])
   if (!rest || rest.sessionId !== sessionId || (owner && rest.id !== owner)) return
   saveSetting(setting, null)
-  queueActivity(() => endRestActivity(sessionId))
   queue(async () => { cancelRest(rest.id) })
 }
 
-export function startRest(sessionId: string, owner: string, seconds: number, label: string, progress?: RestProgress) {
+/** notice: 휴식 끝 알림에 적을 말(보통 다음 세트). 없으면 종목 이름 */
+export function startRest(sessionId: string, owner: string, seconds: number, label: string, progress?: RestProgress, notice?: string) {
   const before = restFor(currentRecords()?.settings ?? [])
   const rest: RestState = { sessionId, id: owner, label, at: Date.now() + seconds * 1000, alerts: 'pending', progress: progress ?? (before?.id === owner ? before.progress : undefined) }
   saveSetting(setting, rest)
-  queueActivity(() => showRestActivity(sessionId, rest.at, label, rest.progress))
   queue(async () => {
     if (before) cancelRest(before.id)
     const live = () => restFor(currentRecords()?.settings ?? [])
     const same = () => live()?.id === owner && live()?.at === rest.at
     if (!same()) return
-    const success = await scheduleRest(owner, rest.at, label).catch(() => false)
+    const success = await scheduleRest(owner, rest.at, notice ?? label).catch(() => false)
     if (same()) saveSetting(setting, { ...rest, alerts: success ? 'on' : 'off' })
     else if (success) cancelRest(owner)
   })
@@ -70,7 +70,6 @@ export function useRestSignal() {
           tone(880, 0.45, volume, ignoresSilent)
           restHaptic()
         }
-        queueActivity(() => endRestActivity(rest.sessionId))
         clearInterval(interval)
       }
     }
@@ -91,4 +90,42 @@ export function useRestCountdown(rest: RestState | null) {
     return () => { clearTimeout(first); clearInterval(id) }
   }, [end])
   return end && clock.end === end ? Math.max(0, Math.ceil((end - clock.now) / 1000)) : null
+}
+
+/**
+ * 진행 중 운동을 잠금 화면·다이나믹 아일랜드에 운동 내내 띄운다(짐워크·번핏처럼). 기록이나 휴식이 바뀔 때마다
+ * 다음 세트와 휴식 끝 시각을 다시 보내고, 열린 운동이 없어지면(마침·버림 — 어느 화면에서든) 내린다.
+ * 휴식이 끝난 뒤의 초과 시간은 위젯이 스스로 센다.
+ */
+/** iOS가 라이브 액티비티를 8시간 넘게 두지 않으므로 그보다 오래된 운동은 띄우지 않는다 */
+const ACTIVITY_MAX_MS = 8 * 60 * 60 * 1000
+
+export function useWorkoutActivity() {
+  const { tables } = useRecords()
+  const open = tables ? pickOpenSession(tables.sessions) : undefined
+  const rest = tables ? restFor(tables.settings) : null
+  const routine = open && tables?.routines.find((r) => r.id === open.routineId)
+  const catalog = useMemo(() => routine && tables ? buildRoutineBundle(routine, tables.exercises).catalog
+    : new Map(tables?.exercises.map((e) => [e.id, e])), [routine, tables])
+  const next = open ? describeNextSet(open, catalog) : null
+  const started = open ? Date.parse(open.startedAt) : NaN
+  // 다 끝낸 뒤에는 휴식 초과 시간 대신 운동 경과 시간을 센다
+  const restEnd = open && !next?.done && rest?.sessionId === open.id ? rest.at : null
+  const loaded = tables !== null && tables !== undefined
+  const sessionId = open?.id
+  const title = next?.title
+  const detail = next?.detail
+  // 앱이 뒤에서 깨어났을 때는 띄우기가 거절되므로, 앞으로 돌아오면 한 번 더 보낸다
+  const [wake, setWake] = useState(0)
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') setWake((n) => n + 1) })
+    return () => subscription.remove()
+  }, [])
+  useEffect(() => {
+    if (!loaded) return
+    // 오래 열려 있는 운동(마치지 않고 둔 기록·다른 기기의 운동)은 띄우지 않는다
+    const stale = !Number.isFinite(started) || Date.now() - started > ACTIVITY_MAX_MS
+    if (!sessionId || title === undefined || detail === undefined || stale) { queueActivity(() => endWorkoutActivity()); return }
+    queueActivity(() => showWorkoutActivity({ sessionId, started, title, detail, restEnd }))
+  }, [loaded, sessionId, started, title, detail, restEnd, wake])
 }

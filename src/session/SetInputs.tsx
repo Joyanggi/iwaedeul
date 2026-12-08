@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Animated, PanResponder, Pressable, View } from 'react-native'
 import type { SetRecord } from '../core/types'
-import { stepDown, stepUp, type WeightScale } from '../core/weightScale'
+import { formatWeight, stepDown, stepUp, type WeightScale } from '../core/weightScale'
 import { Button, Icon, Text, useTheme } from '../ui'
 import { NumberField } from '../ui/Fields'
 import { MIN_TOUCH } from '../ui/theme'
@@ -13,7 +13,7 @@ function settle(offset: Animated.Value) {
   offset.stopAnimation((value) => Animated.spring(offset, { toValue: value > TRASH_WIDTH / 2 ? TRASH_WIDTH : 0, useNativeDriver: false, bounciness: 0 }).start())
 }
 
-export function SetInputs({ set, label, scale, patch, follow, toggle, remove, guide, rir, active }: {
+export function SetInputs({ set, label, scale, patch, follow, toggle, remove, guide, rir, active, previous }: {
   set: SetRecord
   label: string
   scale: WeightScale
@@ -25,6 +25,8 @@ export function SetInputs({ set, label, scale, patch, follow, toggle, remove, gu
   guide?: () => void
   rir?: boolean
   active?: boolean
+  /** 지난 운동의 같은 번째 세트 — 세트 줄에 바로 보여 주고, 누르면 그 값으로 채운다 */
+  previous?: { weight: number; reps: number }
 }) {
   const t = useTheme()
   const showRir = rir && !set.warmup
@@ -74,7 +76,16 @@ export function SetInputs({ set, label, scale, patch, follow, toggle, remove, gu
   const row = <View style={{ gap: t.space[1], padding: t.space[2], borderRadius: t.radius.container, borderWidth: 1.5,
     borderColor: active ? t.colors.accent : 'transparent', backgroundColor: set.done ? t.colors.accentMuted : t.colors.bgSurface }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], minHeight: 28 }}>
-      <Text variant="footnote" strong tone={active || set.done ? 'accent' : 'secondary'} style={{ flex: 1, paddingHorizontal: t.space[1] }}>{label}</Text>
+      <Text variant="footnote" strong tone={active || set.done ? 'accent' : 'secondary'} style={{ paddingHorizontal: t.space[1] }}>{label}</Text>
+      <View style={{ flex: 1, minWidth: 0, flexDirection: 'row' }}>
+        {previous && <Pressable accessibilityRole="button" disabled={set.done}
+          accessibilityLabel={`지난번 ${formatWeight(previous.weight)}킬로그램 ${previous.reps}회${set.done ? '' : ', 이 값으로 채우기'}`}
+          hitSlop={{ top: 8, bottom: 8 }} onPress={() => patch({ weight: previous.weight, reps: previous.reps })}
+          style={({ pressed }) => ({ paddingHorizontal: t.space[2], paddingVertical: t.space[0.5], borderRadius: t.radius.page,
+            backgroundColor: pressed ? t.colors.overlayPressed : 'transparent' })}>
+          <Text variant="caption1" tone="secondary" numeric numberOfLines={1}>지난번 {formatWeight(previous.weight)}kg × {previous.reps}</Text>
+        </Pressable>}
+      </View>
       {showRir && <>
         <Text variant="caption1" tone="secondary">RIR</Text>
         <View style={{ width: 56 }}><NumberField label={`${label} 남은 반복수`} value={set.rir ?? 0} blank={set.rir === undefined} whole

@@ -9,8 +9,8 @@ type DeviceModule = {
   authorizeHabitReminders?(): Promise<boolean>
   replaceHabitReminders?(ids: string[], times: number[], kinds: string[]): Promise<boolean>
   cancelRest(id: string): void
-  showRestActivity?(sessionId: string, at: number, label: string, remaining: number | null, total: number | null): Promise<boolean>
-  endRestActivity?(sessionId: string): Promise<void>
+  showWorkoutActivity?(sessionId: string, started: number, title: string, detail: string, restEnd: number | null): Promise<boolean>
+  endWorkoutActivity?(sessionId: string | null): Promise<void>
   playTone(frequency: number, seconds: number, volume: number, ignoreSilent: boolean): void
   stopTone(): void
   pickReminderTime?(value: string, title: string): Promise<string | null>
@@ -41,11 +41,13 @@ export function cancelRest(id: string) {
 
 export type RestProgress = { remaining: number; total: number }
 
-export const showRestActivity = (sessionId: string, at: number, label: string, progress?: RestProgress) =>
-  device?.showRestActivity?.(sessionId, at, label, progress?.remaining ?? null, progress?.total ?? null) ?? Promise.resolve(false)
-
-export const supportsRestActivity = typeof device?.showRestActivity === 'function'
-export const endRestActivity = (sessionId: string) => device?.endRestActivity?.(sessionId) ?? Promise.resolve()
+/** 운동 중 잠금 화면·다이나믹 아일랜드: 다음 세트와, 쉬는 중이면 휴식 끝 시각 */
+export type WorkoutActivity = { sessionId: string; started: number; title: string; detail: string; restEnd: number | null }
+export const showWorkoutActivity = (a: WorkoutActivity) =>
+  device?.showWorkoutActivity?.(a.sessionId, a.started, a.title, a.detail, a.restEnd) ?? Promise.resolve(false)
+export const supportsWorkoutActivity = typeof device?.showWorkoutActivity === 'function'
+/** sessionId를 빼면 남은 표시를 모두 내린다 */
+export const endWorkoutActivity = (sessionId?: string) => device?.endWorkoutActivity?.(sessionId ?? null) ?? Promise.resolve()
 
 export function tone(frequency: number, seconds: number, volume: number, ignoreSilent: boolean) {
   device?.playTone(frequency, seconds, volume, ignoreSilent)

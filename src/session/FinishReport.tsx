@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react'
 import { AccessibilityInfo, Alert, Animated, Share, View } from 'react-native'
 import { captureRef } from 'react-native-view-shot'
 import { completedCardio } from '../core/cardio'
-import { volumeAnalogy, monthOrdinal, weekStreak } from '../core/consistency'
+import { isMilestone, monthOrdinal, previousSameDay, reachedWeekGoal, volumeAnalogy, weekStreak, workoutOrdinal } from '../core/consistency'
 import { calendarDayLabel } from '../core/dates'
 import { doneSets, totalDoneSets, totalVolume } from '../core/derive'
 import { detectPrs, PR_LABEL, topPrPerRecord, type PrHit } from '../core/pr'
@@ -10,7 +10,7 @@ import { exerciseLabel } from '../core/readModel'
 import { parseRecordKey, type Exercise, type Session, type SessionEntry } from '../core/types'
 import { formatWeight, isInverseKey } from '../core/weightScale'
 import { celebrate } from '../platform/workoutDevice'
-import { Button, Icon, Mascot, Text, useTheme } from '../ui'
+import { Badge, Button, Icon, Mascot, Text, useTheme } from '../ui'
 
 function durationText(session: Session) {
   if (!session.endedAt) return '-'
@@ -32,7 +32,8 @@ function topSetText(entry: SessionEntry, inverse: boolean) {
   return `${load}${top.reps}회 · ${sets.length}세트`
 }
 
-function prValue(hit: PrHit) {
+/** 새 기록 값 — 완료 보고와 운동 중 배지가 같은 말을 쓴다 */
+export function prValue(hit: PrHit) {
   if (hit.kind === 'reps') return `${hit.atWeight !== undefined ? `${formatWeight(hit.atWeight)}kg × ` : ''}${hit.value}회`
   const gain = hit.previous === null ? '' : ` (+${formatWeight(Math.round((hit.value - hit.previous) * 10) / 10)})`
   return `${formatWeight(hit.value)}kg${gain}`
@@ -40,13 +41,15 @@ function prValue(hit: PrHit) {
 
 /** 운동을 막 마쳤을 때의 간결한 보고. 고치기는 기록 탭에서만 한다 */
 /** 막 마친 운동의 보고(onDone 있음), 또는 기록 탭에서 지난 운동을 공유할 때의 카드만(onDone 없음) */
-export function FinishReport({ session, sessions, catalog, title, healthSaved = null, next, onDone }: {
+export function FinishReport({ session, sessions, catalog, title, healthSaved = null, next, weekGoal = 0, onDone }: {
   session: Session
   sessions: Session[]
   catalog: Map<string, Exercise>
   title: string
   healthSaved?: boolean | null
   next?: { name: string; detail: string }
+  /** 홈의 '이번 주 N회' 목표 — 막 채웠으면 축하한다 */
+  weekGoal?: number
   onDone?: () => void
 }) {
   const t = useTheme()
@@ -63,6 +66,16 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
   const streak = weekStreak(sessions, session.date)
   const ordinal = monthOrdinal(sessions, session)
   const analogy = volumeAnalogy(volume)
+  const total = workoutOrdinal(sessions, session)
+  const milestone = isMilestone(total)
+  const weekDone = reachedWeekGoal(sessions, session, weekGoal)
+  // 같은 루틴·Day의 지난번과 운동량 비교(짐워크·Fleek의 '지난번 대비')
+  const previous = previousSameDay(sessions, session)
+  const previousVolume = previous ? Math.round(totalVolume(previous, (key) => isInverseKey(catalog, key)) * 10) / 10 : 0
+  const gain = Math.round((volume - previousVolume) * 10) / 10
+  const compare = volume > 0 && previousVolume > 0
+    ? gain > 0 ? `지난번보다 +${gain.toLocaleString()}kg` : `지난번 ${previousVolume.toLocaleString()}kg`
+    : null
   const prOf = new Map(prs.map((hit) => [hit.recordKey, hit]))
   const rows = worked.flatMap((entry) => { const text = topSetText(entry, isInverseKey(catalog, entry.recordKey)); return text ? [{ key: entry.recordKey, text }] : [] })
   // 새 기록 종목이 잘리지 않게 앞으로 둔다
@@ -72,12 +85,13 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
   // 화면이 열릴 때 한 번: 새 기록이면 성공 진동, 카드는 톡 튀어나온다(동작 줄이기면 바로 보인다)
   const hasPr = prs.length > 0
   const finish = onDone !== undefined
+  const cheer = hasPr || milestone || weekDone
   useEffect(() => {
-    if (hasPr && finish) celebrate()
+    if (cheer && finish) celebrate()
     AccessibilityInfo.isReduceMotionEnabled().then(
       (reduced) => reduced ? pop.setValue(1) : Animated.spring(pop, { toValue: 1, useNativeDriver: true, friction: 6, tension: 80 }).start(),
       () => pop.setValue(1))
-  }, [hasPr, finish, pop])
+  }, [cheer, finish, pop])
 
   async function share() {
     setSharing(true)
@@ -101,12 +115,30 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
     ...(hero.unit === '세트' ? [] : [['세트', `${sets}`] as [string, string]]),
     volume > 0 && cardio > 0 ? ['유산소', `${cardio}분`] : ['종목', `${worked.length}`],
   ]
+  // 축하 우선순위: 새 기록 > 누적 이정표 > 이번 주 목표 > 연속 주
+  const headline = hasPr ? `새 기록 ${prs.length}개를 세웠어요!`
+    : milestone ? (total === 1 ? '첫 운동을 완료했어요!' : `${total}번째 운동을 완료했어요!`)
+    : weekDone ? `이번 주 목표 ${weekGoal}회 달성!`
+    : streak >= 2 ? `${streak}주째 이어 가고 있어요!` : '오늘 운동 완료!'
+  const subline = hasPr ? '꾸준함이 숫자로 보이기 시작했어요'
+    : milestone ? '여기까지 온 것만으로 대단해요'
+    : weekDone ? '계획한 만큼 해냈어요. 남은 날은 편하게 쉬어도 돼요'
+    : streak >= 2 ? '이번 주도 해냈어요. 다음 주에도 만나요' : '기록했어요. 다음에도 이어 가요'
+  const chips = [
+    // 제목이 이미 말한 것은 칩으로 되풀이하지 않는다
+    total !== null && total > 1 && !milestone && `누적 ${total}번째`,
+    weekDone && (hasPr || milestone) && '이번 주 목표 달성',
+    streak >= 2 && `${streak}주 연속`,
+  ].filter((chip): chip is string => typeof chip === 'string')
   const badges = [ordinal && (ordinal === 1 ? '이번 달 첫 운동' : `이번 달 ${ordinal}번째 운동`), streak >= 2 && `${streak}주 연속`].filter(Boolean).join(' · ')
   return <View style={{ gap: t.space[4] }}>
     {finish && <View style={{ alignItems: 'center', gap: t.space[1], paddingTop: t.space[2] }}>
-      <Mascot size={t.space[12] * 2} pose={hasPr || streak >= 2 ? 'best' : 'base'} />
-      <Text variant="title2" strong accessibilityRole="header" style={{ textAlign: 'center' }}>{hasPr ? `새 기록 ${prs.length}개를 세웠어요!` : streak >= 2 ? `${streak}주째 이어 가고 있어요!` : '오늘 운동 완료!'}</Text>
-      <Text tone="secondary" variant="footnote" style={{ textAlign: 'center' }}>{hasPr ? '꾸준함이 숫자로 보이기 시작했어요' : streak >= 2 ? '이번 주도 해냈어요. 다음 주에도 만나요' : '기록했어요. 다음에도 이어 가요'}</Text>
+      <Mascot size={t.space[12] * 2} pose={cheer || streak >= 2 ? 'best' : 'base'} />
+      <Text variant="title2" strong accessibilityRole="header" style={{ textAlign: 'center' }}>{headline}</Text>
+      <Text tone="secondary" variant="footnote" style={{ textAlign: 'center' }}>{subline}</Text>
+      {chips.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: t.space[2], paddingTop: t.space[2] }}>
+        {chips.map((chip) => <Badge key={chip} label={chip} tone="accent" />)}
+      </View>}
     </View>}
     {/* 이 카드가 그대로 공유 이미지가 된다 */}
     <Animated.View style={{ transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }], opacity: pop }}>
@@ -120,6 +152,7 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
           <Text numeric style={[onAccent, { fontSize: t.type.largeTitle * 1.35, fontWeight: t.weight.bold, letterSpacing: -1 }]}>
             {hero.value}<Text variant="title3" strong style={onAccent}> {hero.unit}</Text>
           </Text>
+          {compare && <Text variant="footnote" strong numeric style={onAccent}>{compare}</Text>}
           {analogy && <Text variant="footnote" style={faint}>{analogy}</Text>}
         </View>
         <View style={{ flexDirection: 'row' }}>

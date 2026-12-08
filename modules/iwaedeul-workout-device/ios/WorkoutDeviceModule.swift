@@ -70,15 +70,15 @@ public final class WorkoutDeviceModule: Module {
       }
     }
 
-    AsyncFunction("showRestActivity") { (sessionId: String, at: Double, exercise: String, remaining: Int?, total: Int?, promise: Promise) in
-      guard at.isFinite, ActivityAuthorizationInfo().areActivitiesEnabled else { promise.resolve(false); return }
-      let end = Date(timeIntervalSince1970: at / 1000)
+    AsyncFunction("showWorkoutActivity") { (sessionId: String, started: Double, title: String, detail: String, restEnd: Double?, promise: Promise) in
+      guard started.isFinite, ActivityAuthorizationInfo().areActivitiesEnabled else { promise.resolve(false); return }
+      let end = restEnd.flatMap { $0.isFinite ? Date(timeIntervalSince1970: $0 / 1000) : nil }
       let content = ActivityContent(
-        state: WorkoutRestAttributes.ContentState(exercise: exercise, end: end, remaining: remaining, total: total),
-        staleDate: end
+        state: WorkoutRestAttributes.ContentState(title: title, detail: detail, started: Date(timeIntervalSince1970: started / 1000), restEnd: end),
+        // 휴식이 끝나는 순간 위젯을 다시 그려 남은 시간에서 초과 시간으로 바꾼다
+        staleDate: end.flatMap { $0 > .now ? $0 : nil }
       )
       Task {
-        guard end > .now else { promise.resolve(false); return }
         for activity in Activity<WorkoutRestAttributes>.activities where activity.attributes.sessionId != sessionId {
           await activity.end(nil, dismissalPolicy: .immediate)
         }
@@ -96,9 +96,10 @@ public final class WorkoutDeviceModule: Module {
       }
     }.runOnQueue(.main)
 
-    AsyncFunction("endRestActivity") { (sessionId: String, promise: Promise) in
+    /// sessionId가 없으면 남아 있는 운동 표시를 모두 내린다(앱 밖에서 끝난 운동의 뒷정리)
+    AsyncFunction("endWorkoutActivity") { (sessionId: String?, promise: Promise) in
       Task {
-        for activity in Activity<WorkoutRestAttributes>.activities where activity.attributes.sessionId == sessionId {
+        for activity in Activity<WorkoutRestAttributes>.activities where sessionId == nil || activity.attributes.sessionId == sessionId {
           await activity.end(nil, dismissalPolicy: .immediate)
         }
         promise.resolve(nil)

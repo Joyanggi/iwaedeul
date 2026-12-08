@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Animated, Pressable, StyleSheet, View } from 'react-native'
 import type { ReactNode } from 'react'
 import { Icon, type IconName } from './Icon'
 import { Text } from './Text'
+import { usePressScale } from './motion'
 import { MIN_TOUCH, useTheme } from './theme'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'plain' | 'destructive'
@@ -18,6 +19,7 @@ type Props = {
 
 export function Button({ title, onPress, variant = 'primary', disabled, accessibilityLabel, icon, iconOnly = false, leading }: Props) {
   const t = useTheme()
+  const press = usePressScale()
   const variants = {
     primary: { face: disabled ? t.colors.fillNeutral : t.colors.accent, ink: t.colors.onAccent },
     secondary: { face: t.colors.fillNeutral, ink: t.colors.textPrimary },
@@ -31,7 +33,10 @@ export function Button({ title, onPress, variant = 'primary', disabled, accessib
     borderWidth: 1.5, borderColor: t.colors.borderAccent,
   } : undefined
   return (
+    <Animated.View style={press.style}>
     <Pressable
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: !!disabled }}
@@ -48,5 +53,6 @@ export function Button({ title, onPress, variant = 'primary', disabled, accessib
         </>
       )}
     </Pressable>
+    </Animated.View>
   )
 }
