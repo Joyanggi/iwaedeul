@@ -276,3 +276,22 @@ describe('TT1 SQLite 두 기기 동기화', () => {
     expect(readAllTables(db).dietDays).toEqual([dietDay(date)])
   })
 })
+
+describe('장부 키', () => {
+  it('기기 SQLite가 NUL에서 문자열을 잘라도 행마다 따로 남고, 예전에 잘린 줄은 지운다', () => {
+    const { db, store } = device()
+    store.recordPush(account, [
+      { tbl: 'sessions', pk: 'a', hash: 'h1' },
+      { tbl: 'sessions', pk: 'b', hash: 'h2' },
+    ], [])
+    const keys = db.select().from(schema.syncLedger).all().map((row) => row.key)
+    expect(keys.sort()).toEqual(['sessions:a', 'sessions:b'])
+    expect(keys.some((key) => key.includes('\u0000'))).toBe(false)
+    // 고치기 전 기기에 남은 잘린 줄
+    db.insert(schema.syncLedger).values({ key: 'sessions', body: { tbl: 'sessions', pk: 'old', hash: 'h0' } }).run()
+    // 잘리지 않고 남은 예전 줄(NUL 구분 키)은 지우지 않는다 — 장부가 비면 지운 기록이 되살아난다
+    db.insert(schema.syncLedger).values({ key: 'sessions\u0000c', body: { tbl: 'sessions', pk: 'c', hash: 'h3' } }).run()
+    const entries = createSyncStore(db, account).readSnapshot().entries
+    expect(entries.map((entry) => entry.pk).sort()).toEqual(['a', 'b', 'c'])
+  })
+})
