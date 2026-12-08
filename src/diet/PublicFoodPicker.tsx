@@ -46,20 +46,31 @@ export function PublicFoodPicker({ selected, onSelect, add, record, recent, quer
   if (selected) {
     const portion = publicFoodPortion(selected, amount)
     const { basis, unit, packageSize, serving } = selected
-    const presets = [
+    const labeled = [
       { label: '제품 전체', value: packageSize },
       { label: '절반', value: packageSize && packageSize <= 500 ? packageSize / 2 : null },
       { label: '1회 기준', value: serving },
     ].filter((preset, index, all) => preset.value !== null && all.findIndex(({ value }) => value === preset.value) === index)
+    // 기준량만 있는 일반 음식은 반·한·한 번 반·두 배를 바로 고르게 한다(손으로 숫자를 치지 않게)
+    const base = defaultPublicFoodAmount(selected)
+    const presets = labeled.length > 0 ? labeled.map(({ label, value }) => ({ title: `${label} · ${value} ${unit}`, value }))
+      : [...new Set([0.5, 1, 1.5, 2].map((times) => Math.round(base * times * 10) / 10))].filter((value) => value > 0)
+        .map((value) => ({ title: `${value} ${unit}`, value }))
+    // 한 칸은 기준량의 10%쯤(100 g → 10 g, 1 L → 100 mL, 5 g 소스 → 1 g)
+    const step = Math.max(1, Math.round(base / 10))
+    const current = Number(amount.trim().replace(',', '.'))
+    const nudge = (delta: number) => setAmount(String(Math.round(((Number.isFinite(current) ? current : 0) + delta) * 10) / 10))
     return <>
       <Panel>
         <Text variant="title3" strong>{selected.name}</Text>
         {selected.brand && <Text variant="footnote" tone="secondary">{selected.brand}</Text>}
         <LabeledField numeric label={`먹은 양 (${unit})`} value={amount} onChange={setAmount} />
-        {presets.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
-          {presets.map(({ label, value }) => <Button key={label} title={`${label} · ${value} ${unit}`}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
+          <Button title={`${step} ${unit} 줄이기`} icon="remove" iconOnly variant="secondary" disabled={!(current > step)} onPress={() => nudge(-step)} />
+          {presets.map(({ title, value }) => <Button key={title} title={title}
             variant={portion?.qty === `${value}${unit}` ? 'primary' : 'secondary'} onPress={() => setAmount(String(value))} />)}
-        </View>}
+          <Button title={`${step} ${unit} 늘리기`} icon="add" iconOnly variant="secondary" onPress={() => nudge(step)} />
+        </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
           {[
             { label: '칼로리', value: portion?.kcal, unit: 'kcal' },
