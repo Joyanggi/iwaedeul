@@ -8,7 +8,7 @@ PLAN v2.7(`81a4d7b`)의 PR①을 구현했다. 앱 동작은 바뀌지 않는다
 1. `npm run mutation`(Stryker)이 **dry-run 단계에서 죽는다**(v2.6 제약 1과 같다): `.stryker-tmp`에서 vitest가 `drizzle/0000_*.sql`을 JS로 읽어 `PARSE_ERROR`. 변이 점수는 없고 "결함 복원 표"로 대신했다. 죽으면 `.stryker-tmp/`가 남아 `npm test`를 깨므로 지웠다.
 2. macOS `sed -i`는 한글·옵션에서 깨진다 → 파이썬으로 고쳤다(첫 시도 한 번이 `-i` 인자 오류로 아무것도 안 바꿨고, 결함이 안 들어간 채 "통과"한 것을 결과 수로 알아채 다시 했다).
 3. ESLint는 안 쓰는 변수(`_old`)도 막는다. `delete`는 `RoutineTemplate & { program?: string }` 지역 타입으로 쓴다(PD3에서 `program`이 타입에서 사라져도 컴파일된다).
-4. 이 PR 시점에 `git rev-list --count origin/main..HEAD`는 설계서 커밋 2개를 포함한다(rebase 후 `1e915e7` 위).
+4. 이 PR의 커밋에는 설계서 커밋 2개가 포함된다(push 전이라 `1e915e7` 위로 rebase했다).
 
 ## 범위 표
 
@@ -74,7 +74,7 @@ PLAN v2.7(`81a4d7b`)의 PR①을 구현했다. 앱 동작은 바뀌지 않는다
 ## 실행 결과
 
 - `npm run check` 통과(흔적·경계·린트·knip·타입·테스트 103파일/1856개·번들 7초).
-- `git rev-list --count origin/main..HEAD` = 4(설계서 2 + PD0 + PD1; 이 기록 커밋 전).
+- `git rev-list --count origin/main..HEAD` = 7(설계서 2 + PD0 + PD1 + 기록 + 리뷰 반영 + 이 수치 정정).
 
 ## `/code-review high` 반영 (Nit 4건)
 
