@@ -1,4 +1,4 @@
-import type { RoutineDay, RoutineTemplate } from './types'
+import type { RoutineDay, RoutineTemplate, WeekRx, WeekShift } from './types'
 
 /**
  * 주차형 루틴 (v2.6 WK1). **주차형 판별은 여기 한 곳이다.**
@@ -21,4 +21,32 @@ export function weekNumbers(routine: RoutineTemplate): number[] {
 /** 그 주차의 첫 Day (배열 순서). 없으면 undefined */
 export function firstDayOfWeek(routine: RoutineTemplate, week: number): RoutineDay | undefined {
   return routine.days.find((d) => d.week === week)
+}
+
+const range = (a: number, b: number, joiner: string) => (a === b ? `${a}` : `${a}${joiner}${b}`)
+
+/** 처방 한 쪽의 글자와 읽기 라벨. 라벨은 `~`를 "에서"로 바꾼다 (`8에서 10회`·`RIR 1에서 2`) */
+function rxText(rx: WeekRx): { text: string; label: string } {
+  const reps = { text: `${range(rx.repMin, rx.repMax, '~')}회`, label: `${range(rx.repMin, rx.repMax, '에서 ')}회` }
+  if (!rx.rir) return reps
+  return {
+    text: `${reps.text} RIR ${range(rx.rir.min, rx.rir.max, '~')}`,
+    label: `${reps.label} RIR ${range(rx.rir.min, rx.rir.max, '에서 ')}`,
+  }
+}
+
+/**
+ * WK5 무게 계산 근거 한 줄과 그 접근성 라벨. 직전 Day의 주차를 모르면 "지난번 → 이번"으로 쓴다.
+ * 라벨에서 "e1RM"은 글자 하나씩 읽혀서 "기록으로 추정한 1회 최대 무게"로 푼다.
+ */
+export function weekShiftText(shift: WeekShift): { text: string; label: string } {
+  const from = rxText(shift.from)
+  const to = rxText(shift.to)
+  const known = shift.fromWeek !== undefined && shift.toWeek !== undefined
+  const a = known ? `${shift.fromWeek}주차` : '지난번'
+  const b = known ? `${shift.toWeek}주차` : '이번'
+  return {
+    text: `${a} ${from.text} → ${b} ${to.text} · 기록 e1RM으로 계산한 무게예요`,
+    label: `무게 계산 근거. ${a} ${from.label}에서 ${b} ${to.label}로 바뀌어, 기록으로 추정한 1회 최대 무게로 계산했어요`,
+  }
 }

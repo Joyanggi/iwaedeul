@@ -9,7 +9,7 @@ import { equipmentTags } from '../core/exerciseFilters'
 import { PLATE_BAR_KEY, PLATE_KINDS_KEY, plateText, readPlateSetup } from '../core/plates'
 import { calendarDayLabel, mmss, todayLocal } from '../core/dates'
 import { applyDayChange, planDayChange } from '../core/dayChange'
-import { dayTitle } from '../core/weekly'
+import { dayTitle, weekShiftText } from '../core/weekly'
 import { doneSets, doneSetsAll, findDayForRecord, routineExerciseOfEntry, totalDoneSets, totalVolume, workSetRows } from '../core/derive'
 import { gymboxAdaptation, gymboxManualWeight } from '../core/gymbox'
 import { healthWorkoutFrom } from '../core/healthWorkout'
@@ -412,6 +412,7 @@ export default function WorkoutScreen() {
           {rirHint && <Badge label={rirHint} />}
         </View>}
         {sessionReturnRirText(workout, entry) && <Text variant="footnote" tone="secondary">{sessionReturnRirText(workout, entry)}</Text>}
+        {!editing && entry.weekShift && <Text variant="footnote" tone="secondary" accessibilityLabel={weekShiftText(entry.weekShift).label}>{weekShiftText(entry.weekShift).text}</Text>}
         {entry.substituteFor && origin ? <Badge label={`${origin.shortName} 대체`} /> : null}
         {entry.extra ? <Badge label="추가 종목" /> : null}
         {!editing && pain && <Text variant="footnote" tone="error">{pain}</Text>}

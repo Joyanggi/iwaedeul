@@ -10,6 +10,8 @@ import { STEP_PRESETS, snapDownToScale, stepBelow, stepDown, stepUp } from './we
 import { pickActiveRoutine, pickOpenSession } from './readModel'
 import { BUNDLED_ROUTINE } from './seed'
 import { routineExerciseOfEntry } from './derive'
+import { buildSession } from './sessionFactory'
+import { weekShiftWeight } from './prefill'
 import { resolveMuscleTargets } from './routineEdit'
 import { parseRoutineText } from './routineText'
 import { nextWeeklyDay, RETURN_GAP_DAYS } from './suggestNextDay'
@@ -340,5 +342,24 @@ describe('속성: 주차형 (WK1)', () => {
         expect(strip(parseRoutineText(text))).toBe(expected)
       },
     ))
+  })
+  it('(P7) 아무 e1RM·기구에서 목표 반복+RIR이 커지면 제안 무게가 커지지 않는다(반올림 뒤에도)', () => {
+    const scale = fc.oneof(step.map((st) => ({ step: st })), ladder.map((l) => ({ step: 2.5, ladder: l })))
+    fc.assert(fc.property(fc.integer({ min: 40, max: 4000 }).map((n) => n / 4), scale, fc.integer({ min: 1, max: 12 }), fc.integer({ min: 1, max: 12 }), (e1, sc, a, b) => {
+      const [lo, hi] = a <= b ? [a, b] : [b, a]
+      const light = weekShiftWeight(e1, hi, sc)
+      const heavy = weekShiftWeight(e1, lo, sc)
+      // 계산 불가(undefined, 0 이하로 내려간 경우)는 비교에서 뺀다
+      if (light !== undefined && heavy !== undefined) expect(light).toBeLessThanOrEqual(heavy)
+    }))
+  })
+
+  it('(P8) week 없는 루틴에서 buildSession이 만든 prefill에는 weekShift가 늘 없다', () => {
+    const plain = ROUTINE
+    fc.assert(fc.property(fc.integer({ min: 0, max: plain.days.length - 1 }), fc.integer({ min: 0, max: plain.days.length - 1 }), (a, b) => {
+      const done = sess(plain, plain.days[a], '2026-10-05', { id: 'p8', w: 80 })
+      const { prefills } = buildSession({ routine: plain, day: plain.days[b], mode: 'normal', sessions: [done], phase: 1, today: '2026-10-12', sessionId: 'p8b' })
+      expect([...prefills.values()].every((p) => p.weekShift === undefined)).toBe(true)
+    }))
   })
 })

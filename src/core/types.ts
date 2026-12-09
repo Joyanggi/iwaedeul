@@ -332,6 +332,29 @@ export interface SessionEntry {
    * Day 변경은 펼쳐 복사로 따라가고, 대체는 행을 새로 만들므로 지운다.
    */
   returnWeight?: { base: number; given: number }
+  /**
+   * WK5. 주차형에서 처방(반복·RIR)이 바뀐 줄에 기록 e1RM으로 무게를 계산해 채웠을 때만 — 그 근거(생성 때 값).
+   * 근거는 이력에 달려 나중에 되짚을 수 없어서 저장한다. 대체는 행을 새로 만들므로 지운다. Day 변경은 펼쳐 복사로 따라간다.
+   */
+  weekShift?: WeekShift
+}
+
+/** WK5. 주차형 한 줄의 처방. rir는 목표 RIR(없으면 생략) */
+export interface WeekRx {
+  repMin: number
+  repMax: number
+  rir?: { min: number; max: number }
+}
+
+/** WK5. 처방이 바뀐 줄의 e1RM 무게 제안과 그 근거. 주차는 직전·이번 Day의 `week`다(직전 Day를 모르면 fromWeek 없음) */
+export interface WeekShift {
+  fromWeek?: number
+  toWeek?: number
+  from: WeekRx
+  to: WeekRx
+  e1rm: number
+  weight: number
+  reps: number
 }
 
 export interface CardioRecord {
