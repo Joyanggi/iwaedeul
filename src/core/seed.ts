@@ -5,6 +5,7 @@ import exercisesJson from '../data/exercises.json'
 import routineJson from '../data/routine-v2.4.json'
 import { CARDIO_EXERCISES } from './cardio'
 import { formatPlanLabel } from './diet'
+import { localizeExercise } from './exerciseSearch'
 import type { DietPlan, Exercise, RoutineTemplate } from './types'
 
 /** 시드를 다시 넣을 때 활성 루틴을 번들로 돌릴 것인가 (NN1). 사용자가 고른 다른 루틴이 있으면 건드리지 않는다 */
@@ -20,7 +21,7 @@ export const BUNDLED_EXERCISES: Exercise[] = [
   ...exercisesJson as Exercise[],
   ...CARDIO_EXERCISES,
   ...exerciseLibraryAdditions as Exercise[],
-  ...exerciseLibraryJson.map(({ id, name, catalog }): Exercise => ({
+  ...exerciseLibraryJson.map(({ id, name, catalog }): Exercise => localizeExercise({
     id, name, shortName: name, catalog, cueTip: '', compensationSigns: [],
     ...(catalog.equipment === '맨몸' ? { allowZeroWeight: true } : {}),
   })),

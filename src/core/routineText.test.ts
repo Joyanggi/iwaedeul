@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import exerciseLibraryJson from '../data/exercise-library.json'
+import { localizeExercise } from './exerciseSearch'
 import { BUNDLED_EXERCISES, BUNDLED_ROUTINE } from './seed'
 import { DEFAULT_ROUTINE_RULES, finalizeRoutine, takenDayIds, uniqueRoutineName, usedKeys } from './routineEdit'
 import { buildImportedRoutine, matchExerciseName, parseRoutineText, type ParsedText } from './routineText'
@@ -165,6 +167,7 @@ describe('WK2 matchExerciseName (지어낸 카탈로그)', () => {
   it('앱 카탈로그: 7.2 표의 이름이 모두 exact다 (벤치 프레스 → 바벨 벤치프레스)', () => {
     expect(matchExerciseName('벤치 프레스', BUNDLED_EXERCISES)).toEqual({ kind: 'exact', id: 'library-barbell-bench-press-medium-grip' })
     expect(matchExerciseName('힙 어브덕션 (아웃 타이)', BUNDLED_EXERCISES)).toEqual({ kind: 'exact', id: 'library-thigh-abductor' })
+    expect(matchExerciseName('힙 어덕션 (이너 타이)', BUNDLED_EXERCISES)).toEqual({ kind: 'exact', id: 'hip-adduction' })
     expect(matchExerciseName('불가리안 스플릿 스쿼트', BUNDLED_EXERCISES)).toEqual({ kind: 'exact', id: 'iwaedeul-bulgarian-split-squat' })
   })
 })
@@ -255,5 +258,27 @@ describe('WK2 buildImportedRoutine', () => {
     expect(uniqueRoutineName('내 루틴', routines)).toBe('내 루틴 (3)')
     expect(uniqueRoutineName('새 루틴', routines)).toBe('새 루틴')
     expect(uniqueRoutineName('내 루틴', [{ name: '내 루틴' }] as RoutineTemplate[])).toBe('내 루틴 (2)')
+  })
+})
+
+/** PLAN v2.6 7절 표의 33개 이름(종목 이름만 — 샘플 파일은 레포 밖). 33개가 모두 exact여야 하고 "새 내 종목"이 생기면 안 된다. 실기기에서 13번이 new였다 */
+describe('WK4 샘플 33종목 전부 exact', () => {
+  const NAMES = ['펙 덱 플라이', '덤벨 숄더 프레스', '덤벨 사이드 레터럴 레이즈', '레그 익스텐션', '레그 컬', '바벨 컬', '덤벨 해머 컬', '행잉 레그 레이즈',
+    '풀업 (턱걸이)', '와이드 그립 랫 풀다운', '원 암 덤벨 로우', '인클라인 체스트 프레스 머신', '힙 어덕션 (이너 타이)', '레그 프레스', '케이블 크런치', '티 바 로우',
+    '벤치 프레스', '덤벨 인클라인 벤치 프레스', '딥스', '중량 딥스', '힙 어브덕션 (아웃 타이)', '스쿼트', '바벨 로우', '언더 그립 랫 풀다운',
+    '라잉 트라이셉스 익스텐션 (스컬 크러셔)', '케이블 로프 푸쉬다운', '오버헤드 프레스', '리버스 펙 덱 플라이', '데드리프트', '케이블 암 풀다운',
+    '덤벨 킥백', '불가리안 스플릿 스쿼트', '언더 그립 시티드 로우']
+  it('이름이 33개다', () => { expect(NAMES).toHaveLength(33) })
+  it('앱 카탈로그(번들)에서 33개 모두 exact다', () => {
+    const results = NAMES.map((name) => [name, matchExerciseName(name, BUNDLED_EXERCISES).kind] as const)
+    expect(results.filter(([, kind]) => kind !== 'exact')).toEqual([])
+  })
+  it('저장된 영어 이름을 읽을 때 한국어로 바꾼 카탈로그(기기)에서도 33개 모두 exact다', () => {
+    const english = new Map(exerciseLibraryJson.map((row) => [row.id, row]))
+    const device = BUNDLED_EXERCISES.map((e) => {
+      const row = english.get(e.id)
+      return localizeExercise(row ? { ...e, name: row.name, shortName: row.name, catalog: row.catalog, catalogHidden: undefined } : e)
+    })
+    expect(NAMES.filter((name) => matchExerciseName(name, device).kind !== 'exact')).toEqual([])
   })
 })
