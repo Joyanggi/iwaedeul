@@ -159,5 +159,33 @@
     },
     "cueTip": "무릎을 살짝 굽힌 채 엉덩이를 뒤로 밀며 덤벨을 허벅지를 따라 내린다. 등은 끝까지 곧게.",
     "compensationSigns": []
+  },
+  {
+    "id": "iwaedeul-bulgarian-split-squat",
+    "name": "불가리안 스플릿 스쿼트",
+    "shortName": "불가리안 스플릿 스쿼트",
+    "catalog": {
+      "primary": ["대퇴사두"],
+      "secondary": ["둔근"],
+      "equipment": "덤벨",
+      "difficulty": "중급",
+      "aliases": ["Bulgarian Split Squat"]
+    },
+    "cueTip": "",
+    "compensationSigns": []
+  },
+  {
+    "id": "iwaedeul-underhand-seated-row",
+    "name": "언더그립 시티드 케이블 로우",
+    "shortName": "언더그립 시티드 로우",
+    "catalog": {
+      "primary": ["등"],
+      "secondary": ["광배", "이두"],
+      "equipment": "케이블",
+      "difficulty": "초급",
+      "aliases": ["Underhand Seated Cable Row", "리버스 그립 시티드 로우"]
+    },
+    "cueTip": "",
+    "compensationSigns": []
   }
 ]
