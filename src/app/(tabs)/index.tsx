@@ -238,10 +238,10 @@ export default function Index() {
     ])
   }
 
-  function setup(selectRoutine: boolean) {
+  function setup(next?: '/routines' | '/plans') {
     try {
       startFresh()
-      if (selectRoutine) router.push('/routines')
+      if (next) router.push(next)
     } catch {
       Alert.alert('초기 설정을 저장하지 못했습니다.')
     }
@@ -255,7 +255,7 @@ export default function Index() {
   return (
     <Screen title="오늘" headerAction={<SyncNotice />}>
       {failed ? <Banner tone="warning" title="기록을 열 수 없습니다." message="앱을 종료한 뒤 다시 열어 주세요." /> : model === null ? <ActivityIndicator /> : model.empty ? (
-        <FirstRunStart useDefault={() => setup(false)} pickRoutine={() => setup(true)}
+        <FirstRunStart findPlan={() => setup('/plans')} useDefault={() => setup()} pickRoutine={() => setup('/routines')}
           signIn={cloudAvailable && !signedIn ? () => router.navigate('/settings') : undefined} />
       ) : (
         <View style={{ gap: t.space[6] }}>
