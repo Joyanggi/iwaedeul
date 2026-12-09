@@ -195,7 +195,7 @@ export function progressionVerdicts(
   const out = new Map<string, ProgressionVerdict>()
   for (const entry of session.entries) {
     // 대체 수행도 원 종목의 그룹·목표 반복수로 판정한다 (T8)
-    const routineExercise = routineExerciseOfEntry(routine, entry)
+    const routineExercise = routineExerciseOfEntry(routine, entry, session.dayId)
     if (!routineExercise) continue
     // 해석은 weightScale.isInverseKey 한 곳에 모여 있다 (T8 §2a)
     const inverse = catalog ? isInverseKey(catalog, entry.recordKey) : false

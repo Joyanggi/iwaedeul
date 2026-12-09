@@ -28,6 +28,7 @@ import { buildDietData, buildRoutineBundle, exerciseLabel, pickActiveRoutine, pi
 import { applyReturnPreference, readReturnPreference } from '../core/returnPreference'
 import { returnStepText } from '../core/setPlan'
 import { suggestNextDay } from '../core/suggestNextDay'
+import { dayTitle, isWeeklyRoutine } from '../core/weekly'
 import { parseRecordKey, type Phase } from '../core/types'
 import { weekStreak } from '../core/consistency'
 import { buildScaleMap, formatProgression } from '../core/weightScale'
@@ -69,6 +70,8 @@ export interface HomeModel {
     exerciseLine: string
     resuming: boolean
     cta: string
+    /** WK1. 주차형을 끝까지 마친 완료 카드 — 주 행동은 운동 시작이 아니라 [다시 시작] */
+    programDone?: true
   }
   /** 큐의 id 순서 (우선순위) — 화면은 첫 번째만 펼친다 */
   queue: BannerId[]
@@ -116,7 +119,9 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const lastDone = dayLastDone(sessions, routine, today)
   const deload = deloadState(sessions, routine, today)
   const phase0 = phase0Progress(sessions, routine, today)
-  const progressions = last
+  const weekly = isWeeklyRoutine(routine)
+  // 주차형은 다음 주에 같은 종목의 목표 반복이 달라 지난 세션 기준의 증량 제안이 맞지 않는다 — 배너를 숨긴다 (WK5가 무게를 제안한다)
+  const progressions = last && !weekly
     ? progressionSuggestions(last, routine, currentPhase, buildScaleMap(exerciseSettings, routine.rules.weightIncrementKg), bundle.catalog)
     : []
   const phase = phaseReadiness(sessions, routine, currentPhase, today)
@@ -144,10 +149,11 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     }),
     pickedDayId: input.pickedDayId ?? null,
     openDayId: openSession?.dayId ?? null,
+    programDone: suggestion.programDone,
   })
   const displayed = card.day
-  const gapNotice = card.resuming ? undefined : dayGapNotice({ sessions, routine, day: displayed, today, returnSuggested: Boolean(returnStep) })
-  const staleLine = card.resuming ? undefined : staleDaysLine(lastDone, sessions, today, displayed)
+  const gapNotice = card.resuming || card.programDone ? undefined : dayGapNotice({ sessions, routine, day: displayed, today, returnSuggested: Boolean(returnStep) })
+  const staleLine = card.resuming || weekly ? undefined : staleDaysLine(lastDone, sessions, today, displayed)
 
   const signedIntoCloud = input.cloudBackup?.signedIn === true
   const backupAt = input.cloudBackup?.lastSyncAt ?? null
@@ -225,8 +231,8 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     card: {
       dayId: displayed.id,
       recommendedDayId: recommended.id,
-      dayName: displayed.name,
-      subtitle: card.resuming ? sessionProgress : displayed.subtitle,
+      dayName: card.programDone ? '프로그램을 끝까지 마쳤어요' : dayTitle(displayed),
+      subtitle: card.resuming ? sessionProgress : card.programDone ? `다시 시작하면 ${dayTitle(routine.days[0])}부터 해요` : displayed.subtitle,
       reason: card.reason,
       gapNotice,
       staleLine,
@@ -237,6 +243,8 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
         .join(' · '),
       resuming: card.resuming,
       cta: card.cta,
+      // 일반 카드는 키를 만들지 않는다 (WK0 골든이 그대로다)
+      ...(card.programDone ? { programDone: true as const } : {}),
     },
     queue,
     banners,

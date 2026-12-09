@@ -4,7 +4,7 @@ import { Stack } from 'expo-router'
 import type { BackupTables } from '../core/backup'
 import { exerciseCatalogName } from '../core/exerciseSearch'
 import { GYMBOX_ROUTINE } from '../core/gymbox'
-import { blankRoutine, defaultLineFor, finalizeRoutine, forkRoutine, nextDayId, takenDayIds, toDraft, uniqueId, usedKeys, USER_ROUTINE_PREFIX, validateDraft } from '../core/routineEdit'
+import { blankRoutine, finalizeRoutine, forkRoutine, routineLineFor, nextDayId, takenDayIds, toDraft, uniqueId, usedKeys, USER_ROUTINE_PREFIX, validateDraft } from '../core/routineEdit'
 import { BUNDLED_ROUTINE } from '../core/seed'
 import { routineSubstitutes } from '../core/substitute'
 import type { Exercise, MuscleTarget, RoutineDay, RoutineExercise, RoutineTemplate } from '../core/types'
@@ -51,10 +51,15 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
 
   function addDay() {
     const id = nextDayId(takenDayIds(tables.routines, tables.sessions, draft))
-    setDraft((previous) => ({
-      ...previous,
-      days: [...previous.days, { id, name: `Day ${previous.days.length + 1}`, subtitle: '', isBuffer: false, muscleSets: {}, exercises: [] }],
-    }))
+    setDraft((previous) => {
+      // 주차형이면 마지막 Day의 주차를 물려받는다 — 주차 없는 Day가 섞이면 저장이 막힌다 (WK1). 주차 편집은 WK3
+      const week = previous.days[previous.days.length - 1]?.week
+      const count = week === undefined ? previous.days.length : previous.days.filter((d) => d.week === week).length
+      return {
+        ...previous,
+        days: [...previous.days, { id, name: `Day ${count + 1}`, subtitle: '', isBuffer: false, muscleSets: {}, exercises: [], ...(week === undefined ? {} : { week }) }],
+      }
+    })
     selectDay(id)
     setDaySettings(true)
   }
@@ -71,18 +76,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
   }
 
   function makeLine(exercise: Exercise): RoutineExercise {
-    if (exercise.cardioType) return {
-      exerciseId: exercise.id, muscle: '', group: 'A', sets: 1, repMin: 1, repMax: 1, restSec: 0,
-      plannedOrder: (current?.exercises.length ?? 0) + 1, optional: false, note: '',
-      cardio: { type: exercise.cardioType, minutes: 20 },
-    }
-    const defaults = defaultLineFor(exercise.id, draft, draft.program ? GYMBOX_ROUTINE : BUNDLED_ROUTINE, currentRecords()?.exercises ?? tables.exercises)
-    const secondary = [...(exercise.catalog?.primary ?? []), ...(exercise.catalog?.secondary ?? [])]
-      .filter((muscle) => muscle !== defaults.muscle)
-    return {
-      ...defaults, exerciseId: exercise.id, plannedOrder: (current?.exercises.length ?? 0) + 1, optional: false, note: '',
-      ...(secondary.length ? { secondaryMuscles: [...new Set(secondary)] } : {}),
-    }
+    return routineLineFor(exercise, draft, draft.program ? GYMBOX_ROUTINE : BUNDLED_ROUTINE, currentRecords()?.exercises ?? tables.exercises, (current?.exercises.length ?? 0) + 1)
   }
 
   function saveLine(line: RoutineExercise, position: number) {
@@ -125,15 +119,18 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
         keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: t.space[2] }}>
         {days.map((day) => {
           const selected = day.id === selectedDay
-          const [prefix, detail] = day.name.split(' — ', 2)
+          const [namePrefix, nameDetail] = day.name.split(' — ', 2)
+          // 칩 윗줄: 주차형이면 주차, 아니면 이름의 앞부분
+          const prefix = day.week === undefined ? (nameDetail ? namePrefix : undefined) : `${day.week}주차`
+          const detail = day.week === undefined ? nameDetail || namePrefix : day.name
           return <Pressable key={day.id} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={day.name || '이름 없는 운동일'}
             onPress={() => selectDay(day.id)} style={({ pressed }) => ({
               width: t.space[12] * 2, minHeight: MIN_TOUCH, paddingHorizontal: t.space[2], paddingVertical: t.space[2],
               alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.element, gap: t.space[0.5],
               backgroundColor: pressed ? t.colors.overlayPressed : selected ? t.colors.accentMuted : t.colors.fillNeutral,
             })}>
-            {detail && <Text variant="caption1" tone={selected ? 'accent' : 'secondary'} numberOfLines={1}>{prefix}</Text>}
-            <Text strong variant="footnote" tone={selected ? 'accent' : 'primary'} numberOfLines={2}>{detail || prefix || '이름 없음'}</Text>
+            {prefix && <Text variant="caption1" tone={selected ? 'accent' : 'secondary'} numberOfLines={1}>{prefix}</Text>}
+            <Text strong variant="footnote" tone={selected ? 'accent' : 'primary'} numberOfLines={2}>{detail || '이름 없음'}</Text>
           </Pressable>
         })}
       </ScrollView>}

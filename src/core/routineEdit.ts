@@ -1,6 +1,7 @@
 import { exerciseMuscles } from './types'
 import type { Exercise, MuscleKey, MuscleTarget, RoutineDay, RoutineExercise, RoutineRules, RoutineTemplate, Session } from './types'
 import { parseRecordKey, recordDayIdOf } from './types'
+import { isWeeklyRoutine, weekNumbers } from './weekly'
 
 /**
  * 루틴 편집의 순수 함수 (v1.16 NN1). React·Dexie 없음.
@@ -50,9 +51,14 @@ export function usedKeys(sessions: Session[]): UsedKeys {
   return { dayIds, recordKeys }
 }
 
-/** 주간 목표: auto 없는 값은 그대로, auto는 플랜 합계, 새 부위는 auto로, 쓰지 않는 부위는 지운다 */
+/**
+ * 주간 목표: auto 없는 값은 그대로, auto는 플랜 합계, 새 부위는 auto로, 쓰지 않는 부위는 지운다.
+ * 주차형은 합계를 주차 수로 나눠 반올림한다(주차 평균) — 현재 주차는 저장 없이 바뀌므로 목표는 한 값이다 (WK1)
+ */
 export function resolveMuscleTargets(draft: RoutineTemplate): Record<MuscleKey, MuscleTarget> {
-  const planSum = deriveMuscleSets(draft.days.flatMap((d) => d.exercises))
+  const weeks = isWeeklyRoutine(draft) ? weekNumbers(draft).length : 1
+  const summed = deriveMuscleSets(draft.days.flatMap((d) => d.exercises))
+  const planSum = Object.fromEntries(Object.entries(summed).map(([muscle, sets]) => [muscle, weeks === 1 ? sets : Math.round(sets / weeks)]))
   const used = new Set<MuscleKey>(
     [...draft.days, ...draft.fallbackDays].flatMap((d) => d.exercises.flatMap(exerciseMuscles)),
   )
@@ -163,6 +169,10 @@ export function finalizeRoutine(
     day.muscleSets = deriveMuscleSets(day.exercises)
   }
   out.muscleTargets = resolveMuscleTargets(out)
+  // 주차형의 주 목표 횟수는 주차별 Day 수의 최댓값 (일반 루틴은 손대지 않는다 — Day 수가 기본이다)
+  if (isWeeklyRoutine(out)) {
+    out.weeklySessions = Math.max(...weekNumbers(out).map((w) => out.days.filter((d) => d.week === w).length))
+  }
 
   // 6. 하체 가드가 가리키던 Day가 없으면 가드를 끈다
   if (!out.days.some((d) => d.id === out.rules.lowerBodyDayId) && out.days[0]) {
@@ -266,12 +276,13 @@ const LINE_FALLBACK: LineDefaults = { muscle: '', group: 'A', sets: 3, repMin: 8
 export function defaultLineFor(
   exerciseId: string,
   draft: RoutineTemplate,
-  bundled: RoutineTemplate,
+  /** 없으면 초안만 본다 (가져오기는 번들 루틴을 보지 않는다 — 이슈 #102) */
+  bundled: RoutineTemplate | undefined,
   catalog: Exercise[],
 ): LineDefaults {
   const firstLine = (id: string): RoutineExercise | undefined => {
     for (const routine of [draft, bundled]) {
-      for (const day of routine.days) {
+      for (const day of routine?.days ?? []) {
         const hit = day.exercises.find((e) => e.exerciseId === id)
         if (hit) return hit
       }
@@ -291,11 +302,37 @@ export function defaultLineFor(
   return { ...LINE_FALLBACK, muscle, group: muscle === '코어' ? 'core' : 'A' }
 }
 
+/** 종목 하나로 새 루틴 줄을 만드는 유일한 자리 — 편집 화면과 텍스트 가져오기가 같이 쓴다 (WK1) */
+export function routineLineFor(
+  exercise: Exercise,
+  draft: RoutineTemplate,
+  bundled: RoutineTemplate | undefined,
+  catalog: Exercise[],
+  plannedOrder = 1,
+): RoutineExercise {
+  if (exercise.cardioType) return {
+    exerciseId: exercise.id, muscle: '', group: 'A', sets: 1, repMin: 1, repMax: 1, restSec: 0,
+    plannedOrder, optional: false, note: '',
+    cardio: { type: exercise.cardioType, minutes: 20 },
+  }
+  const defaults = defaultLineFor(exercise.id, draft, bundled, catalog)
+  const secondary = [...(exercise.catalog?.primary ?? []), ...(exercise.catalog?.secondary ?? [])]
+    .filter((muscle) => muscle !== defaults.muscle)
+  return {
+    ...defaults, exerciseId: exercise.id, plannedOrder, optional: false, note: '',
+    ...(secondary.length ? { secondaryMuscles: [...new Set(secondary)] } : {}),
+  }
+}
+
 /** 새 Day id가 피해야 할 id: 모든 루틴(보관 포함)·모든 세션·초안의 Day. 다른 루틴이 쓰던 id를 다시 쓰면 그 기록 라인에 얹힌다 (F3) */
 export function takenDayIds(routines: RoutineTemplate[], sessions: Session[], draft: RoutineTemplate): Set<string> {
   const taken = new Set<string>(usedKeys(sessions).dayIds)
   for (const r of [...routines, draft]) {
-    for (const day of [...r.days, ...r.fallbackDays, ...(r.retiredDays ?? [])]) taken.add(day.id)
+    for (const day of [...r.days, ...r.fallbackDays, ...(r.retiredDays ?? [])]) {
+      taken.add(day.id)
+      // 대표 Day가 지워진 뒤 그 id가 새 Day에 다시 쓰이면 주차형 기록 라인이 섞인다 (WK1)
+      if (day.recordDayId) taken.add(day.recordDayId)
+    }
   }
   return taken
 }

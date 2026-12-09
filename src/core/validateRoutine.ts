@@ -1,5 +1,7 @@
 import { exerciseMuscles } from './types'
+import { recordDayIdOf } from './types'
 import type { Exercise, RoutineDay, RoutineTemplate } from './types'
+import { isWeeklyRoutine } from './weekly'
 
 /**
  * 시드 정합성 검사.
@@ -32,6 +34,10 @@ export function validateRoutine(routine: RoutineTemplate, catalog: Exercise[]): 
       }
       if (ex.repMin > ex.repMax) {
         problems.push(`${label}/${ex.exerciseId}: repMin(${ex.repMin}) > repMax(${ex.repMax})`)
+      }
+      const rir = ex.targetRir
+      if (rir && !(Number.isInteger(rir.min) && Number.isInteger(rir.max) && rir.min >= 0 && rir.max <= 10 && rir.min <= rir.max)) {
+        problems.push(`${label}/${ex.exerciseId}: 목표 RIR 범위`)
       }
     }
 
@@ -82,6 +88,30 @@ export function validateRoutine(routine: RoutineTemplate, catalog: Exercise[]): 
         problems.push(`${d.name}: 보관 종목 "${r.exerciseId}"가 현재 종목과 겹침`)
       }
     }
+  }
+
+  // 11. 주차형 (WK1). 필드가 있을 때만 걸리므로 일반 루틴은 영향이 없다
+  const weekly = isWeeklyRoutine(routine)
+  if (weekly) {
+    if (routine.fallbackDays.length > 0) problems.push('주차형 루틴에는 하한 모드 없음')
+    let before = 0
+    for (const d of routine.days) {
+      if (d.week === undefined) problems.push(`days/${d.id}: 주차 없는 운동일이 섞임`)
+      else if (!Number.isInteger(d.week) || d.week < 1) problems.push(`days/${d.id}: 주차는 1 이상의 정수여야 함`)
+      else if (d.week < before) problems.push(`days/${d.id}: 주차 순서가 거꾸로`)
+      before = Math.max(before, d.week ?? 0)
+      const target = d.recordDayId === undefined ? undefined : routine.days.find((x) => x.id === d.recordDayId)
+      // 대표가 지워져 retiredDays에만 있거나 아예 없어도 된다 — 기록 키일 뿐이다 (찾기는 derive가 처리한다)
+      if (target && (target.recordDayId !== undefined || (target.week ?? 0) >= (d.week ?? 0))) {
+        problems.push(`days/${d.id}: recordDayId 대상이 대표 Day가 아님`)
+      }
+    }
+    for (const week of new Set(routine.days.map((d) => d.week))) {
+      const slots = routine.days.filter((d) => d.week === week).map(recordDayIdOf)
+      if (new Set(slots).size !== slots.length) problems.push(`${week}주차: 같은 자리 Day 두 개`)
+    }
+  } else {
+    for (const d of routine.days) if (d.recordDayId !== undefined) problems.push(`days/${d.id}: recordDayId는 주차형에서만 씀`)
   }
 
   routine.days.forEach((d) => checkDay(d, `days/${d.id}`))

@@ -77,6 +77,8 @@ export interface HomeCardState {
   cta: string
   /** 진행 중 세션 모드 — 버튼이 시작이 아니라 이어서 하기다 */
   resuming: boolean
+  /** WK1. 주차형을 끝까지 마친 상태의 완료 카드 — 버튼이 운동을 시작하지 않고 [다시 시작]이다 */
+  programDone?: true
 }
 
 export function homeCardState(args: {
@@ -86,6 +88,8 @@ export function homeCardState(args: {
   pickedDayId: string | null
   /** 열린 세션의 dayId (없으면 null) */
   openDayId: string | null
+  /** WK1. 제안이 프로그램 완료다 (`DaySuggestion.programDone`) */
+  programDone?: boolean
 }): HomeCardState {
   const { routine, suggested, suggestionReason, pickedDayId, openDayId } = args
   const picked = displayDay(routine, pickedDayId, suggested)
@@ -99,6 +103,11 @@ export function homeCardState(args: {
       cta: '이어서 하기',
       resuming: true,
     }
+  }
+
+  // 고른 Day도 열린 세션도 없을 때만 완료 카드다. Day를 고르면 그 Day 카드다 (R9: 카드의 Day = 시작되는 Day)
+  if (args.programDone && pickedDayId === null) {
+    return { day: suggested, reason: suggestionReason, cta: '다시 시작', resuming: false, programDone: true }
   }
 
   return {

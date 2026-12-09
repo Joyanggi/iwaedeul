@@ -20,7 +20,7 @@ export function muscleRecovery(sessions: Session[], routine: RoutineTemplate, no
     const sets: Record<MuscleKey, number> = {}
     for (const entry of session.entries) {
       const n = doneSets(entry).length
-      const planned = n > 0 ? routineExerciseOfEntry(routine, entry) : undefined
+      const planned = n > 0 ? routineExerciseOfEntry(routine, entry, session.dayId) : undefined
       if (planned) for (const muscle of exerciseMuscles(planned)) sets[muscle] = (sets[muscle] ?? 0) + n
     }
     for (const [muscle, n] of Object.entries(sets)) {

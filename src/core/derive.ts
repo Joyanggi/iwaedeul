@@ -8,8 +8,9 @@ import type {
   Session,
   SessionEntry,
 } from './types'
-import { parseRecordKey } from './types'
+import { parseRecordKey, recordDayIdOf } from './types'
 import { daysBetween, weekDates } from './dates'
+import { isWeeklyRoutine } from './weekly'
 
 /**
  * sessions에서 파생 계산하는 것들 (DESIGN.md §7).
@@ -152,9 +153,26 @@ function findRoutineExercise(
   routine: RoutineTemplate,
   dayId: string,
   exerciseId: string,
+  sessionDayId?: string,
 ): RoutineExercise | undefined {
+  const weekly = isWeeklyRoutine(routine)
+  // 1. (주차형) 세션의 Day가 이 라인의 자리면 그 Day에서 — 3주차 세션은 3주차 계획을 읽는다
+  if (weekly && sessionDayId) {
+    const sessionDay = findDayForRecord(routine, sessionDayId)
+    const hit = sessionDay && recordDayIdOf(sessionDay) === dayId ? plannedInDay(sessionDay, exerciseId) : undefined
+    if (hit) return hit
+  }
+  // 2. 라인 id의 Day (일반 루틴은 여기서 끝난다)
   const day = findDayForRecord(routine, dayId)
-  return day ? plannedInDay(day, exerciseId) : undefined
+  const own = day ? plannedInDay(day, exerciseId) : undefined
+  if (own || !weekly) return own
+  // 3. (주차형) 같은 자리의 다른 주차 Day — 1주차에 없고 2주차부터 생긴 종목, 다른 자리에서 얹은 종목
+  for (const d of [...routine.days, ...(routine.retiredDays ?? [])]) {
+    if (recordDayIdOf(d) !== dayId) continue
+    const found = plannedInDay(d, exerciseId)
+    if (found) return found
+  }
+  return undefined
 }
 
 /**
@@ -168,17 +186,21 @@ function findRoutineExercise(
  * 대체 수행이면 원 종목의 계획을 그대로 쓰고 exerciseId만 바꿔 돌려준다 —
  * "대체는 같은 운동의 다른 수행"이므로 부위·세트 수·목표 반복수·그룹이 원 종목을 따른다.
  * (recordKey는 대체 종목 자신의 것을 유지해서 프리필·증량·PR만 분리한다)
+ *
+ * `sessionDayId`(WK1): 주차형은 여러 주차가 한 기록 라인을 같이 쓰므로 entry만으로는 몇 주차 계획인지 모른다.
+ * 세션이 손에 있는 호출부는 `session.dayId`를 넘긴다. 일반 루틴은 값이 있어도 결과가 같다.
  */
 export function routineExerciseOfEntry(
   routine: RoutineTemplate,
   entry: SessionEntry,
+  sessionDayId?: string,
 ): RoutineExercise | undefined {
   const own = parseRecordKey(entry.recordKey)
   if (!entry.substituteFor) {
-    return findRoutineExercise(routine, own.dayId, own.exerciseId)
+    return findRoutineExercise(routine, own.dayId, own.exerciseId, sessionDayId)
   }
   const origin = parseRecordKey(entry.substituteFor)
-  const planned = findRoutineExercise(routine, origin.dayId, origin.exerciseId)
+  const planned = findRoutineExercise(routine, origin.dayId, origin.exerciseId, sessionDayId)
   return planned ? { ...planned, exerciseId: own.exerciseId } : undefined
 }
 
@@ -219,7 +241,7 @@ export function weeklyVolume(
       if (n === 0) continue
       // 대체 수행(T8)은 원 종목의 부위로 집계한다 — 자리가 없어 기계를 바꾼 것이
       // 그 부위를 하지 않은 것이 되면 §4 볼륨 예산이 같은 부위를 또 배정한다
-      const planned = routineExerciseOfEntry(routine, entry)
+      const planned = routineExerciseOfEntry(routine, entry, session.dayId)
       if (!planned) continue
       for (const muscle of exerciseMuscles(planned)) {
         sets[muscle] = (sets[muscle] ?? 0) + n

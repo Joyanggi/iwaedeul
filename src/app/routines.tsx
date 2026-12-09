@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router'
 import { Alert, View } from 'react-native'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../core/readModel'
+import { dayTitle, isWeeklyRoutine, weekNumbers } from '../core/weekly'
 import { GymboxProgram } from '../routine/GymboxProgram'
 import { removeRoutine, saveRoutine, useRecords } from '../state/store'
 import { Badge, Button, Collapsible, ListRow, Screen, Section, Text, useTheme } from '../ui'
@@ -27,7 +28,7 @@ export default function RoutinesScreen() {
             <Text variant="title3" strong>{r.name}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[2] }}>
               {r.id === active?.id && <Badge label="사용 중" tone="accent" />}
-              <Text tone="secondary" variant="footnote">운동일 {r.days.length}개{r.fallbackDays.length > 0 ? ` / 축소 ${r.fallbackDays.length}개` : ''}</Text>
+              <Text tone="secondary" variant="footnote">{isWeeklyRoutine(r) ? `${weekNumbers(r).length}주 · 주 ${r.weeklySessions ?? r.days.length}일` : `운동일 ${r.days.length}개${r.fallbackDays.length > 0 ? ` / 축소 ${r.fallbackDays.length}개` : ''}`}</Text>
             </View>
           </View>
           {r.id !== active?.id && <Button title={`${r.name}(으)로 바꾸기`} icon="swap" iconOnly variant="secondary" disabled={blocked} onPress={() => {
@@ -46,7 +47,7 @@ export default function RoutinesScreen() {
           ])} />
         </View>}
         {!!r.days.length && <Collapsible title="운동일 미리보기">
-          {r.days.map((day, index) => <ListRow key={day.id} title={day.name} description={day.subtitle || undefined}
+          {r.days.map((day, index) => <ListRow key={day.id} title={dayTitle(day)} description={day.subtitle || undefined}
             value={`${day.exercises.length}종목 · ${day.exercises.reduce((total, line) => total + (line.cardio ? 0 : line.sets), 0)}세트`} divider={index < r.days.length - 1} />)}
         </Collapsible>}
         {r.id === active?.id && r.program === 'gymbox-v3' && <Collapsible title="이 루틴의 주간 계획">
