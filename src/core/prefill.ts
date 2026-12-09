@@ -234,8 +234,20 @@ export function buildPrefill(args: {
     scale,
   })
 
-  const weekShift = lastEntry && history[0] && day && !allowZeroWeight && !inverse
-    ? weekShiftFor({ routine, day, routineExercise, lastEntry, lastSession: history[0], lastSets, scale })
+  // WK5의 e1RM 출처는 가장 최근 "보통" 세션이다. 복귀·디로드 세션은 일부러 가볍게 한 무게라 e1RM이 낮게 나온다.
+  // 보통 세션이 없으면 직전 세션을 그대로 쓴다 (sessionsForRecord 결과만 쓴다 — 새 조회 없음, R17)
+  const source = history.find((s) => s.mode === 'normal') ?? history[0]
+  const sourceEntry = source?.entries.find((e) => e.recordKey === recordKey)
+  const weekShift = sourceEntry && source && day && !allowZeroWeight && !inverse
+    ? weekShiftFor({
+        routine,
+        day,
+        routineExercise,
+        lastEntry: sourceEntry,
+        lastSession: source,
+        lastSets: sourceEntry === lastEntry ? lastSets : doneSets(sourceEntry).map((x) => ({ weight: x.weight, reps: x.reps, ...(x.rir === undefined ? {} : { rir: x.rir }) })),
+        scale,
+      })
     : undefined
 
   return {

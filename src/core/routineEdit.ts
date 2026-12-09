@@ -259,6 +259,24 @@ export function nextDayId(taken: Set<string>): string {
   return `d${n}`
 }
 
+/**
+ * 편집 (WK3). 마지막 주차의 Day를 순서대로 복사해 `week + 1`로 붙인다. 같은 자리는 같은 기록 라인이다(`recordDayId`).
+ * 이름·subtitle은 그대로(주차는 이름에 없다). 보관 종목은 복사하지 않는다. 주차가 없으면 그대로 돌려준다
+ */
+export function appendWeekCopy(draft: RoutineTemplate, taken: Set<string>): RoutineTemplate {
+  const last = weekNumbers(draft).at(-1)
+  if (last === undefined) return draft
+  const used = new Set(taken)
+  const copies = draft.days.filter((d) => d.week === last).map((source): RoutineDay => {
+    const id = nextDayId(used)
+    used.add(id)
+    const copy = JSON.parse(JSON.stringify(source)) as RoutineDay
+    delete copy.retiredExercises
+    return { ...copy, id, week: last + 1, recordDayId: recordDayIdOf(source) }
+  })
+  return { ...draft, days: [...draft.days, ...copies] }
+}
+
 export function validateDraft(draft: RoutineTemplate, catalog: Exercise[]): string[] {
   const problems: string[] = []
   const nameOf = (id: string) => catalog.find((e) => e.id === id)?.shortName ?? id

@@ -70,6 +70,25 @@ describe('WK5 e1RM 무게 제안', () => {
   it('사다리 [35,41,47,53] 기구에서 목표 50 → 47(내림)', () => {
     expect(weekShiftWeight(70, 12, { step: 2.5, ladder: [35, 41, 47, 53] })).toBe(47)
   })
+  describe('e1RM 출처는 가장 최근 "보통" 세션이다 (복귀·디로드는 일부러 가볍다)', () => {
+    const light = (r: RoutineTemplate, mode: 'return' | 'deload'): Session =>
+      ({ ...w1(r, { rir: 2, weight: 60 }), id: 'light', date: '2026-10-09', mode })
+    it.each(['return', 'deload'] as const)('직전이 %s 세션(60kg)이어도 그 앞 보통 세션(100kg)으로 계산한다: 110', (mode) => {
+      const r = program()
+      const e = benchEntry(start(r, [w1(r, { rir: 2 }), light(r, mode)]).session)
+      expect(e.weekShift).toMatchObject({ e1rm: 126.7, weight: 110 })
+    })
+    it('보통 세션이 하나도 없으면 직전 세션을 그대로 쓴다: 60kg → 66.7 → 65', () => {
+      const r = program()
+      const e = benchEntry(start(r, [light(r, 'return')]).session)
+      expect(e.weekShift).toMatchObject({ e1rm: 76, weight: 65 })
+    })
+    it('직전이 보통 세션이면 그대로 직전을 쓴다 (더 오래된 보통 세션이 아니다)', () => {
+      const r = program()
+      const older = { ...w1(r, { rir: 2, weight: 80 }), id: 'older', date: '2026-09-28' }
+      expect(benchEntry(start(r, [older, w1(r, { rir: 2 })]).session).weekShift?.weight).toBe(110)
+    })
+  })
   it('사다리 최하단보다 가벼운 계산값은 최하단으로 올리지 않고 제안하지 않는다', () => {
     expect(weekShiftWeight(6, 12, { step: 2.5, ladder: [5, 10, 15] })).toBeUndefined() // 6 ÷ 1.4 ≈ 4.3 < 최하단 5
     expect(weekShiftWeight(10, 12, { step: 2.5, ladder: [5, 10, 15] })).toBe(5) // 10 ÷ 1.4 ≈ 7.1 → 5

@@ -8,6 +8,7 @@ import { filterMuscleName } from '../core/exerciseFilters'
 import { exerciseCatalogEquipment, exerciseCatalogName, exerciseSearchRank, exerciseSearchTerms } from '../core/exerciseSearch'
 import { CUSTOM_EXERCISE_PREFIX, exerciseInUse, MUSCLE_SUGGESTIONS, uniqueId, usedKeys, validateExercise } from '../core/routineEdit'
 import { routineSubstitutes } from '../core/substitute'
+import { rirInputProblem } from '../core/weekly'
 import { exerciseMuscles, parseRecordKey, type Exercise, type RoutineDay, type RoutineExercise, type RoutineTemplate, type Session } from '../core/types'
 import { newId } from '../platform/id'
 import { currentRecords, removeCustomExercise, saveCustomExercise } from '../state/store'
@@ -44,6 +45,9 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
   const [position, setPosition] = useState(() => original
     ? day.exercises.findIndex((exercise) => exercise.exerciseId === original.exerciseId)
     : day.exercises.length)
+  const weekly = day.week !== undefined
+  // 목표 RIR은 최소·최대를 따로 입력받는다(한쪽만 적은 중간 상태가 있어 줄에는 저장할 때 한 번에 넣는다)
+  const [rir, setRir] = useState<{ min?: number; max?: number }>(() => original?.targetRir ?? {})
   const isPicking = !line || pickingAlternative
   const base = catalog.find((exercise) => exercise.id === line?.exerciseId)
   const candidateIds = routineSubstitutes(line, base)
@@ -74,8 +78,16 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
       Alert.alert('종목 설정을 확인해 주세요', !line.muscle.trim() ? '주로 쓰는 부위를 입력해 주세요.' : '최소 반복은 최대 반복보다 클 수 없습니다.')
       return
     }
+    const rirProblem = weekly && !line.cardio ? rirInputProblem(rir.min, rir.max) : undefined
+    if (rirProblem) { Alert.alert('종목 설정을 확인해 주세요', rirProblem); return }
     Keyboard.dismiss()
-    save({ ...line, muscle: line.muscle.trim() }, position)
+    const next: RoutineExercise = { ...line, muscle: line.muscle.trim() }
+    // 주차형 근력 줄만 RIR을 다룬다 — 일반 Day의 줄은 그대로 둔다
+    if (weekly && !line.cardio) {
+      if (rir.min !== undefined && rir.max !== undefined) next.targetRir = { min: rir.min, max: rir.max }
+      else delete next.targetRir
+    }
+    save(next, position)
   }
 
   return <Modal visible animationType={reduced ? 'none' : 'slide'} presentationStyle="pageSheet" onRequestClose={exit}>
@@ -123,6 +135,28 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
               <LabeledField label="주 부위" maxLength={20} value={line.muscle} onChange={(muscle) => patch({ muscle })} />
             </Panel>
           </Section>
+          {weekly && <Section title="주차 처방">
+            <Panel>
+              <Segmented label="반복 방식" values={['횟수 범위', '횟수 자유']} selectedIndex={line.openReps ? 1 : 0}
+                onChange={(index) => setLine((previous) => {
+                  if (!previous) return previous
+                  const next = { ...previous }
+                  if (index === 1) next.openReps = true
+                  else delete next.openReps
+                  return next
+                })} />
+              {line.openReps && <Text variant="footnote" tone="secondary">최소·최대 반복은 증량 판단 기준으로만 써요.</Text>}
+              <View style={{ flexDirection: 'row', gap: t.space[3] }}>
+                {(['min', 'max'] as const).map((key) => <View key={key} style={{ flex: 1, gap: t.space[1] }}>
+                  <Text variant="footnote" tone="secondary" style={{ minHeight: t.space[5] }}>{key === 'min' ? '목표 RIR 최소' : '목표 RIR 최대'}</Text>
+                  <NumberField label={key === 'min' ? '목표 RIR 최소' : '목표 RIR 최대'} value={rir[key] ?? 0} whole blank={rir[key] === undefined}
+                    onChange={(value) => setRir((previous) => ({ ...previous, [key]: value }))}
+                    onClear={() => setRir((previous) => ({ ...previous, [key]: undefined }))} />
+                </View>)}
+              </View>
+              <Text variant="footnote" tone="secondary">비워 두면 목표 RIR 없이 운동해요.</Text>
+            </Panel>
+          </Section>}
           </>}
           <Section title="대체 운동">
             {candidateIds.map((id) => <ListRow key={id} title={catalog.find((exercise) => exercise.id === id)?.shortName ?? id}

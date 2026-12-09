@@ -4,14 +4,15 @@ import { Stack } from 'expo-router'
 import type { BackupTables } from '../core/backup'
 import { exerciseCatalogName } from '../core/exerciseSearch'
 import { GYMBOX_ROUTINE } from '../core/gymbox'
-import { blankRoutine, finalizeRoutine, forkRoutine, routineLineFor, nextDayId, takenDayIds, toDraft, uniqueId, usedKeys, USER_ROUTINE_PREFIX, validateDraft } from '../core/routineEdit'
+import { appendWeekCopy, blankRoutine, finalizeRoutine, forkRoutine, routineLineFor, nextDayId, takenDayIds, toDraft, uniqueId, usedKeys, USER_ROUTINE_PREFIX, validateDraft } from '../core/routineEdit'
 import { BUNDLED_ROUTINE } from '../core/seed'
 import { routineSubstitutes } from '../core/substitute'
 import type { Exercise, MuscleTarget, RoutineDay, RoutineExercise, RoutineTemplate } from '../core/types'
 import { validateRoutine } from '../core/validateRoutine'
+import { addDayToWeek, dropLastWeek, firstDayOfWeek, isWeeklyRoutine, weekNumbers } from '../core/weekly'
 import { newId } from '../platform/id'
 import { currentRecords, saveRoutine } from '../state/store'
-import { Button, Divider, LabeledField, ListRow, Panel, Screen, Section, Text, useTheme } from '../ui'
+import { Button, Divider, LabeledField, ListRow, Panel, Screen, Section, Segmented, Text, useTheme } from '../ui'
 import { MIN_TOUCH } from '../ui/theme'
 import { RoutineOrderSheet } from './RoutineOrderSheet'
 import { RoutineExerciseSheet } from './RoutineExerciseSheet'
@@ -31,8 +32,14 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
   const [ordering, setOrdering] = useState(false)
   const [daySettings, setDaySettings] = useState(false)
   const [sheet, setSheet] = useState<RoutineExercise | 'add' | null>(null)
+  // 새 루틴이 Day를 만들기 전의 형태 선택. Day가 생기면 isWeeklyRoutine이 정한다 (저장된 주차형은 Day를 다 지워도 주차형이다)
+  const [weeklyChoice, setWeeklyChoice] = useState(() => isWeeklyRoutine(draft))
+  const weekly = isWeeklyRoutine(draft) || (draft.days.length === 0 && weeklyChoice)
   const days = [...draft.days, ...draft.fallbackDays]
   const current = days.find((day) => day.id === selectedDay)
+  const weeks = weekNumbers(draft)
+  const week = current?.week ?? weeks[weeks.length - 1]
+  const shownDays = weekly ? days.filter((day) => day.week === week) : days
   const catalog = new Map(tables.exercises.map((exercise) => [exercise.id, exercise]))
   const exerciseName = (line: RoutineExercise) => {
     const exercise = catalog.get(line.exerciseId)
@@ -51,17 +58,26 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
 
   function addDay() {
     const id = nextDayId(takenDayIds(tables.routines, tables.sessions, draft))
-    setDraft((previous) => {
-      // 주차형이면 마지막 Day의 주차를 물려받는다 — 주차 없는 Day가 섞이면 저장이 막힌다 (WK1). 주차 편집은 WK3
-      const week = previous.days[previous.days.length - 1]?.week
-      const count = week === undefined ? previous.days.length : previous.days.filter((d) => d.week === week).length
-      return {
-        ...previous,
-        days: [...previous.days, { id, name: `Day ${count + 1}`, subtitle: '', isBuffer: false, muscleSets: {}, exercises: [], ...(week === undefined ? {} : { week }) }],
-      }
-    })
+    setDraft((previous) => addDayToWeek(previous, id, weekly ? week ?? 1 : undefined))
     selectDay(id)
     setDaySettings(true)
+  }
+
+  function addWeek() {
+    const next = appendWeekCopy(draft, takenDayIds(tables.routines, tables.sessions, draft))
+    setDraft(next)
+    selectDay(firstDayOfWeek(next, (weeks[weeks.length - 1] ?? 0) + 1)?.id ?? selectedDay)
+  }
+
+  function removeLastWeek() {
+    Alert.alert(`${week}주차를 삭제할까요?`, '이 주차의 운동일이 모두 지워져요. 기록은 남아요.', [
+      { text: '취소', style: 'cancel' },
+      { text: '삭제', style: 'destructive', onPress: () => {
+        const next = dropLastWeek(draft)
+        setDraft(next)
+        selectDay(firstDayOfWeek(next, weekNumbers(next).at(-1) ?? 1)?.id ?? '')
+      } },
+    ])
   }
 
   function removeDay(day: RoutineDay) {
@@ -70,7 +86,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
       { text: '삭제', style: 'destructive', onPress: () => {
         const remains = (item: RoutineDay) => item.id !== day.id
         setDraft((previous) => ({ ...previous, days: previous.days.filter(remains), fallbackDays: previous.fallbackDays.filter(remains) }))
-        selectDay(days.find(remains)?.id ?? '')
+        selectDay((days.find((item) => remains(item) && item.week === day.week) ?? days.find(remains))?.id ?? '')
       } },
     ])
   }
@@ -110,18 +126,38 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
       headerRight: () => <Button title="저장" accessibilityLabel="루틴 저장 및 적용" variant="plain" onPress={commit} disabled={disabled} />,
     }} />
     <LabeledField label="루틴 이름" maxLength={30} value={draft.name} onChange={(name) => setDraft((previous) => ({ ...previous, name }))} />
+    {!saved && draft.days.length === 0 && <Segmented label="루틴 형태" values={['일반', '주차형']} selectedIndex={weeklyChoice ? 1 : 0}
+      onChange={(index) => setWeeklyChoice(index === 1)} />}
+    {weekly && weeks.length > 0 && <View style={{ gap: t.space[2] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text strong accessibilityRole="header">주차</Text>
+        <Button title="주차 추가" accessibilityLabel="주차 추가 — 마지막 주차 복사" icon="add" iconOnly variant="plain" onPress={addWeek} />
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: t.space[2] }}>
+        {weeks.map((n) => {
+          const selected = n === week
+          return <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={`${n}주차`}
+            onPress={() => selectDay(firstDayOfWeek(draft, n)?.id ?? selectedDay)} style={({ pressed }) => ({
+              minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, paddingHorizontal: t.space[3], alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.element,
+              backgroundColor: pressed ? t.colors.overlayPressed : selected ? t.colors.accentMuted : t.colors.fillNeutral,
+            })}>
+            <Text strong variant="footnote" tone={selected ? 'accent' : 'primary'} numeric>{n}주차</Text>
+          </Pressable>
+        })}
+      </ScrollView>
+    </View>}
     <View style={{ gap: t.space[2] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text strong accessibilityRole="header">운동일</Text>
         <Button title="운동일 추가" icon="add" iconOnly variant="plain" onPress={addDay} />
       </View>
-      {days.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false}
+      {shownDays.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: t.space[2] }}>
-        {days.map((day) => {
+        {shownDays.map((day) => {
           const selected = day.id === selectedDay
           const [namePrefix, nameDetail] = day.name.split(' — ', 2)
-          // 칩 윗줄: 주차형이면 주차, 아니면 이름의 앞부분
-          const prefix = day.week === undefined ? (nameDetail ? namePrefix : undefined) : `${day.week}주차`
+          // 칩 윗줄: 이름의 앞부분. 주차형은 주차가 위 줄에 있으니 이름만 보인다
+          const prefix = day.week === undefined ? (nameDetail ? namePrefix : undefined) : undefined
           const detail = day.week === undefined ? nameDetail || namePrefix : day.name
           return <Pressable key={day.id} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={day.name || '이름 없는 운동일'}
             onPress={() => selectDay(day.id)} style={({ pressed }) => ({
@@ -151,8 +187,12 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
             <Divider />
             <LabeledField label="운동일 이름" maxLength={20} value={current.name} onChange={(name) => patchDay((day) => ({ ...day, name }))} />
             <LabeledField label="운동일 설명" maxLength={200} value={current.subtitle} onChange={(subtitle) => patchDay((day) => ({ ...day, subtitle }))} multiline />
-            <View style={{ alignItems: 'flex-start' }}>
-              <Button title="운동일 삭제" variant="destructive" icon="trash" onPress={() => removeDay(current)} />
+            <View style={{ alignItems: 'flex-start', gap: t.space[2] }}>
+              {/* 주차형은 한 주차의 마지막 Day를 따로 지우지 않는다 — 중간 주차가 비면 번호가 건너뛴다. 마지막 주차는 아래 버튼으로 통째로 */}
+              {!(weekly && draft.days.filter((day) => day.week === current.week).length < 2) &&
+                <Button title="운동일 삭제" variant="destructive" icon="trash" onPress={() => removeDay(current)} />}
+              {weekly && weeks.length > 1 && current.week === weeks[weeks.length - 1] &&
+                <Button title="이 주차 삭제" variant="destructive" icon="trash" onPress={removeLastWeek} />}
             </View>
           </>}
         </Panel>
