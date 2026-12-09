@@ -5,6 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { cardioText, completedCardio, completedEntryCardio, intensityHintFor } from '../core/cardio'
 import { parseCompensation, serializeCompensation } from '../core/compensation'
 import { compensationWatches, WATCH_WINDOW, watchFor } from '../core/compensationWatch'
+import { equipmentTags } from '../core/exerciseFilters'
+import { plateText } from '../core/plates'
 import { calendarDayLabel, mmss, todayLocal } from '../core/dates'
 import { applyDayChange, planDayChange } from '../core/dayChange'
 import { doneSets, doneSetsAll, findDayForRecord, routineExerciseOfEntry, totalDoneSets, totalVolume, workSetRows } from '../core/derive'
@@ -333,6 +335,9 @@ export default function WorkoutScreen() {
     const nextSet = editing || entry.skipped ? -1 : entry.sets.findIndex((set) => !set.done)
     const settings = tables?.exerciseNotes.find((s) => s.recordKey === key)
     const inverse = isInverseKey(catalog, key)
+    // 다음에 할 세트 아래에만 원판 조합을 보인다 — 세트마다 달면 줄이 너무 길어진다.
+    // 이지바·랜드마인·스미스·한쪽만 끼우는 종목은 20kg 양쪽 봉 계산이 틀리므로 뺀다
+    const barbell = equipmentTags(exercise?.catalog?.equipment).includes('바벨') && !/ez-bar|landmine|jammer|smith|one-arm/.test(exercise?.id ?? '')
     const scale = scaleFor(scales, key, defaultStep)
     const signs = exercise?.compensationSigns ?? []
     const comp = parseCompensation(entry.compensation, signs)
@@ -436,6 +441,8 @@ export default function WorkoutScreen() {
                 else Alert.alert('완료한 세트를 삭제할까요?', undefined, [{ text: '취소', style: 'cancel' }, { text: '삭제', style: 'destructive', onPress: removeSet }])
               }} />
             {zeroWeightHint(set, inverse, exercise?.allowZeroWeight) && <Text variant="footnote" tone="error">무게가 0kg으로 기록됐어요.</Text>}
+            {(() => { const plates = i === nextSet && barbell ? plateText(set.weight) : null
+              return plates && <Text variant="footnote" tone="secondary" numeric>{plates}</Text> })()}
           </View>
         })}
         <ButtonRow items={[
