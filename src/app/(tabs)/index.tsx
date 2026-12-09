@@ -1,8 +1,8 @@
 import { MIN_TOUCH } from '../../ui/theme'
 import { cloudAvailable, useCloudStatus } from '../../state/cloudSync'
-import { useRouter } from 'expo-router'
-import { useMemo, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Alert, Pressable, useWindowDimensions, View } from 'react-native'
+import { useFocusEffect, useRouter } from 'expo-router'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { ActivityIndicator, Alert, AppState, Pressable, useWindowDimensions, View } from 'react-native'
 import type { BannerId } from '../../core/bannerQueue'
 import { pickedIdFor } from '../../core/dayChoice'
 import { todayLocal } from '../../core/dates'
@@ -104,6 +104,18 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
 
       <MuscleVolumeMap bars={m.volume.bars} sessionCount={m.volume.sessionCount} minSessionsToJudge={m.volume.minSessionsToJudge} />
 
+      {m.recovery.length > 0 && <Section title="근육 회복"><Panel>
+        {m.recovery.map((r) => <View key={r.muscle} style={{ gap: t.space[1] }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Text>{r.muscle}</Text>
+            <Text numeric tone="warning">{r.percent}%</Text>
+          </View>
+          <ProgressBar value={r.percent / 100} tone="warning" thin label={`${r.muscle} 회복 ${r.percent}%`} />
+          <Text variant="footnote" tone="secondary" numeric>약 {r.hoursLeft}시간 뒤 회복</Text>
+        </View>)}
+        <Text variant="footnote" tone="secondary">운동한 부위가 얼마나 쉬었는지예요. 90%를 넘으면 다시 해도 괜찮아요. 세트 수와 지난 시간으로 계산해요.</Text>
+      </Panel></Section>}
+
       <Section>
         <Collapsible title="운동 주기">
           <View style={{ padding: t.space[4], gap: t.space[3] }}>
@@ -182,10 +194,17 @@ export default function Index() {
   const routine = tables && pickActiveRoutine(tables.routines, settingValue<string | null>(tables.settings, 'activeRoutineId', null))
   const pickedDayId = picked && routine?.id === picked.routineId ? picked.dayId : null
   const open = tables ? pickOpenSession(tables.sessions) : undefined
+  // 근육 회복·진행 시간이 멈춰 보이지 않게 탭에 들어올 때와 앱이 앞으로 올 때 시각을 새로 잡는다
+  const [now, setNow] = useState(() => new Date())
+  useFocusEffect(useCallback(() => setNow(new Date()), []))
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', (state) => { if (state === 'active') setNow(new Date()) })
+    return () => listener.remove()
+  }, [])
   const model = useMemo(() => (tables ? homeModel({
-    tables, today, now: new Date(), applyReturn, dismissed, pickedDayId,
+    tables, today, now, applyReturn, dismissed, pickedDayId,
     cloudBackup: { available: cloudAvailable, signedIn, lastSyncAt },
-  }) : null), [tables, today, applyReturn, dismissed, pickedDayId, signedIn, lastSyncAt])
+  }) : null), [tables, today, now, applyReturn, dismissed, pickedDayId, signedIn, lastSyncAt])
   const gymbox = routine?.program === 'gymbox-v3'
   const days = routine ? [...routine.days, ...routine.fallbackDays] : []
   const selected = model && !model.empty ? days.find((d) => d.id === model.card.dayId) : undefined

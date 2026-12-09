@@ -1,4 +1,5 @@
 import type { BackupTables } from '../core/backup'
+import { muscleRecovery, RECOVERED_PERCENT, type MuscleRecovery } from '../core/recovery'
 import { bannerQueue, type BannerId } from '../core/bannerQueue'
 import { bannerWatches, compensationWatches } from '../core/compensationWatch'
 import {
@@ -76,6 +77,8 @@ export interface HomeModel {
   weekDietDays: number
   week: { dots: WeekDot[]; target: number; strengthCount: number; streak: number }
   volume: { bars: MuscleBar[]; sessionCount: number; minSessionsToJudge: number }
+  /** 아직 덜 회복된 부위(덜 된 것부터). 다 회복됐으면 빈 배열 */
+  recovery: MuscleRecovery[]
   cycle: { currentPhase: Phase; phase0: Phase0Progress; deload: DeloadState; minSessionsPerWeek: number }
   scores: { dayId: string; name: string; penalized: boolean; detail: string; scoreText: string }[]
 }
@@ -241,6 +244,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     weekDietDays: tables.dietDays.filter((day) => day.date >= startOfWeek && day.date <= today && Boolean(day.log?.length)).length,
     week: { dots: weekDots(sessions, today), target: gymbox ? frequency : routine.weeklySessions ?? routine.days.length, strengthCount: strengthCountThisWeek(sessions, today), streak: weekStreak(sessions, today) },
     volume: { bars: volume.bars, sessionCount: volume.sessionCount, minSessionsToJudge: routine.rules.deloadMinSessionsPerWeek },
+    recovery: muscleRecovery(sessions, routine, now).filter((r) => r.percent < RECOVERED_PERCENT),
     cycle: { currentPhase, phase0, deload, minSessionsPerWeek: routine.rules.deloadMinSessionsPerWeek },
     scores: (gymbox ? [] : suggestion.scores).map((s) => ({
       dayId: s.dayId,
