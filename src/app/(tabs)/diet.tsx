@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Alert, Keyboard, View } from 'react-native'
 import { addDays, calendarDayLabel, parseDateStr, todayLocal, toDateStr } from '../../core/dates'
+import { maintenanceKcal, readBodyLog } from '../../core/bodyLog'
 import { additionNote, itemVariant, logTotals, slotsFor, substitutionNote, summarizeDietDay } from '../../core/diet'
 import { DIET_GOALS_KEY, dietGoalProgress, parseDietGoal, readDietGoals, type DietGoals } from '../../core/dietGoals'
 import { mealSchedule, PERSONAL_DIET_PLAN } from '../../core/dietMeals'
@@ -21,13 +22,14 @@ function GoalProgress({ progress, label }: { progress: ReturnType<typeof dietGoa
   </>
 }
 
-function DietGoalsEditor({ goals, onDone }: { goals: DietGoals; onDone: () => void }) {
+function DietGoalsEditor({ goals, maintenance, onDone }: { goals: DietGoals; maintenance?: number; onDone: () => void }) {
   const [kcal, setKcal] = useState(goals.kcal ? String(goals.kcal) : '')
   const [protein, setProtein] = useState(goals.proteinG ? String(goals.proteinG) : '')
   const next = { kcal: parseDietGoal(kcal, 'kcal'), proteinG: parseDietGoal(protein, 'proteinG') }
   const invalid = next.kcal === undefined || next.proteinG === undefined
   return <>
     <LabeledField numeric label="하루 열량 목표 (kcal)" placeholder="예: 2000" value={kcal} onChange={setKcal} maxLength={5} />
+    {maintenance !== undefined && <Text variant="footnote" tone="secondary" numeric>최근 3주 식단과 체중으로 본 유지 열량은 약 {maintenance.toLocaleString()} kcal예요. 빼려면 300~500 kcal 낮게, 찌우려면 200~300 kcal 높게 잡아요.</Text>}
     <LabeledField numeric label="하루 단백질 목표 (g)" placeholder="예: 140 · 체중 × 1.6이 흔한 기준" value={protein} onChange={setProtein} maxLength={3} />
     <Text variant="footnote" tone="secondary">열량 500~8000, 단백질 10~500 사이 정수예요. 비우면 목표 없음이에요.</Text>
     <Button title="목표 저장" disabled={invalid} onPress={() => {
@@ -110,7 +112,8 @@ export default function DietScreen() {
       </View>
       {summary.logUnknown > 0 && <Text tone="secondary" variant="footnote">영양 정보 미입력 {summary.logUnknown}개</Text>}
       </>}
-      {!isToday ? null : editingGoals ? <DietGoalsEditor goals={goals} onDone={() => setEditingGoals(false)} />
+      {!isToday ? null : editingGoals ? <DietGoalsEditor goals={goals} onDone={() => setEditingGoals(false)}
+        maintenance={maintenanceKcal(diet.days.map((d) => ({ date: d.date, kcal: summarizeDietDay(diet.plans.find((p) => p.id === d.planId) ?? PERSONAL_DIET_PLAN, d).kcal })), readBodyLog(tables.settings), date)} />
         : <Button title={goals.kcal || goals.proteinG ? '하루 목표 바꾸기' : '하루 목표 정하기'} icon="edit" variant="plain" onPress={() => setEditingGoals(true)} />}
     </Panel></Section>
     {priorSlots.length > 0 && <Section><Collapsible title="이전 식단 기록"><Panel>

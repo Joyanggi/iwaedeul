@@ -6,7 +6,7 @@ import { cardioText, completedCardio, completedEntryCardio, intensityHintFor } f
 import { parseCompensation, serializeCompensation } from '../core/compensation'
 import { compensationWatches, WATCH_WINDOW, watchFor } from '../core/compensationWatch'
 import { equipmentTags } from '../core/exerciseFilters'
-import { plateText } from '../core/plates'
+import { PLATE_BAR_KEY, PLATE_KINDS_KEY, plateText, readPlateSetup } from '../core/plates'
 import { calendarDayLabel, mmss, todayLocal } from '../core/dates'
 import { applyDayChange, planDayChange } from '../core/dayChange'
 import { doneSets, doneSetsAll, findDayForRecord, routineExerciseOfEntry, totalDoneSets, totalVolume, workSetRows } from '../core/derive'
@@ -441,7 +441,7 @@ export default function WorkoutScreen() {
                 else Alert.alert('완료한 세트를 삭제할까요?', undefined, [{ text: '취소', style: 'cancel' }, { text: '삭제', style: 'destructive', onPress: removeSet }])
               }} />
             {zeroWeightHint(set, inverse, exercise?.allowZeroWeight) && <Text variant="footnote" tone="error">무게가 0kg으로 기록됐어요.</Text>}
-            {(() => { const plates = i === nextSet && barbell ? plateText(set.weight) : null
+            {(() => { const plates = i === nextSet && barbell ? plateText(set.weight, readPlateSetup(settingValue(tables?.settings ?? [], PLATE_BAR_KEY, null), settingValue(tables?.settings ?? [], PLATE_KINDS_KEY, null))) : null
               return plates && <Text variant="footnote" tone="secondary" numeric>{plates}</Text> })()}
           </View>
         })}

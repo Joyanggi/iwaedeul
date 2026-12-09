@@ -4,6 +4,7 @@ import { Alert, Switch, View } from 'react-native'
 import { parseBodyKg } from '../../core/bodyLog'
 import { todayLocal } from '../../core/dates'
 import { phaseReadiness } from '../../core/phaseReadiness'
+import { BAR_OPTIONS_KG, PLATE_BAR_KEY, PLATE_KINDS_KEY, PLATES_KG, readPlateSetup } from '../../core/plates'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
 import { A_ECCENTRIC_OPTIONS, COUNT_IN_OPTIONS, DEFAULT_A_ECCENTRIC, DEFAULT_COUNT_IN_SEC } from '../../core/tempo'
 import type { Phase } from '../../core/types'
@@ -39,6 +40,7 @@ export default function SettingsScreen() {
   const usesTempo = settingValue(settings, 'tempoGuide', false)
   const ignoresSilent = settingValue(settings, 'ignoreSilent', false)
   const returnPreference = readReturnPreference(settings)
+  const plateSetup = readPlateSetup(settingValue(settings, PLATE_BAR_KEY, null), settingValue(settings, PLATE_KINDS_KEY, null))
   const blocked = Boolean(pickOpenSession(sessions)) || cloud.busy
 
   function set(key: string, value: unknown) {
@@ -84,6 +86,29 @@ export default function SettingsScreen() {
       </Panel></Collapsible>
       <Divider />
       {toggle('무음 모드에서도 소리 재생', ignoresSilent, (v) => set('ignoreSilent', v), false)}
+    </Section>
+    <Section title="바벨 원판 계산">
+      <Panel>
+        <View style={{ gap: t.space[1] }}>
+          <Text variant="footnote" tone="secondary" strong>봉 무게</Text>
+          <Segmented label="봉 무게" values={BAR_OPTIONS_KG.map((kg) => `${kg} kg`)} selectedIndex={BAR_OPTIONS_KG.indexOf(plateSetup.bar)}
+            onChange={(i) => { if (BAR_OPTIONS_KG[i]) set(PLATE_BAR_KEY, BAR_OPTIONS_KG[i]) }} />
+        </View>
+        <View style={{ gap: t.space[1] }}>
+          <Text variant="footnote" tone="secondary" strong>헬스장에 있는 원판</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
+            {PLATES_KG.map((kg) => {
+              const has = plateSetup.plates.includes(kg)
+              // 마지막 하나는 못 끈다 — 다 끄면 계산할 원판이 없다
+              const only = has && plateSetup.plates.length === 1
+              return <Button key={kg} title={`${kg}`} variant={has ? 'primary' : 'secondary'}
+                accessibilityLabel={`${kg} kg 원판 ${has ? '있음' : '없음'}`}
+                onPress={() => { if (!only) set(PLATE_KINDS_KEY, has ? plateSetup.plates.filter((p) => p !== kg) : PLATES_KG.filter((p) => p === kg || plateSetup.plates.includes(p))) }} />
+            })}
+          </View>
+        </View>
+        <Text variant="footnote" tone="secondary">바벨 종목의 다음 세트 아래에 한쪽에 끼울 원판을 이 봉과 원판으로 계산해요.</Text>
+      </Panel>
     </Section>
     <Section title="쉬었다가 운동할 때">
       {toggle('복귀 운동 조정 추천', returnPreference.enabled, (v) => set(RETURN_RECOMMENDATIONS_KEY, v), returnPreference.enabled)}
