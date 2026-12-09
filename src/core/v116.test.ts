@@ -897,9 +897,10 @@ describe("NN1 finalizeRoutine·보관·시드·쓰기", () => {
         .map((p) => p.slice(1))
     const norm = (ps: string[]) => [...ps].sort()
 
-    it("NN1 retiredDays·retiredExercises는 types·routineEdit·derive·validateRoutine에서만 나온다", () => {
+    // WK3: weekly.ts의 appendWeekCopy가 "보관 종목은 복사하지 않는다"(PLAN 6.2)를 위해 retiredExercises를 한 번 버린다
+    it("NN1 retiredDays·retiredExercises는 types·routineEdit·derive·validateRoutine·weekly(주차 복사에서 버림)에서만 나온다", () => {
       const hits = srcFiles("src").filter((p) => /retiredDays|retiredExercises/.test(nn1Src(p)))
-      expect(norm(hits)).toEqual(["src/core/derive.ts", "src/core/routineEdit.ts", "src/core/types.ts", "src/core/validateRoutine.ts"])
+      expect(norm(hits)).toEqual(["src/core/derive.ts", "src/core/routineEdit.ts", "src/core/types.ts", "src/core/validateRoutine.ts", "src/core/weekly.ts"])
     })
 
     it("NN1 derive.ts는 findRoutineExercise를 export하지 않는다", () => {
