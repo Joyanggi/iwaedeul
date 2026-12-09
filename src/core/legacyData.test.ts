@@ -166,6 +166,10 @@ describe('PD1 upgradeLegacyData — 종목과 나머지 표', () => {
     const tables = { ...legacyTables(), routines: [broken, null as unknown as RoutineTemplate] }
     expect(() => upgradeLegacyData(tables)).not.toThrow()
     expect(upgradeLegacyData(tables).tables.routines[0]).toBe(broken)
+    // 종목 표도 같다 — 깨진 옛 백업은 던지지 않고 검증이 문제로 알려 준다
+    const badExercises = { ...legacyTables(), exercises: [null, { id: 5 }, ...LEGACY_EXERCISES] as unknown as Exercise[] }
+    expect(() => upgradeLegacyData(badExercises)).not.toThrow()
+    expect(upgradeLegacyData(badExercises).changed.exercises).toEqual(LEGACY_EXERCISES.map((e) => e.id))
   })
 })
 

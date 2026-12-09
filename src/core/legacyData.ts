@@ -106,7 +106,7 @@ export function upgradeLegacyData(tables: BackupTables): LegacyUpgrade {
     return next
   })
   const exercises = tables.exercises.map((exercise) => {
-    if (!exercise.id?.startsWith(LEGACY_PREFIX) || exercise.custom === true) return exercise
+    if (typeof exercise?.id !== 'string' || !exercise.id.startsWith(LEGACY_PREFIX) || exercise.custom === true) return exercise
     changed.exercises.push(exercise.id)
     return { ...exercise, custom: true as const }
   })
