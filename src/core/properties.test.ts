@@ -10,7 +10,7 @@ import { STEP_PRESETS, snapDownToScale, stepBelow, stepDown, stepUp } from './we
 import { pickActiveRoutine, pickOpenSession } from './readModel'
 import { BUNDLED_EXERCISES, BUNDLED_ROUTINE } from './seed'
 import { routineExerciseOfEntry } from './derive'
-import { finalizeRoutine, resolveMuscleTargets, takenDayIds, usedKeys } from './routineEdit'
+import { appendWeekCopy, finalizeRoutine, resolveMuscleTargets, takenDayIds, usedKeys } from './routineEdit'
 import { parseRoutineText } from './routineText'
 import { nextWeeklyDay, RETURN_GAP_DAYS } from './suggestNextDay'
 import { ROUTINE } from './testFixtures'
@@ -18,7 +18,6 @@ import { makeRecordKey, recordDayIdOf } from './types'
 import type { Session, SessionEntry } from './types'
 import { sess } from './v26Fixtures'
 import { validateRoutine } from './validateRoutine'
-import { appendWeekCopy } from './weekly'
 import { weeklyRoutine } from './weeklyFixtures'
 
 /** 0.25kg 단위 무게 (부동소수로 정확히 표현되는 값만) */

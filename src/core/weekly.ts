@@ -1,5 +1,3 @@
-import { nextDayId } from './routineEdit'
-import { recordDayIdOf } from './types'
 import type { RoutineDay, RoutineTemplate } from './types'
 
 /**
@@ -23,26 +21,6 @@ export function weekNumbers(routine: RoutineTemplate): number[] {
 /** 그 주차의 첫 Day (배열 순서). 없으면 undefined */
 export function firstDayOfWeek(routine: RoutineTemplate, week: number): RoutineDay | undefined {
   return routine.days.find((d) => d.week === week)
-}
-
-const lastWeekOf = (routine: RoutineTemplate) => weekNumbers(routine).at(-1)
-
-/**
- * 편집 (WK3). 마지막 주차의 Day를 순서대로 복사해 `week + 1`로 붙인다. 같은 자리는 같은 기록 라인이다(`recordDayId`).
- * 이름·subtitle은 그대로(주차는 이름에 없다). 보관 종목은 복사하지 않는다. 주차가 없으면 그대로 돌려준다
- */
-export function appendWeekCopy(draft: RoutineTemplate, taken: Set<string>): RoutineTemplate {
-  const last = lastWeekOf(draft)
-  if (last === undefined) return draft
-  const used = new Set(taken)
-  const copies = draft.days.filter((d) => d.week === last).map((source): RoutineDay => {
-    const id = nextDayId(used)
-    used.add(id)
-    const copy = JSON.parse(JSON.stringify(source)) as RoutineDay
-    delete copy.retiredExercises
-    return { ...copy, id, week: last + 1, recordDayId: recordDayIdOf(source) }
-  })
-  return { ...draft, days: [...draft.days, ...copies] }
 }
 
 /** 편집 (WK3). 마지막 주차의 Day를 뺀다. 주차가 하나뿐이면 그대로. 기록이 있는 Day는 `finalizeRoutine`이 보관한다 */

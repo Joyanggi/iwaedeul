@@ -4,12 +4,12 @@ import { Stack } from 'expo-router'
 import type { BackupTables } from '../core/backup'
 import { exerciseCatalogName } from '../core/exerciseSearch'
 import { GYMBOX_ROUTINE } from '../core/gymbox'
-import { blankRoutine, finalizeRoutine, forkRoutine, routineLineFor, nextDayId, takenDayIds, toDraft, uniqueId, usedKeys, USER_ROUTINE_PREFIX, validateDraft } from '../core/routineEdit'
+import { appendWeekCopy, blankRoutine, finalizeRoutine, forkRoutine, routineLineFor, nextDayId, takenDayIds, toDraft, uniqueId, usedKeys, USER_ROUTINE_PREFIX, validateDraft } from '../core/routineEdit'
 import { BUNDLED_ROUTINE } from '../core/seed'
 import { routineSubstitutes } from '../core/substitute'
 import type { Exercise, MuscleTarget, RoutineDay, RoutineExercise, RoutineTemplate } from '../core/types'
 import { validateRoutine } from '../core/validateRoutine'
-import { addDayToWeek, appendWeekCopy, dropLastWeek, firstDayOfWeek, isWeeklyRoutine, weekNumbers } from '../core/weekly'
+import { addDayToWeek, dropLastWeek, firstDayOfWeek, isWeeklyRoutine, weekNumbers } from '../core/weekly'
 import { newId } from '../platform/id'
 import { currentRecords, saveRoutine } from '../state/store'
 import { Button, Divider, LabeledField, ListRow, Panel, Screen, Section, Segmented, Text, useTheme } from '../ui'
@@ -86,7 +86,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
       { text: '삭제', style: 'destructive', onPress: () => {
         const remains = (item: RoutineDay) => item.id !== day.id
         setDraft((previous) => ({ ...previous, days: previous.days.filter(remains), fallbackDays: previous.fallbackDays.filter(remains) }))
-        selectDay(days.find(remains)?.id ?? '')
+        selectDay((days.find((item) => remains(item) && item.week === day.week) ?? days.find(remains))?.id ?? '')
       } },
     ])
   }

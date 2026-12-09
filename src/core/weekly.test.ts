@@ -8,13 +8,13 @@ import { buildSession } from './sessionFactory'
 import { BUNDLED_DIET_PLANS, BUNDLED_EXERCISES } from './seed'
 import { strengthRecordKeys } from './analysis'
 import { allRecordKeys } from './history'
-import { finalizeRoutine, nextDayId, resolveMuscleTargets, takenDayIds, toDraft, usedKeys } from './routineEdit'
+import { appendWeekCopy, finalizeRoutine, nextDayId, resolveMuscleTargets, takenDayIds, toDraft, usedKeys } from './routineEdit'
 import { nextWeeklyDay, RETURN_GAP_DAYS, returnStepFor, suggestNextDay } from './suggestNextDay'
 import { isSyncedKey } from './syncPlan'
 import { makeRecordKey } from './types'
 import type { RoutineTemplate, Session } from './types'
 import { validateRoutine } from './validateRoutine'
-import { addDayToWeek, appendWeekCopy, dayTitle, dropLastWeek, firstDayOfWeek, isWeeklyRoutine, rirInputProblem, weekNumbers } from './weekly'
+import { addDayToWeek, dayTitle, dropLastWeek, firstDayOfWeek, isWeeklyRoutine, rirInputProblem, weekNumbers } from './weekly'
 import { BENCH, CRUNCH, CURL, LATERAL, LEG_PRESS, ROW, weeklyLines, weeklyRoutine } from './weeklyFixtures'
 import { sess } from './v26Fixtures'
 import { ROUTINE } from './testFixtures'
@@ -352,6 +352,12 @@ describe('WK3 편집: 주차 추가·삭제', () => {
     expect(slots(added)).toEqual(slots(draft.days.filter((d) => d.week === 3)))
     expect(added.map((d) => d.name)).toEqual(['Day 1', 'Day 2', 'Day 3'])
     expect(weekNumbers(out)).toEqual([1, 2, 3, 4])
+  })
+  it('appendWeekCopy: 1주차만 있는 루틴을 복사하면 새 Day의 recordDayId는 원본 Day의 id다', () => {
+    const base = toDraft(r)
+    const draft = { ...base, days: base.days.filter((d) => d.week === 1) }
+    const added = appendWeekCopy(draft, taken(draft)).days.slice(draft.days.length)
+    expect(added.map((d) => d.recordDayId)).toEqual(draft.days.map((d) => d.id))
   })
   it('appendWeekCopy: finalizeRoutine 뒤 validateRoutine이 통과하고 주 목표 횟수는 그대로다', () => {
     const draft = toDraft(r)
