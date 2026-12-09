@@ -58,7 +58,7 @@ export function usedKeys(sessions: Session[]): UsedKeys {
 export function resolveMuscleTargets(draft: RoutineTemplate): Record<MuscleKey, MuscleTarget> {
   const weeks = isWeeklyRoutine(draft) ? weekNumbers(draft).length : 1
   const summed = deriveMuscleSets(draft.days.flatMap((d) => d.exercises))
-  const planSum = Object.fromEntries(Object.entries(summed).map(([muscle, sets]) => [muscle, weeks === 1 ? sets : Math.round(sets / weeks)]))
+  const planSum = Object.fromEntries(Object.entries(summed).map(([muscle, sets]) => [muscle, weeks === 1 || sets === 0 ? sets : Math.max(1, Math.round(sets / weeks))]))
   const used = new Set<MuscleKey>(
     [...draft.days, ...draft.fallbackDays].flatMap((d) => d.exercises.flatMap(exerciseMuscles)),
   )

@@ -1,5 +1,6 @@
 import type { RoutineDay, RoutineTemplate } from './types'
 import { findDay } from './derive'
+import { dayTitle } from './weekly'
 
 /**
  * Day 선택 override (AA1) — **선택과 시작의 분리**.
@@ -20,7 +21,9 @@ import { findDay } from './derive'
  * 진행 중이면 그 운동일, 평소에는 추천 운동일이 기본값이다.
  * 기본값을 다시 고르면 직접 선택을 지워서 운동을 이어서 하거나 추천을 따른다.
  */
-export function pickedIdFor(pickedDayId: string, suggestedDayId: string, openDayId?: string): string | null {
+export function pickedIdFor(pickedDayId: string, suggestedDayId: string, openDayId?: string, programDone = false): string | null {
+  // 완료 카드의 제안은 첫 Day지만 카드는 "다시 시작"이다 — 첫 Day를 골라도 직접 선택으로 남겨야 그 Day 카드가 된다
+  if (programDone && openDayId === undefined) return pickedDayId
   return pickedDayId === (openDayId ?? suggestedDayId) ? null : pickedDayId
 }
 
@@ -50,7 +53,7 @@ export function dayChoiceReason(
   suggested: RoutineDay,
   suggestionReason: string,
 ): string {
-  return pickedDayId === null ? suggestionReason : `직접 선택 — 제안은 ${suggested.name}`
+  return pickedDayId === null ? suggestionReason : `직접 선택 — 제안은 ${dayTitle(suggested)}`
 }
 
 /**
@@ -113,7 +116,7 @@ export function homeCardState(args: {
   return {
     day: picked,
     reason: dayChoiceReason(pickedDayId, suggested, suggestionReason),
-    cta: `${picked.name} 시작`,
+    cta: `${dayTitle(picked)} 시작`,
     resuming: false,
   }
 }

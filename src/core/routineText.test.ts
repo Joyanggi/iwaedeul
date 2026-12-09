@@ -112,6 +112,10 @@ describe('WK2 오류는 줄 번호와 문구로 모두 모은다', () => {
     const manyLines = `## 상체\n${Array.from({ length: 31 }, (_, i) => `종목${i} | 3 | 8`).join('\n')}`
     expect(parse(manyLines).problems.map((p) => p.message)).toContain('너무 길어요 — 한 운동일의 종목은 30개까지예요')
   })
+  it('운동일이 하나도 없으면(제목·메모만) 읽기 단계에서 알린다', () => {
+    expect(messages(parse('# 제목만\n> 메모'))).toEqual(['0줄: 운동일(## …)이 없어요'])
+    expect(messages(parse(''))).toEqual(['0줄: 운동일(## …)이 없어요'])
+  })
   it('오류가 둘이면 둘 다 나온다 — 처음 하나에서 멈추지 않는다', () => {
     expect(parse('## 상체\n벤치 | 0 | 8\n덤벨 | 3 | 8 | RIR 11').problems).toHaveLength(2)
   })
@@ -146,6 +150,9 @@ describe('WK2 matchExerciseName (지어낸 카탈로그)', () => {
   it('앞부분만 맞으면 new이고 그 종목의 부위를 추정값으로 준다 — 비슷하다고 잇지 않는다', () => {
     expect(matchExerciseName('바벨', catalog)).toEqual({ kind: 'new', muscle: '가슴' })
     expect(matchExerciseName('스미스 벤치', catalog)).toEqual({ kind: 'new', muscle: '가슴' })
+  })
+  it('괄호로 꾸민 이름은 괄호를 뗀 이름으로 잇지 않는다 — 바벨 벤치가 아니라 new, 부위만 짐작한다', () => {
+    expect(matchExerciseName('벤치 프레스 (덤벨)', catalog)).toEqual({ kind: 'new', muscle: '가슴' })
   })
   it('아무것도 안 맞으면 new이고 부위가 없다', () => {
     expect(matchExerciseName('전혀 다른 운동', catalog)).toEqual({ kind: 'new' })

@@ -12,7 +12,7 @@ import { BUNDLED_ROUTINE } from '../core/seed'
 import type { Exercise, MuscleKey } from '../core/types'
 import { validateRoutine } from '../core/validateRoutine'
 import { newId } from '../platform/id'
-import { currentRecords, saveCustomExercise, saveRoutine, useRecords } from '../state/store'
+import { currentRecords, removeCustomExercise, saveCustomExercise, saveRoutine, useRecords } from '../state/store'
 import { Banner, Button, Collapsible, ListRow, PageSheet, Panel, Screen, Section, Text, TextField, useTheme } from '../ui'
 
 const FORMAT_EXAMPLE = `# 테스트 프로그램 3주
@@ -132,6 +132,7 @@ export default function RoutineImportScreen() {
       saveRoutine(routine)
       router.dismissTo('/')
     } catch (cause) {
+      for (const exercise of created) { try { removeCustomExercise(exercise.id) } catch { /* 이미 없거나 못 지우면 다음에 다시 이름을 잇게 된다 */ } }
       Alert.alert('루틴을 저장하지 못했어요', cause instanceof Error ? cause.message : undefined)
     }
   }

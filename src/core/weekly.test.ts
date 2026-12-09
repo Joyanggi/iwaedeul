@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeBackup, parseBackup, SCHEMA_VERSION, type BackupTables } from './backup'
 import { expectedExposures, keyARecordKeys } from './dashboard'
-import { homeCardState } from './dayChoice'
+import { homeCardState, pickedIdFor } from './dayChoice'
 import { routineExerciseOfEntry, weeklyVolume } from './derive'
 import { exportMarkdown } from './exportMarkdown'
 import { buildSession } from './sessionFactory'
@@ -185,7 +185,7 @@ describe('WK1 homeCardState: 완료 카드', () => {
     const card = homeCardState({ ...args, programDone: true, pickedDayId: day(2, 2).id })
     expect(card.programDone).toBeUndefined()
     expect(card.day.id).toBe(day(2, 2).id)
-    expect(card.cta).toBe('Day 2 시작')
+    expect(card.cta).toBe('2주차 · Day 2 시작')
   })
   it('열린 세션이 있으면 이어서 하기가 이긴다', () => {
     expect(homeCardState({ ...args, programDone: true, openDayId: day(1, 1).id })).toMatchObject({ resuming: true, cta: '이어서 하기' })
@@ -206,6 +206,15 @@ describe('WK1 루틴 저장', () => {
   it('resolveMuscleTargets: 가슴이 1주차 10, 2주차 14면 auto 목표는 12다', () => {
     const t = resolveMuscleTargets({ ...weekRoutine([10, 14]), muscleTargets: { 가슴: { target: 0, weight: 1, auto: true } } })
     expect(t['가슴'].target).toBe(12)
+  })
+  it('resolveMuscleTargets: 몇 주에만 하는 부위도 평균이 0으로 내려가지 않는다', () => {
+    const t = resolveMuscleTargets({ ...weekRoutine([1, 0, 0, 0, 0, 0, 0]), muscleTargets: { 가슴: { target: 0, weight: 1, auto: true } } })
+    expect(t['가슴'].target).toBe(1)
+  })
+  it('pickedIdFor: 완료 카드에서 첫 Day를 골라도 직접 선택으로 남는다(그 Day 카드가 된다). 완료가 아니면 제안을 다시 고르면 지워진다', () => {
+    expect(pickedIdFor('d1', 'd1', undefined, true)).toBe('d1')
+    expect(pickedIdFor('d1', 'd1')).toBeNull()
+    expect(pickedIdFor('d1', 'd1', 'd2', true)).toBe('d1')
   })
   it('finalizeRoutine: 7주 × 3일이면 weeklySessions 3, 일반 루틴은 손대지 않는다', () => {
     expect(weeklyRoutine(7).weeklySessions).toBe(3)

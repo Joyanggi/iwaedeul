@@ -248,6 +248,7 @@ export function parseRoutineText(text: string): ParsedText {
   if (ignoredMemos > 0) notices.push(`운동일 밖 메모 ${ignoredMemos}줄은 넣지 않았어요`)
 
   finishDays(program, heads, attempted, problems, longOnce)
+  if (program.days.length === 0 && problems.length === 0) problems.push({ line: 0, message: '운동일(## …)이 없어요' })
   problems.sort((a, b) => a.line - b.line) // 안정 정렬 — 같은 줄은 찾은 순서
   return { program, problems, notices }
 }
@@ -300,26 +301,31 @@ function finishDays(
 
 export type ExerciseMatch = { kind: 'exact'; id: string } | { kind: 'new'; muscle?: MuscleKey }
 
-/** 원문 · 괄호를 뺀 이름 · 괄호 안 이름 — "풀업 (턱걸이)"는 셋 다로 잰다 */
-function nameVariants(name: string): string[] {
+/** 원문 · 괄호 안 이름 — "풀업 (턱걸이)"는 둘 다로 잰다. 정확 연결은 이 둘만 쓴다 */
+function exactNames(name: string): string[] {
   const inner = [...name.matchAll(/[(（]([^)）]*)[)）]/g)].map((m) => m[1].trim())
+  return [...new Set([name.trim(), ...inner].filter(Boolean))]
+}
+
+/** 부위 추정에만 괄호를 뺀 이름도 쓴다 — "벤치 프레스 (덤벨)"을 바벨 벤치로 잇지는 않고 가슴이라고만 짐작한다 */
+function nearNames(name: string): string[] {
   const outer = name.replace(/[(（][^)）]*[)）]/g, ' ').trim()
-  return [...new Set([name.trim(), outer, ...inner].filter(Boolean))]
+  return [...new Set([...exactNames(name), outer].filter(Boolean))]
 }
 
 /**
- * 가져온 이름 → 앱 종목. **이름·별칭이 정확히 같을 때만** 잇는다 (rank 0). 이름만 비슷한 다른 운동을 앱이 고르면
- * 그 종목의 부위·시작 무게·원판 계산이 붙기 때문이다. 후보는 숨김이 아니고 부위가 있는 종목(짐박스 항목은 부위가 없어 빠진다 — 이슈 #102).
+ * 가져온 이름 → 앱 종목. **이름·별칭이 정확히 같을 때만** 잇는다 (rank 0, 원문 또는 괄호 안 이름). 이름만 비슷한 다른 운동을 앱이 고르면
+ * 그 종목의 부위·시작 무게·원판 계산이 붙기 때문이다 — 괄호로 꾸민 이름("스쿼트 (스미스 머신)")도 괄호를 뗀 이름으로는 잇지 않는다.
+ * 후보는 숨김이 아니고 부위가 있는 종목(짐박스 항목은 부위가 없어 빠진다 — 이슈 #102).
  * 정확히 같은 종목이 여럿이면 내 종목, 그다음 카탈로그 배열 순서의 첫 종목. 없으면 새 내 종목이고, 비슷한 종목의 부위를 추정값으로 준다.
  */
 export function matchExerciseName(name: string, catalog: Exercise[]): ExerciseMatch {
-  const variants = nameVariants(name).map(exerciseSearchTerms)
-  const ranked = catalog
-    .filter((e) => !e.catalogHidden && (e.catalog?.primary?.length ?? 0) > 0)
-    .map((exercise) => ({ exercise, rank: Math.min(...variants.map((v) => exerciseSearchRank(exercise, v))) }))
-  const exact = ranked.filter((r) => r.rank === 0)
+  const candidates = catalog.filter((e) => !e.catalogHidden && (e.catalog?.primary?.length ?? 0) > 0)
+  const best = (names: string[]) => candidates
+    .map((exercise) => ({ exercise, rank: Math.min(...names.map((n) => exerciseSearchRank(exercise, exerciseSearchTerms(n)))) }))
+  const exact = best(exactNames(name)).filter((r) => r.rank === 0)
   if (exact.length > 0) return { kind: 'exact', id: (exact.find((r) => r.exercise.custom) ?? exact[0]).exercise.id }
-  const near = ranked.find((r) => r.rank === 1 || r.rank === 2)
+  const near = best(nearNames(name)).find((r) => r.rank <= 2)
   const muscle = near?.exercise.catalog?.primary[0]
   return muscle ? { kind: 'new', muscle } : { kind: 'new' }
 }

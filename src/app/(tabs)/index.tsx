@@ -303,7 +303,7 @@ export default function Index() {
             </>} />
           {sheet === 'day' && routine && <WorkoutDayPicker routine={routine} currentDayId={model.card.dayId}
             recommendedDayId={model.card.recommendedDayId} openDayId={open?.dayId} programDone={model.card.programDone} close={() => setSheet(null)} select={(dayId) => {
-              const next = pickedIdFor(dayId, model.card.recommendedDayId, open?.dayId)
+              const next = pickedIdFor(dayId, model.card.recommendedDayId, open?.dayId, model.card.programDone)
               setPicked(next === null ? null : { routineId: routine.id, dayId: next })
               setSheet(null)
             }} />}
