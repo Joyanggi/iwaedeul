@@ -5,7 +5,7 @@ import type { Exercise } from './types'
 // Display and search names live outside the user's saved exercises.
 const names: Record<string, readonly [string, ...string[]]> = {
   'library-thigh-abductor': ['힙 어브덕션 머신', '힙 아웃', '고관절 외전', '어브덕터', '힙 어브덕션', '아웃 타이'],
-  'library-thigh-adductor': ['힙 어덕션 머신', '힙 인', '고관절 내전', '어덕터'],
+  'library-thigh-adductor': ['힙 어덕션 머신'],
   'library-leverage-chest-press': ['레버 체스트 프레스', '해머 체스트 프레스', '플레이트 로드'],
   'library-leverage-incline-chest-press': ['레버 인클라인 체스트 프레스', '해머 인클라인 체스트 프레스'],
   'library-leverage-decline-chest-press': ['레버 디클라인 체스트 프레스', '해머 디클라인 체스트 프레스'],
@@ -54,7 +54,34 @@ const otherNames: Record<string, string[]> = {
   'library-triceps-pushdown-rope-attachment': ['케이블 로프 푸쉬다운', '로프 푸쉬다운', '로프 푸시다운'],
   'library-standing-military-press': ['오버헤드 프레스', 'OHP'],
   'rear-delt-fly': ['리버스 펙덱 플라이'],
+  // 같은 머신인 라이브러리 항목(library-thigh-adductor)은 숨기고 별칭은 이 종목에만 둔다 — 힙 어브덕션 (아웃 타이)와 같은 규칙
+  'hip-adduction': ['힙 인', '고관절 내전', '어덕터', '이너 타이', 'Thigh Adductor'],
   'library-barbell-deadlift': ['데드리프트', '컨벤셔널 데드리프트'],
+}
+
+/** 같은 머신이 번들 종목과 라이브러리에 둘 다 있어 목록에 같은 이름이 두 번 보이는 것 — 라이브러리 쪽을 숨긴다 */
+const duplicateOfBundled = new Set(['library-thigh-adductor'])
+
+/**
+ * 한국어 표시 이름(names[0])이 있는 번들 종목은 앱 어디서나 그 이름으로 보인다. 저장된 행은 영어 이름이라 **읽을 때** 바꾼다
+ * (내 종목은 그대로). 영어 원래 이름은 검색용 별칭으로 남긴다. 몇 번 불러도 같은 결과다.
+ */
+export function localizeExercise(exercise: Exercise): Exercise {
+  if (exercise.custom) return exercise
+  const korean = names[exercise.id]?.[0]
+  const hide = duplicateOfBundled.has(exercise.id) && !exercise.catalogHidden
+  const rename = korean !== undefined && (exercise.name !== korean || exercise.shortName !== korean)
+  if (!rename && !hide) return exercise
+  const next: Exercise = { ...exercise }
+  if (hide) next.catalogHidden = true
+  if (rename) {
+    next.name = korean
+    next.shortName = korean
+    const aliases = exercise.catalog?.aliases ?? []
+    const original = [exercise.name, exercise.shortName].filter((n) => n !== korean && !aliases.includes(n))
+    if (exercise.catalog && original.length) next.catalog = { ...exercise.catalog, aliases: [...aliases, ...new Set(original)] }
+  }
+  return next
 }
 
 export function exerciseCatalogName(exercise: Exercise) {

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { SYNC_BOOKKEEPING_KEYS, type BackupTables } from '../core/backup'
+import { localizeExercise } from '../core/exerciseSearch'
 import { db, dbReady } from '../db/client'
 import { mergeExerciseCatalog } from '../db/managedExercises'
 import { readAllTables } from '../db/readAll'
@@ -40,7 +41,8 @@ export function refreshRecords(changed = false) {
     tables = readAllTables(db)
   }
   if (tables.routines.length && records.installExerciseLibrary(db, tables.exercises)) tables = readAllTables(db)
-  if (tables.routines.length) tables.exercises = mergeExerciseCatalog(db, tables.exercises)
+  // 저장된 행은 영어 이름이라 읽을 때 한국어 표시 이름으로 바꾼다 (v2.6 실기기 버그)
+  if (tables.routines.length) tables.exercises = mergeExerciseCatalog(db, tables.exercises).map(localizeExercise)
   publish({ tables, failed: false }, changed)
 }
 
