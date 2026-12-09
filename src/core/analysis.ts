@@ -91,7 +91,7 @@ export function strengthRecordKeys(
       if (doneSets(entry).length === 0) continue
       // 대체 수행은 루틴에 없는 종목이므로 recordKey로 조회하면 그룹 판정에 실패하고
       // 차트에서 통째로 사라진다 (A그룹 대체가 안 뜨던 원인)
-      const group = routineExerciseOfEntry(routine, entry)?.group
+      const group = routineExerciseOfEntry(routine, entry, session.dayId)?.group
       if (group !== 'A' && !(opts.includeB && group === 'B')) continue
       if (opts.isInverse?.(entry.recordKey)) continue
       counts.set(entry.recordKey, (counts.get(entry.recordKey) ?? 0) + 1)
@@ -104,7 +104,9 @@ export function strengthRecordKeys(
   let i = 0
   for (const day of routine.days) {
     for (const ex of [...day.exercises].sort((a, b) => a.plannedOrder - b.plannedOrder)) {
-      order.set(`${ex.exerciseId}@${recordDayIdOf(day)}`, i)
+      // 주차형은 같은 자리가 주차마다 반복된다 — 처음 나온 자리를 쓴다 (일반 루틴은 키가 겹치지 않는다)
+      const key = `${ex.exerciseId}@${recordDayIdOf(day)}`
+      if (!order.has(key)) order.set(key, i)
       i += 1
     }
   }
@@ -169,7 +171,7 @@ export function sensoryTrend(
       if (entry.sensoryScore === undefined) continue
       // 대체 수행도 원 종목의 그룹을 따른다 — 안 그러면 B그룹 대체의 감각 기록이
       // 추이와 "계속 약한 종목" 탐지에서 누락된다. inverse는 무관하다(감각에 방향이 없다)
-      if (routineExerciseOfEntry(routine, entry)?.group !== 'B') continue
+      if (routineExerciseOfEntry(routine, entry, session.dayId)?.group !== 'B') continue
       keys.add(entry.recordKey)
     }
   }

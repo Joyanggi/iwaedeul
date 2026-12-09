@@ -1,4 +1,5 @@
 import type { MuscleKey, RoutineTemplate, Session } from './types'
+import { recordDayIdOf } from './types'
 import { daysBetween, weekDates, weekStart, weekStartsBetween } from './dates'
 import { completedSessions, strengthSessions, doneSets, weeklyVolume } from './derive'
 
@@ -105,8 +106,9 @@ export interface MuscleBar {
  * 2회 이상 제공하면 주 2회 노출을 기대한다 (§7: 볼륨을 맞춰도 주 2회 > 주 1회).
  */
 export function expectedExposures(routine: RoutineTemplate, muscle: MuscleKey): number {
-  const days = routine.days.filter((d) => (d.muscleSets[muscle] ?? 0) > 0).length
-  return Math.min(2, days)
+  // 자리(recordDayIdOf)로 센다 — 주차형은 같은 자리가 주차마다 반복된다. 일반 루틴은 Day 수와 같다 (WK1)
+  const slots = new Set(routine.days.filter((d) => (d.muscleSets[muscle] ?? 0) > 0).map(recordDayIdOf)).size
+  return Math.min(2, slots)
 }
 
 export function muscleBars(
@@ -228,16 +230,18 @@ export function deloadState(
  * D1/D2의 앵커 리프트라 "주요"의 상식적 해석과 맞는다.
  */
 export function keyARecordKeys(routine: RoutineTemplate): string[] {
+  // 키는 기록 라인(`recordDayIdOf`)이다. 주차형은 같은 라인이 주차마다 나오므로 처음 것 하나만 둔다 (WK1)
   return routine.days
     .flatMap((day) =>
       day.exercises
         .filter((ex) => ex.group === 'A')
         .map((ex) => ({
-          recordKey: `${ex.exerciseId}@${day.id}`,
+          recordKey: `${ex.exerciseId}@${recordDayIdOf(day)}`,
           sets: ex.sets,
           weight: routine.muscleTargets[ex.muscle]?.weight ?? 0,
         })),
     )
+    .filter((x, i, all) => all.findIndex((y) => y.recordKey === x.recordKey) === i)
     .sort((a, b) => (b.sets === a.sets ? b.weight - a.weight : b.sets - a.sets))
     .slice(0, KEY_EXERCISE_COUNT)
     .map((x) => x.recordKey)

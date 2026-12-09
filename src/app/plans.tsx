@@ -7,7 +7,7 @@ import {
 } from '../core/plans'
 import { pickOpenSession } from '../core/readModel'
 import { newId } from '../platform/id'
-import { blankRoutine, finalizeRoutine, takenDayIds, uniqueId, usedKeys, USER_ROUTINE_PREFIX } from '../core/routineEdit'
+import { blankRoutine, finalizeRoutine, takenDayIds, uniqueId, uniqueRoutineName, usedKeys, USER_ROUTINE_PREFIX } from '../core/routineEdit'
 import { BUNDLED_ROUTINE } from '../core/seed'
 import { validateRoutine } from '../core/validateRoutine'
 import { currentRecords, saveRoutine, useRecords } from '../state/store'
@@ -47,10 +47,7 @@ export default function PlansScreen() {
     const id = uniqueId(USER_ROUTINE_PREFIX, new Set(latest.routines.map((r) => r.id)), newId)
     const taken = takenDayIds(latest.routines, latest.sessions, blankRoutine(id, now, BUNDLED_ROUTINE.rules))
     const draft = planToRoutine(plan, id, now, taken, BUNDLED_ROUTINE.rules)
-    // 지운 루틴이 있어도 겹치지 않게 가장 큰 번호 + 1
-    const numbers = latest.routines.map((r) => r.name === draft.name ? 1 : r.name.startsWith(`${draft.name} (`) ? Number(r.name.slice(draft.name.length + 2, -1)) || 0 : 0)
-    const highest = Math.max(0, ...numbers)
-    if (highest > 0) draft.name = `${draft.name} (${highest + 1})`
+    draft.name = uniqueRoutineName(draft.name, latest.routines)
     const routine = finalizeRoutine(draft, undefined, usedKeys(latest.sessions))
     const invalid = validateRoutine(routine, latest.exercises)
     if (invalid.length) { Alert.alert('플랜을 만들지 못했어요', invalid.join('\n')); return }

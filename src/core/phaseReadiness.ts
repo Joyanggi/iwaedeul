@@ -79,7 +79,7 @@ function recentBKeys(
     for (const entry of session.entries) {
       if (doneSets(entry).length === 0) continue
       // 대체 수행이 빠지면 Phase 1→2·2→3 조건이 과소평가된다 (분모에서 사라짐)
-      if (routineExerciseOfEntry(routine, entry)?.group !== 'B') continue
+      if (routineExerciseOfEntry(routine, entry, session.dayId)?.group !== 'B') continue
       keys.add(entry.recordKey)
     }
   }

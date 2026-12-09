@@ -4,13 +4,13 @@ import type { Exercise } from './types'
 
 // Display and search names live outside the user's saved exercises.
 const names: Record<string, readonly [string, ...string[]]> = {
-  'library-thigh-abductor': ['힙 어브덕션 머신', '힙 아웃', '고관절 외전', '어브덕터'],
+  'library-thigh-abductor': ['힙 어브덕션 머신', '힙 아웃', '고관절 외전', '어브덕터', '힙 어브덕션', '아웃 타이'],
   'library-thigh-adductor': ['힙 어덕션 머신', '힙 인', '고관절 내전', '어덕터'],
   'library-leverage-chest-press': ['레버 체스트 프레스', '해머 체스트 프레스', '플레이트 로드'],
   'library-leverage-incline-chest-press': ['레버 인클라인 체스트 프레스', '해머 인클라인 체스트 프레스'],
   'library-leverage-decline-chest-press': ['레버 디클라인 체스트 프레스', '해머 디클라인 체스트 프레스'],
   'library-cable-chest-press': ['케이블 체스트 프레스'],
-  'library-straight-arm-pulldown': ['스트레이트 암 풀다운', '케이블 풀오버', '암풀다운'],
+  'library-straight-arm-pulldown': ['스트레이트 암 풀다운', '케이블 풀오버', '암풀다운', '케이블 암 풀다운'],
   'library-rope-straight-arm-pulldown': ['로프 스트레이트 암 풀다운', '로프 풀오버'],
   'library-v-bar-pulldown': ['브이바 랫풀다운', 'V바 풀다운', '뉴트럴 그립 풀다운'],
   'library-one-arm-lat-pulldown': ['원암 랫풀다운', '한팔 랫풀다운', '싱글암 랫풀다운'],
@@ -26,6 +26,10 @@ const names: Record<string, readonly [string, ...string[]]> = {
   'library-smith-machine-bent-over-row': ['스미스 머신 벤트오버 로우', '스미스 바벨 로우'],
   'library-smith-machine-overhead-shoulder-press': ['스미스 머신 숄더 프레스', '스미스 오버헤드 프레스'],
   'library-smith-machine-calf-raise': ['스미스 머신 카프 레이즈'],
+  // 표시 이름이 영어인 라이브러리 항목의 한국어 이름 (v2.6 WK4)
+  'library-underhand-cable-pulldowns': ['언더그립 랫풀다운', '리버스 그립 랫풀다운'],
+  'library-lying-triceps-press': ['라잉 트라이셉스 익스텐션', '스컬 크러셔'],
+  'library-tricep-dumbbell-kickback': ['덤벨 킥백', '트라이셉스 킥백'],
 }
 
 const otherNames: Record<string, string[]> = {
@@ -36,6 +40,21 @@ const otherNames: Record<string, string[]> = {
   'lat-pulldown': ['랫풀다운', '렛풀다운', 'lat pulldown'],
   'assisted-pullup': ['어시스트 풀업', '보조 턱걸이', 'assisted pull up'],
   'pec-deck-fly': ['팩덱', '펙플라이', '머신 플라이', 'pec deck fly'],
+  /*
+   * v2.6 WK4 — 텍스트로 가져온 이름이 정확히 맞게 한다. 같은 동작·같은 장비의 다른 이름만 넣는다.
+   * 맨이름(벤치 프레스·스쿼트·데드리프트·오버헤드 프레스·바벨 로우)은 헬스장에서 바벨 기본형을 가리킨다.
+   * 딥스·중량 딥스는 평행봉 딥스 한 종목이다(맨몸 종목의 무게 칸에 더한 무게를 적는다). 그립·장비가 다르면 다른 운동이다.
+   * 띄어쓰기만 다른 이름은 compact가 지우므로 넣지 않는다.
+   */
+  'library-barbell-bench-press-medium-grip': ['벤치 프레스'],
+  'db-incline-press': ['덤벨 인클라인 벤치 프레스'],
+  'library-dips-triceps-version': ['딥스', '평행봉 딥스', '중량 딥스', '웨이티드 딥스'],
+  'library-barbell-squat': ['스쿼트'],
+  'library-bent-over-barbell-row': ['바벨 로우'],
+  'library-triceps-pushdown-rope-attachment': ['케이블 로프 푸쉬다운', '로프 푸쉬다운', '로프 푸시다운'],
+  'library-standing-military-press': ['오버헤드 프레스', 'OHP'],
+  'rear-delt-fly': ['리버스 펙덱 플라이'],
+  'library-barbell-deadlift': ['데드리프트', '컨벤셔널 데드리프트'],
 }
 
 export function exerciseCatalogName(exercise: Exercise) {

@@ -5,12 +5,13 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { ActivityIndicator, Alert, AppState, Pressable, useWindowDimensions, View } from 'react-native'
 import type { BannerId } from '../../core/bannerQueue'
 import { pickedIdFor } from '../../core/dayChoice'
+import { dayTitle } from '../../core/weekly'
 import { todayLocal } from '../../core/dates'
 import { GYMBOX_START, gymboxAdaptation, gymboxPlan } from '../../core/gymbox'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
 import { stopRest } from '../../session/rest'
 import { startWorkout } from '../../session/startWorkout'
-import { currentRecords, finishSession, removeSession, startFresh, useRecords } from '../../state/store'
+import { currentRecords, finishSession, removeSession, saveRoutine, startFresh, useRecords } from '../../state/store'
 import { homeModel, type BannerView, type HomeModel } from '../../home/homeModel'
 import { MuscleVolumeMap } from '../../home/MuscleVolumeMap'
 import { FirstRunStart } from '../../onboarding/GettingStarted'
@@ -257,6 +258,12 @@ export default function Index() {
     ])
   }
 
+  // 완료 카드의 [다시 시작] — 저장하는 것은 시각 하나. 그 뒤에 시작한 운동만 진행 위치를 센다 (WK1 4.4)
+  function restart() {
+    if (!routine) return
+    try { saveRoutine({ ...routine, restartedAt: new Date().toISOString() }) } catch { Alert.alert('다시 시작하지 못했습니다.') }
+  }
+
   function setup(next?: '/routines' | '/plans') {
     try {
       startFresh()
@@ -285,16 +292,18 @@ export default function Index() {
               {gymbox && !model.card.resuming && <Text variant="footnote" tone="secondary">
                 {adaptation === 0 ? `정식 적응 시작 ${GYMBOX_START} · 미리 기록 가능` : adaptation === 1 ? '1주차 적응 · 종목당 1~2세트 · RIR 3~4' : adaptation === 2 ? '2주차 적응 · 정규 세트의 약 75%' : '정규 루틴'}{setCount === null ? '' : ` · 오늘 ${setCount}세트`}
               </Text>}
-              <Button title={model.card.resuming ? '운동 이어서 하기' : '운동 시작'} accessibilityLabel={model.card.cta} icon="play" onPress={() => begin()} />
+              {model.card.programDone
+                ? <Button title="다시 시작" accessibilityLabel={`다시 시작, ${routine ? dayTitle(routine.days[0]) : ''}부터`} icon="repeat" onPress={restart} />
+                : <Button title={model.card.resuming ? '운동 이어서 하기' : '운동 시작'} accessibilityLabel={model.card.cta} icon="play" onPress={() => begin()} />}
               <View style={{ flexDirection: stackedActions ? 'column' : 'row', gap: t.space[2] }}>
                 <View style={stackedActions ? undefined : { flex: 1 }}><Button title="운동 변경" icon="swap" variant="outline" onPress={() => setSheet('day')} /></View>
-                <View style={stackedActions ? undefined : { flex: 1 }}><Button title="가볍게 시작" accessibilityLabel="가볍게 시작, 디로드" icon="lighter"
-                  variant="outline" onPress={() => setSheet('deload')} disabled={model.card.resuming} /></View>
+                {!model.card.programDone && <View style={stackedActions ? undefined : { flex: 1 }}><Button title="가볍게 시작" accessibilityLabel="가볍게 시작, 디로드" icon="lighter"
+                  variant="outline" onPress={() => setSheet('deload')} disabled={model.card.resuming} /></View>}
               </View>
             </>} />
           {sheet === 'day' && routine && <WorkoutDayPicker routine={routine} currentDayId={model.card.dayId}
-            recommendedDayId={model.card.recommendedDayId} openDayId={open?.dayId} close={() => setSheet(null)} select={(dayId) => {
-              const next = pickedIdFor(dayId, model.card.recommendedDayId, open?.dayId)
+            recommendedDayId={model.card.recommendedDayId} openDayId={open?.dayId} programDone={model.card.programDone} close={() => setSheet(null)} select={(dayId) => {
+              const next = pickedIdFor(dayId, model.card.recommendedDayId, open?.dayId, model.card.programDone)
               setPicked(next === null ? null : { routineId: routine.id, dayId: next })
               setSheet(null)
             }} />}

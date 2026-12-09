@@ -348,3 +348,21 @@ describe('네이티브 기록과 짐박스 전환', () => {
     }
   })
 })
+
+describe('v2.6 WK4 새 번들 종목', () => {
+  it('두 종목이 없는 기기 DB에서 installExerciseLibrary가 넣고, 다시 돌리면 그대로다', () => {
+    const { db, sqlite } = freshDb()
+    try {
+      const without = BUNDLED_EXERCISES.filter(({ id }) => !id.startsWith('iwaedeul-bulgarian') && id !== 'iwaedeul-underhand-seated-row')
+      expect(importBackup(db, backup({ exercises: without }), NOW).ok).toBe(true)
+      const before = readAllTables(db)
+      expect(before.exercises.some(({ id }) => id === 'iwaedeul-bulgarian-split-squat')).toBe(false)
+      expect(installExerciseLibrary(db, before.exercises)).toBe(true)
+      const after = readAllTables(db)
+      expect(after.exercises.map(({ id }) => id)).toEqual(expect.arrayContaining(['iwaedeul-bulgarian-split-squat', 'iwaedeul-underhand-seated-row']))
+      expect(installExerciseLibrary(db, after.exercises)).toBe(false)
+    } finally {
+      sqlite.close()
+    }
+  })
+})

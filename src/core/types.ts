@@ -43,6 +43,8 @@ export interface RoutineTemplate {
   rules: RoutineRules
   /** NN1: 루틴에서 뺀 Day (기록이 있는 것만). 되짚을 때만 읽힌다 — findDayForRecord */
   retiredDays?: RoutineDay[]
+  /** WK1. 주차형에서 완료 카드의 [다시 시작]을 누른 시각(ISO). 이 시각 뒤에 시작한 세션만 진행 위치를 센다 (weekly.ts). 일반 루틴은 읽지 않는다 */
+  restartedAt?: string
 }
 
 export interface RoutineDay {
@@ -58,8 +60,11 @@ export interface RoutineDay {
   muscleSets: Record<MuscleKey, number>
   /** NN1: 이 Day에서 뺀 종목 (기록이 있는 것만). 되짚을 때만 읽힌다 — plannedInDay */
   retiredExercises?: RoutineExercise[]
+  /** WK1. 주차형 루틴의 프로그램 주차(1부터). 정규 Day 전부에 있거나 전부에 없다 (`isWeeklyRoutine`) */
+  week?: number
   /**
-   * 하한 모드(fallback) 전용. 이 Day의 기록을 어느 정규 Day의 라인으로 남길지.
+   * 하한 모드(fallback): 이 Day의 기록을 어느 정규 Day의 라인으로 남길지.
+   * WK1 주차형 정규 Day: 같은 자리 Day가 기록을 얹을 Day = 그 자리의 첫 주차 Day id (첫 주차 Day는 비워 둔다).
    *
    * DESIGN.md §8: "fallback 세션의 recordKey는 정규 Day를 따른다 — fallback은 같은
    * 운동의 축소 수행이지 다른 운동이 아님". 문서는 이 규칙만 있고 어느 Day인지 지정하는
@@ -97,6 +102,10 @@ export interface RoutineExercise {
   /** 지정 순서대로 사용한다. 없으면 카탈로그 추천, 빈 배열이면 대체하지 않는다. */
   substituteExerciseIds?: string[]
   cardio?: Pick<CardioRecord, 'type' | 'minutes'>
+  /** WK1. 목표 RIR(정수 0~10, min ≤ max). 텍스트로 가져올 때 RPE는 10−RPE로 바꾼다 */
+  targetRir?: { min: number; max: number }
+  /** WK1. 반복 수를 정하지 않는다(MAX·자율). repMin/repMax는 증량 판정과 프리필 기준으로만 쓴다 */
+  openReps?: true
 }
 
 /** 복귀 무게 규칙 (KK1). 'keep' 그대로 · 'oneStep' 종목 무게 단위로 한 칸 · 'pctSnapDown' weightPct만큼 줄인 값 이하의 기구 무게 */

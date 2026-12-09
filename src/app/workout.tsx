@@ -9,6 +9,7 @@ import { equipmentTags } from '../core/exerciseFilters'
 import { PLATE_BAR_KEY, PLATE_KINDS_KEY, plateText, readPlateSetup } from '../core/plates'
 import { calendarDayLabel, mmss, todayLocal } from '../core/dates'
 import { applyDayChange, planDayChange } from '../core/dayChange'
+import { dayTitle } from '../core/weekly'
 import { doneSets, doneSetsAll, findDayForRecord, routineExerciseOfEntry, totalDoneSets, totalVolume, workSetRows } from '../core/derive'
 import { gymboxAdaptation, gymboxManualWeight } from '../core/gymbox'
 import { healthWorkoutFrom } from '../core/healthWorkout'
@@ -128,12 +129,12 @@ export default function WorkoutScreen() {
   const editing = Boolean(workout.endedAt)
   const { catalog, allDays } = shownRoutine ? buildRoutineBundle(shownRoutine, tables.exercises) : { catalog: new Map(tables.exercises.map((e) => [e.id, e])), allDays: [] }
   const day = shownRoutine && findDayForRecord(shownRoutine, workout.dayId)
-  const title = day?.name ?? workout.dayId
+  const title = day ? dayTitle(day) : workout.dayId
   // 막 마친 운동은 간결한 보고만 보여 주고, 고치기는 기록 탭(?id=)에서만 한다
   if (finishedId) {
     // 홈과 같은 규칙으로 다음 운동을 미리 알려 준다(번핏·짐워크의 '다음 루틴')
     const home = homeModel({ tables, today: todayLocal(), now: new Date(), applyReturn: false, dismissed: {} })
-    const next = home.empty ? undefined : { name: home.card.dayName, detail: home.card.subtitle || home.card.exerciseLine }
+    const next = home.empty ? undefined : { name: home.card.dayName, detail: home.card.programDone ? '오늘 탭에서 다시 시작할 수 있어요' : home.card.subtitle || home.card.exerciseLine }
     return <Screen>
     {/* 운동 화면에서 넘어오면 머리 오른쪽 버튼(휴식·마치기)이 남아 있어 비운다 */}
     <Stack.Screen options={{ headerShown: true, title: '운동 완료', headerStyle: { backgroundColor: t.colors.bgBody }, headerTintColor: t.colors.textPrimary, headerShadowVisible: false,
@@ -182,7 +183,8 @@ export default function WorkoutScreen() {
   const restEntry = focus && focusedEntry && !focusedEntry.skipped && !focusedEntry.cardio ? focusedEntry
     : scheduledWork.find((entry) => doneSets(entry).length < workSetRows(entry))
   const exerciseName = (key: string) => exerciseLabel(catalog, parseRecordKey(key).exerciseId)
-  const addChoices = shownRoutine?.days.flatMap((candidate) => candidate.exercises.flatMap((line) => {
+  // 주차형은 같은 주차의 Day만 — 42개 Day가 다 나오지 않게 (WK1)
+  const addChoices = shownRoutine?.days.filter((candidate) => day?.week === undefined || candidate.week === day.week).flatMap((candidate) => candidate.exercises.flatMap((line) => {
     const key = makeRecordKey(line.exerciseId, recordDayIdOf(candidate))
     return workout.entries.some((entry) => entry.recordKey === key) ? [] : [{ key, line, dayName: candidate.name }]
   })) ?? []
@@ -239,7 +241,7 @@ export default function WorkoutScreen() {
     if (!next || editing || (reps !== undefined && entry.sets[index]?.done)) return
     followCompletion(next)
     const owner = `${workout.id}:${key}:${index}`
-    const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry)
+    const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry, workout.dayId)
     const updated = next.entries.find((entry) => entry.recordKey === key)
     if (updated?.sets[index]?.done) {
       const before = prs.get(key)
@@ -268,7 +270,7 @@ export default function WorkoutScreen() {
     const name = exerciseName(key)
     const originKey = entry.substituteFor ?? key
     const origin = parseRecordKey(originKey)
-    const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry)
+    const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry, workout.dayId)
     const options = routineSubstitutes(line ?? undefined, catalog.get(origin.exerciseId))
       .filter((item) => catalog.get(item.exerciseId)?.cardioType)
       .map((item) => makeRecordKey(item.exerciseId, origin.dayId))
@@ -328,7 +330,7 @@ export default function WorkoutScreen() {
     if (entry.cardio) return renderCardio(entry, entry.cardio, entryIndex)
     const key = entry.recordKey
     const exercise = catalog.get(parseRecordKey(key).exerciseId)
-    const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry)
+    const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry, workout.dayId)
     const originKey = entry.substituteFor ?? key
     const originRecord = parseRecordKey(originKey)
     const origin = catalog.get(originRecord.exerciseId)
@@ -404,7 +406,8 @@ export default function WorkoutScreen() {
           <Badge tone="accent" label={`새 기록 · ${PR_LABEL[prHit.kind]} ${prValue(prHit)}`} />
         </PopIn>}
         {line && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
-          <Badge label={`목표 ${line.repMin}~${line.repMax}회`} />
+          <Badge label={line.openReps ? '횟수 자유' : `목표 ${line.repMin}~${line.repMax}회`} />
+          {line.targetRir && <Badge label={line.targetRir.min === line.targetRir.max ? `RIR ${line.targetRir.min}` : `RIR ${line.targetRir.min}~${line.targetRir.max}`} />}
           <Badge label={`휴식 ${mmss(line.restSec)}`} />
           {rirHint && <Badge label={rirHint} />}
         </View>}
@@ -423,7 +426,7 @@ export default function WorkoutScreen() {
           return <View key={`${i}/${entry.sets.length}`} style={{ gap: t.space[1] }}>
             <SetInputs set={set} label={`${set.warmup ? '워밍업' : '세트'} ${ordinal}`} scale={scale} patch={patch} follow={follow}
               previous={editing || set.warmup ? undefined : prefill?.lastSets[ordinal - 1]}
-              toggle={() => replaceSet(entry, i)} active={i === nextSet} rir={gymbox && line?.group !== 'core'}
+              toggle={() => replaceSet(entry, i)} active={i === nextSet} rir={(gymbox || line?.targetRir !== undefined) && line?.group !== 'core'}
               guide={!editing && line && settingValue(tables?.settings ?? [], 'tempoGuide', false) ? () => {
                 stopRest(workout.id)
                 setGuide({

@@ -7,6 +7,7 @@ import { hasPain, painText } from './pain'
 import { formatClock, weekdayKo } from './dates'
 import { dayLabel, sessionDayGapLine } from './dayGap'
 import { withObjectParticle } from './korean'
+import { dayTitle } from './weekly'
 import {
   completedSessions,
   doneSets,
@@ -170,7 +171,7 @@ function entryLine(
   adjust: ResolvedAdjust,
 ): string[] {
   const { exerciseId, dayId } = parseRecordKey(entry.recordKey)
-  const routineExercise = routineExerciseOfEntry(routine, entry)
+  const routineExercise = routineExerciseOfEntry(routine, entry, session.dayId)
   const name = catalog.get(exerciseId)?.shortName ?? exerciseId
   const sets = doneSets(entry)
   const group = routineExercise?.group ?? '?'
@@ -194,12 +195,12 @@ function entryLine(
       (entry.extra ? ' (추가 — 계획 외)' : ''),
   )
   lines.push(sets.map((s) => s.reps).join(' / '))
-  if (routine.program === 'gymbox-v3' && sets.some((s) => s.rir !== undefined)) {
+  if ((routine.program === 'gymbox-v3' || routineExercise?.targetRir !== undefined) && sets.some((s) => s.rir !== undefined)) {
     lines.push(`RIR: ${sets.map((s) => s.rir ?? '—').join(' / ')}`)
   }
   // 복귀·디로드 세션만 — 앱이 줄였는지 사용자가 줄였는지 구분한다 (JJ2)
   const setPlan = session.mode !== 'normal' || (entry.generatedSets !== undefined && entry.plannedSets !== entry.generatedSets)
-    ? entrySetPlan(entry, routine, adjust)
+    ? entrySetPlan(entry, routine, adjust, session.dayId)
     : undefined
   const setLine = setPlan ? entrySetLine(setPlan, session.mode) : undefined
   if (setLine) lines.push(setLine)
@@ -323,7 +324,7 @@ export function sessionToMarkdown(
 
   const out: string[] = []
   out.push(
-    `## ${session.date} (${weekdayKo(session.date)}) — ${dayLabel(day?.name ?? session.dayId)}${modeTag}  ${time}`,
+    `## ${session.date} (${weekdayKo(session.date)}) — ${dayLabel(day ? dayTitle(day) : session.dayId)}${modeTag}  ${time}`,
   )
 
   const adjust = resolveSessionAdjust(session, routine, sessions)

@@ -1,5 +1,6 @@
 import type { RoutineDay, RoutineTemplate } from './types'
 import { findDay } from './derive'
+import { dayTitle } from './weekly'
 
 /**
  * Day 선택 override (AA1) — **선택과 시작의 분리**.
@@ -20,7 +21,9 @@ import { findDay } from './derive'
  * 진행 중이면 그 운동일, 평소에는 추천 운동일이 기본값이다.
  * 기본값을 다시 고르면 직접 선택을 지워서 운동을 이어서 하거나 추천을 따른다.
  */
-export function pickedIdFor(pickedDayId: string, suggestedDayId: string, openDayId?: string): string | null {
+export function pickedIdFor(pickedDayId: string, suggestedDayId: string, openDayId?: string, programDone = false): string | null {
+  // 완료 카드의 제안은 첫 Day지만 카드는 "다시 시작"이다 — 첫 Day를 골라도 직접 선택으로 남겨야 그 Day 카드가 된다
+  if (programDone && openDayId === undefined) return pickedDayId
   return pickedDayId === (openDayId ?? suggestedDayId) ? null : pickedDayId
 }
 
@@ -50,7 +53,7 @@ export function dayChoiceReason(
   suggested: RoutineDay,
   suggestionReason: string,
 ): string {
-  return pickedDayId === null ? suggestionReason : `직접 선택 — 제안은 ${suggested.name}`
+  return pickedDayId === null ? suggestionReason : `직접 선택 — 제안은 ${dayTitle(suggested)}`
 }
 
 /**
@@ -77,6 +80,8 @@ export interface HomeCardState {
   cta: string
   /** 진행 중 세션 모드 — 버튼이 시작이 아니라 이어서 하기다 */
   resuming: boolean
+  /** WK1. 주차형을 끝까지 마친 상태의 완료 카드 — 버튼이 운동을 시작하지 않고 [다시 시작]이다 */
+  programDone?: true
 }
 
 export function homeCardState(args: {
@@ -86,6 +91,8 @@ export function homeCardState(args: {
   pickedDayId: string | null
   /** 열린 세션의 dayId (없으면 null) */
   openDayId: string | null
+  /** WK1. 제안이 프로그램 완료다 (`DaySuggestion.programDone`) */
+  programDone?: boolean
 }): HomeCardState {
   const { routine, suggested, suggestionReason, pickedDayId, openDayId } = args
   const picked = displayDay(routine, pickedDayId, suggested)
@@ -101,10 +108,15 @@ export function homeCardState(args: {
     }
   }
 
+  // 고른 Day도 열린 세션도 없을 때만 완료 카드다. Day를 고르면 그 Day 카드다 (R9: 카드의 Day = 시작되는 Day)
+  if (args.programDone && pickedDayId === null) {
+    return { day: suggested, reason: suggestionReason, cta: '다시 시작', resuming: false, programDone: true }
+  }
+
   return {
     day: picked,
     reason: dayChoiceReason(pickedDayId, suggested, suggestionReason),
-    cta: `${picked.name} 시작`,
+    cta: `${dayTitle(picked)} 시작`,
     resuming: false,
   }
 }

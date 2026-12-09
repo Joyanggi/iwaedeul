@@ -1,7 +1,8 @@
 import { completedEntryCardio } from './cardio'
 import type { MuscleKey, ReturnProtocolStep, RoutineDay, RoutineTemplate, Session } from './types'
 import { daysBetween, hoursBetweenIso } from './dates'
-import { completedSessions, daysSinceDay, strengthSessions, weeklyVolume } from './derive'
+import { completedSessions, daysSinceDay, hasStrengthWork, strengthSessions, weeklyVolume } from './derive'
+import { dayTitle, firstDayOfWeek, isWeeklyRoutine } from './weekly'
 
 /**
  * Day 자동 제안 — DESIGN.md §4 볼륨 예산.
@@ -40,7 +41,7 @@ export const RECOVERY_PENALTY = 0.3
 /** "주요 부위" 정의: 그 Day 총 세트의 이 비율 이상을 차지하는 부위 */
 export const MAJOR_MUSCLE_SHARE = 0.25
 
-export type SuggestRule = 'first' | 'returnGap' | 'lowerBodyGuard' | 'volumeBudget' | 'cardioCycle'
+export type SuggestRule = 'first' | 'returnGap' | 'lowerBodyGuard' | 'volumeBudget' | 'cardioCycle' | 'weeklyOrder'
 
 export interface DayScore {
   dayId: string
@@ -61,6 +62,8 @@ export interface DaySuggestion {
   gapDays: number | null
   /** 14일+ 공백이면 적용할 복귀 프로토콜 단계 */
   returnStep?: ReturnProtocolStep
+  /** WK1. 주차형에서 마지막 Day까지 마쳤다 — `day`는 다시 시작하면 갈 `days[0]`이고, 카드는 시작이 아니라 [다시 시작]을 보인다 (4.4) */
+  programDone?: true
 }
 
 /** 그 Day에서 총 세트의 MAJOR_MUSCLE_SHARE 이상을 차지하는 부위 */
@@ -93,6 +96,8 @@ export function suggestNextDay(args: {
   now?: Date
 }): DaySuggestion {
   const { sessions, routine, today, now = new Date() } = args
+  // 주차형은 볼륨 예산 대신 정한 순서를 따른다 (WK1). 판정은 nextWeeklyDay 한 곳
+  if (isWeeklyRoutine(routine)) return nextWeeklyDay({ sessions, routine, today })
   /*
    * **근력 세션만 본다** (X3). 유산소만 기록한 세션을 포함하면 회복 감쇠가 오발동해
    * 순위가 뒤집힌다 — 실제로는 아무 근육도 안 썼으므로 감쇠할 회복이 없다.
@@ -218,4 +223,42 @@ function buildReason(best: DayScore, exposures: Record<MuscleKey, number>): stri
   const allExposed = top.every((c) => (exposures[c.muscle] ?? 0) >= 1)
   const suffix = allExposed ? '2회차가 남았어요' : '세트가 남았어요'
   return `${names} ${suffix}`
+}
+
+/**
+ * 주차형 순서 제안 (WK1). **이 루틴에서 마지막으로 마친 Day의 다음 Day**다 — 진행 위치는 기록에서 계산한다.
+ * 마지막 Day를 마쳤으면 `programDone`(완료 카드). 14일 넘게 쉬었으면 그 주차 첫 Day로 돌아가 일반 루틴과 같은 복귀 조정을 건다.
+ * 하체 가드·볼륨 예산·회복 감쇠는 쓰지 않는다. `restartedAt` 이전에 시작한 세션은 위치를 세지 않는다.
+ */
+export function nextWeeklyDay(args: { sessions: Session[]; routine: RoutineTemplate; today: string }): DaySuggestion {
+  const { sessions, routine, today } = args
+  const days = routine.days
+  const restartedAt = routine.restartedAt === undefined ? NaN : Date.parse(routine.restartedAt)
+  // 셀 세션: 이 루틴의 지금 Day를 근력(작업 세트)이나 유산소로 마친 것. 디로드·복귀도 센다. 진행 중은 세지 않는다
+  const counted = completedSessions(sessions).filter(
+    (s) =>
+      s.routineId === routine.id &&
+      days.some((d) => d.id === s.dayId) &&
+      (hasStrengthWork(s) || s.entries.some((e) => completedEntryCardio(e))) &&
+      !(Date.parse(s.startedAt) <= restartedAt),
+  )
+  const lastStrength = strengthSessions(sessions)[0]
+  const gapDays = lastStrength ? daysBetween(lastStrength.date, today) : null
+
+  const previousIndex = counted.length ? days.findIndex((d) => d.id === counted[0].dayId) : -1
+  if (counted.length && previousIndex === days.length - 1) {
+    return { day: days[0], rule: 'weeklyOrder', reason: '프로그램을 끝까지 마쳤어요', scores: [], gapDays, programDone: true }
+  }
+  const next = days[previousIndex + 1]
+  if (gapDays !== null && gapDays >= RETURN_GAP_DAYS) {
+    const day = (next.week === undefined ? undefined : firstDayOfWeek(routine, next.week)) ?? next
+    return {
+      day, rule: 'weeklyOrder', reason: `${gapDays}일 공백 — ${dayTitle(day)}부터 가볍게 다시 해요`,
+      scores: [], gapDays, returnStep: returnStepFor(routine, gapDays),
+    }
+  }
+  return {
+    day: next, rule: 'weeklyOrder', scores: [], gapDays,
+    reason: counted.length ? `${dayTitle(days[previousIndex])} 다음 차례예요` : `${dayTitle(next)}부터 시작해요`,
+  }
 }

@@ -9,7 +9,15 @@ import { addDays, daysBetween, parseDateStr, weekDates, weekStart } from './date
 import { STEP_PRESETS, snapDownToScale, stepBelow, stepDown, stepUp } from './weightScale'
 import { pickActiveRoutine, pickOpenSession } from './readModel'
 import { BUNDLED_ROUTINE } from './seed'
-import type { Session } from './types'
+import { routineExerciseOfEntry } from './derive'
+import { resolveMuscleTargets } from './routineEdit'
+import { parseRoutineText } from './routineText'
+import { nextWeeklyDay, RETURN_GAP_DAYS } from './suggestNextDay'
+import { ROUTINE } from './testFixtures'
+import { makeRecordKey, recordDayIdOf } from './types'
+import type { Session, SessionEntry } from './types'
+import { sess } from './v26Fixtures'
+import { weeklyRoutine } from './weeklyFixtures'
 
 /** 0.25kg 단위 무게 (부동소수로 정확히 표현되는 값만) */
 const weight = fc.integer({ min: 0, max: 1200 }).map((n) => n / 4)
@@ -237,5 +245,100 @@ describe('속성: 기록 합계·내용 지문 (VV5)', () => {
     const out = sortTables(t) as unknown as Record<string, Record<string, string>[]>
     const keys = Object.values(out).map((rows) => rows.map((r) => Object.values(r)[0]))
     expect(keys).toEqual([['a', 'b'], ['x', 'y'], ['s1', 's2'], ['k1', 'k2'], ['n1', 'n2'], ['p1', 'p2'], ['2026-11-01', '2026-11-02']])
+  })
+})
+
+describe('속성: 주차형 (WK1)', () => {
+  it('(P1) week가 없는 루틴에서 routineExerciseOfEntry(r, e, s)는 s가 무엇이든 (r, e)와 같다', () => {
+    const lines = ROUTINE.days.flatMap((d) => d.exercises.map((ex) => ({ ex, day: d })))
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: lines.length - 1 }), fc.boolean(), fc.string(), (i, substitute, sessionDayId) => {
+        const { ex, day } = lines[i]
+        const key = makeRecordKey(ex.exerciseId, recordDayIdOf(day))
+        const entry: SessionEntry = {
+          recordKey: substitute ? makeRecordKey('substitute-x', recordDayIdOf(day)) : key, plannedOrder: 1, performedOrder: 1,
+          sets: [], compensation: '없음', skipped: false, ...(substitute ? { substituteFor: key } : {}),
+        }
+        expect(routineExerciseOfEntry(ROUTINE, entry, sessionDayId)).toEqual(routineExerciseOfEntry(ROUTINE, entry))
+      }),
+    )
+  })
+
+  it('(P2) 순서 제안은 언제나 루틴의 Day이고, 최신 세션의 위치 i가 정한다: i<n−1이면 i+1, 끝이면 programDone, 14일 이상 쉬면 그 주차 첫 Day + returnStep', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 4 }),
+        fc.array(fc.tuple(fc.integer({ min: 0, max: 11 }), fc.integer({ min: 1, max: 20 })), { minLength: 0, maxLength: 8 }),
+        fc.integer({ min: 0, max: 30 }),
+        (weeks, picks, wait) => {
+          const r = weeklyRoutine(weeks)
+          const n = r.days.length
+          let t = Date.parse('2026-01-05T00:00:00Z')
+          const sessions: Session[] = picks.map(([dayPick, step], k) => {
+            t += step * 86_400_000
+            return sess(r, r.days[dayPick % n], new Date(t).toISOString().slice(0, 10), { id: `p${k}` })
+          })
+          const today = new Date(t + wait * 86_400_000).toISOString().slice(0, 10)
+          const s = nextWeeklyDay({ sessions, routine: r, today })
+          expect(r.days.some((d) => d.id === s.day.id)).toBe(true)
+          if (sessions.length === 0) {
+            expect(s.day.id).toBe(r.days[0].id)
+            return
+          }
+          const i = r.days.findIndex((d) => d.id === sessions[sessions.length - 1].dayId)
+          if (i === n - 1) {
+            expect(s.programDone).toBe(true)
+            expect(s.day.id).toBe(r.days[0].id)
+            expect(s.returnStep).toBeUndefined()
+          } else if (wait < RETURN_GAP_DAYS) {
+            expect(s.day.id).toBe(r.days[i + 1].id)
+          } else {
+            expect(s.day.id).toBe(r.days.find((d) => d.week === r.days[i + 1].week)!.id)
+            expect(s.returnStep).toBeDefined()
+          }
+        },
+      ),
+    )
+  })
+
+  it('(P3) 한 주차를 k번 복사한 주차형 루틴의 auto 목표는 그 한 주차 루틴의 목표와 같다', () => {
+    const one = weeklyRoutine(1)
+    const targetsOf = (k: number) =>
+      resolveMuscleTargets({
+        ...one, muscleTargets: {},
+        days: Array.from({ length: k }, (_, i) => one.days.map((d) => ({ ...d, id: `${d.id}-${i}`, week: i + 1 }))).flat(),
+      })
+    fc.assert(fc.property(fc.integer({ min: 1, max: 9 }), (k) => {
+      expect(targetsOf(k)).toEqual(targetsOf(1))
+    }))
+  })
+
+  it('(P4) parseRoutineText는 어떤 문자열에서도 던지지 않고 problems/program을 돌려준다', () => {
+    fc.assert(fc.property(fc.string({ maxLength: 400 }), (text) => {
+      const r = parseRoutineText(text)
+      expect(Array.isArray(r.problems)).toBe(true)
+      expect(Array.isArray(r.program.days)).toBe(true)
+    }))
+    const pieces = ['## W1 D1', '## 상체', '> 메모', '벤치 | 3 | 8 | RIR 2', '| |', '#', '레그 | 3x10', '##', '\n']
+    fc.assert(fc.property(fc.array(fc.constantFrom(...pieces), { maxLength: 40 }), (parts) => {
+      parseRoutineText(parts.join('\n'))
+    }))
+  })
+
+  it('(P5) 빈 줄·앞뒤 공백·| 둘레 공백을 더해도 오류 없는 글의 결과(줄 번호 뺀)가 같다', () => {
+    const base = ['# 프로그램', '## W1 D1 상체', '벤치 프레스 | 3 | 8 | RIR 3', '> 천천히', '덤벨 로우 | 3x10 | 90초', '## W1 D2 하체', '레그 프레스 | 3 | 10-12 | RPE 8', '## W2 D1 상체', '벤치 프레스 | 4 | 6 | RIR 2']
+    const strip = (r: ReturnType<typeof parseRoutineText>) => JSON.stringify(r, (k, v) => (k === 'line' ? undefined : v))
+    const expected = strip(parseRoutineText(base.join('\n')))
+    expect(parseRoutineText(base.join('\n')).problems).toEqual([])
+    fc.assert(fc.property(
+      fc.array(fc.tuple(fc.nat({ max: 3 }), fc.constantFrom('', ' ', '\t', '  ')), { minLength: base.length, maxLength: base.length }),
+      (pads) => {
+        const text = base.map((line, i) => {
+          const [blank, pad] = pads[i]
+          return '\n'.repeat(blank) + pad + line.split('|').join(` ${pad}|${pad} `) + pad
+        }).join('\n')
+        expect(strip(parseRoutineText(text))).toBe(expected)
+      },
+    ))
   })
 })

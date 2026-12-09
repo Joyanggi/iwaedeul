@@ -178,9 +178,10 @@ export function entrySetPlan(
   entry: SessionEntry,
   routine: RoutineTemplate,
   adjust: ResolvedAdjust,
+  sessionDayId?: string,
 ): EntrySetPlan | undefined {
   if (entry.extra || entry.cardio) return undefined
-  const planned = entry.plannedSets ?? routineExerciseOfEntry(routine, entry)?.sets
+  const planned = entry.plannedSets ?? routineExerciseOfEntry(routine, entry, sessionDayId)?.sets
   if (planned === undefined) return undefined
   const given = entry.generatedSets ?? (
     adjust.kind === 'none'
@@ -212,7 +213,7 @@ export function sessionSetPlan(
   adjust: ResolvedAdjust,
 ): SessionSetPlan | undefined {
   const plans = session.entries
-    .map((e) => entrySetPlan(e, routine, adjust))
+    .map((e) => entrySetPlan(e, routine, adjust, session.dayId))
     .filter((p): p is EntrySetPlan => p !== undefined)
   if (plans.length === 0) return undefined
   return {

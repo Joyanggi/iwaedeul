@@ -3,6 +3,7 @@ import type { CardioRecord, RecordKey, RoutineTemplate, Session, SetRecord } fro
 import { makeRecordKey, parseRecordKey, recordDayIdOf } from './types'
 import { isSameMonth, monthGrid } from './dates'
 import { hasPain } from './pain'
+import { dayTitle, isWeeklyRoutine } from './weekly'
 import { completedSessions, doneSets, e1rm, findDayForRecord, findDay, plannedInDay, totalDoneSets, totalVolume } from './derive'
 
 /** 기록 탭 조회 (DESIGN.md §5.3) */
@@ -54,7 +55,7 @@ export function summarize(
       : null
   return {
     session,
-    dayName: day?.name ?? session.dayId,
+    dayName: day ? dayTitle(day) : session.dayId,
     setCount: totalDoneSets(session),
     volume: totalVolume(session, excludeFromVolume),
     durationMin,
@@ -151,7 +152,9 @@ export function allRecordKeys(sessions: Session[], routine: RoutineTemplate): Re
   let i = 0
   for (const day of routine.days) {
     for (const ex of [...day.exercises].sort((a, b) => a.plannedOrder - b.plannedOrder)) {
-      order.set(`${ex.exerciseId}@${recordDayIdOf(day)}`, i)
+      // 주차형은 같은 자리가 주차마다 반복된다 — 처음 나온 자리를 쓴다 (일반 루틴은 키가 겹치지 않는다)
+      const key = `${ex.exerciseId}@${recordDayIdOf(day)}`
+      if (!order.has(key)) order.set(key, i)
       i += 1
     }
   }
@@ -160,7 +163,8 @@ export function allRecordKeys(sessions: Session[], routine: RoutineTemplate): Re
     .map(([recordKey, sessionCount]) => {
       const { exerciseId, dayId } = parseRecordKey(recordKey)
       // known은 지금 쓰는 종목일 때만 true. 보관한 종목·Day는 "루틴에 없음"이되 그룹은 남는다 (NN1)
-      const current = findDay(routine, dayId)?.exercises.find((e) => e.exerciseId === exerciseId)
+      const current = (isWeeklyRoutine(routine) ? routine.days.filter((d) => recordDayIdOf(d) === dayId) : [findDay(routine, dayId)])
+        .flatMap((d) => d?.exercises.find((e) => e.exerciseId === exerciseId) ?? [])[0]
       const recordDay = findDayForRecord(routine, dayId)
       const recorded = current ?? (recordDay ? plannedInDay(recordDay, exerciseId) : undefined)
       return {
