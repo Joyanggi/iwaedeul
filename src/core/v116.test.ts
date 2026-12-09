@@ -897,9 +897,9 @@ describe("NN1 finalizeRoutine·보관·시드·쓰기", () => {
         .map((p) => p.slice(1))
     const norm = (ps: string[]) => [...ps].sort()
 
-    it("NN1 retiredDays·retiredExercises는 types·routineEdit·derive·validateRoutine에서만 나온다", () => {
+    it("NN1 retiredDays·retiredExercises는 types·routineEdit·derive·validateRoutine·legacyData(v2.7 PD1 옛 짐박스 변환이 보관 Day를 만든다)에서만 나온다", () => {
       const hits = srcFiles("src").filter((p) => /retiredDays|retiredExercises/.test(nn1Src(p)))
-      expect(norm(hits)).toEqual(["src/core/derive.ts", "src/core/routineEdit.ts", "src/core/types.ts", "src/core/validateRoutine.ts"])
+      expect(norm(hits)).toEqual(["src/core/derive.ts", "src/core/legacyData.ts", "src/core/routineEdit.ts", "src/core/types.ts", "src/core/validateRoutine.ts"])
     })
 
     it("NN1 derive.ts는 findRoutineExercise를 export하지 않는다", () => {

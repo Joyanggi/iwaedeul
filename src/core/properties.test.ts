@@ -9,16 +9,18 @@ import { addDays, daysBetween, parseDateStr, weekDates, weekStart } from './date
 import { STEP_PRESETS, snapDownToScale, stepBelow, stepDown, stepUp } from './weightScale'
 import { pickActiveRoutine, pickOpenSession } from './readModel'
 import { BUNDLED_EXERCISES, BUNDLED_ROUTINE } from './seed'
-import { routineExerciseOfEntry } from './derive'
+import { findDayForRecord, plannedInDay, routineExerciseOfEntry } from './derive'
+import { upgradeLegacyData } from './legacyData'
 import { buildSession } from './sessionFactory'
 import { weekShiftWeight } from './prefill'
 import { appendWeekCopy, finalizeRoutine, resolveMuscleTargets, takenDayIds, usedKeys } from './routineEdit'
 import { parseRoutineText } from './routineText'
 import { nextWeeklyDay, RETURN_GAP_DAYS } from './suggestNextDay'
 import { ROUTINE } from './testFixtures'
-import { makeRecordKey, recordDayIdOf } from './types'
+import { makeRecordKey, parseRecordKey, recordDayIdOf } from './types'
 import type { Session, SessionEntry } from './types'
 import { sess } from './v26Fixtures'
+import { LEGACY, LEGACY_EXERCISES } from './v27Fixtures'
 import { validateRoutine } from './validateRoutine'
 import { weeklyRoutine } from './weeklyFixtures'
 
@@ -375,6 +377,73 @@ describe('속성: 주차형 (WK1)', () => {
       const done = sess(plain, plain.days[a], '2026-10-05', { id: 'p8', w: 80 })
       const { prefills } = buildSession({ routine: plain, day: plain.days[b], mode: 'normal', sessions: [done], phase: 1, today: '2026-10-12', sessionId: 'p8b' })
       expect([...prefills.values()].every((p) => p.weekShift === undefined)).toBe(true)
+    }))
+  })
+})
+
+describe('속성: 옛 데이터 변환 (PD1 upgradeLegacyData)', () => {
+  const legacyDays = [...LEGACY.days, ...LEGACY.fallbackDays]
+  /** 옛 짐박스 모양 루틴(원본·user- 포크) + 일반 루틴(피지크 픽스처)과 아무 Day·종목의 세션들, 아무 설정 */
+  const tablesArb = fc.record({
+    frequency: fc.constantFrom(undefined, 2, 3, 4, 5, '3'),
+    hip: fc.constantFrom(undefined, true, false),
+    fork: fc.boolean(),
+    picks: fc.array(fc.tuple(fc.integer({ min: 0, max: legacyDays.length - 1 }), fc.array(fc.integer({ min: 0, max: 5 }), { maxLength: 4 })), { maxLength: 8 }),
+  }).map(({ frequency, hip, fork, picks }) => {
+    const routines = [LEGACY, ROUTINE, ...(fork ? [{ ...LEGACY, id: 'user-fork' }] : [])]
+    const sessions: Session[] = picks.flatMap(([dayIdx, exIdxs], k) => routines.filter((r) => r.program).map((r, ri): Session => {
+      const day = legacyDays[dayIdx]
+      const chosen = [...new Set(exIdxs.map((i) => i % day.exercises.length))]
+      return {
+        id: `p${k}-${ri}`, date: '2026-12-30', dayId: day.id, routineId: r.id, mode: 'normal', startedAt: '2026-12-30T18:00:00.000Z', endedAt: '2026-12-30T19:00:00.000Z',
+        entries: chosen.map((i, n) => ({ recordKey: makeRecordKey(day.exercises[i].exerciseId, day.id), plannedOrder: n + 1, performedOrder: n + 1, sets: [{ weight: 50, reps: 10, done: true }], compensation: '없음', skipped: false })),
+      }
+    }))
+    const settings = [
+      ...(frequency === undefined ? [] : [{ key: 'gymboxFrequency', value: frequency }]),
+      ...(hip === undefined ? [] : [{ key: 'gymboxHipThrust', value: hip }]),
+    ]
+    return { routines, exercises: [...BUNDLED_EXERCISES, ...LEGACY_EXERCISES], sessions, exerciseNotes: [], dietPlans: [], dietDays: [], settings }
+  })
+
+  it('(P1) 아무 표에서 두 번 걸면 두 번째 changed가 비고 표가 같다', () => {
+    fc.assert(fc.property(tablesArb, (tables) => {
+      const once = upgradeLegacyData(tables)
+      const twice = upgradeLegacyData(once.tables)
+      expect(twice.changed).toEqual({ routines: [], exercises: [] })
+      expect(twice.tables).toEqual(once.tables)
+    }))
+  })
+
+  it('(P2) 변환 전에 findDayForRecord로 찾히던 모든 세션은 변환 뒤에도 찾히고, 그 종목 줄의 부위·그룹·반복 범위가 같다', () => {
+    fc.assert(fc.property(tablesArb, (tables) => {
+      const out = upgradeLegacyData(tables)
+      expect(out.changed.routines).toContain(LEGACY.id) // 생성기의 루틴은 늘 바뀐다 — 안 바뀌면 이 속성이 빈 말이 된다
+      for (const before of tables.routines) {
+        const after = out.tables.routines.find((r) => r.id === before.id)!
+        for (const s of tables.sessions.filter((x) => x.routineId === before.id)) {
+          const day0 = findDayForRecord(before, s.dayId)
+          if (!day0) continue
+          const day1 = findDayForRecord(after, s.dayId)
+          expect(day1, `${s.dayId}`).toBeDefined()
+          for (const entry of s.entries) {
+            const { exerciseId } = parseRecordKey(entry.recordKey)
+            const line0 = plannedInDay(day0, exerciseId)
+            if (!line0) continue
+            const line1 = plannedInDay(day1!, exerciseId)
+            expect(line1, `${s.dayId}/${exerciseId}`).toBeDefined()
+            expect([line1!.muscle, line1!.group, line1!.repMin, line1!.repMax]).toEqual([line0.muscle, line0.group, line0.repMin, line0.repMax])
+          }
+        }
+      }
+    }))
+  })
+
+  it('(P3) program이 없는 루틴과 gymbox-가 아닌 종목은 같은 객체로 남는다', () => {
+    fc.assert(fc.property(tablesArb, (tables) => {
+      const out = upgradeLegacyData(tables).tables
+      expect(out.routines.find((r) => r.id === ROUTINE.id)).toBe(ROUTINE)
+      BUNDLED_EXERCISES.forEach((e) => expect(out.exercises.find((x) => x.id === e.id)).toBe(e))
     }))
   })
 })
