@@ -1,13 +1,17 @@
 import type {
   Phase,
   RecordKey,
+  RoutineDay,
   RoutineExercise,
   RoutineTemplate,
   Session,
   SessionMode,
   SetRecord,
+  WeekShift,
 } from './types'
-import { completedSessions, doneSets } from './derive'
+import { completedSessions, doneSets, e1rm, findDayForRecord, routineExerciseOfEntry } from './derive'
+import { weightForReps } from './substitute'
+import { isWeeklyRoutine } from './weekly'
 import { painTrail, type PainTrail } from './pain'
 import { judgeProgression, type ProgressionVerdict } from './progression'
 import { bGroupGuide, type BGroupGuide } from './bGroupGuide'
@@ -80,7 +84,34 @@ export interface RecordPrefill {
    * 질문을 그대로 담는 필드를 둔다.
    */
   hasHistory: boolean
+  /**
+   * WK5. 주차형에서 처방(반복·RIR)이 바뀐 줄에 기록 e1RM으로 계산한 무게와 그 근거.
+   * 있으면 `defaultSetFor`가 증량 제안 대신 이 무게·반복을 쓴다. 일반 루틴·적용 조건 밖은 늘 없다.
+   */
+  weekShift?: WeekShift
 }
+
+/** WK5. 12회 넘는 반복은 Epley가 어긋나서 근거로도 목표로도 쓰지 않는다 */
+const WEEK_SHIFT_MAX_REPS = 12
+
+/**
+ * WK5. e1RM → 목표 반복(남긴 반복 포함)의 무게, 기구 단위로 **내림**. 0 이하·상한 초과면 undefined.
+ * 목표 반복이 커지면 결과는 커지지 않는다(속성 P7).
+ */
+export function weekShiftWeight(e1: number, targetReps: number, scale: WeightScale): number | undefined {
+  if (targetReps > WEEK_SHIFT_MAX_REPS) return undefined
+  // toFixed: Epley 왕복의 부동소수 오차가 단위 경계에서 한 칸 내려가지 않게 (substitute.roundToHalf와 같은 이유)
+  const target = Number(weightForReps(e1, targetReps).toFixed(6))
+  // 사다리 최하단보다 가벼우면 snapDownToScale이 최하단으로 올린다 — "가볍게 틀린다"에 어긋나므로 제안하지 않는다
+  if (scale.ladder?.length && target < scale.ladder[0]) return undefined
+  const w = snapDownToScale(target, scale)
+  return w > 0 ? w : undefined
+}
+
+const sameRx = (a: RoutineExercise, b: RoutineExercise) =>
+  a.repMin === b.repMin && a.repMax === b.repMax && a.targetRir?.min === b.targetRir?.min && a.targetRir?.max === b.targetRir?.max
+
+const rxOf = (e: RoutineExercise) => ({ repMin: e.repMin, repMax: e.repMax, ...(e.targetRir ? { rir: e.targetRir } : {}) })
 
 /**
  * 첫 기록 종목의 시작 무게 추정 (CC13).
@@ -145,6 +176,10 @@ export function buildPrefill(args: {
   bodyWeightKg?: number
   /** 카탈로그의 체중 대비 시작 계수 (CC13) */
   startWeightPctBW?: number
+  /** WK5. 지금 만드는 세션의 Day. **세션 생성 경로만 넘긴다** — 없으면 e1RM 제안을 하지 않는다 */
+  day?: RoutineDay
+  /** WK5. 맨몸 종목(기록 무게가 더한 무게라 e1RM이 맞지 않는다) */
+  allowZeroWeight?: boolean
 }): RecordPrefill {
   const {
     sessions,
@@ -156,6 +191,8 @@ export function buildPrefill(args: {
     inverse = false,
     bodyWeightKg,
     startWeightPctBW,
+    day,
+    allowZeroWeight = false,
   } = args
   const history = sessionsForRecord(sessions, recordKey)
   const recent = history.slice(0, RECENT_SESSIONS_FOR_PREFILL)
@@ -197,6 +234,22 @@ export function buildPrefill(args: {
     scale,
   })
 
+  // WK5의 e1RM 출처는 가장 최근 "보통" 세션이다. 복귀·디로드 세션은 일부러 가볍게 한 무게라 e1RM이 낮게 나온다.
+  // 보통 세션이 없으면 직전 세션을 그대로 쓴다 (sessionsForRecord 결과만 쓴다 — 새 조회 없음, R17)
+  const source = history.find((s) => s.mode === 'normal') ?? history[0]
+  const sourceEntry = source?.entries.find((e) => e.recordKey === recordKey)
+  const weekShift = sourceEntry && source && day && !allowZeroWeight && !inverse
+    ? weekShiftFor({
+        routine,
+        day,
+        routineExercise,
+        lastEntry: sourceEntry,
+        lastSession: source,
+        lastSets: sourceEntry === lastEntry ? lastSets : doneSets(sourceEntry).map((x) => ({ weight: x.weight, reps: x.reps, ...(x.rir === undefined ? {} : { rir: x.rir }) })),
+        scale,
+      })
+    : undefined
+
   return {
     recordKey,
     bestBySet,
@@ -212,7 +265,45 @@ export function buildPrefill(args: {
     bGroup: routine.program === 'gymbox-v3' ? undefined : bGroupGuide({ history, recordKey, routineExercise, phase }),
     lastVerdict,
     lastPain: trail,
+    weekShift,
     progression: lastVerdict?.kind === 'up' ? { from: lastVerdict.from, to: lastVerdict.to } : undefined,
+  }
+}
+
+/**
+ * WK5 적용 조건과 계산 (PLAN 8.2). 호출부가 기록 있음·맨몸 아님·역방향 아님을 먼저 걸러 준다.
+ * 직전 Day가 지워졌거나 직전 줄을 못 찾으면 적용하지 않는다 — 처방이 바뀌었는지 모르기 때문이다.
+ */
+function weekShiftFor(args: {
+  routine: RoutineTemplate
+  day: RoutineDay
+  routineExercise: RoutineExercise
+  lastEntry: Session['entries'][number]
+  lastSession: Session
+  lastSets: SetRef[]
+  scale: WeightScale
+}): WeekShift | undefined {
+  const { routine, day, routineExercise: to, lastEntry, lastSession, lastSets, scale } = args
+  if (!isWeeklyRoutine(routine) || to.group === 'B' || to.cardio || to.openReps) return undefined
+  const lastDay = findDayForRecord(routine, lastSession.dayId)
+  const from = lastDay && routineExerciseOfEntry(routine, lastEntry, lastSession.dayId)
+  if (!lastDay || !from || sameRx(from, to)) return undefined
+  // RIR 보정 Epley: 기록한 RIR이 있으면 남긴 반복까지 센다. 없으면 끝까지 했다고 본다(가벼운 쪽)
+  const estimates = lastSets
+    .filter((s) => s.weight > 0 && s.reps + (s.rir ?? 0) <= WEEK_SHIFT_MAX_REPS)
+    .map((s) => e1rm(s.weight, s.reps + (s.rir ?? 0)))
+  if (estimates.length === 0) return undefined
+  const estimate = Math.max(...estimates)
+  const weight = weekShiftWeight(estimate, to.repMax + (to.targetRir?.max ?? 0), scale)
+  if (weight === undefined) return undefined
+  return {
+    ...(lastDay.week === undefined ? {} : { fromWeek: lastDay.week }),
+    ...(day.week === undefined ? {} : { toWeek: day.week }),
+    from: rxOf(from),
+    to: rxOf(to),
+    e1rm: Math.round(estimate * 10) / 10,
+    weight,
+    reps: to.repMax,
   }
 }
 
@@ -262,8 +353,13 @@ export function defaultSetFor(
   mode: SessionMode = 'normal',
 ): SetRecord {
   const ref = prefill.bestBySet[index] ?? prefill.best
+  /*
+    WK5: 주차형에서 처방이 바뀐 줄은 e1RM 무게·반복이 증량 제안보다 앞선다 — 증량 판정은 직전 처방 기준이라
+    새 처방에는 맞지 않는다. 디로드·복귀는 그 위에 건다(이 무게가 base).
+  */
+  const shift = prefill.weekShift
   // 기록이 없을 때만 추정이 base가 된다 (CC13) — ref가 있으면 실측이 이긴다
-  const base = ref?.weight ?? prefill.startEstimate ?? 0
+  const base = shift?.weight ?? ref?.weight ?? prefill.startEstimate ?? 0
   /*
     B그룹 복귀(T10)는 루틴 문서 9장이 "절대 기준"이라고 못 박은 규칙이므로 프리필을
     자동으로 이전 무게로 내린다. 회복 힌트('recover')는 제안이라 프리필을 바꾸지 않는다 —
@@ -277,10 +373,10 @@ export function defaultSetFor(
       done: false,
     }
   }
-  const weight = mode === 'normal' ? (prefill.progression?.to ?? base) : base
+  const weight = mode === 'normal' && !shift ? (prefill.progression?.to ?? base) : base
   return {
     weight,
-    reps: ref?.reps ?? routineExercise.repMin,
+    reps: shift?.reps ?? ref?.reps ?? routineExercise.repMin,
     done: false,
   }
 }

@@ -226,6 +226,7 @@ export function applySubstitute(
     sensoryNote: undefined,
     // 새 행의 무게는 앱의 복귀 무게가 아니다 (KK1)
     returnWeight: undefined,
+    weekShift: undefined,
     compensation: NO_COMPENSATION,
     // 통증도 원 종목 라인의 사실이다 (LL2)
     pain: undefined,

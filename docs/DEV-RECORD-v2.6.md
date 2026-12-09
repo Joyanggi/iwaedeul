@@ -1,6 +1,6 @@
-# v2.6 주차형 루틴과 텍스트로 루틴 가져오기 개발 기록 (PR①: WK0·WK1·WK4·WK2 / PR②: WK3)
+# v2.6 주차형 루틴과 텍스트로 루틴 가져오기 개발 기록 (PR①: WK0·WK1·WK4·WK2 / PR②: WK3 / PR③: WK5)
 
-PLAN v2.6(`c03b54e`)의 PR①을 구현했다. PR②(WK3 편집 화면)는 맨 아래 "PR② — WK3" 절에 있다. PR③(WK5 e1RM)은 하지 않았다.
+PLAN v2.6(`c03b54e`)의 PR①을 구현했다. PR②(WK3 편집 화면)는 "PR② — WK3" 절에, PR③(WK5 e1RM)은 "WK5" 절에 있다.
 
 ## 이 환경에서 확인된 제약
 
@@ -227,3 +227,80 @@ Important 없음, Nit 4개.
 ### 하지 않은 것
 
 일반 ↔ 주차형 변환, 가운데 주차 삭제·순서 바꾸기(PLAN 밖). WK5(e1RM 제안, PR③).
+
+PR②(WK3). 화면 검증자 항목(큰 글자·다크 모드 스크린샷). RELIABILITY R9의 홈 카드/시트 일치는 `homeCardState` 테스트로만 봤다.
+
+## WK5 — 주차가 바뀔 때 e1RM 무게 제안 (PR③, `a8c61b4`)
+
+PR①(#104 머지 뒤 `main`)에만 기댔고 WK3(PR②) 코드에는 기대지 않았다.
+
+| 바뀐 곳 | 내용 |
+|---|---|
+| `prefill.ts` | `weekShiftWeight`(e1RM → 목표 반복의 무게, 기구 단위 **내림**, 12회 상한)·`weekShiftFor`(적용 조건) · `buildPrefill`이 `day`·`allowZeroWeight`를 받아 `RecordPrefill.weekShift`를 돌려줌 · `defaultSetFor`가 `weekShift`를 증량 제안보다 앞세움(디로드·복귀는 그 위에 걸림) |
+| `sessionFactory.ts` | 세션 생성 경로만 `day`를 넘김(얹기·대체·운동 화면의 `buildPrefill`은 안 넘겨 제안 없음) · entry에 `weekShift` 저장 · `allowsZeroWeight` 콜백(카탈로그를 모듈이 모르게) |
+| `types.ts`·`sessionOps.ts` | `SessionEntry.weekShift`·`WeekShift`·`WeekRx` · 대체로 새 행을 만들면 지움 |
+| `weekly.ts` | `weekShiftText(shift) → { text, label }` |
+| `workout.tsx`·`startWorkout.ts` | 종목 카드 근거 한 줄(`!editing`, 목표 배지 줄 아래, 줄바꿈 허용, 접근성 라벨) · `allowsZeroWeight` 연결 |
+| `README.md` | "운동학 · 루틴 로직"에 한 절 |
+
+**설계 해석 두 가지(PLAN에 한 줄이 없어 정한 것):** ① 직전 Day가 지워진 경우 `routineExerciseOfEntry`가 다른 주차 줄로 되짚어 **틀린 직전 처방**을 만들 수 있다 → `findDayForRecord`로 직전 세션의 Day가 실제로 있을 때만 적용한다(없으면 제안 없음). ② 홈의 주차형 증량 배너 숨김은 PR①(`homeModel.ts`)에서 이미 되어 있어 건드리지 않았다.
+
+### 테스트 ↔ PLAN 8.3
+
+| PLAN 8.3 | 테스트(`weekShift.test.ts` 24 · `properties.test.ts`) |
+|---|---|
+| 100kg×6(RIR 2) → 3회 RIR 1: e1RM 126.7 → 110, RIR 없으면 120 → 105 | `100kg × 6회(기록 RIR 2) → …` · `기록한 RIR이 없으면 …` |
+| 사다리 [35,41,47,53] 50 → 47 | `사다리 … 목표 50 → 47(내림)` |
+| 처방이 같으면 없고 프리필이 같다 | `처방이 같으면 …`(102.5 = 지금의 증량 제안 그대로) |
+| openReps·B그룹·역방향·맨몸·유산소·기록 없음·직전 Day 삭제·반복+RIR>12 | `적용 조건 밖이면 …` 표(it.each 8) · `직전 Day 삭제 …` · `유산소 줄은 …` |
+| 증량 조건을 채워도 `weekShift.weight` · 복귀 `returnWeight.base` · 디로드 | `defaultSetFor 우선순위` 3개 |
+| 세션 생성 저장·모든 작업 세트 같음 · 대체하면 지워짐 | 첫 테스트 · `대체하면 weekShift가 지워진다` |
+| `weekShiftText` 단일·범위·RIR·주차 모름 | `WK5 weekShiftText` 4개 |
+| (P7) 목표 반복+RIR이 커지면 무게가 커지지 않는다 | `properties.test.ts` (P7) |
+| (P8) week 없는 루틴은 `weekShift`가 늘 없다 | `properties.test.ts` (P8) + `일반 루틴은 어떤 Day로 …` |
+
+**수정표 밖:** `weekly.test.ts` 두 테스트(`W3D1의 entry 키…` · `증량 판정은 W3D1 줄의 repMax로 한다…`) — W2→W3은 처방이 달라(8회 RIR 2 → 9회 RIR 1) 이제 WK5 e1RM 값(47.5)이 기대값이다(PLAN 변경의 기계적 결과, 이름에 이유를 적음). **WK0 골든(`v26.test.ts`·`v26Home.test.ts`·`v26.golden.json`)은 바뀌지 않았다.**
+
+### 결함 복원
+
+| 되살린 결함 | 실패한 테스트 | 원상복구 |
+|---|---|---|
+| 처방이 같아도 적용 | `처방이 같으면…` · weekly 증량 판정 | `cmp` 일치 |
+| 증량 제안이 weekShift보다 앞섬 | 첫 테스트 · `직전 세션이 증량 조건을…` | `cmp` 일치 |
+| 내림 대신 반올림 | 4건 | `cmp` 일치 |
+| RIR 무시 | 4건 | `cmp` 일치 |
+| 직전 Day 없어도 적용 | `직전 Day 삭제: …`(처음엔 `lastDay &&`가 한 겹 더 막아 살아남았다 → 3주차 루틴으로 반례를 만들어 보강) | `cmp` 일치 |
+
+**변이 테스트:** 환경 제약 1 그대로(Stryker dry-run 실패) — 점수 없음, 위 결함 복원으로 대신했다.
+
+### 실행 결과
+
+`npm run check` 통과(흔적·경계·린트·knip·타입·테스트·iOS 번들). 테스트 **100파일 / 1,807개**.
+
+### 실기기 확인 (verify-device, Release 구성)
+
+iPhone 15 Pro Max / iOS 27.2.1 / `expo run:ios --configuration Release`(팀 6TA2…, 서명 만료 12-11 19:24) / JS `a8c61b4`. 시험 글(`# 시험 WK5`, 2주 × 1일, 벤치 `1 | 6 | RIR 2` → `1 | 3 | RIR 1`, 레그 프레스 `8-10 | RIR 1-2` → `6-8 | RIR 1-2`)을 텍스트로 가져와 1주차를 벤치 100kg × 6회(RIR 2)·레그 프레스 200kg × 8회(RIR 1)로 마치고 2주차를 시작했다.
+
+| 확인 | 결과 | 증거 |
+|---|---|---|
+| 2주차 벤치: 무게 **110** · 반복 3 · 근거 줄 `1주차 6회 RIR 2 → 2주차 3회 RIR 1 · 기록 e1RM으로 계산한 무게예요` (PLAN 예와 같은 110) · 세트 행에 `지난번 100kg × 6`이 나란히 보임 | 통과 | `wk5-bench-w2d1-light.png` |
+| 접근성 라벨(`mobile_list_elements_on_screen`): `무게 계산 근거. 1주차 6회 RIR 2에서 2주차 3회 RIR 1로 바뀌어, 기록으로 추정한 1회 최대 무게로 계산했어요` | 통과 | 요소 트리 |
+| 가장 긴 줄(범위 + RIR): `1주차 8~10회 RIR 1~2 → 2주차 6~8회 RIR 1~2 · 기록 e1RM으로 계산한 무게예요`, 무게 **195**(= 260 × 30/40) · 반복 8 | 통과 | `wk5-legpress-range-w2d1-light.png` |
+| 큰 글자(더 큰 텍스트 슬라이더 100%) · 라이트/다크: 근거 줄이 두 줄로 줄바꿈, 잘림·겹침 없음 | 통과 | `wk5-legpress-range-large-{light,dark}.png` · `wk5-bench-w2d1-large-dark.png` |
+
+**못 한 것:** "글자 더 크게 조절"(접근성 글자 크기)을 켠 더 큰 크기는 보지 않았다. 일반 루틴이 근거 줄을 안 띄우는 것은 기기에서 보지 않았다(단위 테스트로만). 기록 고치기 화면에서 줄이 안 보이는 것도 기기에서는 보지 않았다.
+
+**기기 원상 복구(바꾼 뒤 `mobile_list_elements_on_screen` 값):** iOS 손쉬운 사용 → 디스플레이 및 텍스트 크기: 볼드체 텍스트 `value=1`(켬), 더 큰 텍스트 `끔`, 슬라이더 `50%`. 앱: 화면 테마 라이트(`selected`), 운동 공백 7일(`selected`), 사용 중 루틴 「피지크형 상체 루틴 v2.4」(루틴 관리 행 라벨). 시험 세션 삭제(운동 일수 3 → 2, 세트 46 → 44) · 시험 루틴 삭제 · 2주차 진행 중 운동은 버림 · 설정 화면 마지막 동기화 17:28 "변경 사항이 없어요."
+**사고 하나(되돌림):** 설정을 넘기다 탭이 밀려 **봉 무게가 10kg**로 바뀐 것을 스크린샷으로 알아채 20kg로 되돌렸다(`선택됨` 확인). 설치본은 이 브랜치의 Release 빌드로 교체됐다(기록은 그대로). Apple 건강에 시험 운동 한 건(근력 강화 운동)이 저장됐다(사용자 허락).
+**사람이 볼 것:** 접근성 글자 크기를 더 키웠을 때의 줄바꿈.
+
+### WK5 보강 — e1RM 출처는 가장 최근 "보통" 세션 (PR #107 병합 충돌 해결 때 함께)
+
+코드 리뷰가 짚은 위험 1: 직전 세션이 복귀·디로드 세션이면 일부러 가볍게 든 무게로 e1RM을 재서 제안이 낮게 나온다.
+**지휘자 결정:** e1RM의 출처(`weekShiftFor`의 직전 세션·줄·세트)는 그 종목의 가장 최근 `mode === 'normal'` 세션이다. 그런 세션이 없으면 직전 세션을 그대로 쓴다(이전 동작).
+
+- 구현: `buildPrefill`이 이미 구한 `history`(`sessionsForRecord`, 최신순)에서 `find(mode === 'normal') ?? history[0]`을 고른다. 새 전체 세션 조회는 없다(R17).
+- 처방 비교(`sameRx`)와 "N주차" 표시도 같은 출처 세션의 Day 줄 기준이다.
+- 테스트(`weekShift.test.ts` 3건): 직전이 복귀·디로드(60kg)여도 그 앞 보통 세션(100kg)으로 110 · 보통 세션이 없으면 직전 사용(65) · 직전이 보통이면 더 오래된 보통이 아니라 직전. 결함 복원(`history[0]`으로 되돌림) 시 앞의 2건이 실패하는 것을 확인했다.
+- **위험 2는 고치지 않았다**: 디로드·복귀가 `weekShift.weight`를 base로 쓰는 것은 PLAN 문구대로다.
+- 병합: `origin/main`(#106 WK3)과 `weekly.ts`·`properties.test.ts`·이 문서가 충돌해 둘 다 살렸다(WK3의 `dropLastWeek`·`addDayToWeek`·`rirInputProblem`과 WK5의 `weekShiftText`).

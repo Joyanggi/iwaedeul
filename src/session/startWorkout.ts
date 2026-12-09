@@ -34,6 +34,7 @@ export function startWorkout(tables: BackupTables, dayId: string, deload: boolea
     isInverse: (key) => isInverseKey(catalog, key),
     bodyWeightKg: settingValue<number | undefined>(tables.settings, 'bodyWeightKg', undefined),
     startWeightPctBW: (id) => catalog.get(id)?.startWeightPctBW,
+    allowsZeroWeight: (id) => catalog.get(id)?.allowZeroWeight === true,
     setLimits: gymbox ? gymboxPlan(day, today, settingValue(tables.settings, 'gymboxHipThrust', false)) : undefined,
     preventPrefillIncrease: gymbox ? () => true : undefined,
   })

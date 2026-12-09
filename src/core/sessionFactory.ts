@@ -57,6 +57,8 @@ export function buildSession(args: {
    */
   bodyWeightKg?: number
   startWeightPctBW?: (exerciseId: string) => number | undefined
+  /** WK5. 맨몸 종목이면 e1RM 무게를 제안하지 않는다 (카탈로그를 이 모듈이 알 필요가 없다) */
+  allowsZeroWeight?: (exerciseId: string) => boolean
 }): BuiltSession {
   const { routine, day, mode, sessions, phase, today, now = new Date(), returnStep } = args
 
@@ -85,6 +87,9 @@ export function buildSession(args: {
         // 첫 기록 시작 무게 추정 (CC13). 세션 생성 시점의 프리필이 카드와 같아야 한다
         bodyWeightKg: args.bodyWeightKg,
         startWeightPctBW: args.startWeightPctBW?.(routineExercise.exerciseId),
+        // WK5. 세션 생성 경로만 Day를 넘겨 e1RM 제안을 켠다
+        day,
+        allowZeroWeight: args.allowsZeroWeight?.(routineExercise.exerciseId),
       })
       prefills.set(recordKey, prefill)
 
@@ -130,6 +135,7 @@ export function buildSession(args: {
         ...(modeAdjust || args.setLimits ? { plannedSets: routineExercise.sets } : {}),
         ...(args.setLimits ? { generatedSets: setCount } : {}),
         ...(returnWeight ? { returnWeight } : {}),
+        ...(prefill.weekShift ? { weekShift: prefill.weekShift } : {}),
       }
     })
 
