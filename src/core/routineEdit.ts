@@ -211,6 +211,25 @@ export function uniqueId(
   return id
 }
 
+/**
+ * 텍스트로 가져온 루틴의 규칙 (v2.6 WK2). 지금 번들 루틴의 `rules` 값을 그대로 적은 상수다 — 가져오기는 번들 루틴을 보지 않는다 (이슈 #102).
+ * 편집·플랜 화면은 아직 `BUNDLED_ROUTINE.rules`를 읽는다. #102가 그쪽을 이 상수로 옮기며 둘이 같음을 고정한 테스트를 지운다.
+ */
+export const DEFAULT_ROUTINE_RULES: RoutineRules = {
+  progressionNote: '모든 세트 상단 도달 + 보상작용 없음 → 소폭 증량',
+  weightIncrementKg: 2.5,
+  allowProgressionInPhase0: true,
+  deloadEveryPerformedWeeks: 8,
+  deloadMinSessionsPerWeek: 3,
+  lowerBodyMaxGapDays: 10,
+  lowerBodyDayId: 'd3',
+  returnProtocol: [
+    { gapWeeksMin: 2, gapDaysMin: 14, weightPct: 0, weightRule: 'keep', setPct: -30, targetRIR: 3, rampWeeks: 1 },
+    { gapWeeksMin: 4, gapDaysMin: 29, weightPct: 0, weightRule: 'oneStep', setPct: -40, targetRIR: 3, rampWeeks: 2 },
+    { gapWeeksMin: 8, gapDaysMin: 56, weightPct: -20, weightRule: 'pctSnapDown', setPct: -50, targetRIR: 4, rampWeeks: 3 },
+  ],
+}
+
 export function blankRoutine(newId: string, now: string, rules: RoutineRules): RoutineTemplate {
   return {
     id: newId,
@@ -224,6 +243,13 @@ export function blankRoutine(newId: string, now: string, rules: RoutineRules): R
     fallbackDays: [],
     rules: { ...rules },
   }
+}
+
+/** 같은 이름의 루틴이 있으면 "(n)"을 붙인다. 지운 루틴이 있어도 겹치지 않게 가장 큰 번호 + 1 (플랜 만들기·텍스트 가져오기 공용) */
+export function uniqueRoutineName(name: string, routines: RoutineTemplate[]): string {
+  const numbers = routines.map((r) => r.name === name ? 1 : r.name.startsWith(`${name} (`) ? Number(r.name.slice(name.length + 2, -1)) || 0 : 0)
+  const highest = Math.max(0, ...numbers)
+  return highest > 0 ? `${name} (${highest + 1})` : name
 }
 
 /** d1, d2… 중 taken에 없는 가장 작은 id */

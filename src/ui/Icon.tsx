@@ -32,6 +32,7 @@ const symbols = {
   filter: { ios: 'line.3.horizontal.decrease', android: 'filter_list' },
   search: { ios: 'magnifyingglass', android: 'search' },
   repeat: { ios: 'arrow.triangle.2.circlepath', android: 'sync' },
+  paste: { ios: 'doc.on.clipboard', android: 'content_paste' },
   share: { ios: 'square.and.arrow.up', android: 'ios_share' },
   eye: { ios: 'eye', android: 'visibility' },
   eyeOff: { ios: 'eye.slash', android: 'visibility_off' },

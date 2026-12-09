@@ -21,6 +21,7 @@ export default function RoutinesScreen() {
     <Text tone="secondary">{blocked ? '진행 중인 운동을 마치거나 버리면 루틴을 바꿀 수 있어요.' : '바꿀 루틴 오른쪽의 화살표 버튼을 누르면 그 루틴으로 바꿔요.'}</Text>
     <Button title="기본 플랜에서 고르기" icon="routine" disabled={blocked} onPress={() => router.push({ pathname: '/plans', params: { start: 'browse' } })} />
     <Button title="새 루틴 만들기" icon="add" variant="secondary" disabled={blocked} onPress={() => router.push('/routine-editor')} />
+    <Button title="텍스트로 가져오기" icon="paste" variant="secondary" disabled={blocked} onPress={() => router.push('/routine-import')} />
     <Section title="내 루틴">
       {routines.map((r) => <Panel key={r.id}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[2] }}>
