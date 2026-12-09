@@ -6,6 +6,7 @@ import { todayLocal } from '../../core/dates'
 import { exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
 import { parseRecordKey, type Phase } from '../../core/types'
 import { BarChart, RankedBars, ScoreCells, TrendChart } from '../../records/Charts'
+import { Achievements } from '../../records/Achievements'
 import { BodyWeight } from '../../records/BodyWeight'
 import { Footprint } from '../../records/Footprint'
 import { isInverseKey } from '../../core/weightScale'
@@ -37,9 +38,10 @@ export default function AnalysisScreen() {
   const [period, setPeriod] = useState(1)
   const [weekMetricIndex, setWeekMetricIndex] = useState(0)
   const routine = tables && pickActiveRoutine(tables.routines, pickedRoutine ?? settingValue<string | null>(tables.settings, 'activeRoutineId', null))
-  const views = <Segmented label="분석 보기" values={['주간 요약', '종목 추이', '체중']} selectedIndex={view} onChange={setView} />
-  // 체중은 루틴과 상관없다 — 루틴이 없어도 적을 수 있게 먼저 그린다
+  const views = <Segmented label="분석 보기" values={['주간 요약', '종목 추이', '체중', '업적']} selectedIndex={view} onChange={setView} />
+  // 체중·업적은 지금 루틴과 상관없다 — 루틴이 없어도 볼 수 있게 먼저 그린다
   if (tables && view === 2) return <Screen title="분석">{views}<BodyWeight settings={tables.settings} /></Screen>
+  if (tables && view === 3) return <Screen title="분석">{views}<Achievements tables={tables} /></Screen>
   if (!tables || !routine) return <Screen title="분석">
     {tables && views}
     <Text tone="secondary">{failed ? '기록을 열 수 없어요.' : tables ? '루틴을 만들면 운동 추이를 볼 수 있어요.' : '분석을 여는 중입니다.'}</Text>

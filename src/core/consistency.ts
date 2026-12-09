@@ -44,7 +44,7 @@ export function workoutOrdinal(sessions: Session[], target: Session): number | n
 }
 
 /** 완료 보고에서 크게 축하할 누적 횟수(짐워크·애슬로직의 "N번째 운동을 완료했어요") */
-const MILESTONES = [1, 10, 30, 50, 100, 200, 300, 500, 1000]
+export const MILESTONES = [1, 10, 30, 50, 100, 200, 300, 500, 1000]
 export const isMilestone = (ordinal: number | null) => ordinal !== null && MILESTONES.includes(ordinal)
 
 /** 이 운동으로 이번 주 목표 횟수를 막 채웠는지 — 넘긴 뒤의 운동에서는 다시 축하하지 않는다.
