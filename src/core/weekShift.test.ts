@@ -70,6 +70,10 @@ describe('WK5 e1RM 무게 제안', () => {
   it('사다리 [35,41,47,53] 기구에서 목표 50 → 47(내림)', () => {
     expect(weekShiftWeight(70, 12, { step: 2.5, ladder: [35, 41, 47, 53] })).toBe(47)
   })
+  it('사다리 최하단보다 가벼운 계산값은 최하단으로 올리지 않고 제안하지 않는다', () => {
+    expect(weekShiftWeight(6, 12, { step: 2.5, ladder: [5, 10, 15] })).toBeUndefined() // 6 ÷ 1.4 ≈ 4.3 < 최하단 5
+    expect(weekShiftWeight(10, 12, { step: 2.5, ladder: [5, 10, 15] })).toBe(5) // 10 ÷ 1.4 ≈ 7.1 → 5
+  })
   it('처방이 같으면(같은 주차 Day를 다시) weekShift가 없고 프리필은 지금과 같다', () => {
     const r = program()
     const again = buildSession({ routine: r, day: weekDay(r, 1), mode: 'normal', sessions: [w1(r, { rir: 2 })], phase: 1, today: '2026-10-12', sessionId: 'again' })

@@ -101,7 +101,10 @@ const WEEK_SHIFT_MAX_REPS = 12
 export function weekShiftWeight(e1: number, targetReps: number, scale: WeightScale): number | undefined {
   if (targetReps > WEEK_SHIFT_MAX_REPS) return undefined
   // toFixed: Epley 왕복의 부동소수 오차가 단위 경계에서 한 칸 내려가지 않게 (substitute.roundToHalf와 같은 이유)
-  const w = snapDownToScale(Number(weightForReps(e1, targetReps).toFixed(6)), scale)
+  const target = Number(weightForReps(e1, targetReps).toFixed(6))
+  // 사다리 최하단보다 가벼우면 snapDownToScale이 최하단으로 올린다 — "가볍게 틀린다"에 어긋나므로 제안하지 않는다
+  if (scale.ladder?.length && target < scale.ladder[0]) return undefined
+  const w = snapDownToScale(target, scale)
   return w > 0 ? w : undefined
 }
 
