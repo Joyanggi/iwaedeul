@@ -193,7 +193,8 @@ export function forkRoutine(routine: RoutineTemplate, newId: string, now: string
 export function uniqueId(
   prefix: string,
   taken: Set<string>,
-  make: () => string = () => crypto.randomUUID().slice(0, 8),
+  // 기본값을 두지 않는다 — Hermes(앱)에는 crypto.randomUUID가 없어 빼먹으면 Release에서 앱이 꺼진다
+  make: () => string,
 ): string {
   let id = prefix + make()
   while (taken.has(id)) id = prefix + make()

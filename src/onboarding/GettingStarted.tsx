@@ -44,7 +44,8 @@ function GuideList() {
   </Section>)}</>
 }
 
-export function FirstRunStart({ useDefault, pickRoutine, signIn }: {
+export function FirstRunStart({ findPlan, useDefault, pickRoutine, signIn }: {
+  findPlan: () => void
   useDefault: () => void
   pickRoutine: () => void
   signIn?: () => void
@@ -55,8 +56,9 @@ export function FirstRunStart({ useDefault, pickRoutine, signIn }: {
     <Section tone="accent"><Panel style={{ padding: t.space[5] }}>
       <Mascot size={t.space[12] * 2} />
       <Text variant="title1" strong accessibilityRole="header">오늘 운동부터 시작해요</Text>
-      <Button title="기본 루틴으로 시작" icon="play" onPress={useDefault} />
-      <Button title="루틴 골라서 시작" icon="routine" variant="outline" onPress={pickRoutine} />
+      <Button title="나에게 맞는 플랜 찾기" icon="play" onPress={findPlan} />
+      <Button title="기본 루틴으로 시작" icon="routine" variant="outline" onPress={useDefault} />
+      <Button title="루틴 골라서 시작" icon="routine" variant="plain" onPress={pickRoutine} />
     </Panel></Section>
     <Button title="앱 사용법 보기" icon="info" variant="secondary" onPress={() => setGuide(true)} />
     {signIn && <Button title="기존 계정으로 로그인" variant="plain" onPress={signIn} />}

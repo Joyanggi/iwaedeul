@@ -30,6 +30,8 @@ export interface RoutineTemplate {
   seedRevision: number
   createdAt: string // ISO
   program?: 'gymbox-v3'
+  /** 기본 플랜(PLAN v2.5)의 주 횟수. Day 수와 다르다(전신 A/B를 주 3회). 없으면 Day 수를 주 목표로 본다 */
+  weeklySessions?: number
   isActive: boolean // 활성 루틴은 하나
   /**
    * DESIGN.md §3 인터페이스에는 없지만 §8 시드 JSON에는 존재한다.
