@@ -1,6 +1,6 @@
-# v2.6 주차형 루틴과 텍스트로 루틴 가져오기 개발 기록 (PR①: WK0·WK1·WK4·WK2)
+# v2.6 주차형 루틴과 텍스트로 루틴 가져오기 개발 기록 (PR①: WK0·WK1·WK4·WK2 / PR②: WK3)
 
-PLAN v2.6(`c03b54e`)의 PR①을 구현했다. PR②(WK3 편집 화면)·PR③(WK5 e1RM)은 하지 않았다.
+PLAN v2.6(`c03b54e`)의 PR①을 구현했다. PR②(WK3 편집 화면)는 맨 아래 "PR② — WK3" 절에 있다. PR③(WK5 e1RM)은 하지 않았다.
 
 ## 이 환경에서 확인된 제약
 
@@ -147,6 +147,83 @@ GM369를 텍스트로 가져온 실기기 검증에서 나온 둘. PLAN v2.6 380
 **되돌림:** 시험 운동 셋은 **마치기 시트의 "운동 버리기"로 버렸다**(저장하지 않아 기록·Apple 건강에 아무것도 남지 않았다, 이번 주 2/6 그대로). 사용 중 루틴은 "피지크형 상체 루틴 v2.4"로 되돌렸다. 가져오기 화면은 저장 없이 나와 루틴이 새로 생기지 않았다. 설치본은 이 브랜치의 Release 빌드로 교체됐다(기록은 그대로).
 **사람이 볼 것:** 다크 모드·큰 글자에서의 긴 한국어 이름 줄바꿈.
 
-## 하지 않은 것
+## 하지 않은 것 (PR①)
 
-PR②(WK3)·PR③(WK5). 화면 검증자 항목(큰 글자·다크 모드 스크린샷). RELIABILITY R9의 홈 카드/시트 일치는 `homeCardState` 테스트로만 봤다.
+PR③(WK5). RELIABILITY R9의 홈 카드/시트 일치는 `homeCardState` 테스트로만 봤다. (화면 검증자 항목은 PR②에서 봤다.)
+
+## PR② — WK3 편집 화면의 주차
+
+브랜치 `Joyanggi/v2-6-wk3`(기준 `main` `f8ff650`). PLAN 6절.
+
+### 범위 표
+
+| 커밋 | 내용 |
+|---|---|
+| `cad3d9b` | 새 루틴에서 "주차형" 고르기, 주차 칩·주차 추가(마지막 주차 복사)·이 주차 삭제(마지막 주차만), 주차별 운동일 추가, 종목 시트의 "주차 처방"(횟수 범위/자유, 목표 RIR 최소·최대) |
+| 이 기록의 커밋 | `/code-review` 반영(`appendWeekCopy`를 `routineEdit.ts`로 옮김 · 운동일 삭제 뒤 같은 주차에 머묾), 테스트 한 개 추가, README 한 줄, 기기 스크린샷, 이 기록 |
+
+코어: `appendWeekCopy`(`routineEdit.ts`) · `dropLastWeek`·`addDayToWeek`·`rirInputProblem`(`weekly.ts`). 마지막 주차를 지울 때 기록이 있는 Day는 `finalizeRoutine`이 `retiredDays`로 보관한다(새 코드 없음).
+
+### 테스트 ↔ PLAN 검증 대응
+
+| PLAN 6절 | 테스트 |
+|---|---|
+| 복사한 주차의 id는 `takenDayIds`(보관 id·`recordDayId` 포함)와 겹치지 않는다 | weekly: appendWeekCopy id, 지운 뒤 다시 추가, 연달아 두 번 |
+| 같은 자리는 같은 기록 라인(`recordDayId`) | weekly: 자리 목록 같음, 1주차만 있는 루틴 복사 |
+| 복사본은 원본과 독립, 보관 종목은 복사하지 않음 | weekly: 원본을 고쳐도 복사본 그대로 |
+| 복사 뒤 `validateRoutine` 통과, `weeklySessions` 그대로 | weekly, properties P6(1~4주 × 1~6번 복사) |
+| 마지막 주차 삭제: 기록 있으면 보관·`findDayForRecord`가 찾음, 없으면 보관 없음, 한 주차는 안 지움 | weekly: dropLastWeek 3개 |
+| 주차별 Day 삽입이 주차 순서를 깨지 않음 | weekly: addDayToWeek |
+| RIR 입력 검사(둘 다 비움 · 한쪽만 · min>max · 범위 밖) | weekly: rirInputProblem |
+
+### 결함 복원 표 (되살리고 → 실패 확인 → `cmp`로 원상복구)
+
+| 되살린 결함 | 실패한 테스트 |
+|---|---|
+| 복사본의 `recordDayId`를 안 넣음 | weekly: 1주차만 있는 루틴 복사 (**처음엔 통과했다** — 고정 데이터의 마지막 주차가 이미 `recordDayId`를 가져서 펼침으로 따라왔다. 위 테스트를 더해 잡았다) |
+| 새 id를 `taken` 대신 현재 Day id로만 피함 | weekly: 지운 뒤 다시 추가해도 보관된 Day의 id를 쓰지 않는다 |
+| 보관 종목(`retiredExercises`)까지 복사 | weekly: 보관 종목은 복사하지 않는다 |
+| 주차가 하나뿐이어도 삭제 | weekly: 주차가 하나뿐이면 지우지 않는다 |
+
+### 변이 테스트
+
+대상 없음 — 환경 제약 1(Stryker dry-run 실패). 위 결함 복원으로 대신했다.
+
+### 실행 결과
+
+- `npm run check` 통과(흔적·경계·린트·knip·타입·테스트·iOS 번들). 테스트 **99파일 / 1,794개**(`/code-review` 반영 뒤 다시 돌린 것).
+- `SCHEMA_VERSION` 3 그대로, `APP_ID`·Gist 파일 이름·`package.json` 버전 그대로. WK0 골든 기대값은 안 바꿨다.
+
+### `/code-review`(high) 반영
+
+Important 없음, Nit 4개.
+- 반영: `weekly.ts`↔`routineEdit.ts` 순환 import → `appendWeekCopy`를 `routineEdit.ts`로 옮겨 없앴다. 같은 일로 NN1(`retiredExercises`는 네 파일에서만 나온다) 허용 목록을 넓혔던 것(`v116.test.ts`)도 되돌렸다 — 수정표 밖 변경이 없어졌다.
+- 반영: 뒤 주차에서 운동일을 지우면 1주차로 돌아가던 것 → 같은 주차의 다른 Day를 고른다.
+- 반영하지 않음: 종목을 바꾸면 이전 RIR이 남는다는 지적 — 기존 줄의 주 종목은 바꿀 수 없고(대체 운동만), 새 줄은 RIR이 빈 채로 시작해 닿을 수 없다.
+
+### 실기기 확인 (verify-device, Release 빌드)
+
+기기·빌드는 PR①과 같다. 증거는 `docs/screenshots/v2.6/device/wk3-*.png`.
+시나리오 6: 새 루틴 → 주차형 → Day 2개 → 주차 추가 2번 → 2주차 벤치 반복 수 바꾸기 → 저장 → 마지막 주차 삭제.
+
+| 확인 | 결과 | 증거 |
+|---|---|---|
+| 새 루틴에서 "주차형" 고르면 주차 칩이 생김, 주차 추가가 마지막 주차를 복사해 3주차 Day를 만듦 | 통과 | `wk3-editor-week3-light.png` |
+| 목표 RIR 최소 > 최대로 저장하면 막고 안내 | 통과 | `wk3-rir-min-gt-max-alert-light.png` |
+| 마지막 주차 삭제 확인창 | 통과 | `wk3-drop-week-confirm-light.png` |
+| 주차 칩 9개 + 최대 글자 크기(라이트) | 통과(칩이 가로로 스크롤) | `wk3-editor-9weeks-bigtext-light.png` |
+| 종목 시트 RIR 칸 + 최대 글자 크기(라이트) | 통과 | `wk3-sheet-rir-bigtext-light.png` |
+| 주차 칩 9개 + 최대 글자 크기(다크) | 통과 | `wk3-editor-9weeks-bigtext-dark.png` |
+
+기기 상태는 되돌렸다: 글자 크기(더 큰 텍스트 끔), 테마 라이트, 시험 루틴 삭제, 사용 중 루틴 "피지크형 상체 루틴 v2.4"(홈 "Day 4 — 피지크 보완", "목표 4회 중 2회"). 계정이 로그인돼 있어 삭제는 동기화됐다(마지막 동기화 17:03).
+
+### 관찰 (고치지 않음)
+
+- 종목 고르기 화면은 최대 글자 크기에서 머리글이 화면을 채워 쓸 수 없다. 그래서 종목 시트 RIR 칸의 **다크** 큰 글자 스크린샷은 없다(라이트만).
+- 큰 글자에서 Day 칩이 "Da/y 1"로 줄바꿈되고 "운동 종목" 머리글이 세로로 갈라진다.
+- 주차가 많을 때 선택한 주차 칩이 자동으로 보이게 스크롤되지는 않는다.
+- 폰 조작 중 사고(실수): 알림 배너를 눌러 카드 앱의 알림 상세가 열렸고(읽기만, 아무것도 안 누름) 앱 전환 중 탭이 카카오톡에 닿았다. "볼드체 텍스트"를 한 번 켰다가 껐고(원래 상태는 꺼짐으로 봄), 앱의 "운동 공백"이 3일로 바뀐 것을 7일로 되돌렸다. 사람이 폰의 볼드체 텍스트와 운동 공백 7일을 한 번 확인해 주면 좋다.
+
+### 하지 않은 것
+
+일반 ↔ 주차형 변환, 가운데 주차 삭제·순서 바꾸기(PLAN 밖). WK5(e1RM 제안, PR③).

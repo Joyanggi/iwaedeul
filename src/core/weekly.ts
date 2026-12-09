@@ -22,3 +22,28 @@ export function weekNumbers(routine: RoutineTemplate): number[] {
 export function firstDayOfWeek(routine: RoutineTemplate, week: number): RoutineDay | undefined {
   return routine.days.find((d) => d.week === week)
 }
+
+/** 편집 (WK3). 마지막 주차의 Day를 뺀다. 주차가 하나뿐이면 그대로. 기록이 있는 Day는 `finalizeRoutine`이 보관한다 */
+export function dropLastWeek(draft: RoutineTemplate): RoutineTemplate {
+  const weeks = weekNumbers(draft)
+  if (weeks.length < 2) return draft
+  return { ...draft, days: draft.days.filter((d) => d.week !== weeks.at(-1)) }
+}
+
+/** 편집 (WK3). 고른 주차의 마지막 Day 뒤에 새 자리 Day를 넣는다 — 주차 순서가 거꾸로면 저장이 막히므로 끝에 붙이지 않는다. `week`가 없으면(일반 루틴) 끝에 붙인다 */
+export function addDayToWeek(draft: RoutineTemplate, id: string, week?: number): RoutineTemplate {
+  const same = draft.days.filter((d) => d.week === week)
+  const day: RoutineDay = { id, name: `Day ${same.length + 1}`, subtitle: '', isBuffer: false, muscleSets: {}, exercises: [], ...(week === undefined ? {} : { week }) }
+  const last = same.at(-1)
+  const at = last ? draft.days.indexOf(last) + 1 : draft.days.length
+  return { ...draft, days: [...draft.days.slice(0, at), day, ...draft.days.slice(at)] }
+}
+
+/** 종목 시트의 목표 RIR 입력(둘 다 비면 없음) 검사. 문제가 없으면 undefined */
+export function rirInputProblem(min: number | undefined, max: number | undefined): string | undefined {
+  if (min === undefined && max === undefined) return undefined
+  if (min === undefined || max === undefined) return '목표 RIR 최소와 최대를 둘 다 적어 주세요'
+  if (min > max) return '목표 RIR 최소가 최대보다 커요'
+  if (!Number.isInteger(min) || !Number.isInteger(max) || min < 0 || max > 10) return '목표 RIR은 0~10 사이 정수예요'
+  return undefined
+}

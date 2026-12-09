@@ -2,21 +2,22 @@ import { describe, expect, it } from 'vitest'
 import { makeBackup, parseBackup, SCHEMA_VERSION, type BackupTables } from './backup'
 import { expectedExposures, keyARecordKeys } from './dashboard'
 import { homeCardState, pickedIdFor } from './dayChoice'
-import { routineExerciseOfEntry, weeklyVolume } from './derive'
+import { findDayForRecord, routineExerciseOfEntry, weeklyVolume } from './derive'
 import { exportMarkdown } from './exportMarkdown'
 import { buildSession } from './sessionFactory'
 import { BUNDLED_DIET_PLANS, BUNDLED_EXERCISES } from './seed'
 import { strengthRecordKeys } from './analysis'
 import { allRecordKeys } from './history'
-import { finalizeRoutine, nextDayId, resolveMuscleTargets, takenDayIds, toDraft, usedKeys } from './routineEdit'
+import { appendWeekCopy, finalizeRoutine, nextDayId, resolveMuscleTargets, takenDayIds, toDraft, usedKeys } from './routineEdit'
 import { nextWeeklyDay, RETURN_GAP_DAYS, returnStepFor, suggestNextDay } from './suggestNextDay'
 import { isSyncedKey } from './syncPlan'
 import { makeRecordKey } from './types'
 import type { RoutineTemplate, Session } from './types'
 import { validateRoutine } from './validateRoutine'
-import { dayTitle, firstDayOfWeek, isWeeklyRoutine, weekNumbers } from './weekly'
-import { BENCH, CRUNCH, CURL, LATERAL, LEG_PRESS, ROW, weeklyRoutine } from './weeklyFixtures'
+import { addDayToWeek, dayTitle, dropLastWeek, firstDayOfWeek, isWeeklyRoutine, rirInputProblem, weekNumbers } from './weekly'
+import { BENCH, CRUNCH, CURL, LATERAL, LEG_PRESS, ROW, weeklyLines, weeklyRoutine } from './weeklyFixtures'
 import { sess } from './v26Fixtures'
+import { ROUTINE } from './testFixtures'
 
 const r = weeklyRoutine()
 const day = (week: number, slot: number) => r.days.find((d) => d.week === week && d.name === `Day ${slot}`)!
@@ -333,5 +334,107 @@ describe('WK1 백업·동기화', () => {
     expect(back.days[2].exercises[1].openReps).toBe(true)
     expect(SCHEMA_VERSION).toBe(3)
     expect(isSyncedKey('routines', 'user-weekly')).toBe(true)
+  })
+})
+
+describe('WK3 편집: 주차 추가·삭제', () => {
+  const taken = (draft: RoutineTemplate) => takenDayIds([], [], draft)
+  const slots = (days: RoutineTemplate['days']) => days.map((d) => d.recordDayId ?? d.id)
+
+  it('appendWeekCopy: 새 id는 taken에 없고 서로 다르며, 새 주차의 자리 목록은 원본 주차와 같다', () => {
+    const draft = toDraft(r)
+    const out = appendWeekCopy(draft, taken(draft))
+    const added = out.days.slice(draft.days.length)
+    expect(added).toHaveLength(3)
+    expect(new Set(added.map((d) => d.id)).size).toBe(3)
+    for (const d of added) expect(taken(draft).has(d.id)).toBe(false)
+    expect(added.every((d) => d.week === 4)).toBe(true)
+    expect(slots(added)).toEqual(slots(draft.days.filter((d) => d.week === 3)))
+    expect(added.map((d) => d.name)).toEqual(['Day 1', 'Day 2', 'Day 3'])
+    expect(weekNumbers(out)).toEqual([1, 2, 3, 4])
+  })
+  it('appendWeekCopy: 1주차만 있는 루틴을 복사하면 새 Day의 recordDayId는 원본 Day의 id다', () => {
+    const base = toDraft(r)
+    const draft = { ...base, days: base.days.filter((d) => d.week === 1) }
+    const added = appendWeekCopy(draft, taken(draft)).days.slice(draft.days.length)
+    expect(added.map((d) => d.recordDayId)).toEqual(draft.days.map((d) => d.id))
+  })
+  it('appendWeekCopy: finalizeRoutine 뒤 validateRoutine이 통과하고 주 목표 횟수는 그대로다', () => {
+    const draft = toDraft(r)
+    const out = finalizeRoutine(appendWeekCopy(draft, taken(draft)), r, usedKeys([]))
+    expect(validateRoutine(out, BUNDLED_EXERCISES)).toEqual([])
+    expect(out.weeklySessions).toBe(3)
+  })
+  it('appendWeekCopy: 원본 주차 줄을 고쳐도 복사본은 바뀌지 않고, 보관 종목은 복사하지 않는다', () => {
+    const draft = toDraft(r)
+    draft.days[6].retiredExercises = [{ ...draft.days[6].exercises[0], exerciseId: LATERAL }]
+    const out = appendWeekCopy(draft, taken(draft))
+    draft.days[6].exercises[0].repMax = 99
+    draft.days[6].exercises[0].targetRir = { min: 0, max: 0 }
+    const copy = out.days[9]
+    expect(copy.exercises[0].repMax).toBe(9)
+    expect(copy.exercises[0].targetRir).toEqual({ min: 1, max: 1 })
+    expect(copy.retiredExercises).toBeUndefined()
+    expect(out.days[6].exercises[0].repMax).toBe(99)
+  })
+  it('appendWeekCopy: 연달아 두 번 복사해도 id가 겹치지 않는다 (편집 화면이 주차 추가를 두 번 누른 경우)', () => {
+    const draft = toDraft(r)
+    const once = appendWeekCopy(draft, taken(draft))
+    const twice = appendWeekCopy(once, taken(once))
+    expect(new Set(twice.days.map((d) => d.id)).size).toBe(15)
+    expect(weekNumbers(twice)).toEqual([1, 2, 3, 4, 5])
+    expect(validateRoutine(finalizeRoutine(twice, r, usedKeys([])), BUNDLED_EXERCISES)).toEqual([])
+  })
+  it('appendWeekCopy: 주차가 없는 일반 루틴은 그대로다', () => {
+    expect(appendWeekCopy(ROUTINE, new Set())).toBe(ROUTINE)
+  })
+
+  it('dropLastWeek 뒤 기록이 있는 Day는 retiredDays에 있고, 그 Day의 세션은 여전히 findDayForRecord로 찾힌다', () => {
+    const session = done(3, 1, '2026-11-02')
+    const out = finalizeRoutine(dropLastWeek(toDraft(r)), r, usedKeys([session]))
+    expect(weekNumbers(out)).toEqual([1, 2])
+    expect(out.retiredDays?.map((d) => d.id)).toEqual([day(3, 1).id])
+    expect(findDayForRecord(out, session.dayId)?.week).toBe(3)
+    expect(validateRoutine(out, BUNDLED_EXERCISES)).toEqual([])
+  })
+  it('dropLastWeek: 기록이 없으면 보관하지 않고, 주차가 하나뿐이면 지우지 않는다', () => {
+    expect(finalizeRoutine(dropLastWeek(toDraft(r)), r, usedKeys([])).retiredDays).toBeUndefined()
+    const one = weeklyRoutine(1)
+    expect(dropLastWeek(one)).toBe(one)
+  })
+  it('주차를 지운 뒤 다시 추가해도 보관된 Day의 id를 쓰지 않는다', () => {
+    const saved = finalizeRoutine(dropLastWeek(toDraft(r)), r, usedKeys([done(3, 1, '2026-11-02')]))
+    const draft = toDraft(saved)
+    const out = appendWeekCopy(draft, takenDayIds([saved], [done(3, 1, '2026-11-02')], draft))
+    const retired = new Set(saved.retiredDays?.map((d) => d.id))
+    expect(out.days.slice(draft.days.length).some((d) => retired.has(d.id))).toBe(false)
+  })
+
+  it('addDayToWeek: 고른 주차의 마지막 Day 뒤에 들어가 주차 순서가 거꾸로 되지 않는다. 이름은 Day n, recordDayId는 없다', () => {
+    const draft = toDraft(r)
+    const out = addDayToWeek(draft, 'd99', 2)
+    const at = out.days.findIndex((d) => d.id === 'd99')
+    expect(out.days[at]).toMatchObject({ week: 2, name: 'Day 4', exercises: [] })
+    expect(out.days[at].recordDayId).toBeUndefined()
+    expect(out.days[at - 1].week).toBe(2)
+    expect(out.days[at + 1].week).toBe(3)
+    expect(validateRoutine(finalizeRoutine({ ...out, days: out.days.map((d) => (d.id === 'd99' ? { ...d, exercises: weeklyLines(1, 2) } : d)) }, r, usedKeys([])), BUNDLED_EXERCISES)).toEqual([])
+  })
+  it('addDayToWeek: 빈 주차형 초안의 첫 Day는 1주차이고, 일반 루틴(week 없음)은 끝에 붙고 week가 생기지 않는다', () => {
+    const empty = { ...toDraft(r), days: [] }
+    expect(addDayToWeek(empty, 'd1', 1).days).toMatchObject([{ id: 'd1', week: 1, name: 'Day 1' }])
+    const general = addDayToWeek(toDraft(ROUTINE), 'd99')
+    expect(general.days.at(-1)).toMatchObject({ id: 'd99', name: `Day ${ROUTINE.days.length + 1}` })
+    expect(general.days.at(-1)?.week).toBeUndefined()
+    expect(isWeeklyRoutine(general)).toBe(false)
+  })
+
+  it('rirInputProblem: 최소 > 최대는 "목표 RIR 최소가 최대보다 커요", 한쪽만 적으면 막고, 둘 다 비면 없음이다', () => {
+    expect(rirInputProblem(3, 1)).toBe('목표 RIR 최소가 최대보다 커요')
+    expect(rirInputProblem(2, undefined)).toContain('둘 다')
+    expect(rirInputProblem(undefined, undefined)).toBeUndefined()
+    expect(rirInputProblem(1, 3)).toBeUndefined()
+    expect(rirInputProblem(0, 0)).toBeUndefined()
+    expect(rirInputProblem(0, 11)).toContain('0~10')
   })
 })

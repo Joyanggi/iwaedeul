@@ -8,15 +8,16 @@ import { recordTotals } from './recordTotals'
 import { addDays, daysBetween, parseDateStr, weekDates, weekStart } from './dates'
 import { STEP_PRESETS, snapDownToScale, stepBelow, stepDown, stepUp } from './weightScale'
 import { pickActiveRoutine, pickOpenSession } from './readModel'
-import { BUNDLED_ROUTINE } from './seed'
+import { BUNDLED_EXERCISES, BUNDLED_ROUTINE } from './seed'
 import { routineExerciseOfEntry } from './derive'
-import { resolveMuscleTargets } from './routineEdit'
+import { appendWeekCopy, finalizeRoutine, resolveMuscleTargets, takenDayIds, usedKeys } from './routineEdit'
 import { parseRoutineText } from './routineText'
 import { nextWeeklyDay, RETURN_GAP_DAYS } from './suggestNextDay'
 import { ROUTINE } from './testFixtures'
 import { makeRecordKey, recordDayIdOf } from './types'
 import type { Session, SessionEntry } from './types'
 import { sess } from './v26Fixtures'
+import { validateRoutine } from './validateRoutine'
 import { weeklyRoutine } from './weeklyFixtures'
 
 /** 0.25kg 단위 무게 (부동소수로 정확히 표현되는 값만) */
@@ -260,6 +261,20 @@ describe('속성: 주차형 (WK1)', () => {
           sets: [], compensation: '없음', skipped: false, ...(substitute ? { substituteFor: key } : {}),
         }
         expect(routineExerciseOfEntry(ROUTINE, entry, sessionDayId)).toEqual(routineExerciseOfEntry(ROUTINE, entry))
+      }),
+    )
+  })
+
+  it('(P6) appendWeekCopy를 k번 해도 validateRoutine이 통과하고 weeklySessions가 그대로다', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 4 }), fc.integer({ min: 1, max: 6 }), (weeks, k) => {
+        const base = weeklyRoutine(weeks)
+        let draft = { ...base, days: base.days.map((d) => ({ ...d })) }
+        for (let i = 0; i < k; i += 1) draft = appendWeekCopy(draft, takenDayIds([], [], draft))
+        const out = finalizeRoutine(draft, base, usedKeys([]))
+        expect(validateRoutine(out, BUNDLED_EXERCISES)).toEqual([])
+        expect(out.weeklySessions).toBe(base.weeklySessions)
+        expect(out.days).toHaveLength(base.days.length + 3 * k)
       }),
     )
   })
