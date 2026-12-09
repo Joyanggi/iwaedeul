@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Alert, Switch, View } from 'react-native'
+import { Alert, Keyboard, Switch, View } from 'react-native'
 import { parseBodyKg } from '../../core/bodyLog'
 import { todayLocal } from '../../core/dates'
 import { phaseReadiness } from '../../core/phaseReadiness'
@@ -134,15 +134,24 @@ export default function SettingsScreen() {
           } },
         ])
       }} />}
-      <LabeledField label="체중 (kg) · 보조 운동에 사용" numeric maxLength={5} value={bodyWeight ?? (settingValue<number | null>(settings, 'bodyWeightKg', null)?.toString() ?? '')} onChange={setBodyWeight} />
-      {bodyWeight !== null && <Button title="체중 저장" variant="secondary" disabled={bodyWeight.trim() !== '' && parseBodyKg(bodyWeight) === undefined}
-        onPress={() => {
-          // 적은 값은 오늘 체중 기록으로 남긴다(분석 > 체중과 같은 길) — 비우면 보조 운동 체중만 지운다
-          const kg = parseBodyKg(bodyWeight)
-          if (kg !== undefined) recordBodyWeight(settings, todayLocal(), kg)
-          else set('bodyWeightKg', null)
-          setBodyWeight(null)
-        }} />}
+      {/* 저장 버튼을 입력칸과 한 줄에 둔다 — 아래에 두면 숫자 키보드가 덮는다 */}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: t.space[2] }}>
+        <View style={{ flex: 1 }}>
+          <LabeledField label="체중 (kg) · 보조 운동에 사용" numeric maxLength={5} value={bodyWeight ?? (settingValue<number | null>(settings, 'bodyWeightKg', null)?.toString() ?? '')} onChange={setBodyWeight} />
+        </View>
+        <Button title="저장" accessibilityLabel="체중 저장" variant="secondary" disabled={bodyWeight === null || (bodyWeight.trim() !== '' && parseBodyKg(bodyWeight) === undefined)
+          // 바꿨다 되돌린 같은 값은 오늘 체중으로 새로 남기지 않는다
+          || parseBodyKg(bodyWeight) === settingValue<number | null>(settings, 'bodyWeightKg', null)}
+          onPress={() => {
+            if (bodyWeight === null) return
+            Keyboard.dismiss()
+            // 적은 값은 오늘 체중 기록으로 남긴다(분석 > 체중과 같은 길) — 비우면 보조 운동 체중만 지운다
+            const kg = parseBodyKg(bodyWeight)
+            if (kg !== undefined) recordBodyWeight(settings, todayLocal(), kg)
+            else set('bodyWeightKg', null)
+            setBodyWeight(null)
+          }} />
+      </View>
     </Panel></Section>}
     <HealthPanel />
     {showGuide && <GuideSheet close={() => setShowGuide(false)} />}
