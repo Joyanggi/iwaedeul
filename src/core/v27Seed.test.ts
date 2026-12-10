@@ -27,3 +27,19 @@ describe('PD4 새 루틴의 규칙은 DEFAULT_ROUTINE_RULES다', () => {
     expect(appFiles.filter((path) => names.test(src(path.slice(1))))).toEqual([])
   })
 })
+
+describe('PD5 첫 실행 카드', () => {
+  it('버튼은 플랜 찾기(primary)·루틴 직접 만들기(outline)·텍스트로 가져오기(plain) 셋이고 기본 루틴 버튼이 없다', () => {
+    const card = src('src/onboarding/GettingStarted.tsx')
+    expect(card).toMatch(/<Button title="나에게 맞는 플랜 찾기" icon="play" onPress=\{findPlan\} \/>/)
+    expect(card).toMatch(/<Button title="루틴 직접 만들기" icon="add" variant="outline" onPress=\{createRoutine\} \/>/)
+    expect(card).toMatch(/<Button title="텍스트로 가져오기" icon="paste" variant="plain" onPress=\{importText\} \/>/)
+    expect(card).not.toMatch(/기본 루틴으로 시작|루틴 골라서 시작/)
+  })
+
+  it('세 버튼 모두 startFresh(종목 카탈로그만) 뒤 /plans·/routine-editor·/routine-import로 간다', () => {
+    const today = src('src/app/(tabs)/index.tsx')
+    expect(today).toMatch(/findPlan=\{\(\) => setup\('\/plans'\)\} createRoutine=\{\(\) => setup\('\/routine-editor'\)\} importText=\{\(\) => setup\('\/routine-import'\)\}/)
+    expect(today).toMatch(/startFresh\(\)\s+router\.push\(next\)/)
+  })
+})

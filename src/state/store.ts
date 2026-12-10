@@ -46,10 +46,11 @@ function upgradeLegacy(): boolean {
 
 export function refreshRecords(changed = false) {
   let tables = readAllTables(db)
-  if (tables.routines.length && records.installExerciseLibrary(db, tables.exercises)) tables = readAllTables(db)
+  // 카탈로그가 있으면(startFresh를 지난 기기) 루틴이 아직 없어도 업데이트된 카탈로그를 받는다(PLAN v2.7 PD5)
+  if (tables.exercises.length && records.installExerciseLibrary(db, tables.exercises)) tables = readAllTables(db)
   if (tables.routines.length && upgradeLegacy()) tables = readAllTables(db)
   // 저장된 행은 영어 이름이라 읽을 때 한국어 표시 이름으로 바꾼다 (v2.6 실기기 버그)
-  if (tables.routines.length) tables.exercises = mergeExerciseCatalog(db, tables.exercises).map(localizeExercise)
+  if (tables.exercises.length) tables.exercises = mergeExerciseCatalog(db, tables.exercises).map(localizeExercise)
   publish({ tables, failed: false }, changed)
 }
 
