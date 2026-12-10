@@ -30,14 +30,15 @@ describe('recoveryLevel — 회복 퍼센트를 지도 색 단계로 (PLAN v2.8 
     expect([90, 89, 60, 59, 30, 29, 0, 100].map(recoveryLevel)).toEqual([0, 1, 1, 2, 2, 3, 3, 0])
   })
 
-  it('운동 직후 가슴 6세트는 3단계, 30시간 뒤(need 48시간, 63%)는 1단계, 72시간이 넘으면 목록에 없어 단계가 없다', () => {
-    const session = completedSession({ dayId: 'd1', date: '2026-12-08', onlyExercises: ['incline-chest-press', 'pec-deck-fly'], endedAt: '2026-12-08T10:00:00.000Z' })
-    const chest = (iso: string) => muscleRecovery([session], ROUTINE, new Date(iso)).find((r) => r.muscle === '상부가슴')
-    const now = chest('2026-12-08T10:00:00.000Z')
-    expect(now?.percent).toBe(0)
-    expect(recoveryLevel(now?.percent ?? 100)).toBe(3)
-    const later = chest('2026-12-09T16:00:00.000Z') // 30시간 뒤, 세트 7 → need 52시간 → 58%
-    expect(later && recoveryLevel(later.percent)).toBe(2)
-    expect(chest('2026-12-11T11:00:00.000Z')).toBeUndefined() // 73시간
+  it('운동 직후는 3단계, 30시간 뒤(상부가슴 7세트, need 52시간, 58%)는 2단계, 가슴 3세트 24시간 뒤(need 36시간, 67%)는 1단계, 72시간이 넘으면 목록에 없다', () => {
+    const session = completedSession({ dayId: 'd1', date: '2026-12-08', onlyExercises: ['incline-chest-press', 'pec-deck-fly', 'flat-chest-press'], endedAt: '2026-12-08T10:00:00.000Z' })
+    const at = (iso: string, muscle: string) => muscleRecovery([session], ROUTINE, new Date(iso)).find((r) => r.muscle === muscle)
+    const levelOf = (iso: string, muscle: string) => { const r = at(iso, muscle); return r && recoveryLevel(r.percent) }
+    expect(levelOf('2026-12-08T10:00:00.000Z', '상부가슴')).toBe(3)
+    expect(at('2026-12-09T16:00:00.000Z', '상부가슴')?.percent).toBe(58)
+    expect(levelOf('2026-12-09T16:00:00.000Z', '상부가슴')).toBe(2)
+    expect(at('2026-12-09T10:00:00.000Z', '가슴')?.percent).toBe(67)
+    expect(levelOf('2026-12-09T10:00:00.000Z', '가슴')).toBe(1)
+    expect(at('2026-12-11T11:00:00.000Z', '상부가슴')).toBeUndefined() // 73시간
   })
 })
