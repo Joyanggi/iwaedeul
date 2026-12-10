@@ -20,6 +20,9 @@ import bpy
 import numpy as np
 from mathutils import Vector as V
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from layers import pixels, save_alpha
+
 SVG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'body-highlighter')
 W, H = 480, 954                 # viewBox 644x1280 at the old 480 px width
 K = 0.0254 / 90                 # the SVG importer maps 1 unit to 1/90 inch
@@ -30,29 +33,6 @@ MERGE = 2.0                     # SVG units: shorter path segments are merged aw
 CORNER = 2.0                    # handle length cap on smoothed sharp corners, in bevels
 SIDE_DELT = 0.4                 # generic shoulders = outer 40% of each deltoid (side delt)
 UPPER_CHEST = 0.376             # upper chest = top 37.6% of the chest mask (the cut the draft used, y < 362)
-
-
-def pixels(path):
-    img = bpy.data.images.load(path)
-    a = np.array(img.pixels[:], dtype=np.float32).reshape(H, W, 4)
-    bpy.data.images.remove(img)
-    return a
-
-
-def save_alpha(alpha, path, white=True, steps=64):
-    """Alpha rounded to `steps` levels: invisible after tinting, and the PNGs compress to about a third."""
-    rgba = np.zeros((H, W, 4), dtype=np.float32)
-    rgba[..., :3] = 1.0 if white else 0.0
-    rgba[..., 3] = np.round(np.clip(alpha, 0, 1) * steps) / steps
-    img = bpy.data.images.new('out', W, H, alpha=True)
-    img.pixels[:] = rgba.ravel()
-    scene = bpy.context.scene
-    scene.render.image_settings.file_format = 'PNG'
-    scene.render.image_settings.color_mode = 'RGBA'
-    scene.render.image_settings.color_depth = '8'
-    scene.render.image_settings.compression = 100
-    img.save_render(path, scene=scene)
-    bpy.data.images.remove(img)
 
 
 def mean_width(curve):
