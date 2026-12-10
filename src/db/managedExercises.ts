@@ -1,12 +1,11 @@
 import { eq } from 'drizzle-orm'
-import { GYMBOX_CATALOG } from '../core/gymbox'
 import { managedExercise, type CatalogChange } from '../core/managedCatalog'
 import { BUNDLED_EXERCISES } from '../core/seed'
 import type { Exercise } from '../core/types'
 import type { AppDb } from './importBackup'
 import { managedCatalogMeta, managedExercises } from './schema'
 
-const bundled = new Map([...BUNDLED_EXERCISES, ...GYMBOX_CATALOG].map((exercise) => [exercise.id, exercise]))
+const bundled = new Map(BUNDLED_EXERCISES.map((exercise) => [exercise.id, exercise]))
 const kind = 'exercise'
 
 export function exerciseCatalogRevision(db: AppDb) {

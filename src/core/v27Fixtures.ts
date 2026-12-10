@@ -1,8 +1,7 @@
 import { strengthRecordKeys } from './analysis'
 import type { BackupTables } from './backup'
 import { exportMarkdown } from './exportMarkdown'
-import { gymboxPlan } from './gymbox'
-import { holdReasonText, progressionVerdicts } from './progression'
+import { holdReasonText, judgesByRir, progressionVerdicts } from './progression'
 import { DEFAULT_ROUTINE_RULES } from './routineEdit'
 import { buildSession } from './sessionFactory'
 import { NO_COMPENSATION, makeRecordKey } from './types'
@@ -47,7 +46,8 @@ const hip: Line = ['hip-thrust', '대둔근', 'A', 2, 12, 15, 120, { optional: t
 const deadBug: Line = ['deadbug', '복근·코어', 'core', 2, 10, 12, 60]
 const with2 = (line: Line): Line => [line[0], line[1], line[2], 2, line[4], line[5], line[6], line[7]]
 
-export const LEGACY: RoutineTemplate = {
+/** 옛 모양 — `program`은 v2.7 PD3에서 타입에서 지웠고 `legacyData.ts`만 지역 타입으로 읽는다 */
+export const LEGACY: RoutineTemplate & { program?: string } = {
   id: 'gymbox-test-routine', name: '테스트 짐박스 루틴', version: '3.0', seedRevision: 1, createdAt: '2026-12-07T00:00:00+09:00', isActive: true,
   program: 'gymbox-v3',
   days: [
@@ -179,7 +179,7 @@ export function legacySnapshot(routine: RoutineTemplate, exercises: Exercise[], 
   const md = exportMarkdown({ sessions, routine, catalog, phase: LEGACY_PHASE, range: { from: '2026-12-01', to: '2027-01-31' } })
   out.exportMarkdown = md.replace(/\[\d\d:\d\d–\d\d:\d\d, /g, '[시각, ')
 
-  // 다음 세션: 적응이 끝난 뒤(2026-12-28·2027-01-21)의 오늘 Day 4개. 짐박스는 세트를 줄이지 않고 프리필이 무게를 올리지 않는다(`startWorkout`)
+  // 다음 세션: 적응이 끝난 뒤(2026-12-28·2027-01-21)의 오늘 Day 4개. 세트를 줄이지 않고 RIR 줄은 프리필이 무게를 올리지 않는다(`startWorkout`과 같은 인자)
   for (const [today, cut] of [['2026-12-28', '2026-12-27'], ['2027-01-21', '2027-01-20']] as const) {
     const history = sessions.filter((s) => s.date <= cut)
     out[`next@${today}`] = stable(routine.days.map((day) => {
@@ -187,7 +187,7 @@ export function legacySnapshot(routine: RoutineTemplate, exercises: Exercise[], 
         routine, day, now: new Date(`${today}T12:00:00.000Z`), today, sessions: history, sessionId: 'next', mode: 'normal', phase: NEXT_PHASE,
         scales: buildScaleMap([], routine.rules.weightIncrementKg), isInverse: (key) => isInverseKey(catalog, key),
         allowsZeroWeight: (id) => catalog.get(id)?.allowZeroWeight === true,
-        setLimits: gymboxPlan(day, today, false), preventPrefillIncrease: () => true,
+        preventPrefillIncrease: (line) => judgesByRir(routine, line),
       })
       // 프리필의 지난 판정·증량 제안·B그룹 안내도 같이 — 짐박스는 B그룹 안내가 없고 판정은 저장된 plannedSets를 따른다
       const prefill = [...prefills].map(([key, p]) => [key, p.lastVerdict, p.progression, p.bGroup])

@@ -1,8 +1,7 @@
 import { eq, isNull } from 'drizzle-orm'
-import { GYMBOX_CATALOG, GYMBOX_INSTALLED_KEY, GYMBOX_ROUTINE } from '../core/gymbox'
 import { isLegacyRoutine, OWNED_DATA_VERSION, upgradeLegacyData } from '../core/legacyData'
 import { isSecretSettingKey } from '../core/secrets'
-import { pickActiveRoutine, settingValue } from '../core/readModel'
+import { settingValue } from '../core/readModel'
 import { exerciseInUse, routineExerciseIds, usedKeys } from '../core/routineEdit'
 import { BUNDLED_DIET_PLANS, BUNDLED_EXERCISES, BUNDLED_ROUTINE } from '../core/seed'
 import type { DietDay, DietPlan, Exercise, ExerciseSetting, RoutineTemplate, Session } from '../core/types'
@@ -38,40 +37,25 @@ export function installExerciseLibrary(db: AppDb, existing: Exercise[]): boolean
   return true
 }
 
-function gymboxInstalled(db: AppDb) {
-  return db.select({ body: t.settings.body }).from(t.settings).where(eq(t.settings.key, GYMBOX_INSTALLED_KEY)).get()?.body.value === true
-}
-
 export function seedNewInstall(db: AppDb) {
   db.transaction((tx) => {
     if (tx.select({ id: t.routines.id }).from(t.routines).get()) return
-    tx.insert(t.routines).values([routineRow(BUNDLED_ROUTINE), routineRow(GYMBOX_ROUTINE)]).run()
+    tx.insert(t.routines).values(routineRow(BUNDLED_ROUTINE)).run()
     installExerciseLibrary(tx, tx.select({ body: t.exercises.body }).from(t.exercises).all().map(({ body }) => body))
-    tx.insert(t.exercises).values(GYMBOX_CATALOG.map(exerciseRow)).onConflictDoNothing().run()
     for (const plan of BUNDLED_DIET_PLANS) tx.insert(t.dietPlans).values(dietPlanRow(plan)).onConflictDoNothing().run()
-    writeSetting(tx, 'activeRoutineId', GYMBOX_ROUTINE.id)
-    writeSetting(tx, GYMBOX_INSTALLED_KEY, true)
+    writeSetting(tx, 'activeRoutineId', BUNDLED_ROUTINE.id)
   })
 }
 
-export function needsGymboxInstall(db: AppDb) {
-  return !gymboxInstalled(db) || !db.select({ id: t.dietPlans.id }).from(t.dietPlans).get()
+/** 식단 플랜이 없는 기기(옛 설치)에 번들 식단을 채운다. PR③(PD4)에서 지운다 */
+export function needsDietSeed(db: AppDb) {
+  return !db.select({ id: t.dietPlans.id }).from(t.dietPlans).get()
 }
 
-export function installGymbox(db: AppDb) {
+export function installDietSeed(db: AppDb) {
   db.transaction((tx) => {
-    const previous = tx.select({ body: t.routines.body }).from(t.routines).all().map((row) => row.body)
-    const active = tx.select({ body: t.settings.body }).from(t.settings).where(eq(t.settings.key, 'activeRoutineId')).get()?.body.value
-    const selected = pickActiveRoutine(previous, typeof active === 'string' ? active : null)
-    if (selected && selected.id !== active) writeSetting(tx, 'activeRoutineId', selected.id)
-    if (!gymboxInstalled(tx)) {
-      tx.insert(t.routines).values(routineRow(GYMBOX_ROUTINE)).onConflictDoNothing().run()
-      writeSetting(tx, GYMBOX_INSTALLED_KEY, true)
-    }
-    if (!tx.select({ id: t.dietPlans.id }).from(t.dietPlans).get()) {
-      for (const plan of BUNDLED_DIET_PLANS) tx.insert(t.dietPlans).values(dietPlanRow(plan)).run()
-    }
-    for (const exercise of GYMBOX_CATALOG) tx.insert(t.exercises).values(exerciseRow(exercise)).onConflictDoNothing().run()
+    if (tx.select({ id: t.dietPlans.id }).from(t.dietPlans).get()) return
+    for (const plan of BUNDLED_DIET_PLANS) tx.insert(t.dietPlans).values(dietPlanRow(plan)).run()
   })
 }
 
@@ -202,10 +186,15 @@ export function deleteRoutine(db: AppDb, id: string) {
   })
 }
 
+/** 새 행은 `custom-` id만, 이미 내 종목(`custom: true`)인 행은 그 id 그대로 고친다 — 번들에서 옮긴 기구 행도 이름을 바꿀 수 있다(PLAN v2.7 2절) */
 export function writeCustomExercise(db: AppDb, exercise: Exercise) {
-  if (exercise.custom !== true || !exercise.id.startsWith('custom-')) throw new Error('직접 만든 종목만 저장할 수 있습니다.')
-  const row = exerciseRow(exercise)
-  db.insert(t.exercises).values(row).onConflictDoUpdate({ target: t.exercises.id, set: { body: row.body } }).run()
+  db.transaction((tx) => {
+    const stored = tx.select({ body: t.exercises.body }).from(t.exercises).where(eq(t.exercises.id, exercise.id)).get()?.body
+    const allowed = stored ? stored.custom === true : exercise.id.startsWith('custom-')
+    if (exercise.custom !== true || !allowed) throw new Error('직접 만든 종목만 저장할 수 있습니다.')
+    const row = exerciseRow(exercise)
+    tx.insert(t.exercises).values(row).onConflictDoUpdate({ target: t.exercises.id, set: { body: row.body } }).run()
+  })
 }
 
 export function deleteCustomExercise(db: AppDb, id: string) {

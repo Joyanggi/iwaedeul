@@ -140,11 +140,6 @@ export function finalizeRoutine(
   // 4. 하한 모드 맞춤 — 정규 Day의 종목·반복수·부위·그룹을 따른다
   const fallbackDays: RoutineDay[] = []
   for (const fb of out.fallbackDays) {
-    if (out.program === 'gymbox-v3' && !fb.recordDayId) {
-      if (fb.exercises.length > 0) fallbackDays.push(fb)
-      else retireDay(fb)
-      continue
-    }
     const twin = out.days.find((d) => d.id === fb.recordDayId)
     if (!twin) {
       retireDay(fb)

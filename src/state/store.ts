@@ -36,8 +36,8 @@ function replaceRow<K extends keyof BackupTables>(
 
 export function refreshRecords(changed = false) {
   let tables = readAllTables(db)
-  if (tables.routines.length > 0 && records.needsGymboxInstall(db)) {
-    records.installGymbox(db)
+  if (tables.routines.length > 0 && records.needsDietSeed(db)) {
+    records.installDietSeed(db)
     tables = readAllTables(db)
   }
   if (tables.routines.length && records.installExerciseLibrary(db, tables.exercises)) tables = readAllTables(db)

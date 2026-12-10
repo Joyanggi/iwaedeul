@@ -35,13 +35,12 @@ function exportRows(kind, rows) {
 
 try {
   const { BUNDLED_EXERCISES } = await vite.ssrLoadModule('/src/core/seed.ts')
-  const { GYMBOX_CATALOG } = await vite.ssrLoadModule('/src/core/gymbox.ts')
   const { searchDeliveryFoods } = await vite.ssrLoadModule('/src/core/deliveryCatalog.ts')
   const db = new Database('assets/public-foods-2026-12-packaged.db', { readonly: true })
   try {
     const foods = db.prepare(`select id,name,brand,basis,unit,kcal,proteinG,carbsG,fatG,source,
       packaged,packageSize,serving,sourceUrl,search_text as searchText from catalog_foods`)
-    exportRows('exercise', [...BUNDLED_EXERCISES, ...GYMBOX_CATALOG])
+    exportRows('exercise', BUNDLED_EXERCISES)
     exportRows('food', (function* () {
       yield* foods.iterate()
       for (const food of searchDeliveryFoods('')) {

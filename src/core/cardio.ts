@@ -1,10 +1,10 @@
 import type { CardioRecord, Exercise, Session, SessionEntry } from './types'
 
-/** 카탈로그용 종목과 이전 유산소 이름의 대응표 */
+/** 카탈로그용 종목과 이전 유산소 이름의 대응표. 강도 예시는 중립 문구다(v2.7 사람 결정 6 — 개인 기구 설정값을 뺐다) */
 const legacyTypes = [
-  { name: '마이마운틴', id: 'my-mountain', intensityHint: '25/3.8' },
-  { name: '천국의 계단', id: 'stairs', intensityHint: '4단계' },
-  { name: '자전거', id: 'bike', intensityHint: '레벨 8' },
+  { name: '마이마운틴', id: 'my-mountain', intensityHint: '속도 또는 강도' },
+  { name: '천국의 계단', id: 'stairs', intensityHint: '속도 또는 강도' },
+  { name: '자전거', id: 'bike', intensityHint: '속도 또는 강도' },
   { name: '트레드밀', id: 'treadmill', intensityHint: '6km/h' },
   { name: '기타', id: 'other', intensityHint: '강도' },
 ] as const
@@ -17,6 +17,26 @@ const cardioCatalog = [
 ] as const
 
 export const CARDIO_TYPES = legacyTypes.map(({ name, intensityHint }) => ({ name, intensityHint }))
+
+/** 최근 세션에서 쓴 유산소 종류 최대 3개(최신순, 중복 없음) (PLAN v2.7 5.3 — 옛 짐박스 버튼을 기록에서 파생) */
+export function recentCardioTypes(sessions: Session[]): string[] {
+  const out: string[] = []
+  const latest = [...sessions].sort((a, b) => b.date.localeCompare(a.date) || b.startedAt.localeCompare(a.startedAt))
+  for (const session of latest) {
+    for (const type of [session.cardio?.type, ...session.entries.map((entry) => entry.cardio?.type)]) {
+      const name = type?.trim()
+      if (name && !out.includes(name)) out.push(name)
+      if (out.length === 3) return out
+    }
+  }
+  return out
+}
+
+/** 유산소 버튼 줄: 최근 종류 다음에 기본 종류의 나머지 */
+export function cardioOptions(sessions: Session[]): string[] {
+  const recent = recentCardioTypes(sessions)
+  return [...recent, ...CARDIO_TYPES.map((x) => x.name).filter((name) => !recent.includes(name))]
+}
 
 /** 목록에 없는 종류(옛 기록·가져오기)는 '강도' */
 export function intensityHintFor(type: string): string {

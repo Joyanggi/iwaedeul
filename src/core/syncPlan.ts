@@ -1,5 +1,4 @@
 import { SYNC_BOOKKEEPING_KEYS, type BackupTables } from './backup'
-import { GYMBOX_CATALOG, GYMBOX_INSTALLED_KEY, GYMBOX_ROUTINE } from './gymbox'
 import { HABIT_REMINDERS_KEY } from './habitReminders'
 import { routineExerciseIds, usedKeys } from './routineEdit'
 import { isSecretSettingKey } from './secrets'
@@ -19,8 +18,8 @@ const primaryKeys = {
 export type SyncTable = keyof typeof primaryKeys
 export const syncTables = Object.keys(primaryKeys) as SyncTable[]
 
-const bundledRoutineIds = new Set([BUNDLED_ROUTINE.id, GYMBOX_ROUTINE.id])
-const bundledExerciseIds = new Set([...BUNDLED_EXERCISES, ...GYMBOX_CATALOG].map((row) => row.id))
+const bundledRoutineIds = new Set([BUNDLED_ROUTINE.id])
+const bundledExerciseIds = new Set(BUNDLED_EXERCISES.map((row) => row.id))
 const bundledDietPlanIds = new Set(BUNDLED_DIET_PLANS.map((row) => row.id))
 const deviceSettingKeys = new Set([
   ...SYNC_BOOKKEEPING_KEYS,
@@ -31,7 +30,8 @@ const deviceSettingKeys = new Set([
   'themePreference',
   'ignoreSilent',
   HABIT_REMINDERS_KEY,
-  GYMBOX_INSTALLED_KEY,
+  // 옛 기기 키(v2.7 전 짐박스 설치 표시) — 올라가지 않게 둔다. seededRoutineRevision과 같은 처리
+  'gymboxInstalled',
 ])
 
 export interface SyncKey {

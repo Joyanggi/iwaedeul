@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { sensoryTrend, strengthRecordKeys, strengthTrend, substituteUses, weeklyWorkload } from '../../core/analysis'
 import { findDayForRecord } from '../../core/derive'
+import { judgesByRir } from '../../core/progression'
 import { todayLocal } from '../../core/dates'
 import { exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
 import { parseRecordKey, type Phase } from '../../core/types'
@@ -50,7 +51,7 @@ export default function AnalysisScreen() {
   const catalog = new Map(tables.exercises.map((exercise) => [exercise.id, exercise]))
   const sessions = tables.sessions.filter((s) => s.routineId === routine.id)
   const phase = settingValue<Phase>(tables.settings, 'currentPhase', 0)
-  const keys = strengthRecordKeys(sessions, routine, { includeB: phase >= 2 || routine.program === 'gymbox-v3', isInverse: (key) => isInverseKey(catalog, key) })
+  const keys = strengthRecordKeys(sessions, routine, { includeB: phase >= 2 || routine.days.some((day) => day.exercises.some((line) => judgesByRir(routine, line))), isInverse: (key) => isInverseKey(catalog, key) })
   const recordKey = keys.find((k) => k.recordKey === pickedKey)?.recordKey ?? keys[0]?.recordKey
   const points = recordKey ? strengthTrend(sessions, recordKey) : []
   const metric = METRICS[metricIndex]

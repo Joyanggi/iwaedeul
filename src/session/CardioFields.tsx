@@ -1,15 +1,15 @@
-import { CARDIO_TYPES, intensityHintFor } from '../core/cardio'
-import type { CardioRecord } from '../core/types'
+import { cardioOptions, intensityHintFor } from '../core/cardio'
+import type { CardioRecord, Session } from '../core/types'
 import { Button, Section } from '../ui'
 import { ButtonRow, LabeledField, NumberField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
 
-export function CardioFields({ cardio, onChange, gymbox = false }: {
+export function CardioFields({ cardio, onChange, sessions }: {
   cardio?: CardioRecord
   onChange: (v?: CardioRecord) => void
-  gymbox?: boolean
+  sessions: Session[]
 }) {
-  const options = gymbox ? ['좌식 사이클', '트레드밀', '스텝밀', ...CARDIO_TYPES.filter((x) => x.name !== '트레드밀').map((x) => x.name)] : CARDIO_TYPES.map((x) => x.name)
+  const options = cardioOptions(sessions)
   return <Section title="유산소"><Panel>
     <ButtonRow items={options.map((type) => ({
       title: `${cardio?.type === type ? '✓ ' : ''}${type}`,

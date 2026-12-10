@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { expectedExposures, keyARecordKeys, muscleBars } from './dashboard'
 import { weeklyVolume } from './derive'
 import { exportMarkdown } from './exportMarkdown'
-import { GYMBOX_CATALOG, GYMBOX_ROUTINE } from './gymbox'
 import { buildPrefill, defaultSetFor } from './prefill'
 import { progressionVerdicts } from './progression'
 import { resolveMuscleTargets, takenDayIds } from './routineEdit'
@@ -97,12 +96,5 @@ describe('WK0 일반 루틴 판정 골든 (WK1 이후에도 그대로)', () => {
     const routine = planRoutine()
     expect(routine.days.some((d) => 'week' in d || 'recordDayId' in d)).toBe(false)
     check('plan', goldenSnapshot(routine, BUNDLED_EXERCISES))
-  })
-})
-
-// #102가 짐박스 코드를 지울 때 이 블록만 같이 지운다 (v26.golden.json의 gymbox 항목도)
-describe('WK0 짐박스 골든', () => {
-  it('짐박스 루틴의 제안·볼륨·키·판정·프리필·내보내기가 고정돼 있다', () => {
-    check('gymbox', goldenSnapshot(GYMBOX_ROUTINE, [...BUNDLED_EXERCISES, ...GYMBOX_CATALOG]))
   })
 })

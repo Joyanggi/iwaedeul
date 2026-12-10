@@ -1,7 +1,7 @@
 import type { BackupTables } from '../core/backup'
 import { todayLocal } from '../core/dates'
-import { findDay, strengthSessions } from '../core/derive'
-import { gymboxPlan } from '../core/gymbox'
+import { findDay } from '../core/derive'
+import { judgesByRir } from '../core/progression'
 import { buildRoutineBundle, pickActiveRoutine, settingValue } from '../core/readModel'
 import { applyReturnPreference, readReturnPreference } from '../core/returnPreference'
 import { buildSession } from '../core/sessionFactory'
@@ -17,11 +17,8 @@ export function startWorkout(tables: BackupTables, dayId: string, deload: boolea
   if (!routine || !day) return false
   const now = new Date()
   const today = todayLocal(now)
-  const gymbox = routine.program === 'gymbox-v3'
-  const history = gymbox ? tables.sessions.filter((s) => s.routineId === routine.id) : tables.sessions
-  const recent = strengthSessions(history)
-  const returnStep = applyReturn && (!gymbox || recent.length > 0)
-    ? applyReturnPreference(suggestNextDay({ sessions: history, routine, today, now }).returnStep, readReturnPreference(tables.settings))
+  const returnStep = applyReturn
+    ? applyReturnPreference(suggestNextDay({ sessions: tables.sessions, routine, today, now }).returnStep, readReturnPreference(tables.settings))
     : undefined
   const { catalog } = buildRoutineBundle(routine, tables.exercises)
   const { session } = buildSession({
@@ -35,8 +32,7 @@ export function startWorkout(tables: BackupTables, dayId: string, deload: boolea
     bodyWeightKg: settingValue<number | undefined>(tables.settings, 'bodyWeightKg', undefined),
     startWeightPctBW: (id) => catalog.get(id)?.startWeightPctBW,
     allowsZeroWeight: (id) => catalog.get(id)?.allowZeroWeight === true,
-    setLimits: gymbox ? gymboxPlan(day, today, settingValue(tables.settings, 'gymboxHipThrust', false)) : undefined,
-    preventPrefillIncrease: gymbox ? () => true : undefined,
+    preventPrefillIncrease: (line) => judgesByRir(routine, line),
   })
   return startSession(session)
 }

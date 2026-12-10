@@ -13,7 +13,7 @@ import { completedSessions, doneSets, e1rm, findDayForRecord, routineExerciseOfE
 import { weightForReps } from './substitute'
 import { isWeeklyRoutine } from './weekly'
 import { painTrail, type PainTrail } from './pain'
-import { judgeProgression, type ProgressionVerdict } from './progression'
+import { judgeProgression, judgesByRir, type ProgressionVerdict } from './progression'
 import { bGroupGuide, type BGroupGuide } from './bGroupGuide'
 import {
   scaleFor,
@@ -230,7 +230,7 @@ export function buildPrefill(args: {
     pain: trail !== undefined,
     mode: history[0]?.mode,
     date: history[0]?.date,
-    plannedSets: routine.program === 'gymbox-v3' ? lastEntry?.plannedSets : undefined,
+    plannedSets: judgesByRir(routine, routineExercise) ? lastEntry?.plannedSets : undefined,
     scale,
   })
 
@@ -262,7 +262,7 @@ export function buildPrefill(args: {
       startWeightPctBW,
       scale,
     }),
-    bGroup: routine.program === 'gymbox-v3' ? undefined : bGroupGuide({ history, recordKey, routineExercise, phase }),
+    bGroup: judgesByRir(routine, routineExercise) ? undefined : bGroupGuide({ history, recordKey, routineExercise, phase }),
     lastVerdict,
     lastPain: trail,
     weekShift,

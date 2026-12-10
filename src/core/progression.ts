@@ -1,7 +1,6 @@
 import { parseRecordKey } from './types'
 import { hasCompensation } from './compensation'
 import { hasPain } from './pain'
-import { gymboxAdaptation, gymboxManualWeight } from './gymbox'
 import type {
   Exercise,
   Phase,
@@ -12,6 +11,7 @@ import type {
   SessionMode,
 } from './types'
 import { doneSets, routineExerciseOfEntry } from './derive'
+import { isWeeklyRoutine } from './weekly'
 import type { SetRef } from './prefill' // 타입 전용 — prefill이 이 파일을 값으로 import하므로 순환 방지
 import {
   isInverseKey,
@@ -52,7 +52,7 @@ export interface ProgressionSuggestion {
 /** 증량하지 않는 이유. 판정 순서(위에서 처음 걸리는 것)가 곧 우선순위다. */
 export type HoldReason =
   | { kind: 'phase0' } // Phase 0 + allowProgressionInPhase0=false
-  | { kind: 'gymbox-adaptation' }
+  | { kind: 'adaptation' } // RIR 줄: 루틴의 adaptationUntil까지·디로드·복귀
   | { kind: 'rir'; minimum: number; maximum?: number }
   | { kind: 'mixed-weight' }
   | { kind: 'pain' } // 통증 있음 (LL2)
@@ -63,6 +63,21 @@ export type HoldReason =
 export type ProgressionVerdict =
   | { kind: 'up'; from: number; to: number | null } // to=null → 스택 최대
   | { kind: 'hold'; from: number; reason: HoldReason }
+
+/**
+ * 이 줄을 목표 RIR로 판정하는가 (PLAN v2.7 5.3). 일반 루틴에서 `targetRir`을 정한 줄이다 — B그룹도 판정하고,
+ * Phase 0 보류가 없고, RIR 범위·세트 무게·적응 기간을 보며, 프리필이 무게를 올리지 않는다. 주차형은 v2.6 규칙(WK5)을 따른다.
+ */
+export function judgesByRir(routine: RoutineTemplate, line: RoutineExercise): boolean {
+  return line.targetRir !== undefined && !isWeeklyRoutine(routine)
+}
+
+/** 세션의 이 기록 줄이 RIR로 판정되는가 — 증량 충족 문구를 고르는 화면(홈 배너·세션 요약)이 같이 쓴다 */
+export function entryJudgesByRir(routine: RoutineTemplate, session: Session, recordKey: string): boolean {
+  const entry = session.entries.find((e) => e.recordKey === recordKey)
+  const line = entry ? routineExerciseOfEntry(routine, entry, session.dayId) : undefined
+  return line !== undefined && judgesByRir(routine, line)
+}
 
 /**
  * 증량 판정의 **유일한 초크포인트.** progressionSuggestions·computeProgression·buildPrefill이
@@ -86,11 +101,11 @@ export function judgeProgression(args: {
   plannedSets?: number
 }): ProgressionVerdict | undefined {
   const { routine, routineExercise, phase, sets } = args
-  const gymbox = routine.program === 'gymbox-v3'
-  if (sets.length === 0 || (gymbox ? routineExercise.group === 'core' : routineExercise.group !== 'A')) return undefined
+  const rir = judgesByRir(routine, routineExercise)
+  if (sets.length === 0 || (rir ? routineExercise.group === 'core' : routineExercise.group !== 'A')) return undefined
 
   const from = Math.max(...sets.map((s) => s.weight))
-  if (!gymbox && phase === 0 && !routine.rules.allowProgressionInPhase0) {
+  if (!rir && phase === 0 && !routine.rules.allowProgressionInPhase0) {
     return { kind: 'hold', from, reason: { kind: 'phase0' } }
   }
   if (args.pain) {
@@ -117,13 +132,14 @@ export function judgeProgression(args: {
       reason: { kind: 'sets', done: sets.length, planned, mode: args.mode ?? 'normal' },
     }
   }
-  if (gymbox) {
-    if (!args.date || gymboxAdaptation(args.date) < 3 || args.mode === 'deload' || args.mode === 'return') {
-      return { kind: 'hold', from, reason: { kind: 'gymbox-adaptation' } }
+  if (rir && routineExercise.targetRir) {
+    const until = routine.adaptationUntil
+    if ((until !== undefined && (!args.date || args.date <= until)) || args.mode === 'deload' || args.mode === 'return') {
+      return { kind: 'hold', from, reason: { kind: 'adaptation' } }
     }
-    const lower = gymboxManualWeight(routineExercise)
-    const minimum = lower ? (routineExercise.group === 'A' ? 3 : 2) : 1
-    const maximum = lower ? (routineExercise.group === 'A' ? undefined : 3) : 2
+    const minimum = routineExercise.targetRir.min
+    // 상한 10은 "이상"이다 — 문구가 "RIR 3 이상"으로 옛 하체 A와 같다
+    const maximum = routineExercise.targetRir.max === 10 ? undefined : routineExercise.targetRir.max
     if (sets.some((s) => s.rir === undefined || s.rir < minimum || (maximum !== undefined && s.rir > maximum))) {
       return { kind: 'hold', from, reason: { kind: 'rir', minimum, maximum } }
     }
@@ -142,7 +158,7 @@ const MODE_SUFFIX: Record<SessionMode, string> = {
 /** 보류 사유 문구 — 화면·내보내기가 쓰는 문구는 여기 한 곳에만 둔다 */
 export function holdReasonText(reason: HoldReason): string {
   switch (reason.kind) {
-    case 'gymbox-adaptation':
+    case 'adaptation':
       return '정규 루틴에서 증량 검토'
     case 'rir':
       return `모든 작업 세트에 RIR ${reason.maximum === undefined ? `${reason.minimum} 이상` : `${reason.minimum}~${reason.maximum}`} 기록 필요`
@@ -208,7 +224,7 @@ export function progressionVerdicts(
       pain: hasPain(entry),
       mode: session.mode,
       date: session.date,
-      plannedSets: routine.program === 'gymbox-v3' ? entry.plannedSets : undefined,
+      plannedSets: judgesByRir(routine, routineExercise) ? entry.plannedSets : undefined,
       scale: { ...scaleFor(scales, entry.recordKey, routine.rules.weightIncrementKg), inverse },
     })
     if (verdict) out.set(entry.recordKey, verdict)

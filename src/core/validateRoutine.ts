@@ -121,7 +121,6 @@ export function validateRoutine(routine: RoutineTemplate, catalog: Exercise[]): 
   // 없으면 프리필·증량 판단이 존재하지 않는 기록 라인을 가리키게 된다.
   for (const fb of routine.fallbackDays) {
     if (!fb.recordDayId) {
-      if (routine.program === 'gymbox-v3') continue
       problems.push(`fallbackDays/${fb.id}: recordDayId 없음 — 기록을 얹을 정규 Day 미지정`)
       continue
     }

@@ -16,7 +16,7 @@ import type { Exercise, RoutineTemplate } from '../core/types'
 import { LEGACY, LEGACY_EXERCISES, legacyTables } from '../core/v27Fixtures'
 import type { AppDb } from './importBackup'
 import { readAllTables } from './readAll'
-import { applyLegacyUpgrade } from './records'
+import { applyLegacyUpgrade, writeCustomExercise } from './records'
 import { dietDayRow, dietPlanRow, exerciseRow, routineRow, sessionRow, settingsRow } from './rows'
 import * as schema from './schema'
 import { createSyncStore, linkSyncAccount, readSyncMeta } from './syncStore'
@@ -321,5 +321,21 @@ describe('PD2 두 기기 흉내: 늦게 옮긴 기기는 먼저 옮긴 기기의
     applyLegacyUpgrade(b.db, NOW)
     await runSyncCycle({ ...b.store, ...cloud })
     expect(cloud.rows.get(rowKey({ tbl: 'routines', pk: LEGACY.id }))?.data).toEqual(routine(b.db))
+  })
+})
+
+describe('PD3 writeCustomExercise: 옮긴 내 종목은 그 id 그대로 고친다', () => {
+  it('custom 행이 있는 gymbox-x 고치기 → 됨, 없는 gymbox-y 새로 쓰기 → 막힘, custom- 새 행 → 됨, custom 아닌 행 → 막힘', () => {
+    const { db } = device()
+    applyLegacyUpgrade(db, NOW)
+    const press = readAllTables(db).exercises.find((e) => e.id === 'gymbox-test-press') as Exercise
+    writeCustomExercise(db, { ...press, name: '새 이름' })
+    expect(readAllTables(db).exercises.find((e) => e.id === press.id)?.name).toBe('새 이름')
+    expect(() => writeCustomExercise(db, { ...press, id: 'gymbox-y' })).toThrow('직접 만든 종목만')
+    writeCustomExercise(db, { ...press, id: 'custom-new' })
+    expect(readAllTables(db).exercises.some((e) => e.id === 'custom-new')).toBe(true)
+    db.insert(schema.exercises).values(exerciseRow({ ...press, id: 'custom-bundled', custom: undefined })).run()
+    expect(() => writeCustomExercise(db, { ...press, id: 'custom-bundled' })).toThrow('직접 만든 종목만')
+    expect(() => writeCustomExercise(db, { ...press, custom: undefined })).toThrow('직접 만든 종목만')
   })
 })

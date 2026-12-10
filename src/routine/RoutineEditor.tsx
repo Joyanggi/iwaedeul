@@ -3,7 +3,6 @@ import { Alert, Pressable, ScrollView, View } from 'react-native'
 import { Stack } from 'expo-router'
 import type { BackupTables } from '../core/backup'
 import { exerciseCatalogName } from '../core/exerciseSearch'
-import { GYMBOX_ROUTINE } from '../core/gymbox'
 import { appendWeekCopy, blankRoutine, finalizeRoutine, forkRoutine, routineLineFor, nextDayId, takenDayIds, toDraft, uniqueId, usedKeys, USER_ROUTINE_PREFIX, validateDraft } from '../core/routineEdit'
 import { BUNDLED_ROUTINE } from '../core/seed'
 import { routineSubstitutes } from '../core/substitute'
@@ -25,7 +24,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
     const id = uniqueId(USER_ROUTINE_PREFIX, new Set(tables.routines.map((r) => r.id)), newId)
     if (!saved) return blankRoutine(id, now, BUNDLED_ROUTINE.rules)
     const start = toDraft(saved)
-    return saved.id === BUNDLED_ROUTINE.id || saved.id === GYMBOX_ROUTINE.id ? forkRoutine(start, id, now) : start
+    return saved.id === BUNDLED_ROUTINE.id ? forkRoutine(start, id, now) : start
   })
   const t = useTheme()
   const [selectedDay, setSelectedDay] = useState(draft.days[0]?.id ?? '')
@@ -92,7 +91,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
   }
 
   function makeLine(exercise: Exercise): RoutineExercise {
-    return routineLineFor(exercise, draft, draft.program ? GYMBOX_ROUTINE : BUNDLED_ROUTINE, currentRecords()?.exercises ?? tables.exercises, (current?.exercises.length ?? 0) + 1)
+    return routineLineFor(exercise, draft, BUNDLED_ROUTINE, currentRecords()?.exercises ?? tables.exercises, (current?.exercises.length ?? 0) + 1)
   }
 
   function saveLine(line: RoutineExercise, position: number) {

@@ -5,7 +5,6 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { APP_ID, SCHEMA_VERSION, contentDigest, makeBackup, parseBackup, toTables, type BackupFile, type BackupTables } from '../core/backup'
-import { GYMBOX_ID, GYMBOX_ROUTINE } from '../core/gymbox'
 import { e1rm, weeklyVolume } from '../core/derive'
 import { phaseReadiness } from '../core/phaseReadiness'
 import { progressionSuggestions } from '../core/progression'
@@ -14,9 +13,10 @@ import { buildSession } from '../core/sessionFactory'
 import { applyPatchSet, applyToggleDone } from '../core/sessionOps'
 import { suggestNextDay } from '../core/suggestNextDay'
 import { completedSession } from '../core/testFixtures'
+import { legacyTables } from '../core/v27Fixtures'
 import type { DietDay, Session, SettingRow } from '../core/types'
 import { importBackup, type AppDb } from './importBackup'
-import { deleteRoutine, insertSession, installExerciseLibrary, installGymbox, needsGymboxInstall, seedNewInstall, updateSession, writeDietDay, writeSetting } from './records'
+import { deleteRoutine, insertSession, installDietSeed, installExerciseLibrary, needsDietSeed, seedNewInstall, updateSession, writeDietDay, writeSetting } from './records'
 import { readAllTables } from './readAll'
 import * as schema from './schema'
 
@@ -247,51 +247,54 @@ describe('VV5 가져오기 엔진', () => {
   })
 })
 
-describe('네이티브 기록과 짐박스 전환', () => {
-  it('기존 웹 백업을 복원하고 짐박스 루틴을 추가해도 기존 기록과 활성 루틴을 보존한다', () => {
+describe('네이티브 기록과 옛 짐박스 백업', () => {
+  it('PD3 옛 짐박스 모양 백업 → 파싱이 변환 → 복원 → 내용 지문 일치, 복원 뒤 루틴에 program 없음', () => {
     const { sqlite, db } = freshDb()
     try {
-      const source = backup({ settings: [{ key: 'currentPhase', value: 1 }, { key: 'gistId', value: 'legacy-gist' }] })
-      expect(importBackup(db, source, NOW).ok).toBe(true)
-      const before = readAllTables(db)
-      installGymbox(db)
+      const legacy = { ...backup({ settings: [{ key: 'gymboxFrequency', value: 3 }] as SettingRow[] }), ...legacyTables(), settings: [{ key: 'gymboxFrequency', value: 3 }] } as BackupFile
+      const parsed = parseBackup(JSON.stringify(legacy))
+      if ('problems' in parsed) throw new Error(parsed.problems.join('\n'))
+      const routine = parsed.file.routines[0]
+      expect('program' in routine).toBe(false)
+      expect(routine.days.map((d) => d.id)).toEqual(['gymbox-upper-a', 'gymbox-lower', 'gymbox-upper'])
+      expect(parsed.file.exercises.every((e) => e.custom === true)).toBe(true)
+      expect(parsed.file.sessions).toEqual(legacy.sessions)
+      expect(importBackup(db, parsed.file, NOW).ok).toBe(true)
       const after = readAllTables(db)
-      expect(after.routines.some((routine) => routine.id === GYMBOX_ID)).toBe(true)
-      expect(after.settings.find((row) => row.key === 'activeRoutineId')?.value).toBe(BUNDLED_ROUTINE.id)
-      expect(after.settings.some((row) => row.key === 'gistId')).toBe(false)
-      expect(after.sessions).toEqual(before.sessions)
-      expect(after.dietDays).toEqual(before.dietDays)
-      expect(after.sessions.length).toBe(source.sessions.length)
+      expect(contentDigest(after)).toBe(contentDigest(toTables(parsed.file)))
+      expect(after.routines.some((r) => 'program' in r)).toBe(false)
     } finally {
       sqlite.close()
     }
   })
 
-  it('기본 루틴도 지울 수 있고, 지운 짐박스 루틴을 다시 깔지 않는다', () => {
+  it('새 설치는 번들 루틴 하나를 활성으로 두고, 마지막 루틴은 지울 수 없다', () => {
     const { sqlite, db } = freshDb()
     try {
       seedNewInstall(db)
-      expect(needsGymboxInstall(db)).toBe(false)
-      writeSetting(db, 'activeRoutineId', BUNDLED_ROUTINE.id)
-      deleteRoutine(db, GYMBOX_ID)
-      expect(needsGymboxInstall(db)).toBe(false)
-      installGymbox(db)
-      expect(readAllTables(db).routines.map((r) => r.id)).toEqual([BUNDLED_ROUTINE.id])
-      // 마지막 하나와 사용 중인 루틴은 여전히 못 지운다
+      const tables = readAllTables(db)
+      expect(tables.routines.map((r) => r.id)).toEqual([BUNDLED_ROUTINE.id])
+      expect(tables.settings.find((row) => row.key === 'activeRoutineId')?.value).toBe(BUNDLED_ROUTINE.id)
       expect(() => deleteRoutine(db, BUNDLED_ROUTINE.id)).toThrow()
     } finally {
       sqlite.close()
     }
   })
 
-  it('짐박스를 깐 적 없는 예전 웹 백업(seededRoutineRevision 3)에는 한 번만 깐다', () => {
+  it('식단 플랜이 없는 예전 웹 백업에는 번들 식단을 한 번만 채우고 기록은 그대로다', () => {
     const { sqlite, db } = freshDb()
     try {
-      expect(importBackup(db, backup({ settings: [{ key: 'seededRoutineRevision', value: 3 }] }), NOW).ok).toBe(true)
-      expect(needsGymboxInstall(db)).toBe(true)
-      installGymbox(db)
-      expect(needsGymboxInstall(db)).toBe(false)
-      expect(readAllTables(db).routines.some((r) => r.id === GYMBOX_ID)).toBe(true)
+      expect(importBackup(db, backup({ dietPlans: [], dietDays: [] }), NOW).ok).toBe(true)
+      const before = readAllTables(db)
+      expect(needsDietSeed(db)).toBe(true)
+      installDietSeed(db)
+      expect(needsDietSeed(db)).toBe(false)
+      const after = readAllTables(db)
+      expect(after.dietPlans.length).toBeGreaterThan(0)
+      expect(after.sessions).toEqual(before.sessions)
+      expect(after.routines).toEqual(before.routines)
+      installDietSeed(db)
+      expect(readAllTables(db).dietPlans).toEqual(after.dietPlans)
     } finally {
       sqlite.close()
     }
@@ -324,7 +327,7 @@ describe('네이티브 기록과 짐박스 전환', () => {
     const other = freshDb()
     try {
       seedNewInstall(db)
-      const { session } = buildSession({ routine: GYMBOX_ROUTINE, day: GYMBOX_ROUTINE.days[0], mode: 'normal', phase: 0, today: '2026-12-21', now: NOW, sessions: [], sessionId: 'native-workout' })
+      const { session } = buildSession({ routine: BUNDLED_ROUTINE, day: BUNDLED_ROUTINE.days[0], mode: 'normal', phase: 0, today: '2026-12-21', now: NOW, sessions: [], sessionId: 'native-workout' })
       expect(insertSession(db, session)).toBe(true)
       expect(insertSession(db, { ...session, id: 'another' })).toBe(false)
       const key = session.entries[0].recordKey

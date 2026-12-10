@@ -7,7 +7,6 @@ import type { BannerId } from '../../core/bannerQueue'
 import { pickedIdFor } from '../../core/dayChoice'
 import { dayTitle } from '../../core/weekly'
 import { todayLocal } from '../../core/dates'
-import { GYMBOX_START, gymboxAdaptation, gymboxPlan } from '../../core/gymbox'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
 import { stopRest } from '../../session/rest'
 import { startWorkout } from '../../session/startWorkout'
@@ -206,9 +205,6 @@ export default function Index() {
     tables, today, now, applyReturn, dismissed, pickedDayId,
     cloudBackup: { available: cloudAvailable, signedIn, lastSyncAt },
   }) : null), [tables, today, now, applyReturn, dismissed, pickedDayId, signedIn, lastSyncAt])
-  const gymbox = routine?.program === 'gymbox-v3'
-  const days = routine ? [...routine.days, ...routine.fallbackDays] : []
-  const selected = model && !model.empty ? days.find((d) => d.id === model.card.dayId) : undefined
 
   function begin(deload = false) {
     if (!model || model.empty) return
@@ -273,11 +269,6 @@ export default function Index() {
     }
   }
 
-  const adaptation = gymboxAdaptation(today)
-  const setCount = gymbox && selected && tables
-    ? [...gymboxPlan(selected, today, settingValue(tables.settings, 'gymboxHipThrust', false)).values()].reduce((sum, n) => sum + n, 0)
-    : null
-
   return (
     <Screen title="오늘" headerAction={<SyncNotice />}>
       {failed ? <Banner tone="warning" title="기록을 열 수 없습니다." message="앱을 종료한 뒤 다시 열어 주세요." /> : model === null ? <ActivityIndicator /> : model.empty ? (
@@ -289,9 +280,6 @@ export default function Index() {
             openAccount={() => router.navigate('/settings')} openHistory={() => router.navigate('/history')}
             openRoutines={() => router.push('/routines')} applyReturn={applyReturn} setApplyReturn={setApplyReturn} dismiss={(id) => setDismissed((d) => ({ ...d, [id]: true }))}
             actions={<>
-              {gymbox && !model.card.resuming && <Text variant="footnote" tone="secondary">
-                {adaptation === 0 ? `정식 적응 시작 ${GYMBOX_START} · 미리 기록 가능` : adaptation === 1 ? '1주차 적응 · 종목당 1~2세트 · RIR 3~4' : adaptation === 2 ? '2주차 적응 · 정규 세트의 약 75%' : '정규 루틴'}{setCount === null ? '' : ` · 오늘 ${setCount}세트`}
-              </Text>}
               {model.card.programDone
                 ? <Button title="다시 시작" accessibilityLabel={`다시 시작, ${routine ? dayTitle(routine.days[0]) : ''}부터`} icon="repeat" onPress={restart} />
                 : <Button title={model.card.resuming ? '운동 이어서 하기' : '운동 시작'} accessibilityLabel={model.card.cta} icon="play" onPress={() => begin()} />}

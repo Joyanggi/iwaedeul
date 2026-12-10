@@ -9,6 +9,7 @@ import type {
 } from "./types";
 import { validateRoutine } from "./validateRoutine";
 import { BUNDLED_ROUTINE } from "./seed";
+import { upgradeLegacyData } from "./legacyData";
 import { isSecretSettingKey, LEGACY_GIST_SETTINGS } from "./secrets";
 
 /**
@@ -273,9 +274,10 @@ export function parseBackup(
     // §5.1 대시보드가 서로 다른 숫자를 말하기 시작하고 원인 추적이 매우 어렵다.
     // (설정 → 루틴 가져오기 경로는 이미 검증하는데 복원 경로만 빠져 있었다)
     // 보정을 검증 **전에** 하고, 보정된 것을 그대로 복원한다 (원본을 되쓰면 의미가 없다)
-    const routines = (obj.routines as RoutineTemplate[]).map(repairLegacyRoutine);
-    file = { ...(raw as BackupFile), routines };
-    const exercises = obj.exercises as Exercise[];
+    // 옛 짐박스 모양(루틴·종목)도 여기서 일반 데이터로 바꾼다 — 백업 안의 주 횟수·힙 쓰러스트 설정으로 (PLAN v2.7 3.7)
+    const repaired = { ...(raw as BackupFile), routines: (obj.routines as RoutineTemplate[]).map(repairLegacyRoutine) };
+    const { routines, exercises } = upgradeLegacyData(toTables(repaired)).tables;
+    file = { ...repaired, routines, exercises };
     for (const [i, routine] of routines.entries()) {
       try {
         if (!routine || typeof routine.id !== 'string' || typeof routine.name !== 'string') throw new Error();

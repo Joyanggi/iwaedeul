@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { LEGACY, LEGACY_EXERCISES, legacySnapshot } from './v27Fixtures'
+import { upgradeLegacyData } from './legacyData'
+import { legacySnapshot, legacyTables } from './v27Fixtures'
 import golden from './v27.golden.json'
 
 /**
@@ -10,10 +11,15 @@ import golden from './v27.golden.json'
  * 입력은 지어낸 옛 모양 루틴 `LEGACY`다(앱 주인의 실제 루틴이 아니다, `v27Fixtures.ts`).
  *
  * `v27.golden.json`은 짐박스 분기가 있는 코드(PR①)로 만든 표이고 이후 커밋에서 고치지 않는다(리뷰어가 diff로 본다).
- * PR②는 같은 파일·같은 기대값에 입력만 `upgradeLegacyData(LEGACY)`로 바꾼다.
+ * PR②(PD3)부터 입력은 `upgradeLegacyData(LEGACY)`다 — 짐박스 분기가 사라진 일반 코드가 같은 값을 낸다.
+ * 예외 하나(PR②, 지휘자 승인): 보류 사유 kind 이름 `gymbox-adaptation` → `adaptation`(PLAN 5.3). 문구·판정은 같고, kind는 저장되지 않는다.
  * 홈 증량 배너 문구는 `src/home/v27Home.test.ts`(코어는 홈을 가져올 수 없다).
  * 범위 제외: 홈 제안·요일 계획·주 목표(PD3이 지우는 기능).
  */
+
+const upgraded = upgradeLegacyData(legacyTables()).tables
+const LEGACY = upgraded.routines[0]
+const LEGACY_EXERCISES = upgraded.exercises
 
 function check(actual: Record<string, string>) {
   const want = golden.core as Record<string, string>
