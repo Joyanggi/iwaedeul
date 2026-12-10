@@ -109,4 +109,7 @@ describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 메달 색 (v2.8 GR
   it('은과 잠금 색이 구분된다(≥ 1.5, 잠금은 자물쇠·리본 없음으로도 구분)', () => {
     expect(ratio(solid(m.silver), solid(m.locked))).toBeGreaterThanOrEqual(1.5)
   })
+  it('잠금 면이 카드(bgCard)에서 떨어진다(≥ 1.5, 리본·빛이 없어 면 색이 윤곽을 맡는다)', () => {
+    expect(ratio(solid(m.locked), solid(colorsIOS[mode].bgCard))).toBeGreaterThanOrEqual(1.5)
+  })
 })

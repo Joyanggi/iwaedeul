@@ -29,8 +29,9 @@ export const colorsIOS = {
     heat: ['#FFC94D', '#FF9636', '#F25A2B', '#C81E3A'],
     // 근육 회복 지도(PLAN v2.8 GR2): 볼륨 열 색과 다른 청록→남보라 계열. 진할수록 덜 회복됐고, 밝기도 내려가 순서가 보인다
     recovery: ['#5CCDB9', '#2A8FB0', '#4A3FA6'],
-    // 메달(PLAN v2.8 GR6): 면 PNG에 칠하는 금속·잠금 색, 가운데 그림(각인) 색, 종류별 리본 색. 대비는 palette.test.ts
-    medal: { bronze: '#C98A5A', silver: '#A9B2BF', gold: '#E8B93E', locked: '#E2E4E8', ink: '#2A2118' },
+    // 메달(PLAN v2.8 GR6): 면 PNG에 칠하는 금속·잠금 색, 가운데 그림(각인) 색, 종류별 리본 색. 대비는 palette.test.ts.
+    // 잠금은 은보다 어두운 회색 — 옅게 하면 흰 카드에서 윤곽이 사라진다(리본·빛이 없어서)
+    medal: { bronze: '#C98A5A', silver: '#A9B2BF', gold: '#E8B93E', locked: '#8A8E97', ink: '#2A2118' },
     ribbon: { workouts: '#2F6FE0', streak: '#E8572A', prs: '#8A4FD8', muscle: '#1E9C86' },
     cardEdge: '#00000000',
     scrim: '#00000052',

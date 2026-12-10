@@ -1,4 +1,4 @@
-# v2.8 글자 대신 그림으로 개발 기록 (PR①: GR1·GR5·GR3 · PR②: GR2 · 근육 지도 그림 교체 B1)
+# v2.8 글자 대신 그림으로 개발 기록 (PR①: GR1·GR5·GR3 · PR②: GR2 · 근육 지도 그림 교체 B1 · PR③: GR6)
 
 PLAN v2.8(`c2eb8f5`)의 PR①을 구현했다. 순서는 GR1 → GR5 → GR3(GR3가 GR5의 `Badge icon`을 쓴다). 저장 구조·백업 형식·판정 규칙은 그대로다.
 GR6·GR4는 PR③·④에서 이 문서에 절을 더한다(GR2는 맨 아래 "PR② — GR2" 절). **실기기 빌드·설치·조작은 하지 않았다**(지휘자가 메인 작업 트리에서 한다) — 화면 확인 목록만 아래에 있다.
@@ -351,3 +351,79 @@ Important 4 · Nit 2.
 - **볼륨 보기**: 열 색 4단계가 조각 위에서 순서대로 읽히는가.
 - **좁은 폭(SE, 최소 80pt)·넓은 폭(170pt)**: 그림이 찌그러지지 않는가(비율 480/954).
 - **보이스오버**: 바뀐 것 없음(그림 묶음 label 그대로).
+
+# PR③ — GR6 (메달 그림 자산)
+
+기준 `main` 2ab5da7(B1 #116 머지 포함). **자산과 색 토큰만** — 화면 코드(`Medal.tsx`·`achievements.ts`·분석·완료 보고)는 GR4(PR④). 실기기 빌드·설치·조작은 하지 않았다. PLAN의 "기기에서 네 상태를 찍는다"는 화면 코드가 없어 **앱 칠하기를 흉내 낸 합성 그림**으로 대신했다(지휘자 지시).
+
+## 범위 표
+
+| 커밋 | 바뀐 파일 | 새 테스트 |
+|---|---|---|
+| `3d3d8ee` | `scripts/blender/medal.py`(새), `scripts/blender/layers.py`(새), `scripts/blender/muscle_map.py`(공용 함수를 불러옴), `assets/medal/{ribbon,face,shade,light}.png`(새), `src/ui/palette.ios.ts`(`medal`·`ribbon`), `src/ui/palette.test.ts` | 10 (라이트·다크 × 각인 4 + 은/잠금 1) |
+| (이 커밋) | `/code-review` 반영: `palette.ios.ts`(라이트 `locked`), `palette.test.ts`, `medal.py`(리본 틈·키 조명), `assets/medal/*.png` 다시 구움, 이 문서 | 2 (라이트·다크 × 잠금/카드 1) |
+
+- 굽기: `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python scripts/blender/medal.py -- assets/medal`(Blender 5.3.0, 이 맥북 약 6초). 원판 메시(돔 판 → 안쪽 경사 → 둥근 테 → 둥근 바깥 모서리, 반지름 172px·가운데 위에서 324px)를 스크립트가 만들고, 금속 재질 + 왼쪽 위가 밝은 월드 + 키 조명으로 Cycles 렌더 1장. 판 가운데 밝기를 기준으로 어두운 곳 → `shade`, 밝은 곳 → `light`(`muscle_map.py`와 같은 방식). 리본은 numpy로 그린 띠 두 개(앞 띠 왼쪽 가장자리를 따라 6px 틈).
+- 크기(512×512 RGBA, 알파 64단계): `face` 8,108 · `shade` 40,479 · `light` 17,058 · `ribbon` 6,010바이트. 100KB 상한은 스크립트가 `assert`로 지킨다. 알파 가장자리: Cycles 안티에일리어싱(면) · 띠 거리 함수 커버리지(리본) · 그늘·빛에 면 알파를 곱함 — 따로 `soften`이 필요 없어 만들지 않았다.
+- **PLAN과 달라진 점(지휘자 지시):** PLAN의 "공용 함수 `pixels`·`save_alpha`·`soften`"은 B1(#116) 전 기준이다. 지금 `muscle_map.py`에 `soften`·`figure` 불러오기가 없어 `pixels`·`save_alpha` 둘만 `layers.py`로 옮겼다. **근육 지도는 다시 굽지 않았고 결과가 같다는 것은 코드 비교로 보인다:** 옮긴 두 함수의 본문은 같고, 전역 `W`·`H`를 쓰던 자리만 `pixels`는 불러온 그림의 `img.size`, `save_alpha`는 `alpha.shape`에서 읽는다. `muscle_map.py`는 렌더 해상도를 `W, H`(480×954)로 두고 그 렌더와 그것에서 나온 `(H, W)` 배열만 넘기므로 값이 같다. 블렌더에서 `import muscle_map`(굽지 않음)으로 두 함수가 `layers`에서 오고 `W, H = 480, 954`임을 확인했다. `assets/muscle-map/` diff 없음.
+- 토큰(`palette.ios.ts`): `medal { bronze, silver, gold, locked, ink }`, `ribbon { workouts, streak, prs, muscle }` 라이트·다크 각각. 잠금은 두 테마 모두 은보다 어두운 회색이다(아래 리뷰 반영).
+
+| 대비(실측) | 라이트 | 다크 | 하한 |
+|---|---|---|---|
+| 각인 vs 동·은·금·잠금 | 5.47 · 7.38 · 8.61 · 4.81 | 6.57 · 10.28 · 9.89 · 5.12 | 4.5 |
+| 은 vs 잠금 | 1.53 | 2.01 | 1.5 |
+| 잠금 vs 카드(`bgCard`) | 3.28 | 5.34 | 1.5 |
+
+## 사람이 볼 그림 (기기 스크린샷 대신)
+
+`.reports/medal-gr6-preview.png`(레포 밖, gitignore) — 라이트·다크 카드 위 96pt·64pt(@2x), 동(운동 횟수·파랑 리본)·은(주 연속·주황)·금(새 기록·보라)·금(부위·청록)·잠금, 그리고 같은 판의 흑백 변환본(I5). 확대본 `.reports/medal-gr6-zoom.png`(원본 512px, 라이트 금·다크 잠금 — 가장자리 확인용). 만든 스크립트 `.reports/medal-preview.swift`(`swift .reports/medal-preview.swift`, 색은 `palette.ios.ts`에서 읽음).
+
+- 칠하는 방식은 PLAN GR4 그대로 흉내 냈다: 받음 = tint(ribbon, 종류색) → tint(face, 금속색) → shade → light → 가운데 SF Symbol(`ink`) / 잠금 = tint(face, `locked`) → shade → `lock.fill`(리본·빛 없음). 메달 아래 글자는 "{단계}{단위} · {동/은/금}", 잠금은 "{단계}{단위}".
+- 가운데 그림 자리: 캔버스 위에서 324/512, 판 지름 241/512. 합성은 그림 크기를 메달 크기의 0.2배 pt로 그렸다 — GR4가 정할 값이다.
+- **사람 판단:** 싸 보이면 결정 4의 ②(평면 배지)로 돌아선다(PLAN 4절 순서 5).
+
+## 테스트 대응
+
+| PLAN GR6 확인 | 테스트(`palette.test.ts` "iOS 팔레트: {light,dark} 메달 색 (v2.8 GR6)") |
+|---|---|
+| ① 각인 대 금속 3색과 잠금 색 대비 하한 | "각인(ink)이 {bronze,silver,gold,locked} 면에서 읽힌다(≥ 4.5)" |
+| ② 은과 잠금 색의 구분 하한 | "은과 잠금 색이 구분된다(≥ 1.5, …)" |
+| (리뷰 반영) 잠금 면 윤곽 | "잠금 면이 카드(bgCard)에서 떨어진다(≥ 1.5, …)" |
+| 크기 100KB 이하 | `medal.py`의 `assert`(굽기마다) |
+
+## 결함 복원 표
+
+| # | 되살린 결함 | 실패한 테스트 |
+|---|---|---|
+| 1 | 다크 `locked`를 은에 가까운 `#B0B6C0`으로 | "은과 잠금 색이 구분된다" (dark) |
+| 2 | 라이트 `ink`를 옅은 `#8A7A6A`로 | "각인(ink)이 … 읽힌다" 4개 (light) |
+| 3 | 라이트 `locked`를 처음 값 `#E2E4E8`로 | "잠금 면이 카드(bgCard)에서 떨어진다" (light) |
+
+모두 `cp` 백업에서 되돌리고 `cmp`로 확인했다. 변이 테스트: `src/core` 변경 없음 — 대상 없음.
+
+## 실행 결과
+
+- `npm run check` 전체 통과(흔적·경계·린트·knip·타입·테스트·번들). knip은 아직 쓰이지 않는 PNG·토큰을 막지 않았다(파일·의존성만 본다) — 무시 설정 추가 없음.
+- `npx vitest run`: **Test Files 108 passed (108) · Tests 1973 passed (1973)**(B1 1961 + 새 12).
+- RELIABILITY(main 판본) 방아쇠: R12 — 라이트·다크 각각 잼, 색은 `palette.ios.ts`에만(합성 스크립트도 그 파일을 읽는다).
+
+## `/code-review high` 반영
+
+Important 0 · Nit 3(+ 상한에 잘린 1).
+
+| 지적 | 처리 |
+|---|---|
+| Nit: 라이트 `locked` `#E2E4E8`이 흰 카드 대비 1.27 — 리본·빛 없는 잠금 메달이 묻힘 | 고침: `#8A8E97`(카드 3.28, 은 1.53, 각인 4.81) + 잠금/카드 테스트 |
+| Nit: 리본 틈 중심이 앞 띠 안쪽이라 실제 틈 약 2px | 고침: 틈을 x로 55 → 59px 옮겨 앞 띠 가장자리 바깥에 6px |
+| Nit: DEV-RECORD 절이 없음 | 이 절 |
+| (잘린 Nit) 키 조명이 원점을 겨냥, 원판 가운데가 아님 | 고침: `(0, CY, 0)`을 겨냥 |
+
+## 하지 않은 것
+
+- 화면 코드·`Icon` 표 이름 추가(GR4). 실기기 스크린샷(GR4에서 화면 검증자가 PLAN GR4 "화면 검증" 목록으로).
+- 다시 구우면 Cycles 잡음으로 `shade`·`light`가 바이트 단위로 같지 않을 수 있다(이 맥북에서 두 번 구운 크기는 같았다).
+
+## 리뷰어에게 묻는 것
+
+- 리본은 단색 실루엣 한 장이다(앱이 종류색 하나로 칠한다). 주름·그늘을 넣으려면 리본 전용 그늘 층이 더 필요하다 — PLAN에 없는 층이라 넣지 않았다. 합성 그림을 보고 필요하면 GR4 전에 정한다.
+

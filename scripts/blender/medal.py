@@ -16,6 +16,7 @@ import sys
 
 import bpy
 import numpy as np
+from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from layers import pixels, save_alpha
@@ -85,7 +86,7 @@ def studio():
     key = bpy.data.objects.new('key', bpy.data.lights.new('key', 'AREA'))
     key.data.energy, key.data.size = 60, 1.2
     key.location = (-1.6, CY + 1.6, 2.0)
-    key.rotation_euler = (key.location * -1).to_track_quat('-Z', 'Y').to_euler()
+    key.rotation_euler = (Vector((0, CY, 0)) - key.location).to_track_quat('-Z', 'Y').to_euler()  # at the disc centre
     scene.collection.objects.link(key)
 
 
@@ -125,7 +126,8 @@ def ribbon():
     y, x = np.mgrid[0:N, 0:N].astype(np.float32) + 0.5
     back = strap(x, y, (190, -20), (300, 250), 104)
     front = strap(x, y, (322, -20), (212, 250), 104)
-    gap = strap(x, y, (322 - 55, -20), (212 - 55, 250), 6)  # along the front strap's left edge
+    # just outside the front strap's left edge: (52 + 3) px across = 55 * 291.5 / 270 ≈ 59 px along x
+    gap = strap(x, y, (322 - 59, -20), (212 - 59, 250), 6)
     return np.maximum(back * (1 - gap), front)[::-1]
 
 
