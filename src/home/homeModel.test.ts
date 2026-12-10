@@ -342,3 +342,13 @@ describe('VV8 속성 — 세션 배열 순서를 섞어도 결과가 같다', ()
     )
   })
 })
+
+describe('GR2 everWorked — 회복 지도 빈 문구를 가르는 값', () => {
+  it('완료한 운동이 없으면 false, 있으면 회복이 끝나 recovery가 비어도 true', () => {
+    expect(model(tables()).everWorked).toBe(false)
+    const old = completedSession({ dayId: 'd1', date: '2026-11-01', endedAt: '2026-11-01T10:00:00.000Z' })
+    const m = model(tables({ sessions: [old] }))
+    expect(m.recovery).toEqual([])
+    expect(m.everWorked).toBe(true)
+  })
+})

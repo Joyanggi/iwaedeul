@@ -33,3 +33,11 @@ export function muscleRecovery(sessions: Session[], routine: RoutineTemplate, no
   }
   return [...out.values()].sort((a, b) => a.percent - b.percent || a.muscle.localeCompare(b.muscle))
 }
+
+/**
+ * 회복 퍼센트를 지도 색 단계로 — 0 회복됨(기본 몸 색) · 1~3 점점 덜 회복됨 (PLAN v2.8 GR2).
+ * 단계가 클수록 덜 회복이다. 계산(muscleRecovery)은 바꾸지 않고 표시만 가른다.
+ */
+export function recoveryLevel(percent: number): 0 | 1 | 2 | 3 {
+  return percent >= RECOVERED_PERCENT ? 0 : percent >= 60 ? 1 : percent >= 30 ? 2 : 3
+}

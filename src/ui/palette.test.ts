@@ -79,3 +79,17 @@ describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 가독성', (mode) 
     }
   })
 })
+
+// PLAN v2.8 GR2: 회복 지도 색 — 라이트·다크 값이 같아도 각각 잰다(R12)
+describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 회복 지도 색 (v2.8 GR2)', (mode) => {
+  const c = colorsIOS[mode]
+  it('세 단계 각각이 몸 색(muscleBase)과 구분된다(≥ 1.3)', () => {
+    for (const color of c.recovery) expect(ratio(solid(color), solid(c.muscleBase))).toBeGreaterThanOrEqual(1.3)
+  })
+  it('이웃 단계끼리 구분된다(≥ 1.5)', () => {
+    for (let i = 1; i < c.recovery.length; i++) expect(ratio(solid(c.recovery[i]), solid(c.recovery[i - 1]))).toBeGreaterThanOrEqual(1.5)
+  })
+  it('볼륨 열 색과 같은 값을 쓰지 않는다(다른 색 계열)', () => {
+    for (const color of c.recovery) expect(c.heat).not.toContain(color)
+  })
+})

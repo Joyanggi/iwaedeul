@@ -12,7 +12,7 @@ import { stopRest } from '../../session/rest'
 import { startWorkout } from '../../session/startWorkout'
 import { currentRecords, finishSession, removeSession, saveRoutine, startFresh, useRecords } from '../../state/store'
 import { homeModel, type BannerView, type HomeModel } from '../../home/homeModel'
-import { MuscleVolumeMap } from '../../home/MuscleVolumeMap'
+import { MuscleMap } from '../../home/MuscleMap'
 import { FirstRunStart } from '../../onboarding/GettingStarted'
 import { SyncNotice } from '../../home/SyncNotice'
 import { WeekDots } from '../../home/WeekDots'
@@ -102,19 +102,8 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
       ))}
       {notices.length > 1 ? <Button title={bannersOpen ? '알림 접기' : `다른 알림 ${notices.length - 1}개`} variant="secondary" onPress={() => setBannersOpen(!bannersOpen)} /> : null}
 
-      <MuscleVolumeMap bars={m.volume.bars} sessionCount={m.volume.sessionCount} minSessionsToJudge={m.volume.minSessionsToJudge} />
-
-      {m.recovery.length > 0 && <Section title="근육 회복"><Panel>
-        {m.recovery.map((r) => <View key={r.muscle} style={{ gap: t.space[1] }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text>{r.muscle}</Text>
-            <Text numeric tone="warning">{r.percent}%</Text>
-          </View>
-          <ProgressBar value={r.percent / 100} tone="warning" thin label={`${r.muscle} 회복 ${r.percent}%`} />
-          <Text variant="footnote" tone="secondary" numeric>약 {r.hoursLeft}시간 뒤 회복</Text>
-        </View>)}
-        <Text variant="footnote" tone="secondary">운동한 부위가 얼마나 쉬었는지예요. 90%를 넘으면 다시 해도 괜찮아요. 세트 수와 지난 시간으로 계산해요.</Text>
-      </Panel></Section>}
+      <MuscleMap bars={m.volume.bars} sessionCount={m.volume.sessionCount} minSessionsToJudge={m.volume.minSessionsToJudge}
+        recovery={m.recovery} everWorked={m.everWorked} />
 
       <Section>
         <Collapsible title="운동 주기">

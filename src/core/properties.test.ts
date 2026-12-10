@@ -5,6 +5,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { contentDigest, sortTables, type BackupTables } from './backup'
 import { recordTotals } from './recordTotals'
+import { RECOVERED_PERCENT, recoveryLevel } from './recovery'
 import { addDays, daysBetween, parseDateStr, weekDates, weekStart } from './dates'
 import { STEP_PRESETS, snapDownToScale, stepBelow, stepDown, stepUp } from './weightScale'
 import { deletableRoutineIds, pickActiveRoutine, pickOpenSession } from './readModel'
@@ -466,5 +467,20 @@ describe('속성: 밀어서 지울 수 있는 루틴 (PLAN v2.8 GR1)', () => {
       const after = deletableRoutineIds(routines, sessionsOf([...used, extra]), undefined)
       for (const id of after) expect(before.has(id)).toBe(true)
     }))
+  })
+})
+
+describe('속성: 회복 단계 (recoveryLevel — v2.8 GR2)', () => {
+  it('어떤 0~100 정수에서도 결과는 0~3이다', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 100 }), (p) => [0, 1, 2, 3].includes(recoveryLevel(p))))
+  })
+  it('percent가 커지면 단계는 커지지 않는다(단조 비증가)', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 100 }), fc.integer({ min: 0, max: 100 }), (a, b) => {
+      const [lo, hi] = a <= b ? [a, b] : [b, a]
+      expect(recoveryLevel(hi)).toBeLessThanOrEqual(recoveryLevel(lo))
+    }))
+  })
+  it('결과가 0인 것은 percent가 RECOVERED_PERCENT 이상일 때뿐이다', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 100 }), (p) => { expect(recoveryLevel(p) === 0).toBe(p >= RECOVERED_PERCENT) }))
   })
 })

@@ -233,3 +233,37 @@ describe('app-scans: 글자→그림 (v2.8 GR3)', () => {
     expect(src).toContain('<Icon name={icon} size={t.type.footnote} />')
   })
 })
+
+describe('app-scans: 근육 지도 (v2.8 GR2)', () => {
+  const map = readFileSync(new URL('src/home/MuscleMap.tsx', ROOT), 'utf8')
+  const home = readFileSync(new URL('src/app/(tabs)/index.tsx', ROOT), 'utf8')
+  it('섹션 "근육 지도"에 Segmented [회복, 이번 주 볼륨]이 있고 기본이 회복(0)이며 저장하지 않는다', () => {
+    expect(map).toContain('<Section title="근육 지도">')
+    expect(map).toContain("values={['회복', '이번 주 볼륨']}")
+    expect(map).toContain('useState(0)')
+    expect(map).not.toMatch(/AsyncStorage|writeSetting|SecureStore/)
+  })
+  it('회복 보기는 recoveryLevel·recovery 색·regionLevels를 쓰고 볼륨 보기는 heat 색을 쓴다', () => {
+    expect(map).toMatch(/recoveryLevel\(percent\)/)
+    expect(map).toContain('colors={t.colors.recovery}')
+    expect(map).toContain('colors={t.colors.heat}')
+    expect(map).toContain('regionLevels(')
+  })
+  it('문구가 10.1 확정 원문 그대로다', () => {
+    for (const text of ['회복 {active.percent}% · 약 {active.hoursLeft}시간 뒤 {RECOVERED_PERCENT}%', '모든 부위가 회복됐어요.',
+      '운동을 마치면 부위별 회복이 여기에 보여요.', 'left="회복됨" right="지침"',
+      '세트 수와 지난 시간으로 어림한 값이에요. 90%를 넘으면 다시 해도 괜찮아요.']) expect(map).toContain(text)
+  })
+  it('보이스오버: 그림은 묶음 하나의 label로, 비면 "모든 부위가 회복됐습니다"', () => {
+    expect(map).toContain("`${muscle} 회복 ${percent}%`")
+    expect(map).toContain('모든 부위가 회복됐습니다')
+    expect(map).toContain('accessibilityElementsHidden')
+  })
+  it('오늘 탭의 옛 "근육 회복" 글자 목록 섹션이 없고 MuscleMap에 recovery·everWorked를 넘긴다', () => {
+    expect(home).not.toContain('title="근육 회복"')
+    expect(home).toContain('recovery={m.recovery} everWorked={m.everWorked}')
+  })
+  it('영역 규칙(bodyRegion)은 bodyRegions.ts 한 곳에만 있다', () => {
+    expect(map).not.toMatch(/function bodyRegion|상부가슴/)
+  })
+})
