@@ -20,7 +20,7 @@
 **v2.0부터 Expo 네이티브 앱(iOS 먼저, 안드로이드 같은 코드베이스)으로 옮긴다** — `docs/PLAN-v2.0.md`·`docs/PLAN-v2.1.md`.
 웹은 Pages의 마지막 배포본(`WEB_FINAL` 커밋)이고 레포에서 지웠다(웹 배포·웹 화면·Dexie·PWA 없음). 지금 레포는 순수 TS 코어(`src/core`, 경계 검사가 지킨다)와
 앱 뿌리(`native/` 아님)다. 위 설명 중 웹·IndexedDB 얘기는 `WEB_FINAL`의 것이고, README의 설계 결정 중 뒤집는 것은
-PLAN v2.0 "뒤집는 README 결정"과 PLAN v2.1이 더 뒤집은 것(웹 배포·웹 코드)뿐이다.
+PLAN v2.0 "뒤집는 README 결정"과 PLAN v2.1이 더 뒤집은 것(웹 배포·웹 코드), PLAN v2.7 11.1(루틴 id 규칙)뿐이다.
 
 ## 검증 — "됐다" 대신 돌린 결과
 

@@ -9,7 +9,7 @@ PLAN v2.7(`81a4d7b`)의 PR①을 구현했다. 앱 동작은 바뀌지 않는다
 2. macOS `sed -i`는 한글·옵션에서 깨진다 → 파이썬으로 고쳤다(첫 시도 한 번이 `-i` 인자 오류로 아무것도 안 바꿨고, 결함이 안 들어간 채 "통과"한 것을 결과 수로 알아채 다시 했다).
 3. ESLint는 안 쓰는 변수(`_old`)도 막는다. `delete`는 `RoutineTemplate & { program?: string }` 지역 타입으로 쓴다(PD3에서 `program`이 타입에서 사라져도 컴파일된다).
 4. 이 PR의 커밋에는 설계서 커밋 2개가 포함된다(push 전이라 `1e915e7` 위로 rebase했다).
-5. Xcode 27.2: `npm ci` 뒤 ExpoSQLite 명시적 모듈 빌드가 `_Builtin_stdarg` 오류로 실패한다. 빌드 때 `XCODE_XCCONFIG_FILE`로 `SWIFT_ENABLE_EXPLICIT_MODULES = NO`를 넣은 xcconfig를 준다(레포 설정은 그대로, 2026-12-10).
+5. Xcode 27.2: `npm ci` 뒤 ExpoSQLite 명시적 모듈 빌드가 `_Builtin_stdarg` 오류로 실패한다. 빌드 때 `XCODE_XCCONFIG_FILE`로 `SWIFT_ENABLE_EXPLICIT_MODULES = NO`를 넣은 xcconfig를 준다(레포 설정은 그대로, 2026-12-10). 2026-12-10에 더 확인된 것: `npm ci` 뒤에는 `cd ios && pod install`을 **먼저** 한다 — 빠지면 `expo-sqlite/ios/sqlite3.h`가 없어 SDK sqlite3로 풀린 낡은 모듈이 공유 캐시 `~/Library/Developer/Xcode/DerivedData/ModuleCache.noindex`에 남고, 그 뒤 `exsqlite3_*` 오류가 63개 난다. 이미 났으면 그 `ModuleCache.noindex`를 지운다(프로젝트 DerivedData 삭제로는 안 고쳐진다). `expo run:ios --no-install`은 pod 설치 생략이지 앱 설치 생략이 아니다(빌드 뒤 기기에 설치된다).
 
 ## 범위 표
 

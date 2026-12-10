@@ -77,6 +77,7 @@ Xcode는 아직 유효한 프로필을 다시 써서, 치우지 않으면 빌드
 Apple이 개발용 프로비저닝을 API로 내주지 않는다(`docs/PLAN-v2.0.md` 11.2-A).
 
 ```bash
+# npm ci 뒤에는 cd ios && pod install을 먼저 (빠지면 낡은 sqlite 모듈 캐시 — docs/DEV-RECORD-v2.7.md 제약 5). --no-install은 pod만 생략, 앱은 여전히 기기에 설치된다
 npx expo run:ios --device <UDID>     # 개발 클라이언트를 로컬 빌드 → 연결된 아이폰에 설치
 npx expo start --dev-client          # 이후 JS 변경은 다시 굽지 않고 Metro가 넘긴다
 ```
