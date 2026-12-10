@@ -295,6 +295,21 @@ describe('네이티브 기록과 옛 짐박스 백업', () => {
     }
   })
 
+  it('GR1 화면 판단을 건너 기록 있는 루틴의 deleteRoutine이 불리면 연결된 운동 기록 오류가 난다 — 기록 없는 루틴은 지워진다', () => {
+    const { sqlite, db } = freshDb()
+    try {
+      const other = { ...ROUTINE, id: 'other-routine', name: '다른 루틴' }
+      const recorded = { ...ROUTINE, id: 'recorded-routine', name: '기록 있는 루틴' }
+      const session = { ...completedSession({ dayId: 'd1', date: '2026-11-10' }), routineId: recorded.id }
+      expect(importBackup(db, backup({ routines: [ROUTINE, other, recorded], sessions: [session] }), NOW).ok).toBe(true)
+      expect(() => deleteRoutine(db, recorded.id)).toThrow('이 루틴에 연결된 운동 기록이 있습니다.')
+      deleteRoutine(db, other.id)
+      expect(readAllTables(db).routines.map((r) => r.id).sort()).toEqual([recorded.id, ROUTINE.id].sort())
+    } finally {
+      sqlite.close()
+    }
+  })
+
   it('이전 DB에 새 카탈로그를 한 번만 더하고 사용자 종목·세션·식단을 보존한다', () => {
     const { db, sqlite } = freshDb()
     try {

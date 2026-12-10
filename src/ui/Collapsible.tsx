@@ -5,7 +5,7 @@ import { Text } from './Text'
 import { MIN_TOUCH, useTheme } from './theme'
 import { useReduceMotion } from './useReduceMotion'
 
-export function Collapsible({ title, children, defaultOpen = false, action }: { title: string; children: ReactNode; defaultOpen?: boolean; action?: ReactNode }) {
+export function Collapsible({ title, children, defaultOpen = false, action, description }: { title: string; children: ReactNode; defaultOpen?: boolean; action?: ReactNode; description?: ReactNode }) {
   const t = useTheme()
   const reduced = useReduceMotion()
   const [open, setOpen] = useState(defaultOpen)
@@ -24,8 +24,9 @@ export function Collapsible({ title, children, defaultOpen = false, action }: { 
       {/* 제목 · (대체 운동 같은) 동작 · 펼치기 화살표 순서. 화살표 칸도 같은 펼치기라 보이스오버에는 제목 하나로 읽힌다 */}
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={toggle}
-          style={(state) => [{ flex: 1, minHeight: MIN_TOUCH, justifyContent: 'center', paddingLeft: t.space[4], paddingRight: t.space[2], paddingVertical: t.space[2] }, pressStyle(state)]}>
+          style={(state) => [{ flex: 1, minHeight: MIN_TOUCH, justifyContent: 'center', gap: t.space[1], paddingLeft: t.space[4], paddingRight: t.space[2], paddingVertical: t.space[2] }, pressStyle(state)]}>
           <Text strong style={{ minWidth: 0 }}>{title}</Text>
+          {description}
         </Pressable>
         {action}
         <Pressable accessible={false} importantForAccessibility="no" onPress={toggle}

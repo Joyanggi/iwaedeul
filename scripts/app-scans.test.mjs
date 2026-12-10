@@ -134,3 +134,34 @@ describe('app-scans: 홈 (VV8)', () => {
     expect(importSpecs("// import x from 'expo-sqlite'\nconst s = 1")).toEqual([])
   })
 })
+
+// ── PLAN v2.8 GR1: 루틴 카드 — 밀어서 삭제 부품을 세트 칸과 같이 쓴다 ──
+describe('app-scans: 루틴 카드 (v2.8 GR1)', () => {
+  const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
+  it('밀기 코드는 src/ui/SwipeToDelete.tsx 한 곳에만 있다 — 세트 칸은 부품을 쓴다', () => {
+    expect(strayUses(SRC_FILES, 'TRASH_WIDTH', 'src/ui/SwipeToDelete.tsx')).toEqual([])
+    expect(read('src/session/SetInputs.tsx')).toMatch(/<SwipeToDelete enabled=\{!!remove\} label=\{`\$\{label\} 삭제`\}/)
+  })
+  it('SwipeToDelete는 enabled가 꺼져도 같은 트리를 그린다 — 일찍 return하지 않고 휴지통 층만 뺀다(안쪽 펼침 상태 보존)', () => {
+    const src = read('src/ui/SwipeToDelete.tsx')
+    expect(src).not.toMatch(/if \(!enabled\) return/)
+    expect(src).toMatch(/\{enabled && <Animated\.View/)
+    expect(src).toMatch(/enabled && Math\.abs\(g\.dx\) > 12 && Math\.abs\(g\.dx\) > Math\.abs\(g\.dy\) \* 1\.5/)
+    expect(src).toMatch(/accessibilityLabel=\{label\}/)
+  })
+  it('루틴 카드는 제목 Collapsible + SwipeToDelete(top 정렬, 지울 수 있을 때만)이고 옛 휴지통 줄·"운동일 미리보기"가 없다', () => {
+    const src = read('src/app/routines.tsx')
+    expect(src).toMatch(/<SwipeToDelete [^>]*iconAlign="top"[^>]*enabled=\{deletable\.has\(r\.id\)\}[^>]*label=\{`\$\{r\.name\} 삭제`\}/)
+    expect(src).toMatch(/<Collapsible title=\{r\.name\}\s+description=/)
+    expect(src).not.toMatch(/운동일 미리보기|variant="plain"/)
+    expect(src).toContain('운동일이 없어요.')
+    expect(src).toContain(" · 기록 있음")
+    expect(src).toContain('사용 중이 아니고 운동 기록이 없는 루틴은 오른쪽으로 밀어 삭제할 수 있어요.')
+  })
+  it('루틴 화면은 화면 어디서나 뒤로 가기를 끈다(카드 밀기와 겹침)', () => {
+    expect(read('src/app/routines.tsx')).toMatch(/fullScreenGestureEnabled: false/)
+  })
+  it('Collapsible은 description을 제목과 같은 누름 영역 안에 그린다', () => {
+    expect(read('src/ui/Collapsible.tsx')).toMatch(/<Text strong style=\{\{ minWidth: 0 \}\}>\{title\}<\/Text>\s+\{description\}\s+<\/Pressable>/)
+  })
+})

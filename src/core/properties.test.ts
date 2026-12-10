@@ -7,7 +7,7 @@ import { contentDigest, sortTables, type BackupTables } from './backup'
 import { recordTotals } from './recordTotals'
 import { addDays, daysBetween, parseDateStr, weekDates, weekStart } from './dates'
 import { STEP_PRESETS, snapDownToScale, stepBelow, stepDown, stepUp } from './weightScale'
-import { pickActiveRoutine, pickOpenSession } from './readModel'
+import { deletableRoutineIds, pickActiveRoutine, pickOpenSession } from './readModel'
 import { BUNDLED_EXERCISES } from './seed'
 import { findDayForRecord, plannedInDay, routineExerciseOfEntry } from './derive'
 import { upgradeLegacyData } from './legacyData'
@@ -444,6 +444,27 @@ describe('속성: 옛 데이터 변환 (PD1 upgradeLegacyData)', () => {
       const out = upgradeLegacyData(tables).tables
       expect(out.routines.find((r) => r.id === ROUTINE.id)).toBe(ROUTINE)
       BUNDLED_EXERCISES.forEach((e) => expect(out.exercises.find((x) => x.id === e.id)).toBe(e))
+    }))
+  })
+})
+
+describe('속성: 밀어서 지울 수 있는 루틴 (PLAN v2.8 GR1)', () => {
+  const ids = fc.uniqueArray(fc.constantFrom('r1', 'r2', 'r3', 'r4', 'r5'), { minLength: 1, maxLength: 5 })
+  const sessionsOf = (used: string[]) => used.map((routineId) => ({ routineId }) as Session)
+  it('사용 중인 루틴과 운동 기록이 있는 루틴은 지울 수 없고, 나머지는 모두 지울 수 있다', () => {
+    fc.assert(fc.property(ids, fc.array(fc.constantFrom('r1', 'r2', 'r3', 'r4', 'r5', 'gone')), fc.constantFrom('r1', 'r2', 'r3', 'r4', 'r5', undefined), (routineIds, used, activeId) => {
+      const routines = routineIds.map((id) => ({ ...ROUTINE, id }))
+      const result = deletableRoutineIds(routines, sessionsOf(used), activeId)
+      for (const id of routineIds) expect(result.has(id)).toBe(id !== activeId && !used.includes(id))
+      for (const id of result) expect(routineIds).toContain(id)
+    }))
+  })
+  it('기록을 하나 더하면 지울 수 있는 루틴이 늘어나지 않는다', () => {
+    fc.assert(fc.property(ids, fc.array(fc.constantFrom('r1', 'r2', 'r3')), fc.constantFrom('r1', 'r2', 'r3', 'r4', 'r5'), (routineIds, used, extra) => {
+      const routines = routineIds.map((id) => ({ ...ROUTINE, id }))
+      const before = deletableRoutineIds(routines, sessionsOf(used), undefined)
+      const after = deletableRoutineIds(routines, sessionsOf([...used, extra]), undefined)
+      for (const id of after) expect(before.has(id)).toBe(true)
     }))
   })
 })
