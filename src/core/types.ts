@@ -30,6 +30,8 @@ export interface RoutineTemplate {
   seedRevision: number
   createdAt: string // ISO
   program?: 'gymbox-v3'
+  /** v2.7. 이 날(YYYY-MM-DD, 포함)까지의 세션은 목표 RIR 줄의 증량 판정을 보류한다. 옛 짐박스 적응 기간의 판정을 지키는 값이고 편집 화면에 두지 않는다 */
+  adaptationUntil?: string
   /** 기본 플랜(PLAN v2.5)의 주 횟수. Day 수와 다르다(전신 A/B를 주 3회). 없으면 Day 수를 주 목표로 본다 */
   weeklySessions?: number
   isActive: boolean // 활성 루틴은 하나
