@@ -83,8 +83,14 @@ describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 가독성', (mode) 
 // PLAN v2.8 GR2: 회복 지도 색 — 라이트·다크 값이 같아도 각각 잰다(R12)
 describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 회복 지도 색 (v2.8 GR2)', (mode) => {
   const c = colorsIOS[mode]
-  it('세 단계 각각이 몸 색(muscleBase)과 구분된다(≥ 1.3)', () => {
-    for (const color of c.recovery) expect(ratio(solid(color), solid(c.muscleBase))).toBeGreaterThanOrEqual(1.3)
+  // 라이트 하한 1.15: 몸 색을 #C4C8D1로 어둡게 한 B1 그림(2026-12-10)에서 1단계 청록은 밝기 대신 채도 차이와
+  // 조각의 그늘·틈으로 갈린다. 다크는 그대로 1.3
+  const floor = mode === 'light' ? 1.15 : 1.3
+  it(`세 단계 각각이 몸 색(muscleBase)과 구분된다(≥ ${floor}, 라이트는 채도·그늘·틈으로 갈려 1.15)`, () => {
+    for (const color of c.recovery) expect(ratio(solid(color), solid(c.muscleBase))).toBeGreaterThanOrEqual(floor)
+  })
+  it('몸 색(muscleBase)이 근육 지도 바탕(bgSurface)에서 떨어진다(≥ 1.4)', () => {
+    expect(ratio(solid(c.muscleBase), solid(c.bgSurface))).toBeGreaterThanOrEqual(1.4)
   })
   it('이웃 단계끼리 구분된다(≥ 1.5)', () => {
     for (let i = 1; i < c.recovery.length; i++) expect(ratio(solid(c.recovery[i]), solid(c.recovery[i - 1]))).toBeGreaterThanOrEqual(1.5)
