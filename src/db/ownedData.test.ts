@@ -12,8 +12,8 @@ import {
   ADOPT_TABLES, localSyncRows, planPull, rowKey, stableStringify,
   type LocalSyncRow, type PulledRow, type RemoteChange, type RemoteSyncRow, type SyncedEntry,
 } from '../core/syncPlan'
-import type { Exercise, RoutineTemplate } from '../core/types'
-import { LEGACY, LEGACY_EXERCISES, legacyTables } from '../core/v27Fixtures'
+import { makeRecordKey, type Exercise, type RoutineTemplate } from '../core/types'
+import { LEGACY, LEGACY_EXERCISES, LEGACY_SESSIONS, legacyTables } from '../core/v27Fixtures'
 import type { AppDb } from './importBackup'
 import { readAllTables } from './readAll'
 import { importBackup } from './importBackup'
@@ -358,6 +358,35 @@ describe('PD2 두 기기 흉내: 늦게 옮긴 기기는 먼저 옮긴 기기의
     b.store.finishCycle(account, { cursor: cloud.now().toISOString(), lastSyncAt: null, allowMassDelete: false, adoptRemote: false })
     await runSyncCycle({ ...b.store, ...cloud })
     expect(stableStringify(cloud.rows.get(rowKey({ tbl: 'routines', pk: LEGACY.id }))?.data)).toContain(LEGACY.name)
+  })
+
+  it('계정이 지운 종목도 B의 올리지 않은 세션이 쓰면 남기고 다시 올린다. 참조 없는 종목의 삭제는 따른다 (지휘자 결정)', async () => {
+    const mine = (id: string): Exercise => ({ id, name: id, shortName: id, cueTip: '', compensationSigns: [], custom: true })
+    const base = { ...legacyTables(), exercises: [...LEGACY_EXERCISES, mine('custom-kept'), mine('custom-gone')] }
+    const cloud = server()
+    const a = device(base)
+    applyLegacyUpgrade(a.db, NOW)
+    await runSyncCycle({ ...a.store, ...cloud })
+    for (const id of ['custom-kept', 'custom-gone']) a.db.delete(schema.exercises).where(eq(schema.exercises.id, id)).run()
+    await runSyncCycle({ ...a.store, ...cloud })
+    expect(cloud.rows.get(rowKey({ tbl: 'exercises', pk: 'custom-kept' }))?.deleted).toBe(true)
+
+    // B는 옛 버전에서 custom-kept로 운동하고 아직 올리지 않았다
+    const first = LEGACY_SESSIONS[0]!
+    const unsent = { ...first, id: 'b-unsent', date: '2026-12-20', entries: [{ ...first.entries[0]!, recordKey: makeRecordKey('custom-kept', first.dayId) }] }
+    const b = device({ ...base, sessions: [...base.sessions, unsent] })
+    cloud.advance(60 * 60 * 1000)
+    b.store.finishCycle(account, { cursor: cloud.now().toISOString(), lastSyncAt: null, allowMassDelete: false })
+    applyLegacyUpgrade(b.db, NOW)
+    await runSyncCycle({ ...b.store, ...cloud })
+
+    const ids = readAllTables(b.db).exercises.map((e) => e.id)
+    expect(ids).toContain('custom-kept')
+    expect(ids).not.toContain('custom-gone')
+    const revived = cloud.rows.get(rowKey({ tbl: 'exercises', pk: 'custom-kept' }))
+    expect(revived?.deleted).toBe(false)
+    expect(revived?.data).toEqual(mine('custom-kept'))
+    expect(cloud.rows.get(rowKey({ tbl: 'sessions', pk: 'b-unsent' }))?.deleted).toBe(false)
   })
 
   it('서버에 없으면 B가 올린다', async () => {

@@ -60,7 +60,7 @@ export interface PullAction extends SyncKey {
 
 export interface PullPlan {
   actions: PullAction[]
-  skipped: { key: string; reason: 'local-change' | 'open-session' | 'not-synced' }[]
+  skipped: { key: string; reason: 'local-change' | 'open-session' | 'not-synced' | 'referenced' }[]
 }
 
 export type DigestRow = (text: string) => Promise<string>
@@ -153,6 +153,7 @@ export const ADOPT_TABLES: ReadonlySet<SyncTable> = new Set(['routines', 'exerci
 /**
  * `adoptTables`의 행 중 **장부가 없는 키**는 로컬과 달라도 받은 값(삭제 포함)을 따른다 — 소유가 바뀐 뒤 기기마다 첫 동기화 한 번.
  * 장부 없는 키가 서버에 있는 경우는 소유가 바뀐 행뿐이다(사용자 행 id는 무작위이고, 한 번 올린 행은 장부가 있다).
+ * 단 `keep`(이 기기의 기록이 가리키는 키)의 삭제는 따르지 않는다 — 남은 행은 장부가 없어 이번 올리기로 계정에서 다시 산다.
  */
 export function planPull(
   pulled: readonly PulledRow[],
@@ -160,6 +161,7 @@ export function planPull(
   synced: ReadonlyMap<string, SyncedEntry>,
   openSessionIds: ReadonlySet<string>,
   adoptTables: ReadonlySet<SyncTable> = new Set(),
+  keep: ReadonlySet<string> = new Set(),
 ): PullPlan {
   const actions: PullAction[] = []
   const skipped: PullPlan['skipped'] = []
@@ -170,6 +172,8 @@ export function planPull(
       skipped.push({ key, reason: 'not-synced' })
     } else if (row.tbl === 'sessions' && openSessionIds.has(row.pk)) {
       skipped.push({ key, reason: 'open-session' })
+    } else if (row.deleted && keep.has(key) && adoptTables.has(row.tbl) && !synced.has(key)) {
+      skipped.push({ key, reason: 'referenced' })
     } else if (
       (current?.hash ?? null) !== row.hash && current?.hash !== synced.get(key)?.hash
       && !(adoptTables.has(row.tbl) && !synced.has(key))
@@ -191,8 +195,6 @@ export function planPull(
 export function referencedLocalRows(local: BackupTables, received: readonly RemoteChange[]): RemoteChange[] {
   const rows = (tbl: SyncTable) => received.flatMap((row) => (row.tbl === tbl && !row.deleted ? [row.data] : []))
   const ids = (tbl: SyncTable) => new Set(rows(tbl).map((data) => pkOf(tbl, data)))
-  const setting = (key: string) => field(rows('settings').find((data) => field(data, 'key') === key), 'value')
-  const sessions = rows('sessions') as Session[]
   const pick = (tbl: SyncTable, wanted: ReadonlySet<unknown>) => {
     const have = ids(tbl)
     return local[tbl].flatMap((data): RemoteChange[] => {
@@ -203,23 +205,50 @@ export function referencedLocalRows(local: BackupTables, received: readonly Remo
     })
   }
 
-  const routines = pick('routines', new Set([...sessions.map((s) => s.routineId), setting('activeRoutineId')]))
-  const plans = pick('dietPlans', new Set([...rows('dietDays').map((d) => field(d, 'planId')), setting('defaultDietPlanId')]))
+  const owners = referencedOwners(rows)
+  const routines = pick('routines', owners.routines)
+  const plans = pick('dietPlans', owners.dietPlans)
+  const exerciseIds = usedExerciseIds(rows, [...rows('routines'), ...routines.map((row) => row.data)], [...rows('exercises'), ...local.exercises])
+  return [...routines, ...plans, ...pick('exercises', exerciseIds)]
+}
+
+/**
+ * 이 기기의 세션(아직 올리지 않은 것 포함)·루틴·식단 날·기구 메모·설정이 가리키는 루틴·식단 플랜·종목 키.
+ * adopt 첫 동기화가 이 키의 계정 삭제 표시는 따르지 않는다 — 기록 라벨이 id로 보이는 것은 데이터 손실이다.
+ */
+export function locallyReferencedKeys(local: BackupTables): Set<string> {
+  const rows = (tbl: SyncTable): unknown[] => local[tbl]
+  const owners = referencedOwners(rows)
+  const exercises = usedExerciseIds(rows, local.routines, local.exercises)
+  return new Set(([['routines', owners.routines], ['dietPlans', owners.dietPlans], ['exercises', exercises]] as const)
+    .flatMap(([tbl, wanted]) => [...wanted].flatMap((pk) => (typeof pk === 'string' ? [rowKey({ tbl, pk })] : []))))
+}
+
+/** 세션·활성 루틴 설정이 가리키는 루틴, 식단 날·기본 식단 설정이 가리키는 식단 플랜 */
+function referencedOwners(rows: (tbl: SyncTable) => unknown[]) {
+  const setting = (key: string) => field(rows('settings').find((data) => field(data, 'key') === key), 'value')
+  return {
+    routines: new Set([...(rows('sessions') as Session[]).map((s) => s.routineId), setting('activeRoutineId')]),
+    dietPlans: new Set([...rows('dietDays').map((d) => field(d, 'planId')), setting('defaultDietPlanId')]),
+  }
+}
+
+/** 세션·루틴·기구 메모가 쓰는 종목과, 그 종목의 카탈로그 대체 종목(한 단계, `lookup`에서 찾는다) */
+function usedExerciseIds(rows: (tbl: SyncTable) => unknown[], routines: readonly unknown[], lookup: readonly unknown[]): Set<unknown> {
   const exerciseIds = new Set<unknown>()
-  for (const key of usedKeys(sessions).recordKeys) exerciseIds.add(parseRecordKey(key).exerciseId)
-  for (const routine of [...rows('routines'), ...routines.map((row) => row.data)] as RoutineTemplate[]) {
+  for (const key of usedKeys(rows('sessions') as Session[]).recordKeys) exerciseIds.add(parseRecordKey(key).exerciseId)
+  for (const routine of routines as RoutineTemplate[]) {
     for (const id of routineExerciseIds(routine)) exerciseIds.add(id)
   }
   for (const note of rows('exerciseNotes')) {
     const key = field(note, 'recordKey')
     if (typeof key === 'string') exerciseIds.add(parseRecordKey(key).exerciseId)
   }
-  // 남는 종목의 카탈로그 대체 종목(한 단계)도 남긴다
-  const exercises = (ids: ReadonlySet<unknown>) => [...rows('exercises'), ...local.exercises].filter((e) => ids.has(pkOf('exercises', e)))
-  for (const exercise of exercises(new Set(exerciseIds)) as Exercise[]) {
+  const direct = new Set(exerciseIds)
+  for (const exercise of lookup.filter((e) => direct.has(pkOf('exercises', e))) as Exercise[]) {
     for (const sub of exercise.substitutes ?? []) exerciseIds.add(sub.exerciseId)
   }
-  return [...routines, ...plans, ...pick('exercises', exerciseIds)]
+  return exerciseIds
 }
 
 export const MASS_DELETE_LIMIT = 10

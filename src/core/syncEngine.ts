@@ -1,6 +1,6 @@
 import type { BackupTables } from './backup'
 import {
-  ADOPT_TABLES, isSyncedRemote, localSyncRows, massDeleteCount, MASS_DELETE_LIMIT, planPull, planPush, rowKey,
+  ADOPT_TABLES, isSyncedRemote, localSyncRows, locallyReferencedKeys, massDeleteCount, MASS_DELETE_LIMIT, planPull, planPush, rowKey,
   stableStringify, type DigestRow, type PullAction, type RemoteChange, type RemoteSyncRow,
   type SyncedEntry, type SyncKey, type LocalSyncRow,
 } from './syncPlan'
@@ -97,7 +97,9 @@ export async function runSyncCycle(deps: SyncDependencies): Promise<
   const inProgress = new Set(before.tables.sessions.filter((row) => !row.endedAt).map((row) => row.id))
   const local = await localSyncRows(before.tables, deps.digest)
   const synced = new Map(before.entries.map((entry) => [rowKey(entry), entry]))
-  const plan = planPull(pulled, local, synced, inProgress, meta.adoptRemote ? ADOPT_TABLES : undefined)
+  const plan = meta.adoptRemote
+    ? planPull(pulled, local, synced, inProgress, ADOPT_TABLES, locallyReferencedKeys(before.tables))
+    : planPull(pulled, local, synced, inProgress)
   const applied = deps.applyPull(meta.accountId, plan.actions)
 
   const after = deps.readSnapshot()
