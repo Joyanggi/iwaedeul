@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { regionLevels } from './bodyRegions'
@@ -42,5 +43,23 @@ describe('regionLevels — 볼륨·회복 보기가 같이 쓰는 영역 단계 
       const b = regionLevels([...list].reverse())
       for (const r of regions) expect(a(r)).toBe(b(r))
     }))
+  })
+})
+
+// 근육 지도 그림 교체(B1, 2026-12-10): 층 PNG 목록이 바뀌어도 가져오기가 빠지거나 남지 않는다.
+describe('muscleMapAssets — scripts/blender/muscle_map.py가 구운 층과 맞물림', () => {
+  const source = readFileSync('src/home/muscleMapAssets.ts', 'utf8')
+  it('assets/muscle-map의 PNG를 빠짐없이, 없는 파일 없이 가져온다', () => {
+    const imported = [...source.matchAll(/assets\/muscle-map\/([\w-]+\.png)'/g)].map(([, file]) => file).sort()
+    expect(imported).toEqual(readdirSync('assets/muscle-map').filter((file) => file.endsWith('.png')).sort())
+  })
+  it('윗가슴·어깨 층은 가슴·삼각근 층 뒤에 그려 그 위쪽·바깥쪽을 덮는다', () => {
+    const after = (top: string, under: string) => {
+      expect(source.indexOf(under)).toBeGreaterThan(-1)
+      expect(source.indexOf(top)).toBeGreaterThan(source.indexOf(under))
+    }
+    after('upperChest: frontUpperChest', 'chest: frontChest')
+    after('shoulders: frontShoulders', 'frontShoulders: frontFrontShoulders')
+    after('shoulders: backShoulders', 'rearShoulders: backRearShoulders')
   })
 })
