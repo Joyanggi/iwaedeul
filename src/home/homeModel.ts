@@ -81,6 +81,8 @@ export interface HomeModel {
   volume: { bars: MuscleBar[]; sessionCount: number; minSessionsToJudge: number }
   /** 아직 덜 회복된 부위(덜 된 것부터). 다 회복됐으면 빈 배열 */
   recovery: MuscleRecovery[]
+  /** 완료한 운동이 하나라도 있는가 — 회복 보기의 빈 문구를 가른다 */
+  everWorked: boolean
   cycle: { currentPhase: Phase; phase0: Phase0Progress; deload: DeloadState; minSessionsPerWeek: number }
   scores: { dayId: string; name: string; penalized: boolean; detail: string; scoreText: string }[]
 }
@@ -249,6 +251,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     week: { dots: weekDots(sessions, today), target: routine.weeklySessions ?? routine.days.length, strengthCount: strengthCountThisWeek(sessions, today), streak: weekStreak(sessions, today) },
     volume: { bars: volume.bars, sessionCount: volume.sessionCount, minSessionsToJudge: routine.rules.deloadMinSessionsPerWeek },
     recovery: muscleRecovery(sessions, routine, now).filter((r) => r.percent < RECOVERED_PERCENT),
+    everWorked: done.length > 0,
     cycle: { currentPhase, phase0, deload, minSessionsPerWeek: routine.rules.deloadMinSessionsPerWeek },
     scores: suggestion.scores.map((s) => ({
       dayId: s.dayId,

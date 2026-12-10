@@ -26,6 +26,8 @@ export const colorsIOS = {
     // 근육 볼륨 지도: 회색 몸 + 노랑→빨강 열 색(밝기도 함께 내려가 색약에서도 순서가 보인다)
     muscleBase: '#D9DBE1',
     heat: ['#FFC94D', '#FF9636', '#F25A2B', '#C81E3A'],
+    // 근육 회복 지도(PLAN v2.8 GR2): 볼륨 열 색과 다른 청록→남보라 계열. 진할수록 덜 회복됐고, 밝기도 내려가 순서가 보인다
+    recovery: ['#5CCDB9', '#2A8FB0', '#4A3FA6'],
     cardEdge: '#00000000',
     scrim: '#00000052',
   },
@@ -50,6 +52,8 @@ export const colorsIOS = {
     // 근육 볼륨 지도: 회색 몸 + 노랑→빨강 열 색(밝기도 함께 내려가 색약에서도 순서가 보인다)
     muscleBase: '#D3D4DA',
     heat: ['#FFC94D', '#FF9636', '#F25A2B', '#C81E3A'],
+    // 근육 회복 지도(PLAN v2.8 GR2): 볼륨 열 색과 다른 청록→남보라 계열. 진할수록 덜 회복됐고, 밝기도 내려가 순서가 보인다
+    recovery: ['#5CCDB9', '#2A8FB0', '#4A3FA6'],
     cardEdge: '#FFFFFF1F',
     scrim: '#0000008C',
   },

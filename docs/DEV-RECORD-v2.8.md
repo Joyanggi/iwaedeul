@@ -1,7 +1,7 @@
-# v2.8 글자 대신 그림으로 개발 기록 (PR①: GR1·GR5·GR3)
+# v2.8 글자 대신 그림으로 개발 기록 (PR①: GR1·GR5·GR3 · PR②: GR2)
 
 PLAN v2.8(`c2eb8f5`)의 PR①을 구현했다. 순서는 GR1 → GR5 → GR3(GR3가 GR5의 `Badge icon`을 쓴다). 저장 구조·백업 형식·판정 규칙은 그대로다.
-GR2·GR6·GR4는 PR②~④에서 이 문서에 절을 더한다. **실기기 빌드·설치·조작은 하지 않았다**(지휘자가 메인 작업 트리에서 한다) — 화면 확인 목록만 아래에 있다.
+GR6·GR4는 PR③·④에서 이 문서에 절을 더한다(GR2는 맨 아래 "PR② — GR2" 절). **실기기 빌드·설치·조작은 하지 않았다**(지휘자가 메인 작업 트리에서 한다) — 화면 확인 목록만 아래에 있다.
 
 ## 이 환경에서 확인된 제약
 
@@ -10,6 +10,7 @@ GR2·GR6·GR4는 PR②~④에서 이 문서에 절을 더한다. **실기기 빌
 3. ESLint는 안 쓰는 변수도 막고, quality-scan은 파일이 다른 같은 함수 이름을 막는다(v2.7 제약 3).
 4. 이 워크트리에는 `ios/`·`.env.local`이 없다(CNG, gitignore). `npm run check`의 번들 단계는 `npx expo export`라 이것 없이 돈다. 실기기 빌드는 메인 체크아웃의 `.env.local`을 복사하고 `APPLE_TEAM_ID`를 환경변수로 줘야 한다. 실기기 빌드가 만드는 `ios/`는 vitest가 읽으므로 검사 전에 지운다.
 5. **Xcode 27.2 빌드 절차(v2.7 제약 5):** `npm ci` 뒤 ExpoSQLite 명시적 모듈 빌드가 `_Builtin_stdarg` 오류로 실패한다. 빌드 때 `XCODE_XCCONFIG_FILE`로 `SWIFT_ENABLE_EXPLICIT_MODULES = NO`를 넣은 xcconfig를 준다(레포 설정은 그대로, 2026-12-10). 2026-12-10에 더 확인된 것: `npm ci` 뒤에는 `cd ios && pod install`을 **먼저** 한다 — 빠지면 `expo-sqlite/ios/sqlite3.h`가 없어 SDK sqlite3로 풀린 낡은 모듈이 공유 캐시 `~/Library/Developer/Xcode/DerivedData/ModuleCache.noindex`에 남고, 그 뒤 `exsqlite3_*` 오류가 63개 난다. 이미 났으면 그 `ModuleCache.noindex`를 지운다(프로젝트 DerivedData 삭제로는 안 고쳐진다). `expo run:ios --no-install`은 pod 설치 생략이지 앱 설치 생략이 아니다(빌드 뒤 기기에 설치된다).
+6. **72시간 안에 루틴을 바꾸면 회복 지도가 이전 루틴 부위를 빠뜨린다**(기존 제약, 검토 P1). `muscleRecovery`는 지금 사용 중인 루틴에서만 계획 줄을 찾는다(`routineExerciseOfEntry(routine, …)`). 계산을 바꾸면 R18 범위라 고치지 않았다 — 지도가 "모든 부위가 회복됐어요"라고 잘못 말할 수 있다. 별도 이슈 후보(PLAN 7절).
 
 ## 범위 표
 
@@ -149,3 +150,117 @@ Important 0 · Nit 3 · Pre-existing 0. 세 건 모두 `e416442`에서 반영했
 ## 리뷰어에게 묻는 것
 
 - `SwipeToDelete`에 PLAN에 없는 `flat` 속성을 더한 것(위 "PLAN GR1 설계표와 다른 점")이 맞는지.
+
+
+---
+
+# PR② — GR2 (오늘 탭: 근육 회복을 몸 그림으로)
+
+기준 `main` acd88ff(PR① 머지 포함). 저장 구조·백업 형식·`muscleRecovery` 공식은 그대로다. **실기기 빌드·설치·조작은 하지 않았다**(지휘자가 한다).
+
+## GR2 범위 표
+
+| 커밋 | 바뀐 파일 | 새 테스트 |
+|---|---|---|
+| `76acca2` | `src/core/recovery.ts`(`recoveryLevel`), `src/home/bodyRegions.ts`(새 — `Region`·`bodyRegion`·`regionLevels`), `src/home/MuscleMap.tsx`(`MuscleVolumeMap.tsx`를 이름 바꿔 확장), `src/home/homeModel.ts`(`everWorked`), `src/app/(tabs)/index.tsx`, `src/ui/palette.ios.ts`(`recovery`), `README.md`(두 줄), 테스트 6파일 | 25 (`recovery.test` 2 · `properties` 3 · `bodyRegions.test`(새 파일) 7 · `palette.test` 6 · `homeModel.test` 1 · `app-scans` 6) |
+| `/code-review` 반영 | (이 기록 커밋) `recovery.test.ts` 테스트 이름·단언 정리, 이 문서 | 0 |
+
+PLAN과 다른 점(설계 판단 아님, 부품 모양):
+- 컴포넌트를 `MuscleMap`으로 이름 바꿨다(보기가 둘이 돼서 "볼륨"만 가리키던 이름이 틀려졌다). 안에 `FigurePair`·`Chip`·`Legend`(두 보기가 같이 쓰는 부품)와 `RecoveryView`·`VolumeView`를 뒀다.
+- 회복 범례는 몸 색 + 회복 3칸(볼륨 범례가 몸 색 + 열 4칸인 것과 같은 짜임).
+- 회복 색 값: 청록 `#5CCDB9` → 파랑 `#2A8FB0` → 남보라 `#4A3FA6`(볼륨 열 색과 다른 계열, 밝기 내려감). 몸 색 대비 1.39·2.68·5.94(라이트 `muscleBase`), 이웃 단계 대비 1.93·2.21. 다크 `muscleBase`(`#D3D4DA`)에서도 1.30·2.51·5.56. 다크 값은 라이트와 같고(몸 그림 자체가 두 테마에서 밝은 회색 몸이라) 테스트는 각각 잰다.
+- `muscleRecovery`가 이미 퍼센트 낮은 순이라 칩 순서는 그대로 쓴다.
+
+## 테스트 ↔ PLAN 검증 대응
+
+| PLAN 검증 | 테스트 |
+|---|---|
+| `recoveryLevel` 경계 90→0 … 100→0 | `recovery.test.ts` "경계: 90→0, 89→1, 60→1, 59→2, 30→2, 29→3, 0→3, 100→0" |
+| 운동 직후 3 / 시간 지난 뒤 단계 / 72시간 넘으면 없음 | `recovery.test.ts` "운동 직후는 3단계, 30시간 뒤(…58%)는 2단계, 가슴 3세트 24시간 뒤(…67%)는 1단계, 72시간이 넘으면 목록에 없다" (PLAN 예시의 "6세트 30시간 63%"는 픽스처의 세트 수와 맞지 않아 실제 세트 수로 다시 셌다) |
+| 속성: 0~3, 단조 비증가, 0은 90 이상일 때뿐 | `properties.test.ts` "속성: 회복 단계" 셋 |
+| 대체 운동은 원 종목 부위로 센다 | 기존 `muscleRecovery` 테스트를 다시 돌려 통과(수정 없음) |
+| 팔 → biceps·triceps 모두 | `bodyRegions.test.ts` "넓은 영역 "팔"…" |
+| 가슴 1·흉근 3 → chest 3 | "같은 영역에 두 부위가 겹치면 큰 단계…" |
+| 전신 → 모든 영역 0 | "영역이 없는 부위("전신")는…" |
+| 어깨 2·후면 어깨 1 → rear 1, front 2 | "자기 값이 넓은 영역보다 먼저다…" |
+| 속성(`regionLevels`): 최댓값 이하·0 이상, 순서 불변 | `bodyRegions.test.ts` 속성 둘 |
+| 가슴 직후 chest 3 | "운동 직후 가슴(회복 3단계)은 chest 3" |
+| 완료 운동 있음/없음 문구 | `homeModel.test.ts` "GR2 everWorked…" + `app-scans` "문구가 10.1 확정 원문 그대로다" |
+| 볼륨 보기는 v2.7과 같은 그림·칩·범례 | `app-scans` "회복 보기는 …볼륨 보기는 heat 색을 쓴다" + 코드 리뷰가 "이전 level 식과 새 식이 같음"을 확인(`min(4, ceil(4·영역 최댓값/max))` = 부위별 단계의 영역 최댓값, 단조 증가라 같다) — 시각은 실기기 |
+| `palette.test.ts` 대비 하한(라이트·다크 각각) | `palette.test.ts` "iOS 팔레트: light/dark 회복 지도 색" 3개씩 |
+| 기본 보기 회복, 저장 안 함, 옛 "근육 회복" 섹션 지움 | `app-scans` "섹션 "근육 지도"에 Segmented…", "오늘 탭의 옛 "근육 회복" 글자 목록 섹션이 없고…" |
+| 보이스오버 label | `app-scans` "보이스오버: 그림은 묶음 하나의 label로…" |
+
+## 과거 판정 불변 확인 (PLAN 4절)
+
+`git diff main -- src/core/recovery.ts`: **줄을 더한 것뿐**(삭제·수정 0). `muscleRecovery`·`RECOVERED_PERCENT`·`MuscleRecovery` 줄은 그대로고 파일 끝에 `recoveryLevel`(주석 4줄 + 함수 3줄)이 더해졌다.
+
+```
+@@ -33,3 +33,11 @@ export function muscleRecovery(...)
+   return [...out.values()].sort((a, b) => a.percent - b.percent || a.muscle.localeCompare(b.muscle))
+ }
++
++/** ...회복 퍼센트를 지도 색 단계로... */
++export function recoveryLevel(percent: number): 0 | 1 | 2 | 3 {
++  return percent >= RECOVERED_PERCENT ? 0 : percent >= 60 ? 1 : percent >= 30 ? 2 : 3
++}
+```
+
+## 결함 복원 표 (되살리고 → 실패 확인 → `cmp`로 원상복구, 모두 복구 확인)
+
+| # | 되살린 결함 | 실패한 테스트 |
+|---|---|---|
+| 1 | `recoveryLevel`의 `>= 60`을 `> 60`으로 | `recovery.test.ts` "경계: 90→0, 89→1, 60→1, …" |
+| 2 | `>= RECOVERED_PERCENT`를 `>`로(90이 1단계) | 같은 경계 테스트 |
+| 3 | `regionLevels`의 큰 단계 `Math.max`를 `Math.min`으로 | `bodyRegions.test.ts` "같은 영역에 두 부위가 겹치면 큰 단계…" |
+| 4 | `regionLevels`에서 넓은 영역(`broad`)을 자기 값보다 먼저 | `bodyRegions.test.ts` "자기 값이 넓은 영역보다 먼저다…" |
+| 5 | `recovery` 색을 몸 색과 거의 같은 값으로 | `palette.test.ts` 회복 지도 색 4건(라이트·다크 각 2) |
+| 6 | `everWorked`를 늘 `false`로 | `homeModel.test.ts` "GR2 everWorked…" |
+
+## 변이 테스트
+
+대상 `src/core/recovery.ts`. `npm run mutation`이 제약 1(Stryker dry-run 실패: `.stryker-tmp/sandbox/drizzle/0001_sync_ledger.sql` 파싱 오류, 종료 코드 1)로 점수를 못 낸다. 위 결함 복원 1·2번(새 함수의 두 경계)으로 대신했고 `.stryker-tmp/`는 지웠다. `bodyRegions.ts`는 `src/core` 밖이라 변이 대상이 아니다(3·4번 복원과 속성 테스트로 대신).
+
+## 수정표 밖
+
+없음. 기존 테스트는 하나도 고치지 않았다(`muscleRecovery` 기존 테스트·`homeModel` 골든 모두 그대로 통과).
+
+## 실행 결과
+
+- `npm run check` 전체 통과: 흔적 검사·경계·린트·knip·타입·테스트·번들(`npx expo export`) 모두 "통과", 끝 줄 "검사 통과".
+- `npx vitest run`: **Test Files 108 passed (108) · Tests 1957 passed (1957)**(PR① 1932 + 새 테스트 25, 새 테스트 파일 1개 `bodyRegions.test.ts`).
+- RELIABILITY(main 판본) 방아쇠: R11(`Segmented` 이름 "근육 지도 보기", 값 "회복"·"이번 주 볼륨" — 상태와 동작을 번갈아 말하는 글자 없음, 칩은 `accessibilityState.selected`), R12(`recovery` 토큰은 `palette.ios.ts`에만 있고 화면 파일에 hex 없음 — `app-scans` 색 스캔 통과, 다크를 따로 잼), R18(공식·단계 diff 없음, 위 절).
+
+## `/code-review high` 반영
+
+Important 0 · Nit 1 · Pre-existing 2.
+
+| 지적 | 처리 |
+|---|---|
+| Nit: `recovery.test.ts` 테스트 이름("need 48시간, 63%, 1단계")과 본문("52시간, 58%, 2단계")이 어긋남 | 이름·단언을 실제 세트 수 기준으로 다시 썼다(위 대응표) |
+| Pre-existing: `bodyRegion`이 "대퇴이두(근)"을 이두(`biceps`)로 분류한다(`/이두/`가 햄스트링 검사보다 먼저). 옛 `MuscleVolumeMap`에서 그대로 옮긴 규칙 | 고치지 않는다(옮긴 것, 범위 밖). 번들 시드의 부위 이름에는 "대퇴이두"가 없다(커스텀 루틴에서만). 별도 이슈 후보 |
+| Pre-existing: 영역 레이어가 알파벳순이라 `shoulders`가 `frontShoulders`·`rearShoulders` 위에 그려진다 | 마스크가 겹치지 않는 것을 확인했다 — `scripts/blender/figure.py:140`이 꼭짓점마다 영역 **하나**만 정한다(`frontShoulders`·`rearShoulders`·`shoulders` 택일). 겹침이 없어 그리는 순서가 결과를 바꾸지 않는다. 실기기에서 어깨 + 후면 어깨 단계가 다를 때를 한 번 본다 |
+
+## 하지 않은 것
+
+- 72시간 안에 루틴을 바꿀 때 이전 루틴 부위가 빠지는 기존 제약(검토 P1)은 계산을 바꾸지 않았다(제약 6, 별도 이슈).
+- 회복 퍼센트를 Day 제안에 쓰기, 회복 수동 조정, 유산소 회복, 몸 그림 돌리기 — PLAN 범위 제외.
+- GR6·GR4는 손대지 않았다. push·PR 없음.
+
+## 실기기 확인 목록 (지휘자 — `verify-device`, 라이트·다크 · 글자 크게)
+
+오늘 탭 "근육 지도":
+- **첫 사용(완료한 운동 0)**: 기본이 "회복", 몸은 기본 색, 칩 자리에 "운동을 마치면 부위별 회복이 여기에 보여요.", 범례 "회복됨 ▭▭▭▭ 지침", 맨 아래 계산 설명 한 줄.
+- **회복 중 부위 0개**(완료 운동은 있고 72시간·90%가 지남): "모든 부위가 회복됐어요.", 몸은 기본 색.
+- **1개 / 8개**: 칩이 퍼센트 낮은 순, 8개에서 줄바꿈이 어색하지 않은가. 칩을 누르면 "가슴 · 회복 45% · 약 20시간 뒤 90%" 한 줄, 다시 누르면 접힌다. 칩 높이 44.
+- **운동 직후**: 방금 한 부위가 가장 진한 남보라(3단계), 시간이 지나며 파랑·청록으로 옅어지는가. 볼륨 보기의 노랑→빨강과 헷갈리지 않는가.
+- **넓은 영역**: "팔"·"어깨"·"하체"로 계획된 부위가 이두·삼두·전면/후면 어깨·대퇴사두·햄스트링에 모두 칠해지는가. 어깨 + 후면 어깨 단계가 다를 때 뒤에서 후면 어깨가 자기 단계로 보이는가(리뷰 지적 2).
+- **보기 전환**: "이번 주 볼륨"을 누르면 v2.7과 같은 그림·칩·범례·"부위별 세트와 목표" 접기. 앞뒤로 전환해도 깨지지 않고, 화면을 나갔다 오면 다시 "회복"이 기본.
+- **글자 크게**: `Segmented`가 세로 라디오 목록으로 바뀌는가. 칩·범례·설명이 잘리지 않는가.
+- **다크**: 회복 3색이 몸 색(밝은 회색) 위에서 구분되는가, 범례 막대가 보이는가.
+- **좁은 폭(SE)**: 몸 그림 둘이 한 줄에 들어가고, 칩 줄바꿈이 괜찮은가.
+- **보이스오버**: 그림 묶음이 "가슴 회복 45%, 등 회복 70%"(없으면 "모든 부위가 회복됐습니다")로 읽히고, 칩은 "가슴 회복 45%, 남은 시간 보기", 선택 상태가 읽히는가. `Segmented`가 "근육 지도 보기"로 읽히는가.
+
+## 리뷰어에게 묻는 것
+
+- 회복 색 값(청록→파랑→남보라)이 PLAN 사람 결정 3(다른 계열)에 맞는지. 값은 구현자가 정하는 자리였다.
