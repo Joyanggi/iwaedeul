@@ -165,3 +165,36 @@ describe('app-scans: 루틴 카드 (v2.8 GR1)', () => {
     expect(read('src/ui/Collapsible.tsx')).toMatch(/<Text strong style=\{\{ minWidth: 0 \}\}>\{title\}<\/Text>\s+\{description\}\s+<\/Pressable>/)
   })
 })
+
+// ── PLAN v2.8 GR5: 운동 방식 표기 — 화면은 주력·감각·코어, 데이터 값은 A·B·core ──
+describe('app-scans: 운동 방식 표기 (v2.8 GR5)', () => {
+  const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
+  it('화면 글자에 "A그룹·B그룹·운동 그룹"이 남지 않는다 (주석·src/core·테스트 제외)', () => {
+    const screens = ['src/app/', 'src/session/', 'src/routine/', 'src/records/', 'src/home/', 'src/settings/'].flatMap((dir) => nonTest(dir))
+    expect(screens.filter((f) => /A그룹|B그룹|운동 그룹/.test(stripComments(f.text))).map((f) => f.path)).toEqual([])
+  })
+  it('편집 시트: 접기 제목 "운동 방식과 메모"(유산소는 "운동 메모"), Segmented 이름 "운동 방식", 고른 방식의 뜻 줄', () => {
+    const src = read('src/routine/RoutineExerciseSheet.tsx')
+    expect(src).toContain("line.cardio ? '운동 메모' : '운동 방식과 메모'")
+    expect(src).toMatch(/<Segmented label="운동 방식" values=\{groups\.map\(\(group\) => EXERCISE_STYLE\[group\]\.label\)\}/)
+    expect(src).toMatch(/\{EXERCISE_STYLE\[line\.group\]\.hint\}/)
+    expect(src).toMatch(/\{!line\.cardio && <>/)
+    // 감각(두 번째)을 고르면 저장되는 값은 'B' — 칸 순서와 데이터 값 순서가 같다
+    expect(src).toContain("const groups = ['A', 'B', 'core'] as const")
+    expect(src).toMatch(/patch\(\{ group: groups\[index\] \}\)/)
+  })
+  it('설정: "주력 종목 이완 시간"(제목·Segmented 이름 둘 다)이고 저장 키 aEccentricSec은 그대로다', () => {
+    const src = read('src/app/(tabs)/settings.tsx')
+    expect(src.match(/주력 종목 이완 시간/g)).toHaveLength(2)
+    expect(src).toContain("'aEccentricSec'")
+  })
+  it('운동 화면: 방식 배지는 섞인 운동(hasMixedStyles)에서만 목표 배지 줄 맨 앞에 붙는다', () => {
+    const src = read('src/app/workout.tsx')
+    expect(src).toMatch(/const mixedStyles = hasMixedStyles\(/)
+    expect(src).toMatch(/\{mixedStyles && <Badge icon=\{EXERCISE_STYLE\[line\.group\]\.icon\} label=\{EXERCISE_STYLE\[line\.group\]\.label\} \/>\}\s+<Badge label=\{line\.openReps/)
+  })
+  it('Badge의 아이콘은 글자 크기·글자 색이고 Icon이 보이스오버에서 빠져 있다(label만 읽힌다)', () => {
+    expect(read('src/ui/Badge.tsx')).toMatch(/<Icon name=\{icon\} size=\{t\.type\.caption1\} color=\{colors\.onMuted\} \/>/)
+    expect(read('src/ui/Icon.tsx')).toMatch(/accessible=\{false\}/)
+  })
+})

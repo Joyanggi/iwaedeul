@@ -35,6 +35,7 @@ import { nextPendingExercise, isPendingExercise, setOrdinal } from '../core/focu
 import { ExerciseHistoryRows } from '../session/ExerciseHistoryRows'
 import { restFor, startRest, stopRest, useRestCountdown, type RestState } from '../session/rest'
 import { restNotice } from '../session/nextSet'
+import { EXERCISE_STYLE, hasMixedStyles } from '../session/exerciseStyle'
 import { SetInputs } from '../session/SetInputs'
 import { TempoGuide, type GuideRequest } from '../session/TempoGuide'
 import { WorkoutSummary } from '../session/WorkoutSummary'
@@ -180,6 +181,8 @@ export default function WorkoutScreen() {
   const upcoming = nextPendingExercise(workout.entries, visibleIndex)
   const restEntry = focus && focusedEntry && !focusedEntry.skipped && !focusedEntry.cardio ? focusedEntry
     : scheduledWork.find((entry) => doneSets(entry).length < workSetRows(entry))
+  // 방식(주력·감각·코어)이 섞인 운동에서만 카드에 방식 배지를 붙인다 — 계획 줄을 못 찾은 종목·유산소는 세지 않는다
+  const mixedStyles = hasMixedStyles(workout.entries.map((entry) => shownRoutine ? routineExerciseOfEntry(shownRoutine, entry, workout.dayId) : undefined))
   const exerciseName = (key: string) => exerciseLabel(catalog, parseRecordKey(key).exerciseId)
   // 주차형은 같은 주차의 Day만 — 42개 Day가 다 나오지 않게 (WK1)
   const addChoices = shownRoutine?.days.filter((candidate) => day?.week === undefined || candidate.week === day.week).flatMap((candidate) => candidate.exercises.flatMap((line) => {
@@ -401,6 +404,7 @@ export default function WorkoutScreen() {
           <Badge tone="accent" label={`새 기록 · ${PR_LABEL[prHit.kind]} ${prValue(prHit)}`} />
         </PopIn>}
         {line && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
+          {mixedStyles && <Badge icon={EXERCISE_STYLE[line.group].icon} label={EXERCISE_STYLE[line.group].label} />}
           <Badge label={line.openReps ? '횟수 자유' : `목표 ${line.repMin}~${line.repMax}회`} />
           {line.targetRir && <Badge label={targetRirText(line.targetRir)} />}
           <Badge label={`휴식 ${mmss(line.restSec)}`} />
