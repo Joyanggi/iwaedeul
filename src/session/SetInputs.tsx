@@ -1,17 +1,9 @@
-import { useMemo, useState } from 'react'
-import { Animated, PanResponder, Pressable, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import type { SetRecord } from '../core/types'
 import { formatWeight, stepDown, stepUp, type WeightScale } from '../core/weightScale'
-import { Button, Icon, Text, useTheme } from '../ui'
+import { Button, Icon, SwipeToDelete, Text, useTheme } from '../ui'
 import { NumberField } from '../ui/Fields'
 import { MIN_TOUCH } from '../ui/theme'
-
-const TRASH_WIDTH = 72
-
-function settle(offset: Animated.Value) {
-  offset.flattenOffset()
-  offset.stopAnimation((value) => Animated.spring(offset, { toValue: value > TRASH_WIDTH / 2 ? TRASH_WIDTH : 0, useNativeDriver: false, bounciness: 0 }).start())
-}
 
 export function SetInputs({ set, label, scale, patch, follow, toggle, remove, guide, rir, active, previous }: {
   set: SetRecord
@@ -30,21 +22,6 @@ export function SetInputs({ set, label, scale, patch, follow, toggle, remove, gu
 }) {
   const t = useTheme()
   const showRir = rir && !set.warmup
-  const [offset] = useState(() => new Animated.Value(0))
-  const swipe = !!remove
-  // 오른쪽으로 밀면 왼쪽에 휴지통이 드러난다. 세로 스크롤과 다투지 않게 가로로 분명히 밀 때만 잡는다
-  const pan = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => swipe && Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-    onPanResponderTerminationRequest: () => false,
-    // 움직이기 시작한 자리(닫힘 0, 열림 TRASH_WIDTH)를 offset에 접어 두고 손가락 이동만 더한다
-    onPanResponderGrant: () => offset.extractOffset(),
-    onPanResponderMove: (_, g) => offset.setValue(g.dx),
-    // 빠른 밀기는 move 이벤트가 거의 없이 끝날 수 있어 놓은 자리를 한 번 더 맞춘다
-    onPanResponderRelease: (_, g) => { offset.setValue(g.dx); settle(offset) },
-    onPanResponderTerminate: () => settle(offset),
-  }), [offset, swipe])
-  const removeNow = () => { offset.setValue(0); remove?.() }
-
   const stepper = (field: 'weight' | 'reps') => {
     const weight = field === 'weight'
     const name = weight ? '무게' : '반복수'
@@ -106,15 +83,5 @@ export function SetInputs({ set, label, scale, patch, follow, toggle, remove, gu
     </View>
   </View>
 
-  if (!remove) return row
-  // 휴지통은 손으로는 밀어야 보이지만 보이스오버에서는 늘 버튼으로 잡힌다
-  return <View style={{ borderRadius: t.radius.container, overflow: 'hidden' }}>
-    <Animated.View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: TRASH_WIDTH, opacity: offset.interpolate({ inputRange: [0, 12], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label} 삭제`} onPress={removeNow}
-        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.error.muted }}>
-        <Icon name="trash" color={t.colors.error.onMuted} />
-      </Pressable>
-    </Animated.View>
-    <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: offset.interpolate({ inputRange: [0, TRASH_WIDTH * 1.3], outputRange: [0, TRASH_WIDTH * 1.3], extrapolate: 'clamp' }) }] }}>{row}</Animated.View>
-  </View>
+  return <SwipeToDelete enabled={!!remove} label={`${label} 삭제`} onDelete={() => remove?.()}>{row}</SwipeToDelete>
 }

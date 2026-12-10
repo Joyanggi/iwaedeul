@@ -74,8 +74,8 @@ export default function SettingsScreen() {
             onChange={(i) => { if (COUNT_IN_OPTIONS[i]) set('tempoCountInSec', COUNT_IN_OPTIONS[i]) }} />
         </View>
         <View style={{ gap: t.space[1] }}>
-          <Text variant="footnote" tone="secondary" strong>A그룹 이완 시간</Text>
-          <Segmented label="A그룹 이완 시간" values={A_ECCENTRIC_OPTIONS.map((s) => `${s}초`)} selectedIndex={A_ECCENTRIC_OPTIONS.findIndex((s) => s === settingValue<number>(settings, 'aEccentricSec', DEFAULT_A_ECCENTRIC))}
+          <Text variant="footnote" tone="secondary" strong>주력 종목 이완 시간</Text>
+          <Segmented label="주력 종목 이완 시간" values={A_ECCENTRIC_OPTIONS.map((s) => `${s}초`)} selectedIndex={A_ECCENTRIC_OPTIONS.findIndex((s) => s === settingValue<number>(settings, 'aEccentricSec', DEFAULT_A_ECCENTRIC))}
             onChange={(i) => { if (A_ECCENTRIC_OPTIONS[i]) set('aEccentricSec', A_ECCENTRIC_OPTIONS[i]) }} />
         </View>
         <View style={{ gap: t.space[1] }}>

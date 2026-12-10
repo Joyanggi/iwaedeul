@@ -23,6 +23,13 @@ const HISTORY_METRICS = [
 const periods = ['최근 30일', '최근 90일', '전체 기간']
 const sorts = ['루틴 순서', '기록 많은 순', '기록 적은 순']
 
+/** 근력 막대·유산소 점은 달력 칸과 범례가 같이 쓰는 도형이다. 식단은 칸 전체의 테두리라 범례에서는 같은 색 테두리를 작은 칸으로 그린다(글자 기호는 실제 모양과 달랐다) */
+function CalendarMark({ kind, color }: { kind: 'strength' | 'cardio' | 'diet'; color: string }) {
+  const t = useTheme()
+  if (kind === 'diet') return <View style={{ height: t.space[3], width: t.space[3], borderRadius: t.radius.inner, borderWidth: 1, borderColor: color }} />
+  return <View style={{ height: t.space[1], width: kind === 'strength' ? t.space[2] : t.space[1], borderRadius: t.radius.inner, backgroundColor: color }} />
+}
+
 export default function HistoryScreen() {
   const router = useRouter()
   const t = useTheme()
@@ -106,8 +113,8 @@ export default function HistoryScreen() {
               <Text numeric variant="footnote" strong={chosen || cell.date === today} style={{ color: foreground }}>{Number(cell.date.slice(8))}</Text>
               {/* 근력(막대)과 유산소(점)를 함께 한 날은 둘 다 그린다 */}
               <View style={{ height: t.space[1], flexDirection: 'row', gap: t.space[0.5] }}>
-                {strength && <View style={{ height: t.space[1], width: t.space[2], borderRadius: t.radius.inner, backgroundColor: chosen ? foreground : t.colors.textAccent }} />}
-                {cardio && <View style={{ height: t.space[1], width: t.space[1], borderRadius: t.radius.inner, backgroundColor: chosen ? foreground : t.colors.textAccent }} />}
+                {strength && <CalendarMark kind="strength" color={chosen ? foreground : t.colors.textAccent} />}
+                {cardio && <CalendarMark kind="cardio" color={chosen ? foreground : t.colors.textAccent} />}
               </View>
             </Pressable>
           })}
@@ -122,7 +129,12 @@ export default function HistoryScreen() {
           <Text variant="footnote" tone="secondary" numeric><Text strong>{monthSets}세트</Text> 완료</Text>
         </View>
         {days.some((cell) => cell.sessions.length > 0 || stats.partialDates.has(cell.date) || (stats.byDate.has(cell.date) && stats.byDate.get(cell.date) !== 'unlogged')) &&
-          <Text variant="caption1" tone="secondary">━ 근력 · • 유산소 · □ 식단</Text>}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: t.space[4], rowGap: t.space[1] }}>
+            {([['strength', '근력'], ['cardio', '유산소'], ['diet', '식단']] as const).map(([kind, name]) => <View key={kind} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
+              <CalendarMark kind={kind} color={kind === 'diet' ? t.colors.accent : t.colors.textAccent} />
+              <Text variant="caption1" tone="secondary">{name}</Text>
+            </View>)}
+          </View>}
       </Panel>
     </Section>
     <Section><Panel>

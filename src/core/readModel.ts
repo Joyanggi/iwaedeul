@@ -74,6 +74,17 @@ export function pickActiveRoutine(
   return [...routines].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0]
 }
 
+/** 운동 기록이 하나라도 연결된 루틴 id — 화면의 "기록 있음"과 밀어서 삭제 판단이 이 한 곳을 쓴다 */
+export function usedRoutineIds(sessions: Session[]): Set<string> {
+  return new Set(sessions.map((s) => s.routineId))
+}
+
+/** 밀어서 지울 수 있는 루틴 id — 사용 중이 아니고 연결된 운동 기록이 없는 것. 저장 계층(`deleteRoutine`)의 거절 조건과 같게 맞춘다(PLAN v2.8 GR1) */
+export function deletableRoutineIds(routines: RoutineTemplate[], sessions: Session[], activeId: string | undefined): Set<string> {
+  const used = usedRoutineIds(sessions)
+  return new Set(routines.filter((r) => r.id !== activeId && !used.has(r.id)).map((r) => r.id))
+}
+
 /** 진행 중(endedAt 없음) 세션 — `startedAt` 내림차순 첫 번째 (옛 `getOpenSession`) */
 export function pickOpenSession(sessions: Session[]): Session | undefined {
   return sessions

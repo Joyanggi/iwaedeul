@@ -63,9 +63,11 @@ export function ButtonRow({ items }: { items: {
   accessibilityLabel?: string
   icon?: IconName
   iconOnly?: boolean
+  /** 고른 항목은 채움 색(primary)과 접근성 선택 상태로 보인다 — 제목에 ✓를 붙이면 누를 때 버튼 폭이 변한다 */
+  selected?: boolean
 }[] }) {
   const t = useTheme()
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
-    {items.map(({ title, ...item }) => <Button key={title} title={title} variant="secondary" {...item} />)}
+    {items.map(({ title, selected, ...item }) => <Button key={title} title={title} variant={selected ? 'primary' : 'secondary'} selected={selected} {...item} />)}
   </View>
 }

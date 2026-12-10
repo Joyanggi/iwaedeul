@@ -11,6 +11,7 @@ import { routineSubstitutes } from '../core/substitute'
 import { rirInputProblem } from '../core/weekly'
 import { exerciseMuscles, parseRecordKey, type Exercise, type RoutineDay, type RoutineExercise, type RoutineTemplate, type Session } from '../core/types'
 import { newId } from '../platform/id'
+import { EXERCISE_STYLE } from '../session/exerciseStyle'
 import { currentRecords, removeCustomExercise, saveCustomExercise } from '../state/store'
 import { Button, Collapsible, Divider, Icon, LabeledField, ListRow, NumberField, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
 import { MIN_TOUCH } from '../ui/theme'
@@ -167,9 +168,12 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
             </Panel>
           </Section>
           <Section>
-            <Collapsible title={line.cardio ? '운동 메모' : '운동 그룹과 메모'}><Panel>
-              {!line.cardio && <Segmented label="운동 그룹" values={['A', 'B', '코어']} selectedIndex={groups.indexOf(line.group)}
-                onChange={(index) => { if (groups[index]) patch({ group: groups[index] }) }} />}
+            <Collapsible title={line.cardio ? '운동 메모' : '운동 방식과 메모'}><Panel>
+              {!line.cardio && <>
+                <Segmented label="운동 방식" values={groups.map((group) => EXERCISE_STYLE[group].label)} selectedIndex={groups.indexOf(line.group)}
+                  onChange={(index) => { if (groups[index]) patch({ group: groups[index] }) }} />
+                <Text variant="footnote" tone="secondary">{EXERCISE_STYLE[line.group].hint}</Text>
+              </>}
               <LabeledField label="운동 메모" value={line.note} onChange={(note) => patch({ note })} multiline />
             </Panel></Collapsible>
           </Section>
