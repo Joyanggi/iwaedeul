@@ -1,7 +1,7 @@
 # v2.7 개인 루틴·식단을 사용자 데이터로 옮기기 개발 기록 (PR①: PD0·PD1)
 
 PLAN v2.7(`81a4d7b`)의 PR①을 구현했다. 앱 동작은 바뀌지 않는다(코어 함수와 테스트만). PD2~PD5는 PR②·③에서 이 문서에 절을 더한다.
-**원본 정의 커밋(PLAN 3.4)은 PR②·③에서 적는다** — PR② 직전 `gymbox.ts`의 커밋, PR③ 직전 `routine-v2.4.json`·`diet-plans.json`의 커밋.
+**원본 정의 커밋(PLAN 3.4)** — 짐박스: PR② 직전 `8ae60d9:src/core/gymbox.ts`(마지막 변경 `a7e3acc`). 피지크·식단: PR③에서 적는다.
 
 ## 이 환경에서 확인된 제약
 
@@ -95,3 +95,117 @@ PLAN v2.7(`81a4d7b`)의 PR①을 구현했다. 앱 동작은 바뀌지 않는다
 
 1. PD0의 `gymbox-hip-thrust` id 예외(위 설계 메모)가 "지어낸 입력" 원칙에 비춰 괜찮은지.
 2. `legacyData.ts`가 `routineEdit`·`readModel`을 import한다(`backup.ts`는 type import만). PR②에서 `backup.ts`가 `legacyData.ts`를 import할 때 순환이 생기지 않는지 — 현재는 `backup → validateRoutine`뿐이고 `legacyData → backup`은 type 전용이다.
+
+---
+
+# PR②: PD2·PD3 (2026-12-10, **2026-12-21 이후 머지**)
+
+## 범위 표
+
+| 작업 | 커밋 | 바뀐 파일 |
+|---|---|---|
+| PD2 | `064d7fb` | `syncPlan.ts`(`ADOPT_TABLES`·`planPull` adopt·`referencedLocalRows`), `syncEngine.ts`(`adoptRemote`), `syncStore.ts`(`markSyncAdopt`·참조 보존), `records.ts`(`applyLegacyUpgrade`), `store.ts`, `backup.ts`(부기 키 2), `legacyData.ts`(`OWNED_DATA_VERSION`·`isLegacyRoutine`), README, 새 `src/db/ownedData.test.ts` (9파일) |
+| PD3 | `1531601` | 판정 재배선(`progression`·`prefill`·`exportMarkdown`·`sessionFactory`·`startWorkout`·`homeModel`·`WorkoutSummary`·`workout`·`analysis`), 지움(`gymbox.ts`·`gymbox.test.ts`·`GymboxProgram.tsx`·`program` 타입·설치·동기화 제외), `parseBackup` 변환 연결, `writeCustomExercise`, 종목 시트, `cardio.ts`, `weekly.ts`(`targetRirText`), 골든 2, README·FEATURE-MAP, 새 `src/core/v27Rir.test.ts` (45파일) |
+| 리뷰 반영 | `612cedd` | `syncPlan`·`syncEngine`·`store`·`importBackup` + 테스트 (6파일) |
+
+## 테스트 ↔ PLAN 검증 대응
+
+| PLAN | 테스트 |
+|---|---|
+| PD2 `planPull(adopt)` 넷 | `ownedData.test.ts` "PD2 planPull(adopt)…"(장부 없는 키 적용·장부 있으면 local-change·삭제 적용·세션 표 제외·표 셋) |
+| PD2 `runSyncCycle` | "adoptRemote면 커서가 있어도 전체(null)…", "replaceRemote가 같이 있으면…" |
+| PD2 `applyLegacyUpgrade` | "연결된 기기에서…", "연결이 없으면…", "다시 부르면…(멱등)", "옮길 행이 없는 기기도…", "진행 중 세션이 있으면…", "트랜잭션 중 쓰기가 실패하면(원본 보관 쓰기에 예외 주입)…", "변환 결과가 검증에 걸리면…버전도 올리지 않는다" |
+| PD2 `legacyOriginals` | "바꾸기 전 행과 같고, 백업 파일·동기화 행에 없다", "나중에 받은 옛 모양 포크는…덮지 않는다", "백업 복원은…지우지 않는다" |
+| PD2 `replaceRecords` 참조 보존 | "PD2 계정 기록 받기의 참조 보존"(루틴·식단 플랜·내 종목·대체 종목·기구 메모 종목 남김, 참조 없는 행 지움, 장부 없음 → 다음 동기화에 올림), "계정에 같은 id가 있으면 계정 값" |
+| PD2 두 기기 흉내 | "A 변환·올림·이름 수정 → B…", "adopt 없이(옛 규칙)…B가 덮는다", "서버에 없으면 B가 올린다" |
+| PD3 PD0 골든·v2.6 WK0 골든 | `v27.test.ts`·`v27Home.test.ts`(입력만 `upgradeLegacyData(LEGACY)`), `v26*.test.ts`(일반·플랜 그대로, 짐박스 블록은 v2.6 3절대로 삭제) |
+| PD3 `judgesByRir` | `v27Rir.test.ts` "PD3 judgesByRir" |
+| PD3 일반 루틴 RIR 줄 | "B그룹도 판정…", "core 줄은…", "RIR이 범위 밖…", "{3,10}은 상한 없음…", "세트 무게가 섞이면…", "adaptationUntil 이전·당일·날짜 없음…디로드·복귀", "프리필은 판정이 up이어도…(startWorkout 소스 스캔 포함)" |
+| PD3 RIR 배지 | "PD3 RIR 배지 문구" |
+| PD3 `recentCardioTypes` | "최신순·중복 없음·3개…", "버튼 줄은 최근 종류 뒤에 CARDIO_TYPES의 나머지" |
+| PD3 `writeCustomExercise` | `ownedData.test.ts` "PD3 writeCustomExercise…" |
+| PD3 `isSyncedKey`·`isSyncedRow` | `v27Rir.test.ts` "PD3 소유 전환…" |
+| PD3 옛 모양 백업 복원 | `importBackup.test.ts` "PD3 옛 짐박스 모양 백업 → 파싱이 변환 → 복원 → 내용 지문 일치…" |
+| 3.4 실패 주입 | SQLite 트리거로 `legacyOriginals` 쓰기에서 `RAISE(ABORT)` → 표·메타 그대로, 다음 호출에 성공 |
+
+## 7.1 밖 변경 (지휘자 승인)
+
+| 무엇 | 처리 |
+|---|---|
+| 보류 사유 kind 이름 `gymbox-adaptation` → `adaptation`(PLAN 5.3) | PD0 골든 `v27.golden.json`의 이 문자열 8곳만 기계적으로 고쳤다. 문구 "정규 루틴에서 증량 검토"·판정은 같다. kind는 DB·백업·내보내기·동기화 어디에도 저장되지 않는다(grep: `HoldReason`은 `progression`·`prefill`(메모리)·`exportMarkdown`(문구만)·`pain`만 쓴다) |
+| 텍스트로 가져온 **일반** 루틴의 목표 RIR 줄도 RIR로 판정된다(과거 세션 포함) | `routineText`(v2.6 WK2)가 주차 없는 글에도 `targetRir`을 넣는다. PLAN 5.3 `judgesByRir`대로 둔다 — 사용자가 직접 적은 목표 RIR이고, 앱 주인 기기의 가져온 루틴은 주차형뿐이라 실제로 바뀌는 데이터가 없다(지휘자). 테스트 "PD3 7.1 밖…텍스트로 가져온 일반 루틴의 목표 RIR 줄" |
+| 새 설치의 활성 루틴 | 짐박스 시드가 사라져 번들 피지크 루틴이 활성. PD5가 시드 자체를 지운다 |
+
+## 결함 복원 표 (되살리고 → 실패 확인 → `cmp`로 원상복구, 모두 복구 확인)
+
+| 되살린 결함 | 실패한 테스트 |
+|---|---|
+| D1 `planPull` adopt 규칙 제거 | adopt 적용·삭제 적용·두 기기 흉내(3) |
+| D2 adopt에서 장부 확인 제거 | 장부 있으면 local-change |
+| D3 adopt 전체 받기 제거 | runSyncCycle null 받기 |
+| D4 진행 중 세션 확인 제거 | 진행 중 세션이면 아무것도 쓰지 않음 |
+| D5 검증 실패 시 버전 보류 제거 | 검증에 걸리면 버전도 올리지 않음 |
+| D6 첫 원본 유지 제거 | 옛 모양 포크가 앞선 원본을 덮지 않음 |
+| D7 `replaceRecords` 참조 보존 제거 | 참조 보존 |
+| D8 남는 루틴의 종목 보존 제거 | 참조 보존 |
+| E1 RIR 줄 B그룹 판정 끄기 | PD0 판정·내보내기·홈 배너 등 10 |
+| E2 상한 10 "이상" 처리 제거 | PD0 판정·내보내기·다음 세션 등 5 |
+| E3 `adaptationUntil` 당일 제외(`<`) | adaptationUntil 이전·당일 |
+| E4 RIR 줄 B그룹 안내 되살림 | PD0 다음 세션 |
+| E5 유산소 중복 허용 | recentCardioTypes |
+| E6 `parseBackup` 변환 제거 | 옛 모양 백업 복원 |
+| E7 `writeCustomExercise` 옛 접두사 검사 | writeCustomExercise |
+| E8 `gymboxInstalled` 동기화 제외 제거 | 소유 전환 |
+| E9 배지 "이상" 문구 제거 | RIR 배지 |
+| E10 `startWorkout` 프리필 증량 막기 제거 | 프리필 소스 스캔 |
+| E11 내보내기 충족 문구 제거 | PD0 내보내기 |
+| E12 홈 배너 RIR 문구 제거 | PD0 홈 배너 2 |
+| R1 옛 모양 업로드 막기 제거 | 변환이 미뤄진 옛 모양은 올리지 않음 |
+| R2 바퀴 끝이 adopt를 늘 지움 | 바퀴 도중 세운 adopt 보존 |
+| R3·R4 대체 종목·기구 메모 종목 보존 제거 | 참조 보존 |
+| R5 복원이 원본 보관을 지움 | 백업 복원은 legacyOriginals를 지우지 않음 |
+
+## 변이 테스트
+
+대상 없음 — 환경 제약 1과 같다(`npm run mutation` dry-run에서 `drizzle/0000_*.sql` `PARSE_ERROR`). `.stryker-tmp/`는 지웠다. 결함 복원 25건으로 대신했다.
+
+## 수정표 밖
+
+- `src/core/v114.test.ts` "intensityHintFor: 천국의 계단 → …": 기대값 `4단계` → `속도 또는 강도`(사람 결정 6의 기계적 결과).
+- `src/core/routineText.test.ts`: 카탈로그 없는 종목 픽스처 id·이름 `gymbox-like`·`짐박스 항목` → `no-catalog`·`카탈로그 없는 항목`(뜻 같음, `src/` grep을 위해).
+- `src/db/importBackup.test.ts`·`syncStore.test.ts`: 짐박스 설치 테스트 3개를 PD3 복원·새 설치·식단 채우기 테스트로 바꿨고, `GYMBOX_ROUTINE` 자리에 번들 루틴을 썼다.
+- `src/core/properties.test.ts` P1~P3: `r.program` → `'program' in r`(타입에서 필드가 사라짐).
+
+## `/code-review high` 반영
+
+| 지적 | 처리 |
+|---|---|
+| Important: 텍스트로 가져온 일반 루틴의 RIR 줄 과거 판정이 바뀐다 | 지휘자 결정 (a): PLAN 5.3대로 두고 7.1 밖 변경으로 기록 + 테스트 |
+| Important: 변환 전 옛 모양 루틴이 업로드된다(변환 미룸·검증 실패) | **고쳤다**(`planPush`가 올리지 않음, 지우지도 않음) + R1 |
+| Important: 바퀴 도중 세운 `adoptRemote`를 바퀴 끝이 지운다 | **고쳤다** + R2 |
+| Important: 변환이 미뤄진 동안 옛 모양으로 다음 운동을 시작할 수 있다 | **고쳤다** — 운동을 마치거나 버린 뒤 변환을 다시 건다(`store.ts`, 테스트 없음: 화면 상태 모듈은 expo를 가져와 단위 테스트 밖) |
+| Important: adopt가 로컬에서 쓰는 종목·플랜의 계정 삭제도 적용한다 | PLAN 3.6이 "삭제 포함"으로 정했다. 일반 동기화도 장부가 같으면 같은 삭제를 적용한다. 고치지 않음 — 리뷰어에게 묻는 것 1 |
+| Nit: 받기에서 대체 종목·기구 메모 종목이 지워진다 | **고쳤다** + R3·R4 |
+| Nit: 복원이 `legacyOriginals`를 지운다 | **고쳤다** + R5 |
+| Nit: `refreshRecords`마다 표를 두 번 읽는다 | 두었다 — `refreshRecords`는 부팅·루틴 저장·동기화 받은 뒤·복원 때만 돈다. `applyLegacyUpgrade`는 트랜잭션 안에서 다시 읽어야 일관된다 |
+
+## 과거 판정 불변
+
+PD0 골든: diff는 kind 이름 8곳뿐(위). v2.6 WK0 골든: 일반·플랜 블록 diff 없음, 짐박스 블록 삭제(v2.6 3절). P2 속성 통과.
+
+## 실행 결과
+
+- `npm run check` 통과: 흔적·경계·린트·knip·타입·테스트 **104파일/1885개**·번들 6초.
+- `git rev-list --count origin/main..HEAD` = 4(PD2·PD3·리뷰 반영·이 기록).
+
+## 하지 않은 것 · 실기기 확인
+
+- **USB 아이폰에 설치하지 않았다**(머지 조건 12-21, 지휘자 지시). PLAN 7.3 PR② 0~6은 머지 직전 지휘자가 한다. 순서: **기존 기기를 먼저 업데이트·동기화한 뒤 새 기기**(10절).
+- 7.4 화면 검증(SCREEN-CHECKER) 안 함.
+- `src/`에서 `gymbox`가 남는 곳: `legacyData.ts`(식별자), `syncPlan.ts`의 옛 기기 키 리터럴 `'gymboxInstalled'`(PLAN 4절), 테스트(`legacyData.test`·`v27*`·`properties.test` P1~P3·`ownedData.test`·`importBackup.test` 옛 백업).
+- 서버 스키마·마이그레이션 변경 없음.
+
+## 리뷰어에게 묻는 것
+
+1. adopt 첫 동기화가 계정의 삭제 표시도 따른다(PLAN 3.6). 늦게 옮긴 기기가 그 종목을 아직 안 올린 세션에서 쓰고 있으면 종목 행이 사라진다(라벨이 id로 보임). 사용 중인 행의 삭제만 건너뛸지.
+2. 운동을 마치거나 버릴 때 변환을 다시 거는 자리(`store.ts` `finishSession`·`removeSession`)가 맞는지.
