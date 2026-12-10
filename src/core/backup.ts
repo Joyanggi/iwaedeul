@@ -103,7 +103,8 @@ export function stripSecrets(rows: SettingRow[]): SettingRow[] {
  * 위험하므로 순서 흔들림은 안전한 실패지만, 굳이 남길 이유가 없다)
  */
 // 'nativeImport': 앱이 가져오기 뒤 남기는 부기 행(VV5) — 지문·내용 지문에서 뺀다
-export const SYNC_BOOKKEEPING_KEYS: readonly string[] = [...LEGACY_GIST_SETTINGS, 'nativeImport', 'nativeRestTimer'];
+// 'ownedDataVersion'·'legacyOriginals': 옛 데이터 변환의 기기 표시와 바꾸기 전 원본(PLAN v2.7 3.4·3.6) — 백업·지문·동기화에서 뺀다
+export const SYNC_BOOKKEEPING_KEYS: readonly string[] = [...LEGACY_GIST_SETTINGS, 'nativeImport', 'nativeRestTimer', 'ownedDataVersion', 'legacyOriginals'];
 
 /** 동기화 부기 키를 뺀 설정 행. 지문과 내용 지문이 같은 식을 쓴다 */
 function withoutBookkeeping(rows: SettingRow[]): SettingRow[] {

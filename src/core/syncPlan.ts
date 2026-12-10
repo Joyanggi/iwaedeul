@@ -1,8 +1,10 @@
 import { SYNC_BOOKKEEPING_KEYS, type BackupTables } from './backup'
 import { GYMBOX_CATALOG, GYMBOX_INSTALLED_KEY, GYMBOX_ROUTINE } from './gymbox'
 import { HABIT_REMINDERS_KEY } from './habitReminders'
+import { routineExerciseIds, usedKeys } from './routineEdit'
 import { isSecretSettingKey } from './secrets'
 import { BUNDLED_DIET_PLANS, BUNDLED_EXERCISES, BUNDLED_ROUTINE } from './seed'
+import { parseRecordKey, type RoutineTemplate, type Session } from './types'
 
 const primaryKeys = {
   routines: 'id',
@@ -141,11 +143,19 @@ export function planPush(local: ReadonlyMap<string, LocalSyncRow>, synced: Reado
   }
 }
 
+/** 번들에서 사용자 데이터로 소유가 바뀔 수 있는 표 (PLAN v2.7 3.6) */
+export const ADOPT_TABLES: ReadonlySet<SyncTable> = new Set(['routines', 'exercises', 'dietPlans'])
+
+/**
+ * `adoptTables`의 행 중 **장부가 없는 키**는 로컬과 달라도 받은 값(삭제 포함)을 따른다 — 소유가 바뀐 뒤 기기마다 첫 동기화 한 번.
+ * 장부 없는 키가 서버에 있는 경우는 소유가 바뀐 행뿐이다(사용자 행 id는 무작위이고, 한 번 올린 행은 장부가 있다).
+ */
 export function planPull(
   pulled: readonly PulledRow[],
   local: ReadonlyMap<string, LocalSyncRow>,
   synced: ReadonlyMap<string, SyncedEntry>,
   openSessionIds: ReadonlySet<string>,
+  adoptTables: ReadonlySet<SyncTable> = new Set(),
 ): PullPlan {
   const actions: PullAction[] = []
   const skipped: PullPlan['skipped'] = []
@@ -156,13 +166,47 @@ export function planPull(
       skipped.push({ key, reason: 'not-synced' })
     } else if (row.tbl === 'sessions' && openSessionIds.has(row.pk)) {
       skipped.push({ key, reason: 'open-session' })
-    } else if ((current?.hash ?? null) !== row.hash && current?.hash !== synced.get(key)?.hash) {
+    } else if (
+      (current?.hash ?? null) !== row.hash && current?.hash !== synced.get(key)?.hash
+      && !(adoptTables.has(row.tbl) && !synced.has(key))
+    ) {
       skipped.push({ key, reason: 'local-change' })
     } else {
       actions.push({ tbl: row.tbl, pk: row.pk, row, baseText: current?.text ?? null })
     }
   }
   return { actions, skipped }
+}
+
+/**
+ * 계정 기록 받기(전체 교체)가 지울 로컬 사용자 행 중 다시 넣을 것 (PLAN v2.7 3.6).
+ * 받은 세션의 루틴·받은 활성 루틴, 받은 식단 날·기본 식단의 플랜, 받은 세션과 남는 루틴이 쓰는 내 종목이
+ * 받은 행에 없고 로컬에 있으면 로컬 행을 남긴다 — 아직 어떤 기기도 올리지 않은 옮긴 행이 기록에서 끊기지 않게.
+ * 참조되지 않는 로컬 행은 지금처럼 지운다. 이미 읽은 표에서 계산한다(R17).
+ */
+export function referencedLocalRows(local: BackupTables, received: readonly RemoteChange[]): RemoteChange[] {
+  const rows = (tbl: SyncTable) => received.flatMap((row) => (row.tbl === tbl && !row.deleted ? [row.data] : []))
+  const ids = (tbl: SyncTable) => new Set(rows(tbl).map((data) => pkOf(tbl, data)))
+  const setting = (key: string) => field(rows('settings').find((data) => field(data, 'key') === key), 'value')
+  const sessions = rows('sessions') as Session[]
+  const pick = (tbl: SyncTable, wanted: ReadonlySet<unknown>) => {
+    const have = ids(tbl)
+    return local[tbl].flatMap((data): RemoteChange[] => {
+      const pk = pkOf(tbl, data)
+      return pk !== undefined && wanted.has(pk) && !have.has(pk) && isSyncedRow(tbl, data)
+        ? [{ tbl, pk, data, deleted: false }]
+        : []
+    })
+  }
+
+  const routines = pick('routines', new Set([...sessions.map((s) => s.routineId), setting('activeRoutineId')]))
+  const plans = pick('dietPlans', new Set([...rows('dietDays').map((d) => field(d, 'planId')), setting('defaultDietPlanId')]))
+  const exerciseIds = new Set<unknown>()
+  for (const key of usedKeys(sessions).recordKeys) exerciseIds.add(parseRecordKey(key).exerciseId)
+  for (const routine of [...rows('routines'), ...routines.map((row) => row.data)] as RoutineTemplate[]) {
+    for (const id of routineExerciseIds(routine)) exerciseIds.add(id)
+  }
+  return [...routines, ...plans, ...pick('exercises', exerciseIds)]
 }
 
 export const MASS_DELETE_LIMIT = 10
