@@ -22,8 +22,7 @@ import {
 } from './diet'
 import { applyCheckAllItems, emptyDietDay } from './dietOps'
 import { validateDietPlan } from './validateDietPlan'
-import { BUNDLED_DIET_PLANS, BUNDLED_DIET_REVISION } from './seed'
-import dietPlansJson from '../data/diet-plans.json'
+import { DIET_PLANS } from './testFixtures'
 import type { DietDay, DietPlan, SlotRecord } from './types'
 
 /**
@@ -33,8 +32,8 @@ import type { DietDay, DietPlan, SlotRecord } from './types'
  * 그래서 이 파일의 기존 테스트를 새 플랜으로 옮기지 않았다 — **이 테스트들이 그대로
  * 통과하는 것이 "과거 판정 불변"의 증거다.** 새 플랜 쪽 계약은 `v19.test.ts`가 잠근다.
  */
-const PLAN = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1800')!
-const LOW = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1500')!
+const PLAN = DIET_PLANS.find((p) => p.id === 'cut-1800')!
+const LOW = DIET_PLANS.find((p) => p.id === 'cut-1500')!
 /** 옛 플랜을 쓰는 날만 훈련일 정규화 대상이다 (DD2) */
 const SPLIT = new Set([PLAN.id, LOW.id])
 /** 옛 플랜의 휴식일 구성 — 타입에서 빠졌으므로 읽기 초크포인트로 꺼낸다 (DD2) */
@@ -53,13 +52,13 @@ const day = (slots: Record<string, SlotRecord>, over: Partial<DietDay> = {}): Di
 describe('번들 식단 플랜', () => {
   it('네 플랜이 정합성 검사를 통과한다 (새 2 + 숨긴 옛 2)', () => {
     // DD2: 옛 플랜을 지우지 않고 legacy로 숨긴다 — 과거 날짜가 자기 planId로 판정된다
-    expect(BUNDLED_DIET_PLANS.map((p) => p.id)).toEqual([
+    expect(DIET_PLANS.map((p) => p.id)).toEqual([
       'cut-1800-u',
       'cut-1500-u',
       'cut-1800',
       'cut-1500',
     ])
-    for (const plan of BUNDLED_DIET_PLANS) {
+    for (const plan of DIET_PLANS) {
       expect(validateDietPlan(plan), plan.id).toEqual([])
     }
   })
@@ -92,16 +91,11 @@ describe('번들 식단 플랜', () => {
   it('kcalLabel은 항목 합계에서 파생된다 (손으로 적은 값이 남지 않는다)', () => {
     // 계획 문서 표기(1,796)와 항목 합계(1,781)가 어긋나 있었다 — 라벨을 파생시켜
     // 화면이 서로 다른 숫자를 말할 수 없게 만든다
-    for (const plan of BUNDLED_DIET_PLANS) {
+    for (const plan of DIET_PLANS) {
       expect(plan.kcalLabel, plan.id).toBe(formatPlanLabel(plan))
     }
     expect(PLAN.kcalLabel).toContain('1,781')
     expect(PLAN.kcalLabel).toContain('166g')
-  })
-
-  it('시드 리비전이 JSON과 일치한다 (R2 규칙)', () => {
-    expect((dietPlansJson as { seedRevision: number }).seedRevision).toBe(BUNDLED_DIET_REVISION)
-    expect(BUNDLED_DIET_PLANS.every((p) => p.seedRevision === BUNDLED_DIET_REVISION)).toBe(true)
   })
 })
 
@@ -355,7 +349,7 @@ describe('dietMonthStats', () => {
       mk('2026-08-02', PLAN.id, false),
       mk('2026-07-31', PLAN.id, true), // 다른 달 — 제외
     ]
-    const stats = dietMonthStats(days, BUNDLED_DIET_PLANS, '2026-08-15')
+    const stats = dietMonthStats(days, DIET_PLANS, '2026-08-15')
     expect(stats.logged).toBe(2)
     expect(stats.good).toBe(1)
     expect(stats.byDate.get('2026-08-01')).toBe('good')
@@ -370,7 +364,7 @@ describe('dietMonthStats', () => {
       isTrainingDay: true,
       slots: { breakfast: { checkedItemIds: [] } },
     }
-    const stats = dietMonthStats([sparse], BUNDLED_DIET_PLANS, '2026-08-03')
+    const stats = dietMonthStats([sparse], DIET_PLANS, '2026-08-03')
     expect(stats.logged).toBe(0)
     expect(stats.byDate.get('2026-08-03')).toBe('unlogged')
   })
@@ -378,7 +372,7 @@ describe('dietMonthStats', () => {
   it('플랜이 사라진 과거 기록도 화면을 깨뜨리지 않는다', () => {
     // 플랜 JSON을 교체해 id가 없어질 수 있다 — 운동 쪽 "루틴에 없음"과 같은 내구성
     const orphan = mk('2026-08-04', 'deleted-plan', true)
-    const stats = dietMonthStats([orphan], BUNDLED_DIET_PLANS, '2026-08-04')
+    const stats = dietMonthStats([orphan], DIET_PLANS, '2026-08-04')
     expect(stats.byDate.get('2026-08-04')).toBe('unlogged')
     expect(stats.logged).toBe(0)
   })
@@ -467,11 +461,11 @@ describe('식단 기록 삭제 (G4)', () => {
       { date: '2026-08-01', planId: PLAN.id, isTrainingDay: true, slots: full() },
       { date: '2026-08-02', planId: PLAN.id, isTrainingDay: true, slots: full() },
     ]
-    const before = dietMonthStats(days, BUNDLED_DIET_PLANS, '2026-08-01')
+    const before = dietMonthStats(days, DIET_PLANS, '2026-08-01')
     expect(before.logged).toBe(2)
 
     // 행 삭제 = 목록에서 빠지는 것 (플랜 선택도 함께 사라진다)
-    const after = dietMonthStats(days.slice(1), BUNDLED_DIET_PLANS, '2026-08-01')
+    const after = dietMonthStats(days.slice(1), DIET_PLANS, '2026-08-01')
     expect(after.logged).toBe(1)
     expect(after.byDate.has('2026-08-01')).toBe(false)
   })
@@ -541,7 +535,7 @@ describe('훈련 전·직후 스킵은 더 무겁다 (H3)', () => {
 // 판정 기준(3슬롯)은 그대로 두고, "기록이 있다"는 사실만 따로 낸다.
 
 describe('X2 — 판정 보류 날짜 집합', () => {
-  const PLAN = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1800')!
+  const PLAN = DIET_PLANS.find((p) => p.id === 'cut-1800')!
   const month = '2026-08-10'
   const dayWith = (date: string, slotCount: number): DietDay => {
     let day = emptyDietDay(date, PLAN.id, true)

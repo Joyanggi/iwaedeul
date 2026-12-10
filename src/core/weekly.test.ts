@@ -5,7 +5,7 @@ import { homeCardState, pickedIdFor } from './dayChoice'
 import { findDayForRecord, routineExerciseOfEntry, weeklyVolume } from './derive'
 import { exportMarkdown } from './exportMarkdown'
 import { buildSession } from './sessionFactory'
-import { BUNDLED_DIET_PLANS, BUNDLED_EXERCISES } from './seed'
+import { BUNDLED_EXERCISES } from './seed'
 import { strengthRecordKeys } from './analysis'
 import { allRecordKeys } from './history'
 import { appendWeekCopy, finalizeRoutine, nextDayId, resolveMuscleTargets, takenDayIds, toDraft, usedKeys } from './routineEdit'
@@ -17,7 +17,7 @@ import { validateRoutine } from './validateRoutine'
 import { addDayToWeek, dayTitle, dropLastWeek, firstDayOfWeek, isWeeklyRoutine, rirInputProblem, weekNumbers } from './weekly'
 import { BENCH, CRUNCH, CURL, LATERAL, LEG_PRESS, ROW, weeklyLines, weeklyRoutine } from './weeklyFixtures'
 import { sess } from './v26Fixtures'
-import { ROUTINE } from './testFixtures'
+import { DIET_PLANS, ROUTINE } from './testFixtures'
 
 const r = weeklyRoutine()
 const day = (week: number, slot: number) => r.days.find((d) => d.week === week && d.name === `Day ${slot}`)!
@@ -324,7 +324,7 @@ describe('WK1 백업·동기화', () => {
   it('백업 만들기 → 복원 왕복에서 week·recordDayId·targetRir·openReps·restartedAt이 남고 SCHEMA_VERSION은 3이다', () => {
     const tables: BackupTables = {
       routines: [{ ...r, restartedAt: '2026-10-02T00:00:00.000Z' }], exercises: BUNDLED_EXERCISES, sessions: [], settings: [],
-      exerciseNotes: [], dietPlans: BUNDLED_DIET_PLANS, dietDays: [],
+      exerciseNotes: [], dietPlans: DIET_PLANS, dietDays: [],
     }
     const parsed = parseBackup(JSON.stringify(makeBackup(tables)))
     if (!('file' in parsed)) throw new Error('parse failed')

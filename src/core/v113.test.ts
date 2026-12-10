@@ -20,10 +20,9 @@ import { stripComments } from './sourceScan'
 import { dayGapNotice, dayLastDone, lastDoneText, sessionDayGapLine, staleDaysLine } from './dayGap'
 import { exportMarkdown, sessionToMarkdown } from './exportMarkdown'
 import { validateRoutine } from './validateRoutine'
-import { ROUTINE, completedSession } from './testFixtures'
+import { DIET_PLANS, ROUTINE, completedSession } from './testFixtures'
 import EXERCISES from '../data/exercises.json'
 import { makeRecordKey } from './types'
-import { BUNDLED_DIET_PLANS } from './seed'
 import type {
   DietDay,
   SlotRecord,
@@ -444,7 +443,7 @@ export function buildFieldSessions(): Session[] {
 
 /** 08-03~08-06 식단 나흘 + 08-12 슬롯 없는 레코드 1건 */
 export function buildFieldDiet(): DietDay[] {
-  const plan = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1800')!
+  const plan = DIET_PLANS.find((p) => p.id === 'cut-1800')!
   const full = Object.fromEntries(
     plan.slots.map((sl) => [sl.id, { checkedItemIds: sl.items.map((i) => i.id) }]),
   ) as Record<string, SlotRecord>
@@ -470,7 +469,7 @@ export function renderFieldExport(): string {
     catalog,
     phase: PHASE,
     range: { from: '2026-08-01', to: '2026-11-30' },
-    dietPlans: BUNDLED_DIET_PLANS,
+    dietPlans: DIET_PLANS,
     dietDays: buildFieldDiet(),
   }).replace(/\[\d\d:\d\d–\d\d:\d\d, /g, '[시각, ')
 }
@@ -986,7 +985,7 @@ describe('KK5', () => {
         catalog,
         phase: PHASE,
         range: { from: '2026-08-01', to: '2026-08-31' },
-        dietPlans: BUNDLED_DIET_PLANS,
+        dietPlans: DIET_PLANS,
         dietDays: buildFieldDiet().filter((d) => d.date === '2026-08-04'),
       })
       expect(out).toContain('## 2026-08-04 (화) — 운동 없음')
@@ -999,7 +998,7 @@ describe('KK5', () => {
         catalog,
         phase: PHASE,
         range: { from: '2026-08-01', to: '2026-08-31' },
-        dietPlans: BUNDLED_DIET_PLANS,
+        dietPlans: DIET_PLANS,
         dietDays: buildFieldDiet().filter((d) => d.date === '2026-08-12'),
       })
       expect(out).toContain('(기간 내 기록 없음)')

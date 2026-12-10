@@ -7,8 +7,7 @@ import {
 } from '../core/plans'
 import { pickOpenSession } from '../core/readModel'
 import { newId } from '../platform/id'
-import { blankRoutine, finalizeRoutine, takenDayIds, uniqueId, uniqueRoutineName, usedKeys, USER_ROUTINE_PREFIX } from '../core/routineEdit'
-import { BUNDLED_ROUTINE } from '../core/seed'
+import { blankRoutine, DEFAULT_ROUTINE_RULES, finalizeRoutine, takenDayIds, uniqueId, uniqueRoutineName, usedKeys, USER_ROUTINE_PREFIX } from '../core/routineEdit'
 import { validateRoutine } from '../core/validateRoutine'
 import { currentRecords, saveRoutine, useRecords } from '../state/store'
 import { Button, ListRow, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
@@ -45,8 +44,8 @@ export default function PlansScreen() {
     if (!latest) return
     const now = new Date().toISOString()
     const id = uniqueId(USER_ROUTINE_PREFIX, new Set(latest.routines.map((r) => r.id)), newId)
-    const taken = takenDayIds(latest.routines, latest.sessions, blankRoutine(id, now, BUNDLED_ROUTINE.rules))
-    const draft = planToRoutine(plan, id, now, taken, BUNDLED_ROUTINE.rules)
+    const taken = takenDayIds(latest.routines, latest.sessions, blankRoutine(id, now, DEFAULT_ROUTINE_RULES))
+    const draft = planToRoutine(plan, id, now, taken, DEFAULT_ROUTINE_RULES)
     draft.name = uniqueRoutineName(draft.name, latest.routines)
     const routine = finalizeRoutine(draft, undefined, usedKeys(latest.sessions))
     const invalid = validateRoutine(routine, latest.exercises)

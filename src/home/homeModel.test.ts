@@ -12,9 +12,9 @@ import { homeCardState, returnChoiceReason } from '../core/dayChoice'
 import { dayGapNotice, dayLastDone, staleDaysLine } from '../core/dayGap'
 import { phaseReadiness } from '../core/phaseReadiness'
 import { progressionSuggestions } from '../core/progression'
-import { BUNDLED_DIET_PLANS, BUNDLED_EXERCISES, BUNDLED_ROUTINE } from '../core/seed'
+import { BUNDLED_EXERCISES } from '../core/seed'
 import { suggestNextDay } from '../core/suggestNextDay'
-import { completedSession } from '../core/testFixtures'
+import { ROUTINE, DIET_PLANS, completedSession } from '../core/testFixtures'
 import type { DietDay, Session, SettingRow } from '../core/types'
 import { buildScaleMap } from '../core/weightScale'
 import { homeModel, type HomeModel } from './homeModel'
@@ -23,12 +23,12 @@ const TODAY = '2026-11-27' // 금요일
 const NOW = new Date('2026-11-27T09:00:00.000Z')
 
 const tables = (over: Partial<BackupTables> = {}): BackupTables => ({
-  routines: [BUNDLED_ROUTINE],
+  routines: [ROUTINE],
   exercises: BUNDLED_EXERCISES,
   sessions: [],
   settings: [],
   exerciseNotes: [],
-  dietPlans: BUNDLED_DIET_PLANS,
+  dietPlans: DIET_PLANS,
   dietDays: [],
   ...over,
 })
@@ -58,7 +58,7 @@ function weeklyHistory(weeks: number): Session[] {
 
 /** 웹 홈이 부르던 코어 함수를 같은 인자로 직접 부른 값 (HomeScreen.tsx:123-298) */
 function webAnswer(t: BackupTables, applyReturn: boolean, dismissed: Record<string, boolean> = {}) {
-  const routine = BUNDLED_ROUTINE
+  const routine = ROUTINE
   const sessions = t.sessions
   const currentPhase = (t.settings.find((r) => r.key === 'currentPhase')?.value as 0 | 1 | 2 | 3 | undefined) ?? 0
   const exerciseSettings = t.exerciseNotes
@@ -224,7 +224,7 @@ describe('VV8 카드 줄·식단 줄·제안 근거 — 글이 그대로 나온�
     expect(model(tables({ sessions: week })).diet).toEqual({ label: '오늘 식단', value: '음식 기록' })
   })
   it('식단 줄 — 해당 날짜에 쓴 기존 플랜의 열량·단백질 합계', () => {
-    const plan = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1500-u')!
+    const plan = DIET_PLANS.find((p) => p.id === 'cut-1500-u')!
     const slots = Object.fromEntries(plan.slots.map((s) => [s.id, { checkedItemIds: s.items.map((i) => i.id) }]))
     const m = model(tables({ sessions: week, dietDays: [dietDay({ planId: 'cut-1500-u', slots: slots as never })] }))
     const kcal = plan.slots.flatMap((slot) => slot.items).reduce((sum, item) => sum + item.kcal, 0)

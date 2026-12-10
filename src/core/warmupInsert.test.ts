@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyAddSet, applyPatchSet } from './sessionOps'
-import { BUNDLED_ROUTINE } from './seed'
+import { ROUTINE } from './testFixtures'
 import { buildSession } from './sessionFactory'
 import type { Session } from './types'
 
@@ -14,7 +14,7 @@ import type { Session } from './types'
  * 방어선은 "배열을 바꾸기 전에 커밋"이다. 여기서 잠그는 것은 **그 순서가 만들어 내는
  * 데이터**이고, 화면이 실제로 그 순서로 부르는지는 소스 스캔이 본다 (2층).
  */
-const routine = BUNDLED_ROUTINE
+const routine = ROUTINE
 const day = routine.days[0]
 
 const fresh = (): Session =>

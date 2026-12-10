@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { BUNDLED_DIET_PLANS } from "./seed"
 import { dietMarkLegend, dietMonthStats, hasDietRecord, logEntryText, logTotals, nutritionText, resolveTrainingDays, sortedLog, summarizeDietDay } from "./diet"
 import {
   applyAddition,
@@ -19,7 +18,7 @@ import {
   seedVariantChoices,
 } from "./dietOps"
 import { dietSectionMarkdown, exportMarkdown } from "./exportMarkdown"
-import { ROUTINE, completedSession } from "./testFixtures"
+import { DIET_PLANS, ROUTINE, completedSession } from "./testFixtures"
 import EXERCISES from "../data/exercises.json"
 import { applyAddFood, applyRemoveFood, applyUpdateFood, foodCatalog, foodKey, planFoods, validateFood } from "./foods"
 import { stripComments } from "./sourceScan"
@@ -33,7 +32,7 @@ import type { DietDay, DietPlan, Exercise, Food, FoodLogEntry } from "./types"
  */
 
 // ─── MM0 픽스처 (다른 테스트 파일을 import하지 않는다) ─────────────
-const PLAN = BUNDLED_DIET_PLANS.find((p) => p.isDefault)!
+const PLAN = DIET_PLANS.find((p) => p.isDefault)!
 const itemIds = (slotIndex: number) => PLAN.slots[slotIndex].items.map((i) => i.id)
 
 function allChecked(): DietDay["slots"] {

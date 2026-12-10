@@ -16,9 +16,9 @@ import {
 } from './dietOps'
 import { ADDITION_CAP, SCORE, slotScore, summarizeDietDay } from './diet'
 import { recentLoggedFoods } from './foods'
-import { BUNDLED_DIET_PLANS } from './seed'
+import { DIET_PLANS } from './testFixtures'
 
-const PLAN = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1800')!
+const PLAN = DIET_PLANS.find((p) => p.id === 'cut-1800')!
 const LUNCH = PLAN.slots.find((s) => s.id === 'lunch')!
 const base = () => emptyDietDay('2026-08-04', PLAN.id, true)
 

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dietSectionMarkdown, exportMarkdown } from './exportMarkdown'
 import { summarizeDietDay } from './diet'
-import { BUNDLED_DIET_PLANS } from './seed'
-import { ROUTINE, completedSession } from './testFixtures'
+import { DIET_PLANS, ROUTINE, completedSession } from './testFixtures'
 import EXERCISES from '../data/exercises.json'
 import type { DietDay, Exercise, SlotRecord } from './types'
 
@@ -14,7 +13,7 @@ import type { DietDay, Exercise, SlotRecord } from './types'
  */
 
 const catalog = new Map<string, Exercise>((EXERCISES as Exercise[]).map((e) => [e.id, e]))
-const PLAN = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1800')!
+const PLAN = DIET_PLANS.find((p) => p.id === 'cut-1800')!
 const RANGE = { from: '2026-08-01', to: '2026-08-31' }
 
 const allChecked = () =>
@@ -97,7 +96,7 @@ describe('exportMarkdown 통합', () => {
       catalog,
       phase: 1,
       range: RANGE,
-      dietPlans: BUNDLED_DIET_PLANS,
+      dietPlans: DIET_PLANS,
       dietDays,
     })
 
@@ -169,7 +168,7 @@ describe('식단 날짜가 범위 밖이면 빠진다 (범위 계산의 근거)'
       catalog,
       phase: 1,
       range: { from: '2026-08-03', to: '2026-08-03' },
-      dietPlans: BUNDLED_DIET_PLANS,
+      dietPlans: DIET_PLANS,
       dietDays: days,
     })
     expect(out).not.toContain('2026-08-01')
@@ -183,7 +182,7 @@ describe('식단 날짜가 범위 밖이면 빠진다 (범위 계산의 근거)'
       catalog,
       phase: 1,
       range: { from: '2026-08-01', to: '2026-08-03' },
-      dietPlans: BUNDLED_DIET_PLANS,
+      dietPlans: DIET_PLANS,
       dietDays: days,
     })
     expect(out.match(/### 식단/g)).toHaveLength(3)
@@ -197,7 +196,7 @@ describe('식단 날짜가 범위 밖이면 빠진다 (범위 계산의 근거)'
       catalog,
       phase: 1,
       range: { from: '2026-08-01', to: '2026-08-03' },
-      dietPlans: BUNDLED_DIET_PLANS,
+      dietPlans: DIET_PLANS,
       dietDays: days,
     })
     expect(out).not.toContain('(기간 내 기록 없음)')

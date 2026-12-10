@@ -1,7 +1,7 @@
 // scripts/boundary.mjs — 코어(src/core)가 허용 목록 밖을 import하거나 금지 전역을 쓰면 잡는지 잠근다. (v2.1 VV3)
 import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
-import { checkCore, checkLayers, render } from './boundary.mjs'
+import { checkCore, checkFixtures, checkLayers, render } from './boundary.mjs'
 
 const core = (text, path = 'src/core/derive.ts') => checkCore([{ path, text }])
 const imp = (spec, path) => core(`import x from '${spec}'\n`, path)
@@ -108,6 +108,23 @@ describe('boundary: 레이어 규칙 (VV4)', () => {
   })
   it('코어는 checkLayers가 보지 않는다(checkCore 몫)', () => {
     expect(layer('src/core/a.ts', "import x from 'expo-sqlite'\n")).toEqual([])
+  })
+})
+
+describe('boundary: 테스트 픽스처 (v2.7 PD4)', () => {
+  const fixtures = (path, text) => checkFixtures([{ path, text }])
+  it.each([
+    ['src/core/seed.ts', "import r from './fixtures/routine-physique.json'\n", 1],
+    ['src/app/plans.tsx', "import { ROUTINE } from '../core/testFixtures'\n", 1],
+    ['src/core/v26Fixtures.ts', "import { ROUTINE } from './testFixtures.ts'\n", 1],
+    ['src/db/records.ts', "export { DIET_PLANS } from '../core/testFixtures'\n", 1],
+    ['src/core/diet.test.ts', "import { DIET_PLANS } from './testFixtures'\n", 0],
+    ['src/db/syncStore.test.ts', "import d from '../core/fixtures/diet-plans.json'\n", 0],
+    ['src/core/testFixtures.ts', "import r from './fixtures/routine-physique.json'\n", 0],
+    ['src/core/seed.ts', "import e from '../data/exercises.json'\n", 0],
+    ['src/core/seed.ts', "// import r from './fixtures/routine-physique.json'\n", 0],
+  ])('%s: %s → 위반 %i건', (path, text, n) => {
+    expect(fixtures(path, text)).toHaveLength(n)
   })
 })
 

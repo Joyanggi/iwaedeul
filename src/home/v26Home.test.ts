@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BackupTables } from '../core/backup'
-import { BUNDLED_DIET_PLANS, BUNDLED_EXERCISES } from '../core/seed'
-import { ROUTINE } from '../core/testFixtures'
+import { BUNDLED_EXERCISES } from '../core/seed'
+import { DIET_PLANS, ROUTINE } from '../core/testFixtures'
 import type { Exercise, RoutineTemplate } from '../core/types'
 import golden from '../core/v26.golden.json'
 import { GOLDEN_TODAY, goldenHistory, planRoutine } from '../core/v26Fixtures'
@@ -11,7 +11,7 @@ import { homeModel } from './homeModel'
 
 export function goldenHome(routine: RoutineTemplate, exercises: Exercise[]): string {
   const tables: BackupTables = {
-    routines: [routine], exercises, sessions: goldenHistory(routine), exerciseNotes: [], dietPlans: BUNDLED_DIET_PLANS, dietDays: [],
+    routines: [routine], exercises, sessions: goldenHistory(routine), exerciseNotes: [], dietPlans: DIET_PLANS, dietDays: [],
     settings: [{ key: 'activeRoutineId', value: routine.id }],
   }
   const home = homeModel({ tables, today: GOLDEN_TODAY, now: new Date(`${GOLDEN_TODAY}T12:00:00.000Z`), applyReturn: true, dismissed: {} })

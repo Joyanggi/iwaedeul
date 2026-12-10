@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { allSlots, isTrainingOnlySlot, parseTimeHint } from './diet'
-import { BUNDLED_DIET_PLANS } from './seed'
+import { DIET_PLANS } from './testFixtures'
 
 /**
  * Z4 — 식사 알림을 iOS 캘린더에 위임한다.
@@ -9,7 +9,7 @@ import { BUNDLED_DIET_PLANS } from './seed'
  * 그 전에 여기서 잠근다.
  */
 
-const PLAN = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1800')!
+const PLAN = DIET_PLANS.find((p) => p.id === 'cut-1800')!
 
 describe('시각 파싱', () => {
   it('단일 시각을 읽는다', () => {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import exerciseLibraryJson from '../data/exercise-library.json'
 import { localizeExercise } from './exerciseSearch'
-import { BUNDLED_EXERCISES, BUNDLED_ROUTINE } from './seed'
+import { BUNDLED_EXERCISES } from './seed'
+import { ROUTINE } from './testFixtures'
 import { DEFAULT_ROUTINE_RULES, finalizeRoutine, takenDayIds, uniqueRoutineName, usedKeys } from './routineEdit'
 import { buildImportedRoutine, matchExerciseName, parseRoutineText, type ParsedText } from './routineText'
 import type { Exercise, RoutineTemplate } from './types'
@@ -222,11 +223,8 @@ describe('WK2 buildImportedRoutine', () => {
     expect(routine.isActive).toBe(true)
     expect(routine.muscleTargets).toEqual({})
   })
-  it('DEFAULT_ROUTINE_RULES는 BUNDLED_ROUTINE.rules와 같다 (#102 전까지 두 값이 갈라지지 않게)', () => {
-    expect(DEFAULT_ROUTINE_RULES).toEqual(BUNDLED_ROUTINE.rules)
-  })
   it('가져온 줄은 번들 루틴을 보지 않는다 — 번들에 B그룹으로 있는 종목도 A, 코어 부위면 core다', () => {
-    const bundledB = BUNDLED_ROUTINE.days.flatMap((d) => d.exercises).find((e) => e.group === 'B')!
+    const bundledB = ROUTINE.days.flatMap((d) => d.exercises).find((e) => e.group === 'B')!
     const core = catalog.find((e) => e.catalog?.primary?.[0] === '코어')!
     const text = `## 하루\n${catalog.find((e) => e.id === bundledB.exerciseId)!.name} | 3 | 12\n${core.name} | 3 | 12\n`
     const routine = buildImportedRoutine(parse(text).program, new Map([[catalog.find((e) => e.id === bundledB.exerciseId)!.name, bundledB.exerciseId], [core.name, core.id]]), {

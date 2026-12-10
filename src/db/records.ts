@@ -3,7 +3,7 @@ import { isLegacyRoutine, OWNED_DATA_VERSION, upgradeLegacyData } from '../core/
 import { isSecretSettingKey } from '../core/secrets'
 import { settingValue } from '../core/readModel'
 import { exerciseInUse, routineExerciseIds, usedKeys } from '../core/routineEdit'
-import { BUNDLED_DIET_PLANS, BUNDLED_EXERCISES, BUNDLED_ROUTINE } from '../core/seed'
+import { BUNDLED_EXERCISES } from '../core/seed'
 import type { DietDay, DietPlan, Exercise, ExerciseSetting, RoutineTemplate, Session } from '../core/types'
 import type { AppDb } from './importBackup'
 import { readAllTables } from './readAll'
@@ -37,26 +37,9 @@ export function installExerciseLibrary(db: AppDb, existing: Exercise[]): boolean
   return true
 }
 
+/** 새 설치·계정 연결 때 넣는 것은 종목 카탈로그뿐이다(PLAN v2.7 PD4). 루틴·식단 플랜은 사용자 데이터라 시드가 없다 */
 export function seedNewInstall(db: AppDb) {
-  db.transaction((tx) => {
-    if (tx.select({ id: t.routines.id }).from(t.routines).get()) return
-    tx.insert(t.routines).values(routineRow(BUNDLED_ROUTINE)).run()
-    installExerciseLibrary(tx, tx.select({ body: t.exercises.body }).from(t.exercises).all().map(({ body }) => body))
-    for (const plan of BUNDLED_DIET_PLANS) tx.insert(t.dietPlans).values(dietPlanRow(plan)).onConflictDoNothing().run()
-    writeSetting(tx, 'activeRoutineId', BUNDLED_ROUTINE.id)
-  })
-}
-
-/** 식단 플랜이 없는 기기(옛 설치)에 번들 식단을 채운다. PR③(PD4)에서 지운다 */
-export function needsDietSeed(db: AppDb) {
-  return !db.select({ id: t.dietPlans.id }).from(t.dietPlans).get()
-}
-
-export function installDietSeed(db: AppDb) {
-  db.transaction((tx) => {
-    if (tx.select({ id: t.dietPlans.id }).from(t.dietPlans).get()) return
-    for (const plan of BUNDLED_DIET_PLANS) tx.insert(t.dietPlans).values(dietPlanRow(plan)).run()
-  })
+  installExerciseLibrary(db, db.select({ body: t.exercises.body }).from(t.exercises).all().map(({ body }) => body))
 }
 
 interface LegacyOriginals {

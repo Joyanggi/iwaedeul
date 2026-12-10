@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { BUNDLED_DIET_PLANS, BUNDLED_ROUTINE } from './seed'
 import { stripSecrets } from './backup'
 import {
   buildDietData,
@@ -12,7 +11,7 @@ import {
   pickOpenSession,
   settingValue,
 } from './readModel'
-import { ROUTINE, completedSession } from './testFixtures'
+import { DIET_PLANS, ROUTINE, completedSession } from './testFixtures'
 import EXERCISES from '../data/exercises.json'
 import type { DietDay, Exercise, RoutineTemplate, Session, SettingRow } from './types'
 
@@ -21,7 +20,7 @@ import type { DietDay, Exercise, RoutineTemplate, Session, SettingRow } from './
  * 옛 자리: `useRoutine`·`useDiet`·`db/index.ts:74-133`(웹과 함께 지웠다 — `WEB_FINAL`에 있다).
  */
 
-const routineOf = (id: string): RoutineTemplate => ({ ...BUNDLED_ROUTINE, id })
+const routineOf = (id: string): RoutineTemplate => ({ ...ROUTINE, id })
 const session = (id: string, startedAt: string, endedAt?: string): Session => ({
   id,
   date: startedAt.slice(0, 10),
@@ -111,8 +110,8 @@ describe('VV2', () => {
   })
 
   describe('buildDietData', () => {
-    const OLD = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1800')! // 훈련일/휴식일로 갈리는 옛 플랜
-    const NEW = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1800-u')!
+    const OLD = DIET_PLANS.find((p) => p.id === 'cut-1800')! // 훈련일/휴식일로 갈리는 옛 플랜
+    const NEW = DIET_PLANS.find((p) => p.id === 'cut-1800-u')!
     const day = (date: string, planId: string): DietDay => ({ date, planId, isTrainingDay: false, slots: {} })
     const gym = completedSession({ dayId: 'd1', date: '2026-08-04' })
     // 유산소만 한 날 — 근력 세트가 없다
@@ -188,7 +187,7 @@ describe('VV2', () => {
     })
 
     it('findPlan은 id → 기본 플랜 → 첫 플랜 순으로 고른다', () => {
-      const plans = BUNDLED_DIET_PLANS
+      const plans = DIET_PLANS
       const target = plans[plans.length - 1]
       expect(findPlan(plans, target.id)?.id).toBe(target.id)
       expect(findPlan(plans, 'gone')?.id).toBe((plans.find((p) => p.isDefault) ?? plans[0]).id)

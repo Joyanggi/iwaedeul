@@ -1,5 +1,6 @@
 import { DEFAULT_PLAN_ANSWERS, buildPlan, planToRoutine } from './plans'
-import { BUNDLED_EXERCISES, BUNDLED_ROUTINE } from './seed'
+import { BUNDLED_EXERCISES } from './seed'
+import { DEFAULT_ROUTINE_RULES } from './routineEdit'
 import { NO_COMPENSATION, makeRecordKey, recordDayIdOf } from './types'
 import type { RoutineDay, RoutineTemplate, Session, SessionEntry, SessionMode, SetRecord } from './types'
 
@@ -75,5 +76,5 @@ export function goldenHistory(routine: RoutineTemplate): Session[] {
 
 export function planRoutine(): RoutineTemplate {
   const plan = buildPlan(DEFAULT_PLAN_ANSWERS, (id) => BUNDLED_EXERCISES.find((e) => e.id === id)?.shortName ?? id)
-  return planToRoutine(plan, 'user-golden', '2026-10-01T00:00:00.000Z', new Set(), BUNDLED_ROUTINE.rules)
+  return planToRoutine(plan, 'user-golden', '2026-10-01T00:00:00.000Z', new Set(), DEFAULT_ROUTINE_RULES)
 }

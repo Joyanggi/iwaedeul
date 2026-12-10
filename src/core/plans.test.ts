@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { buildPlan, choosePlanTemplate, DEFAULT_PLAN_ANSWERS, estimateDayMinutes, PLAN_TEMPLATES, planToRoutine, type PlanAnswers } from './plans'
 import { finalizeRoutine } from './routineEdit'
-import { BUNDLED_EXERCISES, BUNDLED_ROUTINE } from './seed'
+import { BUNDLED_EXERCISES } from './seed'
+import { ROUTINE } from './testFixtures'
 import { validateRoutine } from './validateRoutine'
 
 const names = (id: string) => BUNDLED_EXERCISES.find((e) => e.id === id)?.name ?? id
@@ -84,13 +85,13 @@ describe('기본 플랜', () => {
   it('저장할 루틴이 검증을 통과하고, 주간 목표는 주 횟수만큼 늘린다', () => {
     for (const combo of allCombos) {
       const plan = buildPlan(combo, names)
-      const draft = planToRoutine(plan, 'user-test', '2026-12-08T00:00:00Z', new Set(['d1']), BUNDLED_ROUTINE.rules)
+      const draft = planToRoutine(plan, 'user-test', '2026-12-08T00:00:00Z', new Set(['d1']), ROUTINE.rules)
       const saved = finalizeRoutine(draft, undefined, { dayIds: new Set(), recordKeys: new Set() })
       expect(validateRoutine(saved, BUNDLED_EXERCISES), plan.title).toEqual([])
       expect(saved.days.map((d) => d.id)).not.toContain('d1')
     }
     const plan = buildPlan(answers({ daysPerWeek: 3, level: 'some' }), names)
-    const saved = finalizeRoutine(planToRoutine(plan, 'user-a', '2026-12-08T00:00:00Z', new Set(), BUNDLED_ROUTINE.rules), undefined, { dayIds: new Set(), recordKeys: new Set() })
+    const saved = finalizeRoutine(planToRoutine(plan, 'user-a', '2026-12-08T00:00:00Z', new Set(), ROUTINE.rules), undefined, { dayIds: new Set(), recordKeys: new Set() })
     // 전신 A/B를 주 3번 → A·B 한 바퀴의 1.5배
     const chestOnce = plan.days.flatMap((d) => d.lines).filter((l) => l.muscle === '가슴').reduce((n, l) => n + l.sets, 0)
     expect(saved.muscleTargets['가슴'].target).toBe(Math.round(chestOnce * 1.5))

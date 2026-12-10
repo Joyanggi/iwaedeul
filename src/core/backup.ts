@@ -8,7 +8,6 @@ import type {
   SettingRow,
 } from "./types";
 import { validateRoutine } from "./validateRoutine";
-import { BUNDLED_ROUTINE } from "./seed";
 import { upgradeLegacyData } from "./legacyData";
 import { isSecretSettingKey, LEGACY_GIST_SETTINGS } from "./secrets";
 
@@ -59,12 +58,16 @@ export interface BackupFile {
  * `validateRoutine`이 거부해서 **복원 자체가 막힌다** — 백업은 됐는데 복원이 안 되는
  * 상태이므로 기기를 바꾸는 순간에야 알게 된다.
  *
- * 보정 범위를 좁게 잡는다: **번들과 같은 루틴 id이고, fallback id가 번들 정의에 있을 때만**
- * 번들 값을 채운다. 검증을 완화하지 않는다 — 그 검증이 이 결함을 잡아낸 장치다.
+ * 보정 범위를 좁게 잡는다: **옛 번들 루틴 id이고, fallback id가 대응표에 있을 때만** 값을 채운다.
+ * 검증을 완화하지 않는다 — 그 검증이 이 결함을 잡아낸 장치다.
  * 마이그레이션 shim은 이런 파싱 경계에 두는 것이 맞다.
+ * 번들 루틴은 v2.7에서 지웠다 — 루틴 내용 대신 id 대응표만 남긴다(PLAN v2.7 3.7).
  */
+const LEGACY_BUNDLED_ROUTINE_ID = "physique-v2.4";
+const LEGACY_FALLBACK_RECORD_DAY = new Map([["fallback-push", "d1"], ["fallback-pull", "d2"]]);
+
 function repairLegacyRoutine(routine: RoutineTemplate): RoutineTemplate {
-  if (routine?.id !== BUNDLED_ROUTINE.id) return routine;
+  if (routine?.id !== LEGACY_BUNDLED_ROUTINE_ID) return routine;
   if (!Array.isArray(routine.fallbackDays)) return routine;
   if (routine.fallbackDays.every((d) => Boolean(d.recordDayId))) return routine;
 
@@ -72,8 +75,8 @@ function repairLegacyRoutine(routine: RoutineTemplate): RoutineTemplate {
     ...routine,
     fallbackDays: routine.fallbackDays.map((day) => {
       if (day.recordDayId) return day;
-      const bundled = BUNDLED_ROUTINE.fallbackDays.find((b) => b.id === day.id);
-      return bundled?.recordDayId ? { ...day, recordDayId: bundled.recordDayId } : day;
+      const recordDayId = LEGACY_FALLBACK_RECORD_DAY.get(day.id);
+      return recordDayId ? { ...day, recordDayId } : day;
     }),
   };
 }

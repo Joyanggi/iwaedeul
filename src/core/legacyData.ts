@@ -27,7 +27,7 @@ const SCHEDULE: Record<'2' | '3' | '4', string[]> = {
 }
 
 /** 기기 설정 `ownedDataVersion`이 이 값보다 작으면 첫 동기화를 계정 값으로 한 번 돈다(PLAN v2.7 3.6). PR② 1, PR③ 2 */
-export const OWNED_DATA_VERSION = 1
+export const OWNED_DATA_VERSION = 2
 
 type LegacyRoutine = RoutineTemplate & { program?: string }
 

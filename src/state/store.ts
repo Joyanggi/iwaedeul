@@ -46,10 +46,6 @@ function upgradeLegacy(): boolean {
 
 export function refreshRecords(changed = false) {
   let tables = readAllTables(db)
-  if (tables.routines.length > 0 && records.needsDietSeed(db)) {
-    records.installDietSeed(db)
-    tables = readAllTables(db)
-  }
   if (tables.routines.length && records.installExerciseLibrary(db, tables.exercises)) tables = readAllTables(db)
   if (tables.routines.length && upgradeLegacy()) tables = readAllTables(db)
   // 저장된 행은 영어 이름이라 읽을 때 한국어 표시 이름으로 바꾼다 (v2.6 실기기 버그)
