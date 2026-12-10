@@ -1,9 +1,20 @@
-import routineJson from '../data/routine-v2.4.json'
-import type { RoutineTemplate, Session, SessionEntry, SessionMode, SetRecord } from './types'
+// 앱 주인의 피지크 루틴·감량 식단(이슈 #102 전 번들 시드). 테스트 전용 — 앱 코드는 가져오지 못한다(scripts/boundary.mjs)
+import routineJson from './fixtures/routine-physique.json'
+import dietPlansJson from './fixtures/diet-plans.json'
+import type { DietPlan, RoutineTemplate, Session, SessionEntry, SessionMode, SetRecord } from './types'
 import { NO_COMPENSATION, makeRecordKey, recordDayIdOf } from './types'
 import { findDay } from './derive'
+import { formatPlanLabel } from './diet'
 
 export const ROUTINE = routineJson as unknown as RoutineTemplate
+
+const dietSeed = dietPlansJson as unknown as { seedRevision: number; plans: DietPlan[] }
+/** 옛 번들 식단을 설치하던 모양 그대로: `kcalLabel`은 항목 합계에서 다시 만든다(손으로 적은 라벨이 합계와 어긋났었다) */
+export const DIET_PLANS: DietPlan[] = dietSeed.plans.map((plan) => ({
+  ...plan,
+  seedRevision: dietSeed.seedRevision,
+  kcalLabel: formatPlanLabel(plan),
+}))
 
 let counter = 0
 

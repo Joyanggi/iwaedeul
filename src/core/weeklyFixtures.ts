@@ -1,5 +1,4 @@
-import { NO_GUARD_GAP_DAYS, blankRoutine, finalizeRoutine, usedKeys } from './routineEdit'
-import { BUNDLED_ROUTINE } from './seed'
+import { DEFAULT_ROUTINE_RULES, NO_GUARD_GAP_DAYS, blankRoutine, finalizeRoutine, usedKeys } from './routineEdit'
 import type { RoutineDay, RoutineExercise, RoutineTemplate } from './types'
 
 /** v2.6 주차형 테스트가 같이 쓰는 지어낸 3주 × 3일 루틴. 종목은 앱 카탈로그에 있고 숫자는 지어낸 것이다 */
@@ -33,7 +32,7 @@ export function weeklyLines(week: number, slot: 1 | 2 | 3): RoutineExercise[] {
 /** `weeks` × 3일. Day id는 d1..d(3·weeks), 2주차부터 같은 자리는 1주차 Day id를 `recordDayId`로 쓴다 */
 export function weeklyRoutine(weeks = 3, id = 'user-weekly'): RoutineTemplate {
   const draft = blankRoutine(id, '2026-10-01T00:00:00.000Z', {
-    ...BUNDLED_ROUTINE.rules, lowerBodyDayId: 'd1', lowerBodyMaxGapDays: NO_GUARD_GAP_DAYS,
+    ...DEFAULT_ROUTINE_RULES, lowerBodyDayId: 'd1', lowerBodyMaxGapDays: NO_GUARD_GAP_DAYS,
   })
   draft.name = '테스트 프로그램'
   const slotNames = ['상체', '하체', '보완'] as const

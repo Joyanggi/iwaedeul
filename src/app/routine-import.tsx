@@ -4,11 +4,10 @@ import { Alert, View } from 'react-native'
 import { exerciseSearchRank, exerciseSearchTerms } from '../core/exerciseSearch'
 import { pickOpenSession } from '../core/readModel'
 import {
-  blankRoutine, CUSTOM_EXERCISE_PREFIX, finalizeRoutine, MUSCLE_SUGGESTIONS, takenDayIds, uniqueId, uniqueRoutineName, usedKeys,
+  blankRoutine, CUSTOM_EXERCISE_PREFIX, DEFAULT_ROUTINE_RULES, finalizeRoutine, MUSCLE_SUGGESTIONS, takenDayIds, uniqueId, uniqueRoutineName, usedKeys,
   USER_ROUTINE_PREFIX, validateExercise,
 } from '../core/routineEdit'
 import { buildImportedRoutine, IMPORT_TEXT_MAX, matchExerciseName, parseRoutineText, type ParsedText } from '../core/routineText'
-import { BUNDLED_ROUTINE } from '../core/seed'
 import type { Exercise, MuscleKey } from '../core/types'
 import { validateRoutine } from '../core/validateRoutine'
 import { newId } from '../platform/id'
@@ -121,7 +120,7 @@ export default function RoutineImportScreen() {
       mapping.set(n, id)
     }
     const id = uniqueId(USER_ROUTINE_PREFIX, new Set(latest.routines.map((r) => r.id)), newId)
-    const taken = takenDayIds(latest.routines, latest.sessions, blankRoutine(id, now, BUNDLED_ROUTINE.rules))
+    const taken = takenDayIds(latest.routines, latest.sessions, blankRoutine(id, now, DEFAULT_ROUTINE_RULES))
     const draft = buildImportedRoutine({ ...program, name }, mapping, { id, now, taken, catalog: exercises })
     draft.name = uniqueRoutineName(draft.name, latest.routines)
     const routine = finalizeRoutine(draft, undefined, usedKeys(latest.sessions))

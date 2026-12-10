@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dayChoiceReason, displayDay, pickedIdFor, returnChoiceReason } from './dayChoice'
-import { BUNDLED_ROUTINE } from './seed'
+import { ROUTINE } from './testFixtures'
 
 /**
  * 선택과 시작의 분리 (AA1·AA2).
@@ -9,7 +9,7 @@ import { BUNDLED_ROUTINE } from './seed'
  * 이 프로젝트에는 React 렌더 테스트가 없고, 결함이 있던 자리도 **화면의 배선**이었다
  * (`onPick={(day) => start(day)}`).
  */
-const routine = BUNDLED_ROUTINE
+const routine = ROUTINE
 const suggested = routine.days[0]
 const other = routine.days[1]
 const fallback = routine.fallbackDays[0]

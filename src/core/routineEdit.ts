@@ -189,11 +189,6 @@ export function finalizeRoutine(
   return out
 }
 
-/** 번들 루틴을 처음 고칠 때 만드는 복사본. Day id를 그대로 두므로 기록 라인이 이어진다 */
-export function forkRoutine(routine: RoutineTemplate, newId: string, now: string): RoutineTemplate {
-  return { ...routine, id: newId, name: routine.name + ' (수정)', createdAt: now, isActive: true }
-}
-
 /** 루틴 id(user-)와 내 종목 id(custom-)를 만드는 유일한 자리. put은 같은 id의 행을 덮어쓰므로 겹치지 않게 한다 */
 export function uniqueId(
   prefix: string,
@@ -207,8 +202,7 @@ export function uniqueId(
 }
 
 /**
- * 텍스트로 가져온 루틴의 규칙 (v2.6 WK2). 지금 번들 루틴의 `rules` 값을 그대로 적은 상수다 — 가져오기는 번들 루틴을 보지 않는다 (이슈 #102).
- * 편집·플랜 화면은 아직 `BUNDLED_ROUTINE.rules`를 읽는다. #102가 그쪽을 이 상수로 옮기며 둘이 같음을 고정한 테스트를 지운다.
+ * 새 루틴(편집·플랜·텍스트 가져오기)의 규칙 (v2.6 WK2·v2.7 PD4). 옛 번들 루틴의 `rules` 값을 그대로 적은 알고리즘 값이다 — 개인 데이터가 아니다.
  */
 export const DEFAULT_ROUTINE_RULES: RoutineRules = {
   progressionNote: '모든 세트 상단 도달 + 보상작용 없음 → 소폭 증량',
@@ -236,7 +230,8 @@ export function blankRoutine(newId: string, now: string, rules: RoutineRules): R
     muscleTargets: {},
     days: [],
     fallbackDays: [],
-    rules: { ...rules },
+    // 새 루틴은 하체 가드를 끈다 — 하체 Day를 고르는 화면이 없어, 새 설치에서 셋째 Day가 d3가 되면 그 Day가 '하체'로 잡힌다(v2.7 PD5 리뷰)
+    rules: { ...rules, lowerBodyMaxGapDays: NO_GUARD_GAP_DAYS },
   }
 }
 
@@ -291,10 +286,6 @@ export function validateDraft(draft: RoutineTemplate, catalog: Exercise[]): stri
     }
   }
   return problems
-}
-
-export function shouldForkOnEdit(routineId: string, bundledId: string): boolean {
-  return routineId === bundledId
 }
 
 /** 종목 줄 시트의 부위 칩 순서 (NN2). 이 루틴이 쓰는 부위가 먼저 오고 나머지가 이 순서로 이어진다 */

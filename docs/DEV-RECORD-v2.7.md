@@ -1,7 +1,7 @@
 # v2.7 개인 루틴·식단을 사용자 데이터로 옮기기 개발 기록 (PR①: PD0·PD1)
 
 PLAN v2.7(`81a4d7b`)의 PR①을 구현했다. 앱 동작은 바뀌지 않는다(코어 함수와 테스트만). PD2~PD5는 PR②·③에서 이 문서에 절을 더한다.
-**원본 정의 커밋(PLAN 3.4)** — 짐박스: PR② 직전 `8ae60d9:src/core/gymbox.ts`(마지막 변경 `a7e3acc`). 피지크·식단: PR③에서 적는다.
+**원본 정의 커밋(PLAN 3.4)** — 짐박스: PR② 직전 `8ae60d9:src/core/gymbox.ts`(마지막 변경 `a7e3acc`). 피지크·식단: PR③ 직전 `8377275:src/data/routine-v2.4.json`(마지막 변경 `ed7806b`)·`8377275:src/data/diet-plans.json`(마지막 변경 `5bba8bc`). 내용 그대로 `src/core/fixtures/`에 테스트 픽스처로 있다.
 
 ## 이 환경에서 확인된 제약
 
@@ -9,6 +9,7 @@ PLAN v2.7(`81a4d7b`)의 PR①을 구현했다. 앱 동작은 바뀌지 않는다
 2. macOS `sed -i`는 한글·옵션에서 깨진다 → 파이썬으로 고쳤다(첫 시도 한 번이 `-i` 인자 오류로 아무것도 안 바꿨고, 결함이 안 들어간 채 "통과"한 것을 결과 수로 알아채 다시 했다).
 3. ESLint는 안 쓰는 변수(`_old`)도 막는다. `delete`는 `RoutineTemplate & { program?: string }` 지역 타입으로 쓴다(PD3에서 `program`이 타입에서 사라져도 컴파일된다).
 4. 이 PR의 커밋에는 설계서 커밋 2개가 포함된다(push 전이라 `1e915e7` 위로 rebase했다).
+5. Xcode 27.2: `npm ci` 뒤 ExpoSQLite 명시적 모듈 빌드가 `_Builtin_stdarg` 오류로 실패한다. 빌드 때 `XCODE_XCCONFIG_FILE`로 `SWIFT_ENABLE_EXPLICIT_MODULES = NO`를 넣은 xcconfig를 준다(레포 설정은 그대로, 2026-12-10).
 
 ## 범위 표
 
@@ -213,3 +214,80 @@ PD0 골든: diff는 kind 이름 8곳뿐(위). v2.6 WK0 골든: 일반·플랜 �
 
 1. ~~adopt 첫 동기화가 사용 중인 행의 계정 삭제도 따르는가~~ — **결정: 건너뜀**(지휘자). 이 기기의 기록이 가리키는 행은 남기고 다시 올린다. '7.1·설계 밖 변경' 참고.
 2. 운동을 마치거나 버릴 때 변환을 다시 거는 자리(`store.ts` `finishSession`·`removeSession`)가 맞는지.
+
+
+# PR③: PD4·PD5 (2026-12-10)
+
+## 범위 표
+
+| 작업 | 커밋 | 바뀐 파일 |
+|---|---|---|
+| PD4 | `e648b51` | `seed.ts`(종목만), `records.ts`(`seedNewInstall` 카탈로그만, `needsDietSeed`·`installDietSeed` 삭제), `store.ts`(식단 채우기 삭제), `syncPlan.ts`(루틴·식단 번들 제외 삭제), `backup.ts`(`repairLegacyRoutine` 리터럴), `routineEdit.ts`(`forkRoutine`·`shouldForkOnEdit` 삭제), `RoutineEditor.tsx`·`plans.tsx`·`routine-import.tsx`(`DEFAULT_ROUTINE_RULES`, 복사본 없음), `legacyData.ts`(`OWNED_DATA_VERSION` 2), JSON 2개 `git mv` → `src/core/fixtures/`, `testFixtures.ts`(`DIET_PLANS`), `scripts/boundary.mjs`(`checkFixtures`), README, 테스트(46파일) |
+| PD5 | `3265c6b` | `GettingStarted.tsx`(버튼 셋), `index.tsx`(`setup`), `store.ts`(`exercises.length` 조건), README, 새 `src/state/firstRun.test.ts`, `v27Seed.test.ts` (6파일) |
+| 리뷰 반영 | `a2f6288` | `routineEdit.ts`(`blankRoutine` 하체 가드 끔), `v116.test.ts`, `v27Seed.test.ts` (3파일) |
+
+## 테스트 ↔ PLAN 검증 대응
+
+| PLAN | 테스트 |
+|---|---|
+| PD4 `isSyncedKey` 셋 | `ownedData.test.ts` "PD4 … isSyncedKey: 옛 번들 루틴·식단 플랜은 동기화하고, 번들 종목은 하지 않는다" |
+| PD4 `seedNewInstall` | `importBackup.test.ts` "PD4 빈 DB에 seedNewInstall → 루틴 0·식단 플랜 0·종목 = 번들 카탈로그·activeRoutineId 없음, 다시 불러도 같다" |
+| PD4 `repairLegacyRoutine` 리터럴 | `seedRepair.test.ts` "PD4 repairLegacyRoutine: …fallback-push→d1·fallback-pull→d2…", "…다른 루틴 id는 보정하지 않는다" |
+| PD4 새 루틴 `rules` | `v27Seed.test.ts` "플랜 만들기·텍스트 가져오기·편집의 새 루틴이 DEFAULT_ROUTINE_RULES로…", "편집은 저장본을 그대로 초안으로…", "앱 코드에 번들 루틴·식단 이름이 없다" |
+| PD4 경계 검사 | `boundary.test.mjs` "boundary: 테스트 픽스처 (v2.7 PD4)"(9) |
+| PD4 지난 식단 날 열량 | 기존 `homeModel`·`dietExport`·`diet`·`v19`·`v110`·`v113` 테스트가 픽스처로 그대로 통과(기대값 변경 없음) |
+| PD4 `src/data/` 파일 목록 | `seedRevision.test.ts` "PD4 src/data에는 종목 카탈로그만 있다" |
+| PD4 `OWNED_DATA_VERSION` 2 | `ownedData.test.ts` "버전 1 기기는 한 번 더 adoptRemote·cursor null을 세우고 버전 2가 된다…", "두 기기: A가 올리고 피지크 이름을 고친 뒤…B는 A의 이름을 받고…계정이 지운 식단 플랜도 B의 식단 날이 쓰면 남긴다"(사람 결정: adopt는 이 기기 기록이 참조하는 행의 계정 삭제를 건너뛴다 — PR② 규칙 그대로) |
+| PD5 빈 DB·`startFresh`·플랜·카탈로그 합치기 | `src/state/firstRun.test.ts`(4, 앱 store를 better-sqlite3 메모리 DB에 올림) |
+| PD5 첫 실행 카드 | `v27Seed.test.ts` "PD5 첫 실행 카드"(2, 소스 스캔) |
+
+## 지운 테스트·수정표 밖
+
+- 지움(PLAN 4절): `routineText.test` "DEFAULT_ROUTINE_RULES는 BUNDLED_ROUTINE.rules와 같다", `v116.test` "NN1 shouldResetActiveRoutine", `diet.test` "시드 리비전이 JSON과 일치한다", `seedRevision.test`의 루틴·식단 해시 고정(종목 수만 남김), `importBackup.test` "식단 플랜이 없는 예전 웹 백업에는 번들 식단을…"(`installDietSeed` 삭제).
+- 수정표 밖(기계적): 테스트 25파일의 `BUNDLED_ROUTINE`·`BUNDLED_DIET_PLANS` → `testFixtures`의 `ROUTINE`·`DIET_PLANS`(같은 JSON, 같은 `kcalLabel` 매핑). `v26Fixtures.ts`·`weeklyFixtures.ts`는 `DEFAULT_ROUTINE_RULES`(같은 값이 지운 테스트로 고정돼 있었다). `prefill.test`·`v116.test` NN1의 `forkRoutine` → `{ ...routine, id }`. `syncStore.test` TT1: 피지크 행은 이제 동기화 대상, 시드가 쓰던 `activeRoutineId`가 없어 `pushed: 0`, 받기 테스트는 "번들 종목 카탈로그 보존"으로. `importBackup.test` "마지막 루틴은 지울 수 없다"는 백업 복원으로 루틴을 넣는다. `v116.test` NN4: `blankRoutine`이 하체 가드를 끈다(리뷰 반영).
+
+## 결함 복원 표 (되살리고 → 실패 확인 → `cmp`로 원상복구, 모두 복구 확인)
+
+| 되살린 결함 | 실패한 테스트 |
+|---|---|
+| S1 `isSyncedKey`가 `physique-v2.4`를 다시 뺌 | PD4 isSyncedKey, 두 기기 흉내 (2) |
+| S2 `seedNewInstall`이 `activeRoutineId`를 씀 | PD4 seedNewInstall |
+| S3 대응표 `fallback-pull`→`d1` | PD4 repairLegacyRoutine |
+| S4 편집이 "(수정)" 복사본을 만듦 | 편집은 저장본을 그대로 초안으로 |
+| S5 경계 검사의 픽스처 판정 끄기 | boundary 테스트 픽스처 |
+| S6 `OWNED_DATA_VERSION` 1 | 버전 1 기기 adopt, 두 기기 흉내 (2) |
+| S7 `refreshRecords` 카탈로그 조건을 `routines.length`로 | 카탈로그만 있는 기기도 refreshRecords가… |
+| S8 첫 실행 카드에 "기본 루틴으로 시작" | PD5 첫 실행 카드 |
+| S9 `blankRoutine`이 하체 가드를 켠 채 | Day가 d1·d2·d3여도 하체 가드가 걸리지 않는다 |
+
+## 변이 테스트
+
+대상 없음 — 환경 제약 1과 같다(`npm run mutation` dry-run에서 `drizzle/*.sql` `PARSE_ERROR`). `.stryker-tmp/`는 지웠다. 결함 복원 9건으로 대신했다.
+
+## 과거 판정 불변
+
+PD0 골든·v2.6 WK0 골든 diff 없음(`v27.golden.json`·`v26.golden.json` 안 건드림). 픽스처 JSON 내용은 그대로(`git mv`, 100% rename). 식단 열량 기대값 변경 없음.
+`npx expo export` 번들(`dist/`)에 `physique-v2.4`·`cut-1800-u`·"피지크형 상체 루틴" 문자열 없음(grep).
+
+## `/code-review high` 반영
+
+| 지적 | 처리 |
+|---|---|
+| Important: 새 설치에서 직접 만든 루틴의 셋째 Day(d3)가 하체 가드에 잡힌다 | **고쳤다**(`a2f6288`, `blankRoutine`이 가드를 끈다) + S9 |
+| Important: 새 기기가 먼저 계정을 받으면 루틴·식단 플랜이 없다(다른 기기가 아직 PR③ 전) | PLAN 10절이 받아들인 위험. 순서: **기존 기기를 먼저 업데이트·동기화한 뒤 새 기기**. 기존 기기가 올리면 다음 동기화에 받는다 |
+| Important: PR③ 전 설치 기기는 기록이 없어도 `hasUserData`가 참 → 계정 X에 연결된 적 있는 시드만 있는 기기는 계정 Y로 못 바꾼다(`foreign`), 지울 화면도 없다 | **지휘자 결정 (a): 고치지 않고 한계로 적는다.** 1인 앱이고 기기들은 한 계정을 쓴다. 첫 로그인 질문 변화는 PLAN 7.1 |
+| Important: 식단 날은 있는데 식단 플랜이 없는 옛 백업을 복원하면 열량이 달라진다(식단 채우기 삭제) | PLAN 3.7: 식단 플랜 없는 백업은 식단 날도 없다(플랜은 설치 때 같이 들어갔고 백업은 표 전체 덤프). 위험으로 남긴다 |
+| Nit: README 핵심 설계 결정을 뒤집는데 CLAUDE.md 예외 목록에 v2.7이 없다 | 2026-12-09 사람 승인(PLAN 11.1 결정 1). CLAUDE.md·RELIABILITY R16 정리는 규칙 정비자에게 넘긴다 |
+
+## 실행 결과
+
+- `npm run check` 통과: 흔적·경계·린트·knip·타입·테스트 **106파일/1903개**·번들 7초.
+- `git rev-list --count main..HEAD` = 4(PD4·PD5·리뷰 반영·이 기록).
+
+## 하지 않은 것 · 실기기 확인
+
+- **USB 아이폰 빌드·설치 안 함**(`.env.local`이 워크트리에 없고, 지휘자가 메인 작업 트리에서 직접 한다). 업데이트 전 기준값만 찍었다: 식단 탭 **8월 4일(감량 식단) 1,066 kcal · 단백질 109g**(설치본 PR② 시점).
+- 남은 실기기 확인(PLAN 7.3 PR③): 1 피지크 편집 → 저장 → "(수정)" 복사본 없음, 8월 4일 열량이 위 값과 같은지(지휘자). 2 로그아웃→재로그인, 3 앱 삭제 후 새 설치·첫 실행 카드(사람).
+- 7.4 화면 검증(SCREEN-CHECKER, 첫 실행 카드) 안 함.
+- push·PR 안 함(지휘자 지시: 커밋까지).
+- REVIEW §3 사람 리뷰 대상: `src/db/records.ts`·`src/core/backup.ts`·`src/core/syncPlan.ts`(동기화)·시드. 검사 장치 `scripts/boundary.mjs`도 바뀌었다.

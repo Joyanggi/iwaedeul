@@ -3,7 +3,7 @@ import { HABIT_REMINDERS_KEY } from './habitReminders'
 import { isLegacyRoutine } from './legacyData'
 import { routineExerciseIds, usedKeys } from './routineEdit'
 import { isSecretSettingKey } from './secrets'
-import { BUNDLED_DIET_PLANS, BUNDLED_EXERCISES, BUNDLED_ROUTINE } from './seed'
+import { BUNDLED_EXERCISES } from './seed'
 import { parseRecordKey, type Exercise, type RoutineTemplate, type Session } from './types'
 
 const primaryKeys = {
@@ -19,9 +19,7 @@ const primaryKeys = {
 export type SyncTable = keyof typeof primaryKeys
 export const syncTables = Object.keys(primaryKeys) as SyncTable[]
 
-const bundledRoutineIds = new Set([BUNDLED_ROUTINE.id])
 const bundledExerciseIds = new Set(BUNDLED_EXERCISES.map((row) => row.id))
-const bundledDietPlanIds = new Set(BUNDLED_DIET_PLANS.map((row) => row.id))
 const deviceSettingKeys = new Set([
   ...SYNC_BOOKKEEPING_KEYS,
   'seededRoutineRevision',
@@ -87,9 +85,8 @@ function validKey(pk: string): boolean {
 export function isSyncedKey(tbl: SyncTable, pk: string): boolean {
   if (!validKey(pk)) return false
   switch (tbl) {
-    case 'routines': return !bundledRoutineIds.has(pk)
+    // 루틴·식단 플랜은 번들이 없다 — 전부 사용자 행이다(PLAN v2.7 PD4). 번들은 종목 카탈로그뿐
     case 'exercises': return !bundledExerciseIds.has(pk)
-    case 'dietPlans': return !bundledDietPlanIds.has(pk)
     case 'settings': return !deviceSettingKeys.has(pk) && !isSecretSettingKey(pk)
     default: return true
   }

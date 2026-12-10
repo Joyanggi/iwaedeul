@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { buildPrefill, computeProgression, defaultSetFor } from './prefill'
-import { forkRoutine } from './routineEdit'
 import { buildSession } from './sessionFactory'
 import { ROUTINE, completedSession } from './testFixtures'
 import type { Session } from './types'
@@ -46,7 +45,7 @@ describe('프로그램과 사이클 사이의 벤치프레스 기록', () => {
   })
 
   it('Day ID를 유지한 프로그램 복제본은 기존 기록 라인을 이어 쓴다', () => {
-    const copy = forkRoutine(program, 'program-copy', '2026-11-09T09:00:00Z')
+    const copy = { ...program, id: 'program-copy' }
     const { session } = buildSession({
       routine: copy, day: copy.days[0], sessions: [previous], mode: 'normal', phase: 0,
       today: '2026-11-09', sessionId: 'copied-day-1',

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BackupTables } from '../core/backup'
-import { BUNDLED_DIET_PLANS, BUNDLED_EXERCISES } from '../core/seed'
+import { BUNDLED_EXERCISES } from '../core/seed'
+import { DIET_PLANS } from '../core/testFixtures'
 import type { RoutineTemplate, Session } from '../core/types'
 import { sess } from '../core/v26Fixtures'
 import { weeklyRoutine } from '../core/weeklyFixtures'
@@ -8,7 +9,7 @@ import { homeModel } from './homeModel'
 
 const r = weeklyRoutine()
 const tables = (routine: RoutineTemplate, sessions: Session[]): BackupTables => ({
-  routines: [routine], exercises: BUNDLED_EXERCISES, sessions, exerciseNotes: [], dietPlans: BUNDLED_DIET_PLANS, dietDays: [],
+  routines: [routine], exercises: BUNDLED_EXERCISES, sessions, exerciseNotes: [], dietPlans: DIET_PLANS, dietDays: [],
   settings: [{ key: 'activeRoutineId', value: routine.id }],
 })
 /** n번째까지의 완료 세션(상한 반복 완주 — 일반 루틴이면 증량 제안이 뜨는 모양) */

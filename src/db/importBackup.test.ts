@@ -8,15 +8,15 @@ import { APP_ID, SCHEMA_VERSION, contentDigest, makeBackup, parseBackup, toTable
 import { e1rm, weeklyVolume } from '../core/derive'
 import { phaseReadiness } from '../core/phaseReadiness'
 import { progressionSuggestions } from '../core/progression'
-import { BUNDLED_EXERCISES, BUNDLED_ROUTINE } from '../core/seed'
+import { BUNDLED_EXERCISES } from '../core/seed'
 import { buildSession } from '../core/sessionFactory'
 import { applyPatchSet, applyToggleDone } from '../core/sessionOps'
 import { suggestNextDay } from '../core/suggestNextDay'
-import { completedSession } from '../core/testFixtures'
+import { ROUTINE, completedSession } from '../core/testFixtures'
 import { legacyTables } from '../core/v27Fixtures'
 import type { DietDay, Session, SettingRow } from '../core/types'
 import { importBackup, type AppDb } from './importBackup'
-import { deleteRoutine, insertSession, installDietSeed, installExerciseLibrary, needsDietSeed, seedNewInstall, updateSession, writeDietDay, writeSetting } from './records'
+import { deleteRoutine, insertSession, installExerciseLibrary, seedNewInstall, updateSession, writeDietDay, writeSetting } from './records'
 import { readAllTables } from './readAll'
 import * as schema from './schema'
 
@@ -52,7 +52,7 @@ function backup(over: Partial<BackupFile> = {}): BackupFile {
     app: APP_ID,
     schemaVersion: SCHEMA_VERSION,
     exportedAt: '2026-11-26T10:00:00.000Z',
-    routines: [BUNDLED_ROUTINE],
+    routines: [ROUTINE],
     exercises: BUNDLED_EXERCISES,
     sessions: sessions3(),
     settings: [{ key: 'legacyEmpty' }, { key: 'currentPhase', value: 1 }, { key: 'lastBackupAt', value: 'x' }] as never,
@@ -204,14 +204,14 @@ describe('VV5 가져오기 엔진', () => {
     const orig = toTables(f)
     const today = '2026-11-20'
     const ended = (t: BackupTables) => t.sessions.filter((s) => s.endedAt).at(-1)!
-    expect(suggestNextDay({ sessions: back.sessions, routine: BUNDLED_ROUTINE, today, now: NOW })).toEqual(
-      suggestNextDay({ sessions: orig.sessions, routine: BUNDLED_ROUTINE, today, now: NOW }),
+    expect(suggestNextDay({ sessions: back.sessions, routine: ROUTINE, today, now: NOW })).toEqual(
+      suggestNextDay({ sessions: orig.sessions, routine: ROUTINE, today, now: NOW }),
     )
-    expect(progressionSuggestions(ended(back), BUNDLED_ROUTINE, 1)).toEqual(progressionSuggestions(ended(orig), BUNDLED_ROUTINE, 1))
-    expect(weeklyVolume(back.sessions, BUNDLED_ROUTINE, '2026-11-10')).toEqual(weeklyVolume(orig.sessions, BUNDLED_ROUTINE, '2026-11-10'))
+    expect(progressionSuggestions(ended(back), ROUTINE, 1)).toEqual(progressionSuggestions(ended(orig), ROUTINE, 1))
+    expect(weeklyVolume(back.sessions, ROUTINE, '2026-11-10')).toEqual(weeklyVolume(orig.sessions, ROUTINE, '2026-11-10'))
     const maxE1 = (t: BackupTables) => Math.max(...t.sessions.flatMap((s) => s.entries.flatMap((e) => e.sets.map((x) => e1rm(x.weight, x.reps)))))
     expect(maxE1(back)).toBe(maxE1(orig))
-    expect(phaseReadiness(back.sessions, BUNDLED_ROUTINE, 1, today)).toEqual(phaseReadiness(orig.sessions, BUNDLED_ROUTINE, 1, today))
+    expect(phaseReadiness(back.sessions, ROUTINE, 1, today)).toEqual(phaseReadiness(orig.sessions, ROUTINE, 1, today))
   })
 
   it('속성: 임의의 BackupTables를 가져와 다시 읽으면 contentDigest가 같다', () => {
@@ -268,33 +268,28 @@ describe('네이티브 기록과 옛 짐박스 백업', () => {
     }
   })
 
-  it('새 설치는 번들 루틴 하나를 활성으로 두고, 마지막 루틴은 지울 수 없다', () => {
+  it('PD4 빈 DB에 seedNewInstall → 루틴 0·식단 플랜 0·종목 = 번들 카탈로그·activeRoutineId 없음, 다시 불러도 같다', () => {
     const { sqlite, db } = freshDb()
     try {
       seedNewInstall(db)
       const tables = readAllTables(db)
-      expect(tables.routines.map((r) => r.id)).toEqual([BUNDLED_ROUTINE.id])
-      expect(tables.settings.find((row) => row.key === 'activeRoutineId')?.value).toBe(BUNDLED_ROUTINE.id)
-      expect(() => deleteRoutine(db, BUNDLED_ROUTINE.id)).toThrow()
+      expect(tables.routines).toEqual([])
+      expect(tables.dietPlans).toEqual([])
+      expect(tables.exercises).toHaveLength(BUNDLED_EXERCISES.length)
+      expect(tables.settings.find((row) => row.key === 'activeRoutineId')).toBeUndefined()
+      seedNewInstall(db)
+      expect(readAllTables(db)).toEqual(tables)
     } finally {
       sqlite.close()
     }
   })
 
-  it('식단 플랜이 없는 예전 웹 백업에는 번들 식단을 한 번만 채우고 기록은 그대로다', () => {
+  it('마지막 루틴은 지울 수 없다', () => {
     const { sqlite, db } = freshDb()
     try {
-      expect(importBackup(db, backup({ dietPlans: [], dietDays: [] }), NOW).ok).toBe(true)
-      const before = readAllTables(db)
-      expect(needsDietSeed(db)).toBe(true)
-      installDietSeed(db)
-      expect(needsDietSeed(db)).toBe(false)
-      const after = readAllTables(db)
-      expect(after.dietPlans.length).toBeGreaterThan(0)
-      expect(after.sessions).toEqual(before.sessions)
-      expect(after.routines).toEqual(before.routines)
-      installDietSeed(db)
-      expect(readAllTables(db).dietPlans).toEqual(after.dietPlans)
+      expect(importBackup(db, backup(), NOW).ok).toBe(true)
+      expect(readAllTables(db).routines.map((r) => r.id)).toEqual([ROUTINE.id])
+      expect(() => deleteRoutine(db, ROUTINE.id)).toThrow()
     } finally {
       sqlite.close()
     }
@@ -327,7 +322,7 @@ describe('네이티브 기록과 옛 짐박스 백업', () => {
     const other = freshDb()
     try {
       seedNewInstall(db)
-      const { session } = buildSession({ routine: BUNDLED_ROUTINE, day: BUNDLED_ROUTINE.days[0], mode: 'normal', phase: 0, today: '2026-12-21', now: NOW, sessions: [], sessionId: 'native-workout' })
+      const { session } = buildSession({ routine: ROUTINE, day: ROUTINE.days[0], mode: 'normal', phase: 0, today: '2026-12-21', now: NOW, sessions: [], sessionId: 'native-workout' })
       expect(insertSession(db, session)).toBe(true)
       expect(insertSession(db, { ...session, id: 'another' })).toBe(false)
       const key = session.entries[0].recordKey

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { BUNDLED_EXERCISES, BUNDLED_ROUTINE, shouldResetActiveRoutine } from "./seed"
+import { BUNDLED_EXERCISES } from "./seed"
+import { ROUTINE } from "./testFixtures"
 import { validateRoutine } from "./validateRoutine"
 import { keyARecordKeys, muscleBars } from "./dashboard"
 import { displayDay } from "./dayChoice"
@@ -12,7 +13,6 @@ import {
   defaultLineFor,
   exerciseInUse,
   finalizeRoutine,
-  forkRoutine,
   takenDayIds,
   nextDayId,
   NO_GUARD_GAP_DAYS,
@@ -39,7 +39,7 @@ import type { Exercise, RoutineDay, RoutineTemplate, Session, SessionEntry } fro
  */
 
 // ─── NN0 픽스처 (다른 테스트 파일을 import하지 않는다) ─────────────
-const NN_ROUTINE = BUNDLED_ROUTINE
+const NN_ROUTINE = ROUTINE
 const NN_CATALOG = new Map<string, Exercise>(BUNDLED_EXERCISES.map((e) => [e.id, e]))
 const NN_TODAY = "2026-11-07"
 const NN_NOW = new Date("2026-11-07T09:00:00.000Z")
@@ -686,15 +686,15 @@ describe("NN1 finalizeRoutine·보관·시드·쓰기", () => {
     expect(out.days[2].exercises.map((e) => e.exerciseId)).toEqual(NN_ROUTINE.days[2].exercises.map((e) => e.exerciseId))
   })
 
-  it("NN1 forkRoutine 복사본을 넣어도 골든 다섯이 같다 (복사본으로 바꿔도 판정 불변)", () => {
-    const fork = forkRoutine(NN_ROUTINE, "user-x", NN_NOW.toISOString())
+  // v2.7 PD4: 편집은 더 이상 복사본을 만들지 않는다(forkRoutine 삭제). 루틴 id가 달라도 판정이 같다는 성질만 남긴다
+  it("NN1 id만 다른 복사본을 넣어도 골든 다섯이 같다 (복사본으로 바꿔도 판정 불변)", () => {
+    const fork = { ...NN_ROUTINE, id: "user-x" }
     const out = nnOutputs(fork)
     expect(out.week).toEqual(NN_WEEK_BEFORE)
     expect(out.suggest).toEqual(NN_SUGGEST_BEFORE)
     expect(out.bars).toEqual(NN_BARS_BEFORE)
     expect(out.exportLines).toEqual(NN_EXPORT_BEFORE)
     expect(out.keys).toEqual(NN_KEYS_BEFORE)
-    expect(fork.name).toBe(NN_ROUTINE.name + " (수정)")
   })
 
   it("NN1 uniqueId는 taken에 있으면 다시 만든다 (user-bbbb)", () => {
@@ -867,14 +867,6 @@ describe("NN1 finalizeRoutine·보관·시드·쓰기", () => {
     expect(u.dayIds.has("d1")).toBe(true)
     const open = { ...nnSession("open", "2026-11-07", "fallback-push", []), endedAt: undefined }
     expect(usedKeys([open]).dayIds.has("fallback-push")).toBe(true)
-  })
-
-  it("NN1 shouldResetActiveRoutine: 비었거나 번들이거나 활성 행이 없으면 true, 사용자 루틴이 있으면 false", () => {
-    const b = "physique-v2.4"
-    expect(shouldResetActiveRoutine(null, b, false)).toBe(true)
-    expect(shouldResetActiveRoutine(b, b, true)).toBe(true)
-    expect(shouldResetActiveRoutine("user-x", b, false)).toBe(true)
-    expect(shouldResetActiveRoutine("user-x", b, true)).toBe(false)
   })
 
   it("NN1 validateRoutine: Day 없음(8)·Day id 중복(9)·보관 종목이 현재 종목과 겹침(10)", () => {
@@ -1067,7 +1059,7 @@ describe("NN3 내 종목", () => {
   it("NN3 내 종목을 넣은 루틴은 finalizeRoutine 뒤 validateRoutine(결과, [...번들, 내 종목])이 빈 배열이고 번들 검증은 그대로다", () => {
     expect(validateRoutine(withMineRoutine(), [...catalog, mine()])).toEqual([])
     expect(validateRoutine(withMineRoutine(), catalog)).not.toEqual([])
-    expect(validateRoutine(BUNDLED_ROUTINE, BUNDLED_EXERCISES)).toEqual([])
+    expect(validateRoutine(ROUTINE, BUNDLED_EXERCISES)).toEqual([])
   })
 
   it("NN3 그 루틴과 내 종목을 담은 백업은 parseBackup을 통과한다", () => {
@@ -1101,9 +1093,10 @@ describe("NN4 루틴 목록", () => {
   const curlInfo = (routine: RoutineTemplate) =>
     allRecordKeys([...NN_SESSIONS, curlSession], routine).find((k) => k.recordKey === "curl@d1")
 
-  it("NN4 blankRoutine의 rules는 번들 rules와 같은 값이고 다른 객체다 (복사)", () => {
+  // v2.7 PD5 리뷰: 새 루틴은 하체 가드를 끈다(셋째 Day가 d3면 그 Day가 하체로 잡히던 결함). 나머지 규칙은 그대로 복사한다
+  it("NN4 blankRoutine의 rules는 번들 rules와 같은 값(하체 가드만 끔)이고 다른 객체다 (복사)", () => {
     const blank = blankRoutine("user-new", NN_NOW.toISOString(), NN_ROUTINE.rules)
-    expect(blank.rules).toEqual(NN_ROUTINE.rules)
+    expect(blank.rules).toEqual({ ...NN_ROUTINE.rules, lowerBodyMaxGapDays: NO_GUARD_GAP_DAYS })
     expect(blank.rules).not.toBe(NN_ROUTINE.rules)
   })
 

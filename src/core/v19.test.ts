@@ -29,7 +29,7 @@ import {
 } from './dietOps'
 import { dietSectionMarkdown } from './exportMarkdown'
 import { allSlots, isTrainingOnlySlot, parseTimeHint } from './diet'
-import { BUNDLED_DIET_PLANS } from './seed'
+import { DIET_PLANS } from './testFixtures'
 import { stripComments } from './sourceScan'
 import type { DietDay, DietPlan, DietSlot, SlotRecord } from './types'
 
@@ -41,10 +41,10 @@ import type { DietDay, DietPlan, DietSlot, SlotRecord } from './types'
  * 1차 증거다. 이 파일은 새 플랜 쪽 계약과, 두 세계가 섞이지 않는다는 사실을 잠근다.
  */
 
-const NEW = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1800-u')!
-const NEW_LOW = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1500-u')!
-const OLD = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1800')!
-const OLD_LOW = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1500')!
+const NEW = DIET_PLANS.find((p) => p.id === 'cut-1800-u')!
+const NEW_LOW = DIET_PLANS.find((p) => p.id === 'cut-1500-u')!
+const OLD = DIET_PLANS.find((p) => p.id === 'cut-1800')!
+const OLD_LOW = DIET_PLANS.find((p) => p.id === 'cut-1500')!
 
 const sources = import.meta.glob('/src/**/*.{ts,tsx}', {
   query: '?raw',
@@ -199,7 +199,7 @@ describe('DD2 — 새 플랜이 루틴 문서 15장 개정 표와 1:1', () => {
 
   it('옛 플랜은 여전히 갈린다 (정규화 대상 집합이 옛 플랜만 담는다)', () => {
     expect(splitsByTrainingDay(OLD)).toBe(true)
-    expect([...splitPlanIds(BUNDLED_DIET_PLANS)].sort()).toEqual(['cut-1500', 'cut-1800'])
+    expect([...splitPlanIds(DIET_PLANS)].sort()).toEqual(['cut-1500', 'cut-1800'])
   })
 
   it('보충 블록 안내를 timeHint가 승계했고 알림 시각은 그대로 15:00이다', () => {
@@ -229,30 +229,30 @@ describe('DD2 — 새 플랜이 루틴 문서 15장 개정 표와 1:1', () => {
 
 describe('DD2 — 옛 플랜은 숨기고 남긴다', () => {
   it('목록에는 새 플랜만 나온다', () => {
-    expect(visiblePlans(BUNDLED_DIET_PLANS).map((p) => p.id)).toEqual(['cut-1800-u', 'cut-1500-u'])
+    expect(visiblePlans(DIET_PLANS).map((p) => p.id)).toEqual(['cut-1800-u', 'cut-1500-u'])
   })
 
   it('숨긴 플랜은 DB에 남는다 (과거 날짜가 자기 planId로 판정된다)', () => {
-    expect(BUNDLED_DIET_PLANS.map((p) => p.id)).toContain('cut-1800')
+    expect(DIET_PLANS.map((p) => p.id)).toContain('cut-1800')
     expect(OLD.legacy).toBe(true)
   })
 
   it('기본 플랜은 새 플랜이고 옛 플랜은 아니다', () => {
-    expect(BUNDLED_DIET_PLANS.filter((p) => p.isDefault).map((p) => p.id)).toEqual(['cut-1800-u'])
+    expect(DIET_PLANS.filter((p) => p.isDefault).map((p) => p.id)).toEqual(['cut-1800-u'])
   })
 
   it('대체 관계가 데이터에 있다 (기본 플랜 설정 이관의 근거)', () => {
-    expect(successorOf(BUNDLED_DIET_PLANS, 'cut-1800')?.id).toBe('cut-1800-u')
-    expect(successorOf(BUNDLED_DIET_PLANS, 'cut-1500')?.id).toBe('cut-1500-u')
-    expect(successorOf(BUNDLED_DIET_PLANS, 'cut-1800-u')).toBeUndefined()
+    expect(successorOf(DIET_PLANS, 'cut-1800')?.id).toBe('cut-1800-u')
+    expect(successorOf(DIET_PLANS, 'cut-1500')?.id).toBe('cut-1500-u')
+    expect(successorOf(DIET_PLANS, 'cut-1800-u')).toBeUndefined()
   })
 
   it('연속일 경고 대상은 총량에서 파생된다 (isDefault 플래그가 아니다)', () => {
     // 옛 감량 플랜은 기본과 총량이 같으므로 "만회성 절식" 경고 대상이 아니다
-    expect(isReducedPlan(NEW_LOW, BUNDLED_DIET_PLANS)).toBe(true)
-    expect(isReducedPlan(OLD, BUNDLED_DIET_PLANS)).toBe(false)
-    expect(isReducedPlan(OLD_LOW, BUNDLED_DIET_PLANS)).toBe(true)
-    expect(isReducedPlan(NEW, BUNDLED_DIET_PLANS)).toBe(false)
+    expect(isReducedPlan(NEW_LOW, DIET_PLANS)).toBe(true)
+    expect(isReducedPlan(OLD, DIET_PLANS)).toBe(false)
+    expect(isReducedPlan(OLD_LOW, DIET_PLANS)).toBe(true)
+    expect(isReducedPlan(NEW, DIET_PLANS)).toBe(false)
   })
 })
 
@@ -367,7 +367,7 @@ describe('DD3 — 변형 정의가 문서 로테이션 표와 1:1', () => {
   })
 
   it('기본 변형을 JSON에 두 번 적지 않는다 (0번은 품목 자신에서 합성)', () => {
-    for (const plan of BUNDLED_DIET_PLANS) {
+    for (const plan of DIET_PLANS) {
       for (const slot of slotsFor(plan)) {
         for (const item of slot.items) {
           if (!item.variants) continue

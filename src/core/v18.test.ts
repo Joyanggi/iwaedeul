@@ -16,12 +16,12 @@ import { buildPrefill, startWeightEstimate } from './prefill'
 import { snapDownToScale } from './weightScale'
 import { applyAddExercise } from './sessionOps'
 import { zeroWeightHint } from './setRowState'
-import { BUNDLED_ROUTINE, BUNDLED_EXERCISES } from './seed'
-import { completedSession } from './testFixtures'
+import { BUNDLED_EXERCISES } from './seed'
+import { ROUTINE, completedSession } from './testFixtures'
 import { dayTotalSets } from './readModel'
 import { NO_COMPENSATION, type Session, type SetRecord } from './types'
 
-const routine = BUNDLED_ROUTINE
+const routine = ROUTINE
 const catalog = new Map(BUNDLED_EXERCISES.map((e) => [e.id, e]))
 
 // ─── CC4: 호흡 안내 ───────────────────────────────────────

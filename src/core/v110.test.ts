@@ -17,7 +17,7 @@ import {
   seedVariantChoices,
 } from './dietOps'
 import { dietSectionMarkdown } from './exportMarkdown'
-import { BUNDLED_DIET_PLANS } from './seed'
+import { DIET_PLANS } from './testFixtures'
 import { validateDietPlan } from './validateDietPlan'
 import type { DietDay, DietPlan, DietSlot, SlotRecord } from './types'
 
@@ -26,9 +26,9 @@ import type { DietDay, DietPlan, DietSlot, SlotRecord } from './types'
  * 조건(점심 오일·오후 아몬드 생략)은 문구로만 말하고 강제하지 않는다 — 합계가 사실을 보여준다.
  */
 
-const NEW = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1800-u')!
-const NEW_LOW = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1500-u')!
-const OLD = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1800')!
+const NEW = DIET_PLANS.find((p) => p.id === 'cut-1800-u')!
+const NEW_LOW = DIET_PLANS.find((p) => p.id === 'cut-1500-u')!
+const OLD = DIET_PLANS.find((p) => p.id === 'cut-1800')!
 
 const slotOf = (plan: DietPlan, id: string): DietSlot => slotsFor(plan).find((s) => s.id === id)!
 const dinnerChicken = (plan: DietPlan) => slotOf(plan, 'dinner').items.find((i) => i.id === 'chicken-3')!

@@ -8,7 +8,7 @@ import { recordTotals } from './recordTotals'
 import { addDays, daysBetween, parseDateStr, weekDates, weekStart } from './dates'
 import { STEP_PRESETS, snapDownToScale, stepBelow, stepDown, stepUp } from './weightScale'
 import { pickActiveRoutine, pickOpenSession } from './readModel'
-import { BUNDLED_EXERCISES, BUNDLED_ROUTINE } from './seed'
+import { BUNDLED_EXERCISES } from './seed'
 import { findDayForRecord, plannedInDay, routineExerciseOfEntry } from './derive'
 import { upgradeLegacyData } from './legacyData'
 import { buildSession } from './sessionFactory'
@@ -160,7 +160,7 @@ describe('속성: 읽기 모델 (readModel — VV2)', () => {
     )
   const shuffled = <T>(a: T[]) =>
     fc.shuffledSubarray(a, { minLength: a.length, maxLength: a.length })
-  const routineOf = (id: string) => ({ ...BUNDLED_ROUTINE, id })
+  const routineOf = (id: string) => ({ ...ROUTINE, id })
   const routines = fc
     .uniqueArray(fc.integer({ min: 0, max: 400 }), { minLength: 0, maxLength: 8 })
     .map((ns) => ns.map((n) => routineOf(`r${String(n).padStart(3, '0')}`)))

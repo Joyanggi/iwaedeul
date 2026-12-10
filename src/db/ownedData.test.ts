@@ -9,9 +9,11 @@ import { makeBackup, type BackupTables } from '../core/backup'
 import { OWNED_DATA_VERSION } from '../core/legacyData'
 import { receiveAccountRecords, runSyncCycle } from '../core/syncEngine'
 import {
-  ADOPT_TABLES, localSyncRows, planPull, rowKey, stableStringify,
+  ADOPT_TABLES, isSyncedKey, localSyncRows, planPull, rowKey, stableStringify,
   type LocalSyncRow, type PulledRow, type RemoteChange, type RemoteSyncRow, type SyncedEntry,
 } from '../core/syncPlan'
+import { BUNDLED_EXERCISES } from '../core/seed'
+import { DIET_PLANS, ROUTINE } from '../core/testFixtures'
 import { makeRecordKey, type Exercise, type RoutineTemplate } from '../core/types'
 import { LEGACY, LEGACY_EXERCISES, LEGACY_SESSIONS, legacyTables } from '../core/v27Fixtures'
 import type { AppDb } from './importBackup'
@@ -411,5 +413,58 @@ describe('PD3 writeCustomExercise: 옮긴 내 종목은 그 id 그대로 고친�
     db.insert(schema.exercises).values(exerciseRow({ ...press, id: 'custom-bundled', custom: undefined })).run()
     expect(() => writeCustomExercise(db, { ...press, id: 'custom-bundled' })).toThrow('직접 만든 종목만')
     expect(() => writeCustomExercise(db, { ...press, custom: undefined })).toThrow('직접 만든 종목만')
+  })
+})
+
+describe('PD4 피지크 루틴·식단 플랜도 사용자 행이 된다 (ownedDataVersion 2)', () => {
+  /** PR②까지 업데이트한 기기: 옛 번들 피지크·식단 행이 DB에 있고 버전은 1 */
+  const prTwoTables = (dietDays: BackupTables['dietDays'] = []): BackupTables => ({
+    routines: [ROUTINE], exercises: BUNDLED_EXERCISES, sessions: [], exerciseNotes: [], dietPlans: DIET_PLANS, dietDays,
+    settings: [{ key: 'ownedDataVersion', value: 1 }, { key: 'activeRoutineId', value: ROUTINE.id }],
+  })
+
+  it('isSyncedKey: 옛 번들 루틴·식단 플랜은 동기화하고, 번들 종목은 하지 않는다', () => {
+    expect(isSyncedKey('routines', 'physique-v2.4')).toBe(true)
+    expect(isSyncedKey('dietPlans', 'cut-1800-u')).toBe(true)
+    expect(isSyncedKey('exercises', 'flat-chest-press')).toBe(false)
+  })
+
+  it('버전 1 기기는 한 번 더 adoptRemote·cursor null을 세우고 버전 2가 된다. 다시 부르면 쓰지 않는다', () => {
+    const { db, store } = device(prTwoTables())
+    store.finishCycle(account, { cursor: '2026-12-21T00:00:00.000Z', lastSyncAt: null, allowMassDelete: false })
+    expect(applyLegacyUpgrade(db, NOW)).toBe(true)
+    expect(OWNED_DATA_VERSION).toBe(2)
+    expect(setting(db, 'ownedDataVersion')).toBe(2)
+    expect(readSyncMeta(db)).toMatchObject({ adoptRemote: true, cursor: null })
+    expect(readAllTables(db).routines).toEqual([ROUTINE])
+    expect(applyLegacyUpgrade(db, NOW)).toBe(false)
+  })
+
+  it('두 기기: A가 올리고 피지크 이름을 고친 뒤 B가 업데이트하면 B는 A의 이름을 받고 그 루틴을 올리지 않는다. 계정이 지운 식단 플랜도 B의 식단 날이 쓰면 남긴다', async () => {
+    const cloud = server()
+    const a = device(prTwoTables())
+    applyLegacyUpgrade(a.db, NOW)
+    await runSyncCycle({ ...a.store, ...cloud })
+    expect(cloud.rows.get(rowKey({ tbl: 'routines', pk: ROUTINE.id }))?.data).toEqual(ROUTINE)
+    a.db.update(schema.routines).set({ body: { ...ROUTINE, name: 'A가 고친 피지크' } }).run()
+    a.db.delete(schema.dietPlans).where(eq(schema.dietPlans.id, 'cut-1500')).run()
+    await runSyncCycle({ ...a.store, ...cloud })
+    expect(cloud.rows.get(rowKey({ tbl: 'dietPlans', pk: 'cut-1500' }))?.deleted).toBe(true)
+
+    // B는 PR② 버전이었다: 이 행들을 not-synced로 건너뛰며 커서를 넘겼다. 옛 식단 플랜(cut-1500)으로 적은 날이 있다
+    const day = { date: '2026-08-03', planId: 'cut-1500', isTrainingDay: false, slots: {} }
+    const b = device(prTwoTables([day]))
+    cloud.advance(60 * 60 * 1000)
+    b.store.finishCycle(account, { cursor: cloud.now().toISOString(), lastSyncAt: null, allowMassDelete: false })
+    applyLegacyUpgrade(b.db, NOW)
+    cloud.push.mockClear()
+    await runSyncCycle({ ...b.store, ...cloud })
+
+    expect(routine(b.db, ROUTINE.id).name).toBe('A가 고친 피지크')
+    const pushed = cloud.push.mock.calls.flatMap(([changes]) => changes.map((c) => c.pk))
+    expect(pushed).not.toContain(ROUTINE.id)
+    expect(readAllTables(b.db).dietPlans.map((p) => p.id)).toContain('cut-1500')
+    expect(cloud.rows.get(rowKey({ tbl: 'dietPlans', pk: 'cut-1500' }))?.deleted).toBe(false)
+    expect(readSyncMeta(b.db)?.adoptRemote).toBe(false)
   })
 })

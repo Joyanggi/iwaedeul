@@ -5,10 +5,10 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import fc from 'fast-check'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeBackup } from '../core/backup'
-import { BUNDLED_EXERCISES, BUNDLED_ROUTINE } from '../core/seed'
+import { BUNDLED_EXERCISES } from '../core/seed'
 import { receiveAccountRecords, runSyncCycle } from '../core/syncEngine'
 import { hasUserData, isSyncedRow, joinCase, rowKey, stableStringify, type RemoteChange, type RemoteSyncRow } from '../core/syncPlan'
-import { completedSession } from '../core/testFixtures'
+import { ROUTINE, completedSession } from '../core/testFixtures'
 import type { DietDay } from '../core/types'
 import { importBackup, type AppDb } from './importBackup'
 import { readAllTables } from './readAll'
@@ -56,9 +56,9 @@ function dietDay(day: string, planId = 'a'): DietDay {
 }
 
 describe('TT1 행과 계정 판정', () => {
-  it('번들, 앱 부기, 설정 비밀값과 진행 중 운동을 제외한다', () => {
-    expect(isSyncedRow('routines', BUNDLED_ROUTINE)).toBe(false)
-    expect(isSyncedRow('routines', { ...BUNDLED_ROUTINE, id: 'copy' })).toBe(true)
+  it('번들 종목, 앱 부기, 설정 비밀값과 진행 중 운동을 제외한다', () => {
+    // v2.7 PD4: 옛 번들 루틴·식단 플랜도 사용자 행이다
+    expect(isSyncedRow('routines', ROUTINE)).toBe(true)
     expect(isSyncedRow('exercises', { ...BUNDLED_EXERCISES[0], custom: true })).toBe(false)
     expect(isSyncedRow('exercises', { id: 'mine', custom: true })).toBe(true)
     expect(isSyncedRow('settings', { key: 'cloudSession' })).toBe(false)
@@ -199,7 +199,8 @@ describe('TT1 SQLite 두 기기 동기화', () => {
     insertSession(db, active)
     await cloud.push([{ tbl: 'sessions', pk: active.id, deleted: false, data: finished }])
     cloud.push.mockClear()
-    await expect(runSyncCycle({ ...store, ...cloud })).resolves.toMatchObject({ pulled: 0, pushed: 1 })
+    // 올릴 것이 없다 — v2.7 PD4 전에는 시드가 쓴 activeRoutineId 하나가 올라갔다
+    await expect(runSyncCycle({ ...store, ...cloud })).resolves.toMatchObject({ pulled: 0, pushed: 0 })
     expect(cloud.push.mock.calls.flat(2).some((row) => row.tbl === 'sessions')).toBe(false)
     expect(readAllTables(db).sessions[0].endedAt).toBeUndefined()
     cloud.advance(6 * 60_000)
@@ -225,13 +226,12 @@ describe('TT1 SQLite 두 기기 동기화', () => {
     expect(store.readSnapshot().meta.cursor).toBe(previous)
   })
 
-  it('계정 기록 받기는 사용자 행만 교체하고 기기 전용 설정과 번들 시드는 보존한다', async () => {
+  it('계정 기록 받기는 사용자 행만 교체하고 기기 전용 설정과 번들 종목 카탈로그는 보존한다', async () => {
     const { db, store } = device()
     const cloud = server()
     writeExerciseNote(db, { recordKey: 'mine', note: 'old' })
     writeSetting(db, 'soundVolume', 'max')
     await cloud.push([
-      { tbl: 'routines', pk: BUNDLED_ROUTINE.id, deleted: true, data: null },
       { tbl: 'settings', pk: 'soundVolume', deleted: false, data: { key: 'soundVolume', value: 'normal' } },
       { tbl: 'dietDays', pk: date, deleted: false, data: dietDay(date) },
     ])
@@ -239,7 +239,7 @@ describe('TT1 SQLite 두 기기 동기화', () => {
     const tables = readAllTables(db)
     expect(tables.exerciseNotes).toEqual([])
     expect(tables.dietDays).toEqual([dietDay(date)])
-    expect(tables.routines).toContainEqual(BUNDLED_ROUTINE)
+    expect(tables.exercises).toHaveLength(BUNDLED_EXERCISES.length)
     expect(tables.settings).toContainEqual({ key: 'soundVolume', value: 'max' })
   })
 

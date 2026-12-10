@@ -16,14 +16,13 @@ import {
   type DietDaySummary,
 } from './diet'
 import { stripComments } from './sourceScan'
-import { BUNDLED_DIET_PLANS } from './seed'
-import { ROUTINE, completedSession } from './testFixtures'
+import { DIET_PLANS, ROUTINE, completedSession } from './testFixtures'
 import EXERCISES from '../data/exercises.json'
 import type { DietDay, Exercise, SlotRecord } from './types'
 
 /** v1.11.2 II1 — 내보내기 슬롯 마크를 화면과 같은 slotGrade·SLOT_MARK로 */
 
-const PLAN = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1800-u')!
+const PLAN = DIET_PLANS.find((p) => p.id === 'cut-1800-u')!
 const slot = (id: string) => PLAN.slots.find((s) => s.id === id)!
 
 const allChecked = () =>
@@ -197,7 +196,7 @@ describe('II2', () => {
   })
 
   it('옛 플랜 헤더: 훈련일 표기와 함께', () => {
-    const old = BUNDLED_DIET_PLANS.find((p) => p.id === 'cut-1800')!
+    const old = DIET_PLANS.find((p) => p.id === 'cut-1800')!
     const slots = Object.fromEntries(
       old.slots.map((sl) => [sl.id, { checkedItemIds: sl.items.map((i) => i.id) }]),
     ) as Record<string, SlotRecord>
@@ -241,7 +240,7 @@ describe('II3', () => {
     exportMarkdown({
       sessions, routine: ROUTINE, catalog, phase: 1,
       range: { from: '2026-08-01', to: '2026-08-31' },
-      dietPlans: BUNDLED_DIET_PLANS, dietDays,
+      dietPlans: DIET_PLANS, dietDays,
     })
   const legend = dietMarkLegend()
   const pct = (n: number) => `${Math.round(n * 100)}%`

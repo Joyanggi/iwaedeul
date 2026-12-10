@@ -260,10 +260,11 @@ export default function Index() {
     try { saveRoutine({ ...routine, restartedAt: new Date().toISOString() }) } catch { Alert.alert('다시 시작하지 못했습니다.') }
   }
 
-  function setup(next?: '/routines' | '/plans') {
+  // 종목 카탈로그만 넣고 이동한다. 루틴을 만들지 않고 돌아오면 다시 첫 실행 카드다(PLAN v2.7 PD5)
+  function setup(next: '/plans' | '/routine-editor' | '/routine-import') {
     try {
       startFresh()
-      if (next) router.push(next)
+      router.push(next)
     } catch {
       Alert.alert('초기 설정을 저장하지 못했습니다.')
     }
@@ -272,7 +273,7 @@ export default function Index() {
   return (
     <Screen title="오늘" headerAction={<SyncNotice />}>
       {failed ? <Banner tone="warning" title="기록을 열 수 없습니다." message="앱을 종료한 뒤 다시 열어 주세요." /> : model === null ? <ActivityIndicator /> : model.empty ? (
-        <FirstRunStart findPlan={() => setup('/plans')} useDefault={() => setup()} pickRoutine={() => setup('/routines')}
+        <FirstRunStart findPlan={() => setup('/plans')} createRoutine={() => setup('/routine-editor')} importText={() => setup('/routine-import')}
           signIn={cloudAvailable && !signedIn ? () => router.navigate('/settings') : undefined} />
       ) : (
         <View style={{ gap: t.space[6] }}>
