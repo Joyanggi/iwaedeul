@@ -10,7 +10,7 @@ import { newId } from '../platform/id'
 import { blankRoutine, DEFAULT_ROUTINE_RULES, finalizeRoutine, takenDayIds, uniqueId, uniqueRoutineName, usedKeys, USER_ROUTINE_PREFIX } from '../core/routineEdit'
 import { validateRoutine } from '../core/validateRoutine'
 import { currentRecords, saveRoutine, useRecords } from '../state/store'
-import { Button, ListRow, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
+import { Button, Icon, ListRow, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
 
 type Step = 'goal' | 'level' | 'days' | 'minutes' | 'place' | 'cautions'
 const steps: Step[] = ['goal', 'level', 'days', 'minutes', 'place', 'cautions']
@@ -81,9 +81,12 @@ export default function PlansScreen() {
         <Text variant="title2" strong accessibilityRole="header">{plan.title}</Text>
         <Text tone="secondary">{plan.summary}</Text>
         <View style={{ flexDirection: 'row', gap: t.space[2] }}>
-          {[['운동 빈도', `주 ${plan.daysPerWeek}회`], ['한 번에', `약 ${plan.minutes}분`], ['경험', levelShort[plan.level]]].map(([label, value]) =>
+          {([['운동 빈도', `주 ${plan.daysPerWeek}회`, 'calendar'], ['한 번에', `약 ${plan.minutes}분`, 'timer'], ['경험', levelShort[plan.level], 'strength']] as const).map(([label, value, icon]) =>
             <View key={label} style={{ flex: 1, gap: t.space[1], padding: t.space[3], borderRadius: t.radius.inner, backgroundColor: t.colors.bgBody }}>
-              <Text variant="footnote" tone="secondary">{label}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
+                <Icon name={icon} size={t.type.footnote} />
+                <Text variant="footnote" tone="secondary" style={{ flexShrink: 1 }}>{label}</Text>
+              </View>
               <Text strong numeric>{value}</Text>
             </View>)}
         </View>

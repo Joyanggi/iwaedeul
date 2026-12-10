@@ -407,7 +407,7 @@ export default function WorkoutScreen() {
           {mixedStyles && <Badge icon={EXERCISE_STYLE[line.group].icon} label={EXERCISE_STYLE[line.group].label} />}
           <Badge label={line.openReps ? '횟수 자유' : `목표 ${line.repMin}~${line.repMax}회`} />
           {line.targetRir && <Badge label={targetRirText(line.targetRir)} />}
-          <Badge label={`휴식 ${mmss(line.restSec)}`} />
+          <Badge icon="timer" label={`휴식 ${mmss(line.restSec)}`} />
         </View>}
         {sessionReturnRirText(workout, entry) && <Text variant="footnote" tone="secondary">{sessionReturnRirText(workout, entry)}</Text>}
         {!editing && entry.weekShift && <Text variant="footnote" tone="secondary" accessibilityLabel={weekShiftText(entry.weekShift).label}>{weekShiftText(entry.weekShift).text}</Text>}
@@ -473,12 +473,12 @@ export default function WorkoutScreen() {
           <Panel>
             {entry.pain && <LabeledField label="통증 메모" placeholder="예: 왼쪽 어깨 앞쪽, 찌릿함" maxLength={100} value={entry.pain.note} onChange={(note) => save((s) => applyPain(s, key, { note }))} />}
             {line?.group === 'B' && <ButtonRow items={([0, 1, 2, 3] as const).map((score) => ({
-              title: `감각 ${score}${entry.sensoryScore === score ? ' ✓' : ''}`,
+              title: `감각 ${score}`, selected: entry.sensoryScore === score,
               onPress: () => save((s) => applySensoryScore(s, key, score)),
             }))} />}
             <Text variant="footnote" tone="secondary">보상작용</Text>
             {signs.length > 0 && <ButtonRow items={signs.map((sign) => ({
-              title: `${comp.signs.includes(sign) ? '✓ ' : ''}${sign}`,
+              title: sign, selected: comp.signs.includes(sign),
               onPress: () => save((s) => applyCompensation(s, key, serializeCompensation({ ...comp, signs: comp.signs.includes(sign) ? comp.signs.filter((x) => x !== sign) : [...comp.signs, sign] }))),
             }))} />}
             <DraftField label="보상작용 직접 입력" value={comp.free} onChange={(free) => save((s) => applyCompensation(s, key, serializeCompensation({ ...comp, free })))} />

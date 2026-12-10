@@ -198,3 +198,38 @@ describe('app-scans: 운동 방식 표기 (v2.8 GR5)', () => {
     expect(read('src/ui/Icon.tsx')).toMatch(/accessible=\{false\}/)
   })
 })
+
+// ── PLAN v2.8 GR3: 글자로 전하던 것 중 그림이 나은 것 ──
+describe('app-scans: 글자→그림 (v2.8 GR3)', () => {
+  const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
+  it('선택은 ✓ 글자 대신 채움 색과 접근성 선택 상태로 — ButtonRow selected는 primary, Button은 accessibilityState.selected를 알린다', () => {
+    const fields = read('src/ui/Fields.tsx')
+    expect(fields).toMatch(/variant=\{selected \? 'primary' : 'secondary'\} selected=\{selected\}/)
+    const button = read('src/ui/Button.tsx')
+    expect(button).toMatch(/accessibilityState=\{\{ disabled: !!disabled, selected \}\}/)
+    // 고르면 높이가 52로 커지면 줄이 흔들린다 — 선택 목록의 primary도 44
+    expect(button).toMatch(/variant === 'primary' && selected === undefined \? 52 : MIN_TOUCH/)
+  })
+  it('운동 화면의 감각 점수·보상작용 제목에 ✓가 없고 selected로 표시한다', () => {
+    const src = read('src/app/workout.tsx')
+    expect(src).not.toContain('✓')
+    expect(src).toMatch(/title: `감각 \$\{score\}`, selected: entry\.sensoryScore === score/)
+    expect(src).toMatch(/title: sign, selected: comp\.signs\.includes\(sign\)/)
+  })
+  it('휴식 배지에 timer 아이콘이 있고 글자는 "휴식 m:ss" 그대로다', () => {
+    expect(read('src/app/workout.tsx')).toContain('<Badge icon="timer" label={`휴식 ${mmss(line.restSec)}`} />')
+  })
+  it('기록 달력 범례는 글자 기호 대신 달력 칸과 같은 도형(CalendarMark)을 쓴다', () => {
+    const src = read('src/app/(tabs)/history.tsx')
+    expect(src).not.toMatch(/━|•|□/)
+    expect(src.match(/<CalendarMark /g)?.length).toBeGreaterThanOrEqual(3)
+    expect(src).toMatch(/\{strength && <CalendarMark kind="strength"/)
+    expect(src).toMatch(/\{cardio && <CalendarMark kind="cardio"/)
+    expect(src).toMatch(/\[\['strength', '근력'\], \['cardio', '유산소'\], \['diet', '식단'\]\]/)
+  })
+  it('플랜 카드 세 칸 머리에 calendar·timer·strength 아이콘이 있다', () => {
+    const src = read('src/app/plans.tsx')
+    expect(src).toMatch(/'운동 빈도'.*'calendar'\].*'한 번에'.*'timer'\].*'경험'.*'strength'\]/)
+    expect(src).toContain('<Icon name={icon} size={t.type.footnote} />')
+  })
+})
