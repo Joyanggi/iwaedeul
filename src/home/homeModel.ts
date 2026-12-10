@@ -17,13 +17,12 @@ import {
 import { daysBetween, formatDateTimeLocal, localDateOf, weekStart } from '../core/dates'
 import { homeCardState, returnChoiceReason } from '../core/dayChoice'
 import { dayGapNotice, dayLastDone, staleDaysLine } from '../core/dayGap'
-import { gymboxNextDay, type GymboxFrequency } from '../core/gymbox'
 import { hasDietRecord, summarizeDietDay } from '../core/diet'
 import { PERSONAL_DIET_PLAN } from '../core/dietMeals'
 import { completedEntryCardio } from '../core/cardio'
 import { completedSessions, doneSetsAll, findDayForRecord } from '../core/derive'
 import { phaseReadiness } from '../core/phaseReadiness'
-import { progressionSuggestions } from '../core/progression'
+import { entryJudgesByRir, progressionSuggestions } from '../core/progression'
 import { buildDietData, buildRoutineBundle, exerciseLabel, pickActiveRoutine, pickOpenSession, settingValue } from '../core/readModel'
 import { applyReturnPreference, readReturnPreference } from '../core/returnPreference'
 import { returnStepText } from '../core/setPlan'
@@ -96,9 +95,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const openSession = pickOpenSession(tables.sessions)
   const exerciseSettings = tables.exerciseNotes
   const { routine, catalog } = bundle
-  const gymbox = routine.program === 'gymbox-v3'
-  const sessions = gymbox ? tables.sessions.filter((s) => s.routineId === routine.id) : tables.sessions
-  const frequency = settingValue<GymboxFrequency>(settings, 'gymboxFrequency', 4)
+  const sessions = tables.sessions
 
   const diet = buildDietData({ plans: tables.dietPlans, rawDays: tables.dietDays, settings, sessions: tables.sessions })
   const stored = diet.days.find((day) => day.date === today)
@@ -115,7 +112,6 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const last = lastSessionOf(sessions)
   const suggestion = suggestNextDay({ sessions, routine, today, now })
   const returnStep = applyReturnPreference(suggestion.returnStep, readReturnPreference(settings))
-  const scheduled = gymbox ? gymboxNextDay(routine, sessions, today, frequency) : null
   const lastDone = dayLastDone(sessions, routine, today)
   const deload = deloadState(sessions, routine, today)
   const phase0 = phase0Progress(sessions, routine, today)
@@ -137,11 +133,11 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     openSets > 0 && `완료 ${openSession.entries.reduce((n, e) => n + doneSetsAll(e).length, 0)}/${openSets}세트`,
     openCardio.length > 0 && `유산소 ${openCardio.filter(completedEntryCardio).length}/${openCardio.length}`,
   ].filter(Boolean).join(' · ') : ''
-  const recommended = scheduled?.day ?? suggestion.day
+  const recommended = suggestion.day
   const card = homeCardState({
     routine,
     suggested: recommended,
-    suggestionReason: scheduled?.reason ?? returnChoiceReason({
+    suggestionReason: returnChoiceReason({
       suggestionReason: suggestion.reason,
       gapDays: suggestion.gapDays,
       hasReturnStep: Boolean(suggestion.returnStep),
@@ -213,7 +209,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       id: 'progression',
       tone: 'accent',
       title: '증량 제안',
-      message: progressions.map((p) => `${exerciseLabel(catalog, p.exerciseId)} ${gymbox ? `${p.from}kg에서 최소 단위 검토` : formatProgression(p.from, p.to, p.inverse)}`).join(' · '),
+      message: progressions.map((p) => `${exerciseLabel(catalog, p.exerciseId)} ${last && entryJudgesByRir(routine, last, p.recordKey) ? `${p.from}kg에서 최소 단위 검토` : formatProgression(p.from, p.to, p.inverse)}`).join(' · '),
       actions: [],
     },
   }
@@ -250,11 +246,11 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     banners,
     diet: dietChip,
     weekDietDays: tables.dietDays.filter((day) => day.date >= startOfWeek && day.date <= today && Boolean(day.log?.length)).length,
-    week: { dots: weekDots(sessions, today), target: gymbox ? frequency : routine.weeklySessions ?? routine.days.length, strengthCount: strengthCountThisWeek(sessions, today), streak: weekStreak(sessions, today) },
+    week: { dots: weekDots(sessions, today), target: routine.weeklySessions ?? routine.days.length, strengthCount: strengthCountThisWeek(sessions, today), streak: weekStreak(sessions, today) },
     volume: { bars: volume.bars, sessionCount: volume.sessionCount, minSessionsToJudge: routine.rules.deloadMinSessionsPerWeek },
     recovery: muscleRecovery(sessions, routine, now).filter((r) => r.percent < RECOVERED_PERCENT),
     cycle: { currentPhase, phase0, deload, minSessionsPerWeek: routine.rules.deloadMinSessionsPerWeek },
-    scores: (gymbox ? [] : suggestion.scores).map((s) => ({
+    scores: suggestion.scores.map((s) => ({
       dayId: s.dayId,
       name: findDayForRecord(routine, s.dayId)?.name ?? s.dayId,
       penalized: s.penalized,

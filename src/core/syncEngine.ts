@@ -1,6 +1,6 @@
 import type { BackupTables } from './backup'
 import {
-  isSyncedRemote, localSyncRows, massDeleteCount, MASS_DELETE_LIMIT, planPull, planPush, rowKey,
+  ADOPT_TABLES, isSyncedRemote, localSyncRows, locallyReferencedKeys, massDeleteCount, MASS_DELETE_LIMIT, planPull, planPush, rowKey,
   stableStringify, type DigestRow, type PullAction, type RemoteChange, type RemoteSyncRow,
   type SyncedEntry, type SyncKey, type LocalSyncRow,
 } from './syncPlan'
@@ -12,6 +12,8 @@ export interface SyncMeta {
   lastSyncAt: string | null
   allowMassDelete: boolean
   replaceRemote?: boolean
+  /** 소유가 바뀐 뒤 첫 동기화: 전체를 받고 장부 없는 키는 계정 값을 따른다(PLAN v2.7 3.6). 기기 변환이 세운다 */
+  adoptRemote?: boolean
 }
 
 export interface SyncSnapshot {
@@ -28,7 +30,7 @@ interface SyncDependencies {
   applyPull(accountId: string, actions: readonly PullAction[]): { applied: number; conflicts: number }
   /** 아래 두 쓰기는 모두 여전히 같은 계정에 연결돼 있는지 확인한다. */
   recordPush(accountId: string, upserts: readonly SyncedEntry[], deletes: readonly SyncKey[]): void
-  finishCycle(accountId: string, patch: Pick<SyncMeta, 'cursor' | 'lastSyncAt' | 'allowMassDelete' | 'replaceRemote'>): void
+  finishCycle(accountId: string, patch: Pick<SyncMeta, 'cursor' | 'lastSyncAt' | 'allowMassDelete' | 'replaceRemote' | 'adoptRemote'>): void
   digest: DigestRow
   pull(since: string | null): Promise<RemoteSyncRow[]>
   push(changes: readonly RemoteChange[]): Promise<void>
@@ -63,7 +65,8 @@ export async function runSyncCycle(deps: SyncDependencies): Promise<
   | { status: 'held'; deletes: number }
 > {
   const meta = deps.readMeta()
-  const received = await deps.pull(meta.replaceRemote ? null : pullSince(meta.cursor))
+  // 복원(replaceRemote)이 이긴다: 이 기기가 정답이라 계정 값을 따르지 않는다
+  const received = await deps.pull(meta.replaceRemote || meta.adoptRemote ? null : pullSince(meta.cursor))
   const cursor = nextCursor(meta.cursor, received)
   const pulled = await Promise.all(received.filter(isSyncedRemote).map(async (row) => ({
     ...row,
@@ -87,14 +90,16 @@ export async function runSyncCycle(deps: SyncDependencies): Promise<
     }
     const staleEntries = before.entries.filter((row) => !local.has(rowKey(row)) && (row.tbl !== 'sessions' || !activeIds.has(row.pk)))
     deps.recordPush(meta.accountId, [...local.values()], staleEntries)
-    deps.finishCycle(meta.accountId, { cursor, lastSyncAt: deps.now().toISOString(), allowMassDelete: false, replaceRemote: false })
+    deps.finishCycle(meta.accountId, { cursor, lastSyncAt: deps.now().toISOString(), allowMassDelete: false, replaceRemote: false, adoptRemote: false })
     return { status: 'done', pulled: 0, pushed: changes.length, conflicts: 0 }
   }
 
   const inProgress = new Set(before.tables.sessions.filter((row) => !row.endedAt).map((row) => row.id))
   const local = await localSyncRows(before.tables, deps.digest)
   const synced = new Map(before.entries.map((entry) => [rowKey(entry), entry]))
-  const plan = planPull(pulled, local, synced, inProgress)
+  const plan = meta.adoptRemote
+    ? planPull(pulled, local, synced, inProgress, ADOPT_TABLES, locallyReferencedKeys(before.tables))
+    : planPull(pulled, local, synced, inProgress)
   const applied = deps.applyPull(meta.accountId, plan.actions)
 
   const after = deps.readSnapshot()
@@ -114,7 +119,8 @@ export async function runSyncCycle(deps: SyncDependencies): Promise<
     await deps.push(changes)
     deps.recordPush(meta.accountId, pending.upserts, deletes)
   }
-  deps.finishCycle(meta.accountId, { cursor, lastSyncAt: deps.now().toISOString(), allowMassDelete: false })
+  // adopt는 이 바퀴가 그것으로 시작했을 때만 지운다 — 바퀴 도중 기기 변환이 세운 adopt를 덮지 않게
+  deps.finishCycle(meta.accountId, { cursor, lastSyncAt: deps.now().toISOString(), allowMassDelete: false, ...(meta.adoptRemote ? { adoptRemote: false } : {}) })
   return {
     status: 'done',
     pulled: applied.applied,

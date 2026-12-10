@@ -9,15 +9,14 @@ import { equipmentTags } from '../core/exerciseFilters'
 import { PLATE_BAR_KEY, PLATE_KINDS_KEY, plateText, readPlateSetup } from '../core/plates'
 import { calendarDayLabel, mmss, todayLocal } from '../core/dates'
 import { applyDayChange, planDayChange } from '../core/dayChange'
-import { dayTitle, weekShiftText } from '../core/weekly'
+import { dayTitle, targetRirText, weekShiftText } from '../core/weekly'
 import { doneSets, doneSetsAll, findDayForRecord, routineExerciseOfEntry, totalDoneSets, totalVolume, workSetRows } from '../core/derive'
-import { gymboxAdaptation, gymboxManualWeight } from '../core/gymbox'
 import { healthWorkoutFrom } from '../core/healthWorkout'
 import { exerciseHistory } from '../core/history'
 import { lastNote } from '../core/noteHistory'
 import { hasPain, lastPainChipText } from '../core/pain'
 import { buildPrefill } from '../core/prefill'
-import { holdReasonText } from '../core/progression'
+import { holdReasonText, judgesByRir } from '../core/progression'
 import { buildRoutineBundle, exerciseLabel, pickOpenSession, settingValue } from '../core/readModel'
 import { applyAddExercise, applyAddSet, applyCardio, applyCompensation, applyEditSet, applyPain, applyPatchSet, applyRemoveSet, applySensoryNote, applySensoryScore, applySkipped, applySubstitute, applyToggleDone } from '../core/sessionOps'
 import { partialEntries, resolveSessionAdjust, returnRepsFor, returnWeightFor, sessionAdjustText, sessionReturnRirText, sessionSetPlan } from '../core/setPlan'
@@ -142,7 +141,6 @@ export default function WorkoutScreen() {
     <FinishReport session={workout} sessions={tables.sessions} catalog={catalog} title={title} healthSaved={healthSaved} next={next} weekGoal={home.empty ? 0 : home.week.target} onDone={() => router.back()} />
   </Screen>
   }
-  const gymbox = shownRoutine?.program === 'gymbox-v3'
   const defaultStep = shownRoutine?.rules.weightIncrementKg ?? 2.5
   const scales = buildScaleMap(tables.exerciseNotes, defaultStep)
   const watches = compensationWatches(tables.sessions)
@@ -390,9 +388,6 @@ export default function WorkoutScreen() {
     const setNote = (patch: { note?: string; weightStepKg?: number; weightLadderKg?: number[] }) => {
       try { saveExerciseNote({ recordKey: key, ...settings, ...patch }) } catch { Alert.alert('기구 설정을 저장하지 못했습니다.') }
     }
-    const rirHint = gymbox && line && line.group !== 'core'
-      ? gymboxAdaptation(workout.date) <= 1 ? 'RIR 3~4' : gymboxManualWeight(line) ? (line.group === 'A' ? 'RIR 3 이상 · 하체 중량 제한 우선' : 'RIR 2~3 · 하체 중량 제한 우선') : 'RIR 1~2'
-      : undefined
 
     const focused = focus && !editing
     const prHit = prs.get(key)
@@ -407,9 +402,8 @@ export default function WorkoutScreen() {
         </PopIn>}
         {line && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
           <Badge label={line.openReps ? '횟수 자유' : `목표 ${line.repMin}~${line.repMax}회`} />
-          {line.targetRir && <Badge label={line.targetRir.min === line.targetRir.max ? `RIR ${line.targetRir.min}` : `RIR ${line.targetRir.min}~${line.targetRir.max}`} />}
+          {line.targetRir && <Badge label={targetRirText(line.targetRir)} />}
           <Badge label={`휴식 ${mmss(line.restSec)}`} />
-          {rirHint && <Badge label={rirHint} />}
         </View>}
         {sessionReturnRirText(workout, entry) && <Text variant="footnote" tone="secondary">{sessionReturnRirText(workout, entry)}</Text>}
         {!editing && entry.weekShift && <Text variant="footnote" tone="secondary" accessibilityLabel={weekShiftText(entry.weekShift).label}>{weekShiftText(entry.weekShift).text}</Text>}
@@ -427,7 +421,7 @@ export default function WorkoutScreen() {
           return <View key={`${i}/${entry.sets.length}`} style={{ gap: t.space[1] }}>
             <SetInputs set={set} label={`${set.warmup ? '워밍업' : '세트'} ${ordinal}`} scale={scale} patch={patch} follow={follow}
               previous={editing || set.warmup ? undefined : prefill?.lastSets[ordinal - 1]}
-              toggle={() => replaceSet(entry, i)} active={i === nextSet} rir={(gymbox || line?.targetRir !== undefined) && line?.group !== 'core'}
+              toggle={() => replaceSet(entry, i)} active={i === nextSet} rir={line?.targetRir !== undefined && line.group !== 'core'}
               guide={!editing && line && settingValue(tables?.settings ?? [], 'tempoGuide', false) ? () => {
                 stopRest(workout.id)
                 setGuide({
@@ -460,8 +454,8 @@ export default function WorkoutScreen() {
           {line?.note && <Text variant="footnote" tone="secondary">{line.note}</Text>}
           {!editing && !!prefill?.lastSets.length && <Text variant="footnote" tone="secondary">직전 {prefill.lastSets.map((set) => `${set.weight}kg×${set.reps}`).join(' · ')}</Text>}
           {!editing && !entry.weekShift && prefill?.lastVerdict?.kind === 'hold' && <Text variant="footnote" tone="secondary">{holdReasonText(prefill.lastVerdict.reason)}</Text>}
-          {!editing && prefill?.lastVerdict?.kind === 'up' && gymbox && <Text variant="footnote" tone="accent">
-            {line && gymboxManualWeight(line) ? '반복수·RIR 조건 충족 · 하체 중량 제한과 발 상태 우선' : '반복수·RIR 조건 충족 · 기구 최소 단위로 증량 검토'}
+          {!editing && prefill?.lastVerdict?.kind === 'up' && shownRoutine && line && judgesByRir(shownRoutine, line) && <Text variant="footnote" tone="accent">
+            반복수·RIR 조건 충족 · 기구 최소 단위로 증량 검토
           </Text>}
           {!editing && prefill?.bGroup?.kind === 'recover' && <Text variant="footnote" tone="accent">감각 유지 · 다음 무게 회복 검토</Text>}
           {previousNote && <Text variant="footnote" tone="secondary">{previousNote}</Text>}
@@ -589,7 +583,7 @@ export default function WorkoutScreen() {
     {editing && <Section><Collapsible title={workout.cardio ? '운동 메모와 이전 유산소 기록' : '운동 메모'}><Panel>
       {adjustment && <Text variant="footnote" tone="secondary">{adjustment}</Text>}
       {sessionDetails}
-      {workout.cardio && <CardioFields cardio={workout.cardio} gymbox={gymbox} onChange={(cardio) => save((s) => ({ ...s, cardio }))} />}
+      {workout.cardio && <CardioFields cardio={workout.cardio} sessions={tables.sessions} onChange={(cardio) => save((s) => ({ ...s, cardio }))} />}
     </Panel></Collapsible></Section>}
     {!editing && workout.entries.length > 1 && <View style={{ gap: t.space[2] }}>
       <Segmented label="운동 화면" values={['전체 종목', '한 종목씩']} selectedIndex={focus ? 1 : 0} onChange={(index) => {

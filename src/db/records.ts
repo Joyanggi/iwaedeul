@@ -1,13 +1,15 @@
 import { eq, isNull } from 'drizzle-orm'
-import { GYMBOX_CATALOG, GYMBOX_INSTALLED_KEY, GYMBOX_ROUTINE } from '../core/gymbox'
+import { isLegacyRoutine, OWNED_DATA_VERSION, upgradeLegacyData } from '../core/legacyData'
 import { isSecretSettingKey } from '../core/secrets'
-import { pickActiveRoutine } from '../core/readModel'
+import { settingValue } from '../core/readModel'
 import { exerciseInUse, routineExerciseIds, usedKeys } from '../core/routineEdit'
 import { BUNDLED_DIET_PLANS, BUNDLED_EXERCISES, BUNDLED_ROUTINE } from '../core/seed'
 import type { DietDay, DietPlan, Exercise, ExerciseSetting, RoutineTemplate, Session } from '../core/types'
 import type { AppDb } from './importBackup'
+import { readAllTables } from './readAll'
 import { dietDayRow, dietPlanRow, exerciseNoteRow, exerciseRow, routineRow, sessionRow, settingsRow } from './rows'
 import * as t from './schema'
+import { markSyncAdopt } from './syncStore'
 
 export function writeSetting(db: AppDb, key: string, value: unknown) {
   if (isSecretSettingKey(key)) throw new Error('비밀값은 설정 테이블에 저장할 수 없습니다.')
@@ -35,40 +37,73 @@ export function installExerciseLibrary(db: AppDb, existing: Exercise[]): boolean
   return true
 }
 
-function gymboxInstalled(db: AppDb) {
-  return db.select({ body: t.settings.body }).from(t.settings).where(eq(t.settings.key, GYMBOX_INSTALLED_KEY)).get()?.body.value === true
-}
-
 export function seedNewInstall(db: AppDb) {
   db.transaction((tx) => {
     if (tx.select({ id: t.routines.id }).from(t.routines).get()) return
-    tx.insert(t.routines).values([routineRow(BUNDLED_ROUTINE), routineRow(GYMBOX_ROUTINE)]).run()
+    tx.insert(t.routines).values(routineRow(BUNDLED_ROUTINE)).run()
     installExerciseLibrary(tx, tx.select({ body: t.exercises.body }).from(t.exercises).all().map(({ body }) => body))
-    tx.insert(t.exercises).values(GYMBOX_CATALOG.map(exerciseRow)).onConflictDoNothing().run()
     for (const plan of BUNDLED_DIET_PLANS) tx.insert(t.dietPlans).values(dietPlanRow(plan)).onConflictDoNothing().run()
-    writeSetting(tx, 'activeRoutineId', GYMBOX_ROUTINE.id)
-    writeSetting(tx, GYMBOX_INSTALLED_KEY, true)
+    writeSetting(tx, 'activeRoutineId', BUNDLED_ROUTINE.id)
   })
 }
 
-export function needsGymboxInstall(db: AppDb) {
-  return !gymboxInstalled(db) || !db.select({ id: t.dietPlans.id }).from(t.dietPlans).get()
+/** 식단 플랜이 없는 기기(옛 설치)에 번들 식단을 채운다. PR③(PD4)에서 지운다 */
+export function needsDietSeed(db: AppDb) {
+  return !db.select({ id: t.dietPlans.id }).from(t.dietPlans).get()
 }
 
-export function installGymbox(db: AppDb) {
+export function installDietSeed(db: AppDb) {
   db.transaction((tx) => {
-    const previous = tx.select({ body: t.routines.body }).from(t.routines).all().map((row) => row.body)
-    const active = tx.select({ body: t.settings.body }).from(t.settings).where(eq(t.settings.key, 'activeRoutineId')).get()?.body.value
-    const selected = pickActiveRoutine(previous, typeof active === 'string' ? active : null)
-    if (selected && selected.id !== active) writeSetting(tx, 'activeRoutineId', selected.id)
-    if (!gymboxInstalled(tx)) {
-      tx.insert(t.routines).values(routineRow(GYMBOX_ROUTINE)).onConflictDoNothing().run()
-      writeSetting(tx, GYMBOX_INSTALLED_KEY, true)
+    if (tx.select({ id: t.dietPlans.id }).from(t.dietPlans).get()) return
+    for (const plan of BUNDLED_DIET_PLANS) tx.insert(t.dietPlans).values(dietPlanRow(plan)).run()
+  })
+}
+
+interface LegacyOriginals {
+  at: string
+  routines: RoutineTemplate[]
+  exercises: Exercise[]
+}
+
+/** id별로 처음 원본을 남기고 새 id만 더한다 — 나중에 받은 옛 모양 포크가 앞선 원본을 덮지 않게 */
+function mergeOriginals(previous: LegacyOriginals | undefined, next: LegacyOriginals): LegacyOriginals {
+  if (!previous) return next
+  const add = <T extends { id: string }>(kept: T[], more: T[]) => [...kept, ...more.filter((row) => !kept.some((k) => k.id === row.id))]
+  return { at: previous.at, routines: add(previous.routines, next.routines), exercises: add(previous.exercises, next.exercises) }
+}
+
+/**
+ * 옛 짐박스 모양을 일반 데이터로 바꾸고(PLAN v2.7 3.1·3.4), 소유가 바뀐 뒤 첫 동기화를 세운다(3.6).
+ * 바뀐 행·바꾸기 전 원본(`legacyOriginals`)·`ownedDataVersion`·동기화 메타를 **한 트랜잭션**에 쓴다 — 실패하면 옛 모양 그대로 남고
+ * 다음 refreshRecords에 다시 한다. 진행 중 세션이 있으면 아무것도 쓰지 않는다(열린 세션의 Day를 바꾸지 않는다). 썼으면 참.
+ */
+export function applyLegacyUpgrade(db: AppDb, now = new Date()): boolean {
+  return db.transaction((tx) => {
+    const tables = readAllTables(tx)
+    if (tables.sessions.some((session) => !session.endedAt)) return false
+    const { tables: next, changed } = upgradeLegacyData(tables)
+    const version = settingValue<unknown>(tables.settings, 'ownedDataVersion', 0)
+    // 검증에 걸려 옛 모양으로 남은 루틴이 있으면 버전을 올리지 않는다(PLAN v2.7 3.4) — 고친 뒤 다시 한다
+    const behind = (typeof version !== 'number' || version < OWNED_DATA_VERSION) && !next.routines.some(isLegacyRoutine)
+    if (!behind && changed.routines.length === 0 && changed.exercises.length === 0) return false
+
+    const routines = next.routines.filter((row) => changed.routines.includes(row.id))
+    const exercises = next.exercises.filter((row) => changed.exercises.includes(row.id))
+    for (const row of routines.map(routineRow)) tx.update(t.routines).set({ body: row.body }).where(eq(t.routines.id, row.id)).run()
+    for (const row of exercises.map(exerciseRow)) tx.update(t.exercises).set({ body: row.body }).where(eq(t.exercises.id, row.id)).run()
+    if (routines.length > 0 || exercises.length > 0) {
+      const originals = {
+        at: now.toISOString(),
+        routines: tables.routines.filter((row) => changed.routines.includes(row.id)),
+        exercises: tables.exercises.filter((row) => changed.exercises.includes(row.id)),
+      }
+      writeSetting(tx, 'legacyOriginals', mergeOriginals(settingValue<LegacyOriginals | undefined>(tables.settings, 'legacyOriginals', undefined), originals))
     }
-    if (!tx.select({ id: t.dietPlans.id }).from(t.dietPlans).get()) {
-      for (const plan of BUNDLED_DIET_PLANS) tx.insert(t.dietPlans).values(dietPlanRow(plan)).run()
+    if (behind) {
+      writeSetting(tx, 'ownedDataVersion', OWNED_DATA_VERSION)
+      markSyncAdopt(tx)
     }
-    for (const exercise of GYMBOX_CATALOG) tx.insert(t.exercises).values(exerciseRow(exercise)).onConflictDoNothing().run()
+    return true
   })
 }
 
@@ -151,10 +186,15 @@ export function deleteRoutine(db: AppDb, id: string) {
   })
 }
 
+/** 새 행은 `custom-` id만, 이미 내 종목(`custom: true`)인 행은 그 id 그대로 고친다 — 번들에서 옮긴 기구 행도 이름을 바꿀 수 있다(PLAN v2.7 2절) */
 export function writeCustomExercise(db: AppDb, exercise: Exercise) {
-  if (exercise.custom !== true || !exercise.id.startsWith('custom-')) throw new Error('직접 만든 종목만 저장할 수 있습니다.')
-  const row = exerciseRow(exercise)
-  db.insert(t.exercises).values(row).onConflictDoUpdate({ target: t.exercises.id, set: { body: row.body } }).run()
+  db.transaction((tx) => {
+    const stored = tx.select({ body: t.exercises.body }).from(t.exercises).where(eq(t.exercises.id, exercise.id)).get()?.body
+    const allowed = stored ? stored.custom === true : exercise.id.startsWith('custom-')
+    if (exercise.custom !== true || !allowed) throw new Error('직접 만든 종목만 저장할 수 있습니다.')
+    const row = exerciseRow(exercise)
+    tx.insert(t.exercises).values(row).onConflictDoUpdate({ target: t.exercises.id, set: { body: row.body } }).run()
+  })
 }
 
 export function deleteCustomExercise(db: AppDb, id: string) {

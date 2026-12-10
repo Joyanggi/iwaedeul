@@ -2,7 +2,6 @@ import { Stack, useRouter } from 'expo-router'
 import { Alert, View } from 'react-native'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../core/readModel'
 import { dayTitle, isWeeklyRoutine, weekNumbers } from '../core/weekly'
-import { GymboxProgram } from '../routine/GymboxProgram'
 import { removeRoutine, saveRoutine, useRecords } from '../state/store'
 import { Badge, Button, Collapsible, ListRow, Screen, Section, Text, useTheme } from '../ui'
 import { Panel } from '../ui/Panel'
@@ -13,7 +12,6 @@ export default function RoutinesScreen() {
   const t = useTheme()
   const header = <Stack.Screen options={{ headerShown: true, title: '루틴', headerStyle: { backgroundColor: t.colors.bgBody }, headerTintColor: t.colors.textPrimary }} />
   if (!tables) return <Screen>{header}<Text>루틴을 여는 중입니다.</Text></Screen>
-  const catalog = new Map(tables.exercises.map((exercise) => [exercise.id, exercise]))
   const active = pickActiveRoutine(tables.routines, settingValue<string | null>(tables.settings, 'activeRoutineId', null))
   const blocked = Boolean(pickOpenSession(tables.sessions))
   const routines = active ? [active, ...tables.routines.filter((routine) => routine.id !== active.id)] : tables.routines
@@ -50,9 +48,6 @@ export default function RoutinesScreen() {
         {!!r.days.length && <Collapsible title="운동일 미리보기">
           {r.days.map((day, index) => <ListRow key={day.id} title={dayTitle(day)} description={day.subtitle || undefined}
             value={`${day.exercises.length}종목 · ${day.exercises.reduce((total, line) => total + (line.cardio ? 0 : line.sets), 0)}세트`} divider={index < r.days.length - 1} />)}
-        </Collapsible>}
-        {r.id === active?.id && r.program === 'gymbox-v3' && <Collapsible title="이 루틴의 주간 계획">
-          <GymboxProgram routine={r} settings={tables.settings} catalog={catalog} disabled={blocked} />
         </Collapsible>}
       </Panel>)}
     </Section>

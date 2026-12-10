@@ -26,6 +26,9 @@ const SCHEDULE: Record<'2' | '3' | '4', string[]> = {
   '4': ['push', 'pull', 'lower', 'upper'],
 }
 
+/** 기기 설정 `ownedDataVersion`이 이 값보다 작으면 첫 동기화를 계정 값으로 한 번 돈다(PLAN v2.7 3.6). PR② 1, PR③ 2 */
+export const OWNED_DATA_VERSION = 1
+
 type LegacyRoutine = RoutineTemplate & { program?: string }
 
 export interface LegacyUpgrade {
@@ -90,11 +93,16 @@ function convertRoutine(routine: LegacyRoutine, tables: BackupTables): RoutineTe
   return validateRoutine(out, tables.exercises).length === 0 ? out : null
 }
 
+/** 아직 바꾸지 못한 옛 모양 루틴인가. 변환이 검증에 걸리면 이 모양이 남는다 */
+export function isLegacyRoutine(routine: RoutineTemplate): boolean {
+  return (routine as LegacyRoutine | undefined)?.program === LEGACY_PROGRAM
+}
+
 /** 던지지 않는다. 바꿀 수 없거나 결과가 검증에 걸리는 루틴은 원래대로 두고 `changed`에 넣지 않는다 */
 export function upgradeLegacyData(tables: BackupTables): LegacyUpgrade {
   const changed: LegacyUpgrade['changed'] = { routines: [], exercises: [] }
   const routines = tables.routines.map((routine) => {
-    if ((routine as LegacyRoutine | undefined)?.program !== LEGACY_PROGRAM) return routine
+    if (!isLegacyRoutine(routine)) return routine
     let next: RoutineTemplate | null = null
     try {
       next = convertRoutine(routine, tables)

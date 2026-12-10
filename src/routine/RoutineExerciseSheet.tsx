@@ -78,12 +78,12 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
       Alert.alert('종목 설정을 확인해 주세요', !line.muscle.trim() ? '주로 쓰는 부위를 입력해 주세요.' : '최소 반복은 최대 반복보다 클 수 없습니다.')
       return
     }
-    const rirProblem = weekly && !line.cardio ? rirInputProblem(rir.min, rir.max) : undefined
+    const rirProblem = !line.cardio ? rirInputProblem(rir.min, rir.max) : undefined
     if (rirProblem) { Alert.alert('종목 설정을 확인해 주세요', rirProblem); return }
     Keyboard.dismiss()
     const next: RoutineExercise = { ...line, muscle: line.muscle.trim() }
-    // 주차형 근력 줄만 RIR을 다룬다 — 일반 Day의 줄은 그대로 둔다
-    if (weekly && !line.cardio) {
+    // 근력 줄은 목표 RIR을 다룬다 — v2.7부터 일반 루틴에도(옮긴 루틴의 목표 RIR을 고치고 새 줄에도 정한다)
+    if (!line.cardio) {
       if (rir.min !== undefined && rir.max !== undefined) next.targetRir = { min: rir.min, max: rir.max }
       else delete next.targetRir
     }
@@ -135,17 +135,17 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
               <LabeledField label="주 부위" maxLength={20} value={line.muscle} onChange={(muscle) => patch({ muscle })} />
             </Panel>
           </Section>
-          {weekly && <Section title="주차 처방">
+          <Section title={weekly ? '주차 처방' : '목표 RIR'}>
             <Panel>
-              <Segmented label="반복 방식" values={['횟수 범위', '횟수 자유']} selectedIndex={line.openReps ? 1 : 0}
+              {weekly && <Segmented label="반복 방식" values={['횟수 범위', '횟수 자유']} selectedIndex={line.openReps ? 1 : 0}
                 onChange={(index) => setLine((previous) => {
                   if (!previous) return previous
                   const next = { ...previous }
                   if (index === 1) next.openReps = true
                   else delete next.openReps
                   return next
-                })} />
-              {line.openReps && <Text variant="footnote" tone="secondary">최소·최대 반복은 증량 판단 기준으로만 써요.</Text>}
+                })} />}
+              {weekly && line.openReps && <Text variant="footnote" tone="secondary">최소·최대 반복은 증량 판단 기준으로만 써요.</Text>}
               <View style={{ flexDirection: 'row', gap: t.space[3] }}>
                 {(['min', 'max'] as const).map((key) => <View key={key} style={{ flex: 1, gap: t.space[1] }}>
                   <Text variant="footnote" tone="secondary" style={{ minHeight: t.space[5] }}>{key === 'min' ? '목표 RIR 최소' : '목표 RIR 최대'}</Text>
@@ -156,7 +156,7 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
               </View>
               <Text variant="footnote" tone="secondary">비워 두면 목표 RIR 없이 운동해요.</Text>
             </Panel>
-          </Section>}
+          </Section>
           </>}
           <Section title="대체 운동">
             {candidateIds.map((id) => <ListRow key={id} title={catalog.find((exercise) => exercise.id === id)?.shortName ?? id}
@@ -263,8 +263,8 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
 
   function rank(exercise: Exercise) {
     const korean = /[가-힣]/.test(exerciseCatalogName(exercise))
-    if (korean && !exercise.id.startsWith('gymbox-')) return exercise.catalog?.difficulty === '초급' ? 1 : 2
-    return korean ? 3 : 4
+    if (!korean) return 4
+    return exercise.catalog?.difficulty === '초급' ? 1 : 2
   }
 
   function create() {

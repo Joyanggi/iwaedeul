@@ -487,8 +487,9 @@ describe('LL4', () => {
   it('cardioText: 목록에 없는 종류 → 그대로', () => {
     expect(cardioText({ type: '걷기', minutes: 30 })).toBe('걷기 30분')
   })
-  it('intensityHintFor: 천국의 계단 → 4단계 · 목록에 없음 → 강도', () => {
-    expect(intensityHintFor('천국의 계단')).toBe('4단계')
+  // v2.7 사람 결정 6: 강도 예시를 중립 문구로 바꿨다(개인 기구 설정값 제거)
+  it('intensityHintFor: 천국의 계단 → 속도 또는 강도 · 목록에 없음 → 강도', () => {
+    expect(intensityHintFor('천국의 계단')).toBe('속도 또는 강도')
     expect(intensityHintFor('걷기')).toBe('강도')
   })
   it('CARDIO_TYPES 이름 순서', () => {

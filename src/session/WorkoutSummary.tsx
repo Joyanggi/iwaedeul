@@ -1,7 +1,7 @@
 import { compensationEntriesOf } from '../core/compensationWatch'
 import { orderDeviations, weeklyVolume } from '../core/derive'
 import { PR_LABEL, detectPrs, topPrPerRecord } from '../core/pr'
-import { holdReasonText, progressionVerdicts } from '../core/progression'
+import { entryJudgesByRir, holdReasonText, progressionVerdicts } from '../core/progression'
 import { exerciseLabel } from '../core/readModel'
 import { parseRecordKey, type Exercise, type Phase, type RoutineTemplate, type Session } from '../core/types'
 import { formatProgression, isInverseKey, type WeightScaleMap } from '../core/weightScale'
@@ -45,8 +45,8 @@ export function WorkoutSummary({ session, sessions, routine, catalog, phase, sca
     </Collapsible></Section>}
     {verdicts.size > 0 && <Section><Collapsible title="다음 운동 참고">
       {[...verdicts].map(([key, verdict]) => <ListRow key={key} title={name(key)}
-        description={verdict.kind === 'hold' ? holdReasonText(verdict.reason) : routine.program === 'gymbox-v3'
-          ? '반복수·RIR 조건 충족 · 기구와 발 상태를 확인해 증량 검토'
+        description={verdict.kind === 'hold' ? holdReasonText(verdict.reason) : entryJudgesByRir(routine, session, key)
+          ? '반복수·RIR 조건 충족 · 기구 최소 단위로 증량 검토'
           : formatProgression(verdict.from, verdict.to, inverse(key))} />)}
     </Collapsible></Section>}
     {compensationEntriesOf(session).length > 0 && <Section title="보상작용">

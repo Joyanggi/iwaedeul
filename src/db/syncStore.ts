@@ -1,6 +1,6 @@
 import { eq, inArray } from 'drizzle-orm'
 import type { SyncMeta, SyncSnapshot } from '../core/syncEngine'
-import { hasUserData, isSyncedRemote, isSyncedRow, pkOf, rowKey, stableStringify, syncTables, type PullAction, type SyncedEntry, type SyncKey } from '../core/syncPlan'
+import { hasUserData, isSyncedRemote, isSyncedRow, pkOf, referencedLocalRows, rowKey, stableStringify, syncTables, type PullAction, type SyncedEntry, type SyncKey } from '../core/syncPlan'
 import type { BackupTables } from '../core/backup'
 import type { AppDb } from './importBackup'
 import { readAllTables } from './readAll'
@@ -51,6 +51,13 @@ export function forgetSyncAccount(db: AppDb, accountId: string) {
 
 export function approveSyncDeletions(db: AppDb, accountId: string) {
   db.transaction((tx) => writeSyncMeta(tx, { ...requireAccount(tx, accountId), allowMassDelete: true }))
+}
+
+/** 연결된 기기면 다음 동기화를 "전체 받기 + 장부 없는 행은 계정 값"으로 돈다(PLAN v2.7 3.6). 연결 여부를 돌려준다 */
+export function markSyncAdopt(db: AppDb): boolean {
+  const meta = readSyncMeta(db)
+  if (meta) writeSyncMeta(db, { ...meta, adoptRemote: true, cursor: null })
+  return meta !== undefined
 }
 
 export function markSyncRestore(db: AppDb, accountId: string) {
@@ -186,12 +193,14 @@ export function createSyncStore(db: AppDb, accountId: string) {
           }
         }
         tx.delete(t.syncLedger).run()
-        for (const row of rows) {
-          if (row.deleted || !isSyncedRemote(row) || row.hash === null) continue
+        const accepted = rows.filter((row) => !row.deleted && isSyncedRemote(row) && row.hash !== null)
+        for (const row of accepted) {
           writeRecord(tx, row)
           writeLedger(tx, row, row.hash)
         }
-        writeSyncMeta(tx, { ...meta, cursor, lastSyncAt: at, allowMassDelete: false, replaceRemote: false })
+        // 받은 기록이 가리키는데 계정에 없는 로컬 행은 남긴다. 장부가 없어 다음 동기화에 올라간다(PLAN v2.7 3.6)
+        for (const row of referencedLocalRows(tables, accepted)) writeRecord(tx, { ...row, hash: null, updatedAt: at })
+        writeSyncMeta(tx, { ...meta, cursor, lastSyncAt: at, allowMassDelete: false, replaceRemote: false, adoptRemote: false })
       })
     },
     recordPush(expectedAccount: string, upserts: readonly SyncedEntry[], deletes: readonly SyncKey[]) {
@@ -201,7 +210,7 @@ export function createSyncStore(db: AppDb, accountId: string) {
         for (const row of deletes) writeLedger(tx, row, null)
       })
     },
-    finishCycle(expectedAccount: string, patch: Pick<SyncMeta, 'cursor' | 'lastSyncAt' | 'allowMassDelete' | 'replaceRemote'>) {
+    finishCycle(expectedAccount: string, patch: Pick<SyncMeta, 'cursor' | 'lastSyncAt' | 'allowMassDelete' | 'replaceRemote' | 'adoptRemote'>) {
       db.transaction((tx) => writeSyncMeta(tx, { ...requireAccount(tx, expectedAccount), ...patch }))
     },
   }

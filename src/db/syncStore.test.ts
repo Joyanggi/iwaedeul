@@ -5,7 +5,6 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import fc from 'fast-check'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeBackup } from '../core/backup'
-import { GYMBOX_ROUTINE } from '../core/gymbox'
 import { BUNDLED_EXERCISES, BUNDLED_ROUTINE } from '../core/seed'
 import { receiveAccountRecords, runSyncCycle } from '../core/syncEngine'
 import { hasUserData, isSyncedRow, joinCase, rowKey, stableStringify, type RemoteChange, type RemoteSyncRow } from '../core/syncPlan'
@@ -57,10 +56,9 @@ function dietDay(day: string, planId = 'a'): DietDay {
 }
 
 describe('TT1 행과 계정 판정', () => {
-  it('웹·짐박스 번들, 앱 부기, 설정 비밀값과 진행 중 운동을 제외한다', () => {
+  it('번들, 앱 부기, 설정 비밀값과 진행 중 운동을 제외한다', () => {
     expect(isSyncedRow('routines', BUNDLED_ROUTINE)).toBe(false)
-    expect(isSyncedRow('routines', GYMBOX_ROUTINE)).toBe(false)
-    expect(isSyncedRow('routines', { ...GYMBOX_ROUTINE, id: 'copy' })).toBe(true)
+    expect(isSyncedRow('routines', { ...BUNDLED_ROUTINE, id: 'copy' })).toBe(true)
     expect(isSyncedRow('exercises', { ...BUNDLED_EXERCISES[0], custom: true })).toBe(false)
     expect(isSyncedRow('exercises', { id: 'mine', custom: true })).toBe(true)
     expect(isSyncedRow('settings', { key: 'cloudSession' })).toBe(false)
@@ -233,7 +231,7 @@ describe('TT1 SQLite 두 기기 동기화', () => {
     writeExerciseNote(db, { recordKey: 'mine', note: 'old' })
     writeSetting(db, 'soundVolume', 'max')
     await cloud.push([
-      { tbl: 'routines', pk: GYMBOX_ROUTINE.id, deleted: true, data: null },
+      { tbl: 'routines', pk: BUNDLED_ROUTINE.id, deleted: true, data: null },
       { tbl: 'settings', pk: 'soundVolume', deleted: false, data: { key: 'soundVolume', value: 'normal' } },
       { tbl: 'dietDays', pk: date, deleted: false, data: dietDay(date) },
     ])
@@ -241,7 +239,7 @@ describe('TT1 SQLite 두 기기 동기화', () => {
     const tables = readAllTables(db)
     expect(tables.exerciseNotes).toEqual([])
     expect(tables.dietDays).toEqual([dietDay(date)])
-    expect(tables.routines).toContainEqual(GYMBOX_ROUTINE)
+    expect(tables.routines).toContainEqual(BUNDLED_ROUTINE)
     expect(tables.settings).toContainEqual({ key: 'soundVolume', value: 'max' })
   })
 

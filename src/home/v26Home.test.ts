@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import type { BackupTables } from '../core/backup'
-import { GYMBOX_CATALOG, GYMBOX_ROUTINE } from '../core/gymbox'
 import { BUNDLED_DIET_PLANS, BUNDLED_EXERCISES } from '../core/seed'
 import { ROUTINE } from '../core/testFixtures'
 import type { Exercise, RoutineTemplate } from '../core/types'
@@ -28,12 +27,5 @@ describe('WK0 홈 조립 골든 (WK1 이후에도 일반 루틴은 그대로)', 
   })
   it('기본 답의 planToRoutine 결과의 홈이 고정돼 있다', () => {
     expect(goldenHome(planRoutine(), BUNDLED_EXERCISES)).toBe(want.plan)
-  })
-})
-
-// #102가 짐박스 코드를 지울 때 이 블록과 golden의 home.gymbox 항목을 같이 지운다
-describe('WK0 짐박스 홈 골든', () => {
-  it('짐박스 루틴의 홈 카드·주·점수·큐가 고정돼 있다', () => {
-    expect(goldenHome(GYMBOX_ROUTINE, [...BUNDLED_EXERCISES, ...GYMBOX_CATALOG])).toBe(want.gymbox)
   })
 })

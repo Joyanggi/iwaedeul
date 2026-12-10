@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import type { BackupTables } from './backup'
-import { GYMBOX_CATALOG, GYMBOX_ROUTINE } from './gymbox'
 import { upgradeLegacyData } from './legacyData'
 import { NO_GUARD_GAP_DAYS } from './routineEdit'
 import { BUNDLED_EXERCISES } from './seed'
@@ -173,21 +172,3 @@ describe('PD1 upgradeLegacyData — 종목과 나머지 표', () => {
   })
 })
 
-// 이 블록은 PR②에서 gymbox.ts와 같이 지운다 — 앱 주인의 실제 짐박스 루틴으로 변환이 검증을 통과함을 한 번 잠근다
-describe('PD1 (PR①에만) 실제 GYMBOX_ROUTINE·GYMBOX_CATALOG 변환', () => {
-  const catalog = [...BUNDLED_EXERCISES, ...GYMBOX_CATALOG]
-  const real = (settings: BackupTables['settings']): BackupTables => ({ routines: [GYMBOX_ROUTINE], exercises: catalog, sessions: [], exerciseNotes: [], dietPlans: [], dietDays: [], settings })
-
-  it('주 횟수 2·3·4 × 힙 쓰러스트 켬·끔 모두 검증을 통과하고 기구 41개가 모두 custom이 된다', () => {
-    expect(GYMBOX_CATALOG).toHaveLength(41)
-    for (const frequency of [2, 3, 4]) {
-      for (const hip of [true, false]) {
-        const out = upgradeLegacyData(real([{ key: 'gymboxFrequency', value: frequency }, { key: 'gymboxHipThrust', value: hip }]))
-        expect(out.changed.routines, `주 ${frequency}회 힙 ${hip}`).toEqual([GYMBOX_ROUTINE.id])
-        expect(validateRoutine(out.tables.routines[0], out.tables.exercises)).toEqual([])
-        expect(out.changed.exercises).toHaveLength(41)
-        expect(GYMBOX_CATALOG.every((e) => out.tables.exercises.find((x) => x.id === e.id)?.custom === true)).toBe(true)
-      }
-    }
-  })
-})

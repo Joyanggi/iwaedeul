@@ -25,6 +25,11 @@ export function firstDayOfWeek(routine: RoutineTemplate, week: number): RoutineD
 
 const range = (a: number, b: number, joiner: string) => (a === b ? `${a}` : `${a}${joiner}${b}`)
 
+/** 목표 RIR 배지 (v2.6, v2.7에서 일반 루틴에도). 상한 10은 "이상"이다 — 옛 하체 A "RIR 3 이상" */
+export function targetRirText(rir: { min: number; max: number }): string {
+  return rir.max === 10 ? `RIR ${rir.min} 이상` : `RIR ${range(rir.min, rir.max, '~')}`
+}
+
 /** 처방 한 쪽의 글자와 읽기 라벨. 라벨은 `~`를 "에서"로 바꾼다 (`8에서 10회`·`RIR 1에서 2`) */
 function rxText(rx: WeekRx): { text: string; label: string } {
   const reps = { text: `${range(rx.repMin, rx.repMax, '~')}회`, label: `${range(rx.repMin, rx.repMax, '에서 ')}회` }

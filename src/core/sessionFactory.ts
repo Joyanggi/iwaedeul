@@ -40,7 +40,7 @@ export function buildSession(args: {
   today: string
   now?: Date
   sessionId?: string
-  setLimits?: ReadonlyMap<string, number>
+  /** 이 줄은 프리필이 무게를 올리지 않는다 — RIR 줄은 사람이 기구 단위로 올린다(PLAN v2.7 5.3) */
   preventPrefillIncrease?: (exercise: RoutineExercise) => boolean
   returnStep?: ReturnProtocolStep
   /** 표시 무게가 클수록 쉬운 종목 (T8 어시스티드) — 프리필 기준 기록 비교 방향이 반대다 */
@@ -68,7 +68,6 @@ export function buildSession(args: {
 
   const prefills = new Map<string, RecordPrefill>()
   const entries: SessionEntry[] = day.exercises
-    .filter((e) => e.cardio || !args.setLimits || args.setLimits.has(e.exerciseId))
     .sort((a, b) => a.plannedOrder - b.plannedOrder)
     .map((routineExercise) => {
       const recordKey = makeRecordKey(routineExercise.exerciseId, recordDayIdOf(day))
@@ -94,7 +93,7 @@ export function buildSession(args: {
       prefills.set(recordKey, prefill)
 
       // 세트 수 조절. 최소 1세트는 남긴다
-      const setCount = adjustedSetCount(args.setLimits?.get(routineExercise.exerciseId) ?? routineExercise.sets, setPct)
+      const setCount = adjustedSetCount(routineExercise.sets, setPct)
 
       /*
        * 복귀 무게 (KK1). 기구에 있는 무게만 쓴다. **기록 없는 종목(추정 시작 무게)에는 걸지 않는다** —
@@ -132,8 +131,7 @@ export function buildSession(args: {
         compensation: NO_COMPENSATION, // 빈칸 금지 규칙을 기본값으로 마찰 없이 충족 (§5.2)
         skipped: false,
         // normal이면 키를 만들지 않는다 (JJ1)
-        ...(modeAdjust || args.setLimits ? { plannedSets: routineExercise.sets } : {}),
-        ...(args.setLimits ? { generatedSets: setCount } : {}),
+        ...(modeAdjust ? { plannedSets: routineExercise.sets } : {}),
         ...(returnWeight ? { returnWeight } : {}),
         ...(prefill.weekShift ? { weekShift: prefill.weekShift } : {}),
       }

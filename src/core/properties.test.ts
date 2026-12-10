@@ -391,7 +391,7 @@ describe('속성: 옛 데이터 변환 (PD1 upgradeLegacyData)', () => {
     picks: fc.array(fc.tuple(fc.integer({ min: 0, max: legacyDays.length - 1 }), fc.array(fc.integer({ min: 0, max: 5 }), { maxLength: 4 })), { maxLength: 8 }),
   }).map(({ frequency, hip, fork, picks }) => {
     const routines = [LEGACY, ROUTINE, ...(fork ? [{ ...LEGACY, id: 'user-fork' }] : [])]
-    const sessions: Session[] = picks.flatMap(([dayIdx, exIdxs], k) => routines.filter((r) => r.program).map((r, ri): Session => {
+    const sessions: Session[] = picks.flatMap(([dayIdx, exIdxs], k) => routines.filter((r) => 'program' in r).map((r, ri): Session => {
       const day = legacyDays[dayIdx]
       const chosen = [...new Set(exIdxs.map((i) => i % day.exercises.length))]
       return {

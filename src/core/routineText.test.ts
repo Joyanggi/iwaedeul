@@ -133,7 +133,7 @@ describe('WK2 matchExerciseName (지어낸 카탈로그)', () => {
     ex('c', '풀업', { catalog: { primary: ['광배'], aliases: ['턱걸이'] } }),
     ex('hidden', '숨긴 운동', { catalogHidden: true }),
     ex('nomuscle', '부위 없는 운동', { catalog: { primary: [] } }),
-    ex('gymbox-like', '짐박스 항목', { catalog: undefined }),
+    ex('no-catalog', '카탈로그 없는 항목', { catalog: undefined }),
   ]
   it('이름·별칭이 정확히 같으면 exact, 띄어쓰기·대소문자는 무시한다', () => {
     expect(matchExerciseName('바벨 벤치프레스', catalog)).toEqual({ kind: 'exact', id: 'a' })
@@ -162,7 +162,7 @@ describe('WK2 matchExerciseName (지어낸 카탈로그)', () => {
   it('숨김 종목과 부위 없는 종목은 정확히 같아도 안 나온다', () => {
     expect(matchExerciseName('숨긴 운동', catalog)).toEqual({ kind: 'new' })
     expect(matchExerciseName('부위 없는 운동', catalog)).toEqual({ kind: 'new' })
-    expect(matchExerciseName('짐박스 항목', catalog)).toEqual({ kind: 'new' })
+    expect(matchExerciseName('카탈로그 없는 항목', catalog)).toEqual({ kind: 'new' })
   })
   it('앱 카탈로그: 7.2 표의 이름이 모두 exact다 (벤치 프레스 → 바벨 벤치프레스)', () => {
     expect(matchExerciseName('벤치 프레스', BUNDLED_EXERCISES)).toEqual({ kind: 'exact', id: 'library-barbell-bench-press-medium-grip' })

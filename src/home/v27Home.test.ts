@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { LEGACY, legacyTables } from '../core/v27Fixtures'
+import { upgradeLegacyData } from '../core/legacyData'
+import { legacyTables } from '../core/v27Fixtures'
 import golden from '../core/v27.golden.json'
 import type { RoutineTemplate, Session } from '../core/types'
 import { homeModel } from './homeModel'
 
 /** v2.7 PD0 — 짐박스 경로의 홈 증량 배너 문구 골든. 코어는 홈을 가져올 수 없어 이 파일에 둔다. 값은 `v27.golden.json`의 `home` 칸 */
+
+/** PR②(PD3)부터 입력은 변환된 루틴이다 — 같은 기대값 */
+const LEGACY = upgradeLegacyData(legacyTables()).tables.routines[0]
 
 /** 마지막 세션이 `cut`인 이력에서 홈의 증량 배너(제목·톤·문구). 홈 제안·점수·주 목표는 PD3이 지우는 기능이라 넣지 않는다 */
 export function legacyBanner(routine: RoutineTemplate, sessions: Session[], cut: string): string {
