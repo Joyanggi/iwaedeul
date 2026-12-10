@@ -23,7 +23,7 @@ const HISTORY_METRICS = [
 const periods = ['최근 30일', '최근 90일', '전체 기간']
 const sorts = ['루틴 순서', '기록 많은 순', '기록 적은 순']
 
-/** 달력 칸과 범례가 같이 쓰는 도형 — 근력은 막대, 유산소는 점, 식단은 테두리 칸(글자 기호는 실제 모양과 달랐다) */
+/** 근력 막대·유산소 점은 달력 칸과 범례가 같이 쓰는 도형이다. 식단은 칸 전체의 테두리라 범례에서는 같은 색 테두리를 작은 칸으로 그린다(글자 기호는 실제 모양과 달랐다) */
 function CalendarMark({ kind, color }: { kind: 'strength' | 'cardio' | 'diet'; color: string }) {
   const t = useTheme()
   if (kind === 'diet') return <View style={{ height: t.space[3], width: t.space[3], borderRadius: t.radius.inner, borderWidth: 1, borderColor: color }} />

@@ -42,7 +42,8 @@ export function SwipeToDelete({ label, onDelete, enabled = true, iconAlign = 'ce
   // 밀려 열린 채 꺼지면(사용 중 루틴이 바뀌는 경우) 닫는다
   useEffect(() => { if (!enabled) { offset.flattenOffset(); offset.setValue(0) } }, [enabled, offset])
   const removeNow = () => { offset.setValue(0); onDelete() }
-  return <View style={{ borderRadius: flat ? 0 : t.radius.container, overflow: 'hidden' }}>
+  // 밀리지 않을 때는 감싸는 면이 안쪽 그림(그림자 등)을 자르지 않게 둔다 — 트리는 그대로다
+  return <View style={enabled ? { borderRadius: flat ? 0 : t.radius.container, overflow: 'hidden' } : undefined}>
     {enabled && <Animated.View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: TRASH_WIDTH, opacity: offset.interpolate({ inputRange: [0, 12], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
       <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={removeNow}
         style={{ flex: 1, alignItems: 'center', justifyContent: iconAlign === 'top' ? 'flex-start' : 'center', backgroundColor: t.colors.error.muted }}>
