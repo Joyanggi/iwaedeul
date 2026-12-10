@@ -1,4 +1,4 @@
-import { TransactionRollbackError } from 'drizzle-orm'
+import { eq, TransactionRollbackError } from 'drizzle-orm'
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core'
 import { SYNC_BOOKKEEPING_KEYS, contentDigest, sortTables, stripSecrets, toTables, type BackupFile } from '../core/backup'
 import { recordTotals, type RecordTotals } from '../core/recordTotals'
@@ -36,6 +36,9 @@ export function importBackup(db: AppDb, file: BackupFile, now: Date, cloudAccoun
       before = recordTotals(want)
       const wantDigest = contentDigest(want)
 
+      // 옛 데이터 변환 전 원본(PLAN v2.7 3.4)은 기기 전용 보관본이다 — 백업에 없으니 복원이 지우지 않게 옮겨 담는다
+      const originals = tx.select().from(schema.settings).where(eq(schema.settings.key, 'legacyOriginals')).get()
+
       tx.delete(schema.routines).run()
       tx.delete(schema.exercises).run()
       tx.delete(schema.sessions).run()
@@ -65,6 +68,7 @@ export function importBackup(db: AppDb, file: BackupFile, now: Date, cloudAccoun
         .values(importRow)
         .onConflictDoUpdate({ target: schema.settings.key, set: { body: importRow.body } })
         .run()
+      if (originals) tx.insert(schema.settings).values(originals).onConflictDoNothing().run()
       if (cloudAccountId) markSyncRestore(tx, cloudAccountId)
     })
     return { ok: true, before: before!, after: after! }

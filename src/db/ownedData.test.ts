@@ -16,6 +16,7 @@ import type { Exercise, RoutineTemplate } from '../core/types'
 import { LEGACY, LEGACY_EXERCISES, legacyTables } from '../core/v27Fixtures'
 import type { AppDb } from './importBackup'
 import { readAllTables } from './readAll'
+import { importBackup } from './importBackup'
 import { applyLegacyUpgrade, writeCustomExercise } from './records'
 import { dietDayRow, dietPlanRow, exerciseRow, routineRow, sessionRow, settingsRow } from './rows'
 import * as schema from './schema'
@@ -201,6 +202,14 @@ describe('PD2 applyLegacyUpgrade: 한 트랜잭션 변환·원본 보관·버전
     expect(synced.filter((r) => r.tbl === 'settings' && keys.includes(r.pk))).toEqual([])
   })
 
+  it('백업 복원은 기기 전용 원본 보관(legacyOriginals)을 지우지 않는다', () => {
+    const { db } = device(legacyTables(), false)
+    applyLegacyUpgrade(db, NOW)
+    const kept = setting(db, 'legacyOriginals')
+    expect(importBackup(db, makeBackup(readAllTables(db)), NOW).ok).toBe(true)
+    expect(setting(db, 'legacyOriginals')).toEqual(kept)
+  })
+
   it('나중에 받은 옛 모양 포크는 원본에 더해지고, 앞선 원본을 덮지 않는다', () => {
     const { db } = device()
     applyLegacyUpgrade(db, NOW)
@@ -226,7 +235,7 @@ describe('PD2 계정 기록 받기의 참조 보존', () => {
     const { db, store } = device({
       ...tables,
       routines: [...tables.routines, orphanRoutine],
-      exercises: [...LEGACY_EXERCISES.map((e) => ({ ...e, custom: true as const })), mine, { ...mine, id: 'custom-orphan' }],
+      exercises: [...LEGACY_EXERCISES.map((e) => ({ ...e, custom: true as const })), { ...mine, substitutes: [{ exerciseId: 'custom-sub' }] }, { ...mine, id: 'custom-orphan' }, { ...mine, id: 'custom-sub' }, { ...mine, id: 'custom-noted' }],
       sessions: [],
       dietPlans: [plan, { id: 'unused-plan', name: 'x' } as never],
     })
@@ -240,6 +249,7 @@ describe('PD2 계정 기록 받기의 참조 보존', () => {
       { tbl: 'sessions', pk: usesMine.id, deleted: false, data: usesMine },
       { tbl: 'dietDays', pk: '2026-12-20', deleted: false, data: { date: '2026-12-20', planId: 'cut-1800', isTrainingDay: false, slots: {} } },
       { tbl: 'settings', pk: 'activeRoutineId', deleted: false, data: { key: 'activeRoutineId', value: LEGACY.id } },
+      { tbl: 'exerciseNotes', pk: 'custom-noted@d1', deleted: false, data: { recordKey: 'custom-noted@d1', weightStepKg: 5 } },
     ])
     await receiveAccountRecords(account, { ...store, ...cloud })
 
@@ -252,6 +262,9 @@ describe('PD2 계정 기록 받기의 참조 보존', () => {
     expect(ids).toContain('gymbox-test-press')
     expect(ids).toContain('gymbox-test-row-alt')
     expect(ids).not.toContain('custom-orphan')
+    // 남는 종목의 카탈로그 대체 종목과 받은 기구 메모의 종목도 남는다
+    expect(ids).toContain('custom-sub')
+    expect(ids).toContain('custom-noted')
     const ledger = createSyncStore(db, account).readSnapshot().entries.map((e) => e.pk)
     expect(ledger).not.toContain(LEGACY.id)
     expect(ledger).not.toContain('cut-1800')
@@ -272,6 +285,38 @@ describe('PD2 계정 기록 받기의 참조 보존', () => {
     ])
     await receiveAccountRecords(account, { ...store, ...cloud })
     expect(readAllTables(db).routines).toEqual([remote])
+  })
+})
+
+describe('PD2 리뷰 반영: 변환 전 옛 모양과 동기화 도중의 변환', () => {
+  it('변환이 미뤄진(진행 중 세션) 옛 모양 루틴은 올리지 않고 계정에서 지우지도 않는다', async () => {
+    const open = { ...legacyTables().sessions[0], id: 'open' }
+    delete open.endedAt
+    const { db, store } = device({ ...legacyTables(), sessions: [open] })
+    const cloud = server()
+    expect(applyLegacyUpgrade(db, NOW)).toBe(false)
+    await runSyncCycle({ ...store, ...cloud })
+    expect(cloud.rows.has(rowKey({ tbl: 'routines', pk: LEGACY.id }))).toBe(false)
+    expect([...cloud.rows.values()].some((r) => r.deleted)).toBe(false)
+    // 마친 뒤 변환하면 그때 올린다
+    db.delete(schema.sessions).run()
+    applyLegacyUpgrade(db, NOW)
+    await runSyncCycle({ ...store, ...cloud })
+    expect(cloud.rows.get(rowKey({ tbl: 'routines', pk: LEGACY.id }))?.data).toEqual(routine(db))
+  })
+
+  it('동기화 바퀴 도중 기기 변환이 세운 adoptRemote를 바퀴 끝이 지우지 않는다', async () => {
+    const { db, store } = device()
+    const cloud = server()
+    const pull = vi.fn(async (since: string | null) => {
+      applyLegacyUpgrade(db, NOW) // 바퀴가 서버를 기다리는 사이 refreshRecords가 변환한다
+      return cloud.pull(since)
+    })
+    await runSyncCycle({ ...store, ...cloud, pull })
+    expect(readSyncMeta(db)?.adoptRemote).toBe(true)
+    await runSyncCycle({ ...store, ...cloud })
+    expect(cloud.pull).toHaveBeenLastCalledWith(null)
+    expect(readSyncMeta(db)?.adoptRemote).toBe(false)
   })
 })
 

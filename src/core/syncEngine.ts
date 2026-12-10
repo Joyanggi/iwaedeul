@@ -117,7 +117,8 @@ export async function runSyncCycle(deps: SyncDependencies): Promise<
     await deps.push(changes)
     deps.recordPush(meta.accountId, pending.upserts, deletes)
   }
-  deps.finishCycle(meta.accountId, { cursor, lastSyncAt: deps.now().toISOString(), allowMassDelete: false, adoptRemote: false })
+  // adopt는 이 바퀴가 그것으로 시작했을 때만 지운다 — 바퀴 도중 기기 변환이 세운 adopt를 덮지 않게
+  deps.finishCycle(meta.accountId, { cursor, lastSyncAt: deps.now().toISOString(), allowMassDelete: false, ...(meta.adoptRemote ? { adoptRemote: false } : {}) })
   return {
     status: 'done',
     pulled: applied.applied,

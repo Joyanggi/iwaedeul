@@ -1,9 +1,10 @@
 import { SYNC_BOOKKEEPING_KEYS, type BackupTables } from './backup'
 import { HABIT_REMINDERS_KEY } from './habitReminders'
+import { isLegacyRoutine } from './legacyData'
 import { routineExerciseIds, usedKeys } from './routineEdit'
 import { isSecretSettingKey } from './secrets'
 import { BUNDLED_DIET_PLANS, BUNDLED_EXERCISES, BUNDLED_ROUTINE } from './seed'
-import { parseRecordKey, type RoutineTemplate, type Session } from './types'
+import { parseRecordKey, type Exercise, type RoutineTemplate, type Session } from './types'
 
 const primaryKeys = {
   routines: 'id',
@@ -135,9 +136,12 @@ export function isSyncedRemote(row: RemoteSyncRow): boolean {
     : pkOf(row.tbl, row.data) === row.pk && isSyncedRow(row.tbl, row.data)
 }
 
+/** 아직 바꾸지 못한 옛 짐박스 모양 루틴(변환이 미뤄졌거나 검증에 걸림)은 올리지 않는다 — 다른 기기가 기구 없는 옛 모양을 받지 않게. 지우지도 않는다 */
+const notYetConverted = (row: LocalSyncRow) => row.tbl === 'routines' && isLegacyRoutine(row.data as RoutineTemplate)
+
 export function planPush(local: ReadonlyMap<string, LocalSyncRow>, synced: ReadonlyMap<string, SyncedEntry>) {
   return {
-    upserts: [...local].filter(([key, row]) => synced.get(key)?.hash !== row.hash).map(([, row]) => row),
+    upserts: [...local].filter(([key, row]) => synced.get(key)?.hash !== row.hash && !notYetConverted(row)).map(([, row]) => row),
     deletes: [...synced].filter(([key, row]) => isSyncedKey(row.tbl, row.pk) && !local.has(key))
       .map(([, { tbl, pk }]) => ({ tbl, pk })),
   }
@@ -205,6 +209,15 @@ export function referencedLocalRows(local: BackupTables, received: readonly Remo
   for (const key of usedKeys(sessions).recordKeys) exerciseIds.add(parseRecordKey(key).exerciseId)
   for (const routine of [...rows('routines'), ...routines.map((row) => row.data)] as RoutineTemplate[]) {
     for (const id of routineExerciseIds(routine)) exerciseIds.add(id)
+  }
+  for (const note of rows('exerciseNotes')) {
+    const key = field(note, 'recordKey')
+    if (typeof key === 'string') exerciseIds.add(parseRecordKey(key).exerciseId)
+  }
+  // 남는 종목의 카탈로그 대체 종목(한 단계)도 남긴다
+  const exercises = (ids: ReadonlySet<unknown>) => [...rows('exercises'), ...local.exercises].filter((e) => ids.has(pkOf('exercises', e)))
+  for (const exercise of exercises(new Set(exerciseIds)) as Exercise[]) {
+    for (const sub of exercise.substitutes ?? []) exerciseIds.add(sub.exerciseId)
   }
   return [...routines, ...plans, ...pick('exercises', exerciseIds)]
 }

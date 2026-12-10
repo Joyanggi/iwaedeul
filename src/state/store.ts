@@ -34,6 +34,16 @@ function replaceRow<K extends keyof BackupTables>(
   publish({ tables: { ...snapshot.tables, [table]: rows }, failed: false }, table !== 'settings' || !SYNC_BOOKKEEPING_KEYS.includes(id))
 }
 
+/** 옛 짐박스 모양 변환(PLAN v2.7 3.2). 진행 중 세션이 있으면 미뤄지므로 운동을 마치거나 버린 뒤에도 부른다 */
+function upgradeLegacy(): boolean {
+  try {
+    return records.applyLegacyUpgrade(db)
+  } catch {
+    // 한 트랜잭션이라 되돌아가 옛 모양 그대로 남는다. 기록은 쓰지 않으니 잃지 않고, 다음 refreshRecords에 다시 한다(PLAN v2.7 3.4)
+    return false
+  }
+}
+
 export function refreshRecords(changed = false) {
   let tables = readAllTables(db)
   if (tables.routines.length > 0 && records.needsDietSeed(db)) {
@@ -41,11 +51,7 @@ export function refreshRecords(changed = false) {
     tables = readAllTables(db)
   }
   if (tables.routines.length && records.installExerciseLibrary(db, tables.exercises)) tables = readAllTables(db)
-  try {
-    if (tables.routines.length && records.applyLegacyUpgrade(db)) tables = readAllTables(db)
-  } catch {
-    // 한 트랜잭션이라 되돌아가 옛 모양 그대로 남는다. 기록은 쓰지 않으니 잃지 않고, 다음 refreshRecords에 다시 한다(PLAN v2.7 3.4)
-  }
+  if (tables.routines.length && upgradeLegacy()) tables = readAllTables(db)
   // 저장된 행은 영어 이름이라 읽을 때 한국어 표시 이름으로 바꾼다 (v2.6 실기기 버그)
   if (tables.routines.length) tables.exercises = mergeExerciseCatalog(db, tables.exercises).map(localizeExercise)
   publish({ tables, failed: false }, changed)
@@ -93,13 +99,17 @@ export function finishSession(id: string, onHealth?: (saved: boolean) => void) {
     justFinished = true
     return { ...current, endedAt: new Date().toISOString() }
   })
-  if (session && justFinished) void saveToHealth(session).then((saved) => onHealth?.(saved), () => onHealth?.(false))
+  if (session && justFinished) {
+    if (upgradeLegacy()) refreshRecords(true)
+    void saveToHealth(session).then((saved) => onHealth?.(saved), () => onHealth?.(false))
+  }
   return session
 }
 
 export function removeSession(id: string) {
   records.deleteSession(db, id)
   replaceRow('sessions', (s) => s.id, id)
+  if (upgradeLegacy()) refreshRecords(true)
 }
 
 export function changeDietDay(date: string, change: Parameters<typeof records.writeDietDay>[2]) {

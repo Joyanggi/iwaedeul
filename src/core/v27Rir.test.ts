@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { cardioOptions, CARDIO_TYPES, recentCardioTypes } from './cardio'
 import { holdReasonText, judgeProgression, judgesByRir } from './progression'
+import { buildImportedRoutine, parseRoutineText } from './routineText'
+import { BUNDLED_EXERCISES } from './seed'
 import { buildSession } from './sessionFactory'
 import { stripComments } from './sourceScan'
 import { isSyncedKey, isSyncedRow } from './syncPlan'
@@ -87,6 +89,22 @@ describe('PD3 일반 루틴의 RIR 줄 판정', () => {
     expect(next(true).session.entries[plainA].sets[0].weight).toBeGreaterThan(40)
     const source = import.meta.glob('/src/session/startWorkout.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
     expect(stripComments(source['/src/session/startWorkout.ts'])).toContain('preventPrefillIncrease: (line) => judgesByRir(routine, line)')
+  })
+})
+
+describe('PD3 7.1 밖(지휘자 승인): 텍스트로 가져온 일반 루틴의 목표 RIR 줄', () => {
+  it('주차가 없는 글의 RIR 줄은 일반 루틴이어도 RIR로 판정한다(과거 세션 포함) — Phase 0 보류 없음, RIR 범위 보류', () => {
+    const bench = BUNDLED_EXERCISES.find((e) => !e.cardioType)!
+    const parsed = parseRoutineText(`## 상체\n${bench.name} | 3 | 8-10 | RIR 2\n`)
+    expect(parsed.problems).toEqual([])
+    const routine = buildImportedRoutine(parsed.program, new Map([[bench.name, bench.id]]), { id: 'user-import', now: '2026-12-01T00:00:00.000Z', taken: new Set(), catalog: BUNDLED_EXERCISES })
+    const imported = routine.days[0].exercises[0]
+    expect(routine.days.some((d) => d.week !== undefined)).toBe(false)
+    expect(imported.targetRir).toEqual({ min: 2, max: 2 })
+    expect(judgesByRir(routine, imported)).toBe(true)
+    const past = (rir: number) => judgeProgression({ routine, routineExercise: imported, phase: 0, sets: [10, 10, 10].map((reps) => ({ weight: 60, reps, rir })), date: '2026-12-05' })
+    expect(past(2)).toMatchObject({ kind: 'up' })
+    expect(past(1)).toMatchObject({ kind: 'hold', reason: { kind: 'rir', minimum: 2, maximum: 2 } })
   })
 })
 
