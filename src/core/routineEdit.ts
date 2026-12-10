@@ -230,7 +230,8 @@ export function blankRoutine(newId: string, now: string, rules: RoutineRules): R
     muscleTargets: {},
     days: [],
     fallbackDays: [],
-    rules: { ...rules },
+    // 새 루틴은 하체 가드를 끈다 — 하체 Day를 고르는 화면이 없어, 새 설치에서 셋째 Day가 d3가 되면 그 Day가 '하체'로 잡힌다(v2.7 PD5 리뷰)
+    rules: { ...rules, lowerBodyMaxGapDays: NO_GUARD_GAP_DAYS },
   }
 }
 

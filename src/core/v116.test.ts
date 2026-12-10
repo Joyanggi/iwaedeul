@@ -1093,9 +1093,10 @@ describe("NN4 루틴 목록", () => {
   const curlInfo = (routine: RoutineTemplate) =>
     allRecordKeys([...NN_SESSIONS, curlSession], routine).find((k) => k.recordKey === "curl@d1")
 
-  it("NN4 blankRoutine의 rules는 번들 rules와 같은 값이고 다른 객체다 (복사)", () => {
+  // v2.7 PD5 리뷰: 새 루틴은 하체 가드를 끈다(셋째 Day가 d3면 그 Day가 하체로 잡히던 결함). 나머지 규칙은 그대로 복사한다
+  it("NN4 blankRoutine의 rules는 번들 rules와 같은 값(하체 가드만 끔)이고 다른 객체다 (복사)", () => {
     const blank = blankRoutine("user-new", NN_NOW.toISOString(), NN_ROUTINE.rules)
-    expect(blank.rules).toEqual(NN_ROUTINE.rules)
+    expect(blank.rules).toEqual({ ...NN_ROUTINE.rules, lowerBodyMaxGapDays: NO_GUARD_GAP_DAYS })
     expect(blank.rules).not.toBe(NN_ROUTINE.rules)
   })
 

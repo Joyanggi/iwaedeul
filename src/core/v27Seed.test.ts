@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_ROUTINE_RULES, NO_GUARD_GAP_DAYS, blankRoutine, finalizeRoutine, nextDayId } from './routineEdit'
 import { stripComments } from './sourceScan'
 
 /**
@@ -41,5 +42,20 @@ describe('PD5 첫 실행 카드', () => {
     const today = src('src/app/(tabs)/index.tsx')
     expect(today).toMatch(/findPlan=\{\(\) => setup\('\/plans'\)\} createRoutine=\{\(\) => setup\('\/routine-editor'\)\} importText=\{\(\) => setup\('\/routine-import'\)\}/)
     expect(today).toMatch(/startFresh\(\)\s+router\.push\(next\)/)
+  })
+})
+
+describe('PD5 리뷰: 새 설치에서 직접 만든 루틴', () => {
+  it('Day가 d1·d2·d3여도(다른 루틴이 없는 새 설치) 저장한 루틴에 하체 가드가 걸리지 않는다', () => {
+    const taken = new Set<string>()
+    const draft = blankRoutine('user-new', '2026-12-10T00:00:00Z', DEFAULT_ROUTINE_RULES)
+    for (const name of ['가슴', '등', '팔']) {
+      const id = nextDayId(taken)
+      taken.add(id)
+      draft.days.push({ id, name, subtitle: '', exercises: [{ exerciseId: 'flat-chest-press', muscle: '가슴', group: 'A', sets: 3, repMin: 8, repMax: 12, restSec: 90, plannedOrder: 1, optional: false, note: '' }] } as never)
+    }
+    const saved = finalizeRoutine(draft, undefined, { dayIds: new Set(), recordKeys: new Set() })
+    expect(saved.days.map((d) => d.id)).toEqual(['d1', 'd2', 'd3'])
+    expect(saved.rules.lowerBodyMaxGapDays).toBe(NO_GUARD_GAP_DAYS)
   })
 })
