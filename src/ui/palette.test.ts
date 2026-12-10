@@ -99,3 +99,17 @@ describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 회복 지도 색 (
     for (const color of c.recovery) expect(c.heat).not.toContain(color)
   })
 })
+
+// PLAN v2.8 GR6: 메달 색 — 라이트·다크 각각 잰다(R12). 가운데 그림(각인)은 금속·잠금 면 위에 그려진다
+describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 메달 색 (v2.8 GR6)', (mode) => {
+  const m = colorsIOS[mode].medal
+  it.each(['bronze', 'silver', 'gold', 'locked'] as const)('각인(ink)이 %s 면에서 읽힌다(≥ 4.5)', (face) => {
+    expect(ratio(solid(m.ink), solid(m[face]))).toBeGreaterThanOrEqual(4.5)
+  })
+  it('은과 잠금 색이 구분된다(≥ 1.5, 잠금은 자물쇠·리본 없음으로도 구분)', () => {
+    expect(ratio(solid(m.silver), solid(m.locked))).toBeGreaterThanOrEqual(1.5)
+  })
+  it('잠금 면이 카드(bgCard)에서 떨어진다(≥ 1.5, 리본·빛이 없어 면 색이 윤곽을 맡는다)', () => {
+    expect(ratio(solid(m.locked), solid(colorsIOS[mode].bgCard))).toBeGreaterThanOrEqual(1.5)
+  })
+})
