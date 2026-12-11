@@ -14,7 +14,7 @@ const names: Record<string, readonly [string, ...string[]]> = {
   'library-rope-straight-arm-pulldown': ['로프 스트레이트 암 풀다운', '로프 풀오버'],
   'library-v-bar-pulldown': ['브이바 랫풀다운', 'V바 풀다운', '뉴트럴 그립 풀다운'],
   'library-one-arm-lat-pulldown': ['원암 랫풀다운', '한팔 랫풀다운', '싱글암 랫풀다운'],
-  'library-band-assisted-pull-up': ['밴드 보조 풀업', '밴드 턱걸이', '어시스트 풀업'],
+  'library-band-assisted-pull-up': ['밴드 보조 풀업', '밴드 턱걸이'],
   'library-reverse-flyes': ['덤벨 리버스 플라이', '덤벨 리어 델트 플라이'],
   'library-seated-side-lateral-raise': ['시티드 덤벨 레터럴 레이즈', '시티드 사레레'],
   'library-cable-seated-lateral-raise': ['시티드 케이블 레터럴 레이즈', '케이블 사레레'],
@@ -59,8 +59,22 @@ const otherNames: Record<string, string[]> = {
   'library-barbell-deadlift': ['데드리프트', '컨벤셔널 데드리프트'],
 }
 
-/** 같은 머신이 번들 종목과 라이브러리에 둘 다 있어 목록에 같은 이름이 두 번 보이는 것 — 라이브러리 쪽을 숨긴다 */
-const duplicateOfBundled = new Set(['library-thigh-adductor'])
+/**
+ * 같은 동작·같은 기구가 두 종목으로 있어 목록에 같은 운동이 두 번 보이는 것 — 한쪽을 대표로 두고 나머지는 숨긴다(고르기·검색에서만 빠진다).
+ * 이미 배포된 id라 행은 남는다: 루틴·기록이 가리켜도 이름이 보인다. 숨긴 쪽 이름은 대표 종목의 별칭(`catalog.aliases`)으로 옮겼다.
+ * 서버 관리 카탈로그에서도 같은 종목은 active=false다(scripts/export-catalog-baseline.mjs --refresh-exercises).
+ */
+const hiddenDuplicateIds: ReadonlySet<string> = new Set([
+  'library-thigh-adductor', // → hip-adduction
+  'library-bodyweight-squat', // → iwaedeul-bodyweight-squat
+  'library-inverted-row', // → iwaedeul-inverted-row
+  'library-cable-rear-delt-fly', // → cable-rear-delt-fly
+  'library-straight-arm-pulldown', // → arm-pulldown
+  'library-butterfly', // → pec-deck-fly
+  'library-smith-machine-decline-press', // → library-decline-smith-press
+  'library-triceps-overhead-extension-with-rope', // → library-cable-rope-overhead-triceps-extension
+  'library-v-bar-pulldown', // → neutral-lat-pulldown (V바 손잡이 = 뉴트럴 그립)
+])
 
 /**
  * 한국어 표시 이름(names[0])이 있는 번들 종목은 앱 어디서나 그 이름으로 보인다. 저장된 행은 영어 이름이라 **읽을 때** 바꾼다
@@ -69,7 +83,7 @@ const duplicateOfBundled = new Set(['library-thigh-adductor'])
 export function localizeExercise(exercise: Exercise): Exercise {
   if (exercise.custom) return exercise
   const korean = names[exercise.id]?.[0]
-  const hide = duplicateOfBundled.has(exercise.id) && !exercise.catalogHidden
+  const hide = hiddenDuplicateIds.has(exercise.id) && !exercise.catalogHidden
   const rename = korean !== undefined && (exercise.name !== korean || exercise.shortName !== korean)
   if (!rename && !hide) return exercise
   const next: Exercise = { ...exercise }

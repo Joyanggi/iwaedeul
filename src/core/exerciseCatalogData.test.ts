@@ -77,14 +77,40 @@ describe('새 종목 검색 — 한국어·영어·줄임말', () => {
   const exact = (query: string) => BUNDLED_EXERCISES.filter((e) => !e.catalogHidden && exerciseSearchRank(e, exerciseSearchTerms(query)) === 0).map((e) => e.id)
 
   it('보이는 종목의 이름·별칭이 다른 종목과 정확히 맞지 않는다 — 가져오기 이름 연결(matchExerciseName)이 엉뚱한 종목을 고르지 않게', () => {
-    // v2.9 전부터 있던 겹침 네 개(같은 동작이 번들·라이브러리에 둘 다 있거나, exerciseSearch 별칭 표가 겹친다). 숨길지는 사람이 정한다
-    const known = new Set(['bodyweightsquat', 'invertedrow', '암풀다운', '어시스트풀업'])
     const owners = new Map<string, Set<string>>()
     for (const e of BUNDLED_EXERCISES.filter((row) => !row.catalogHidden)) {
       for (const label of exerciseSearchNames(e)) owners.set(label, (owners.get(label) ?? new Set()).add(e.id))
     }
-    expect([...owners].filter(([label, ids]) => ids.size > 1 && !known.has(label)).map(([label, ids]) => `${label}: ${[...ids].join(' ')}`)).toEqual([])
-    expect(exact('Inverted Row')).toHaveLength(2)
+    expect([...owners].filter(([, ids]) => ids.size > 1).map(([label, ids]) => `${label}: ${[...ids].join(' ')}`)).toEqual([])
+    expect(exact('Inverted Row')).toEqual(['iwaedeul-inverted-row'])
+  })
+
+  // 같은 동작·같은 기구 중복은 대표 하나만 보이고, 숨긴 종목의 이름은 대표의 별칭이다(기구가 다르면 합치지 않는다)
+  const MERGED: [hidden: string, keep: string, oldNames: string[]][] = [
+    ['library-bodyweight-squat', 'iwaedeul-bodyweight-squat', ['보디웨이트 스쿼트', 'Bodyweight Squat']],
+    ['library-inverted-row', 'iwaedeul-inverted-row', ['인버티드 로우 (바벨)', 'Inverted Row']],
+    ['library-cable-rear-delt-fly', 'cable-rear-delt-fly', ['케이블 크로스 리어델트 플라이', 'Cable Rear Delt Fly']],
+    ['library-straight-arm-pulldown', 'arm-pulldown', ['스트레이트 암 풀다운', 'Straight-Arm Pulldown', '케이블 풀오버', '암풀다운']],
+    ['library-butterfly', 'pec-deck-fly', ['버터플라이 머신', '버터플라이', 'Butterfly Machine']],
+    ['library-smith-machine-decline-press', 'library-decline-smith-press', ['스미스머신 디클라인 벤치프레스', 'Smith Machine Decline Press']],
+    ['library-triceps-overhead-extension-with-rope', 'library-cable-rope-overhead-triceps-extension', ['케이블 로프 오버헤드 익스텐션', 'Overhead Rope Triceps Extension']],
+    ['library-v-bar-pulldown', 'neutral-lat-pulldown', ['브이바 랫풀다운', 'V바 풀다운', 'V-Bar Pulldown']],
+  ]
+
+  it('중복 종목은 대표만 보이고 숨긴 쪽 행은 남는다 — 숨긴 쪽 이름(옛 표시 이름 포함)으로 찾으면 대표 하나가 나온다', () => {
+    for (const [hidden, keep, oldNames] of MERGED) {
+      expect(byId(hidden).catalogHidden, hidden).toBe(true)
+      expect(byId(keep).catalogHidden, keep).toBeUndefined()
+      for (const name of oldNames) expect(exact(name), `${hidden} → ${name}`).toEqual([keep])
+    }
+    expect(BUNDLED_EXERCISES.filter((e) => e.catalogHidden).map((e) => e.id).sort())
+      .toEqual([...MERGED.map(([hidden]) => hidden), 'library-thigh-adductor'].sort())
+  })
+
+  it('기구가 다르면 합치지 않는다 — 어시스트 풀업은 머신 종목 하나만, 밴드 보조 풀업은 따로 보인다', () => {
+    expect(exact('어시스트 풀업')).toEqual(['assisted-pullup'])
+    expect(byId('library-band-assisted-pull-up').catalogHidden).toBeUndefined()
+    expect(exact('밴드 보조 풀업')).toEqual(['library-band-assisted-pull-up'])
   })
 
   it.each([

@@ -18,7 +18,7 @@ const ALIASES: Record<string, string[]> = {
   'library-standing-military-press': ['오버헤드 프레스', 'OHP'],
   'rear-delt-fly': ['리버스 펙덱 플라이'],
   'library-barbell-deadlift': ['데드리프트', '컨벤셔널 데드리프트'],
-  'library-straight-arm-pulldown': ['케이블 암 풀다운'],
+  'arm-pulldown': ['케이블 암 풀다운'], // v2.9: 같은 동작이던 library-straight-arm-pulldown을 숨기고 이름을 이쪽 별칭으로 합쳤다
   'library-tricep-dumbbell-kickback': ['덤벨 킥백', '트라이셉스 킥백'],
   'iwaedeul-bulgarian-split-squat': ['불가리안 스플릿 스쿼트', 'Bulgarian Split Squat'],
   'iwaedeul-underhand-seated-row': ['언더그립 시티드 케이블 로우', '언더그립 시티드 로우', '리버스 그립 시티드 로우'],

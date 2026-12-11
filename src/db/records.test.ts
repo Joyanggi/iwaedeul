@@ -2,12 +2,14 @@ import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { afterEach, describe, expect, it } from 'vitest'
+import { localizeExercise } from '../core/exerciseSearch'
 import { BUNDLED_EXERCISES } from '../core/seed'
 import { buildSession } from '../core/sessionFactory'
 import { applyPatchSet, applyToggleDone } from '../core/sessionOps'
 import { ROUTINE, completedSession } from '../core/testFixtures'
 import type { DietDay, Exercise, RoutineTemplate, Session } from '../core/types'
 import type { AppDb } from './appDb'
+import { applyExerciseCatalogChanges, mergeExerciseCatalog } from './managedExercises'
 import { readAllTables } from './readAll'
 import { deleteRoutine, insertSession, installExerciseLibrary, seedNewInstall, updateSession, writeDietDay, writeSetting } from './records'
 import { dietDayRow, exerciseRow, routineRow, sessionRow } from './rows'
@@ -178,5 +180,39 @@ describe('v2.9 운동 목록 보강 — 기존 기기 갱신', () => {
     seed(db, { exercises: BUNDLED_EXERCISES.filter((e) => !e.id.startsWith('iwaedeul-hs-')) })
     expect(installExerciseLibrary(db, readAllTables(db).exercises)).toBe(true)
     expect(readAllTables(db).exercises.find((e) => e.id === 'iwaedeul-hs-iso-lateral-row')?.name).toBe('해머스트렝스 아이소 래터럴 로우')
+  })
+})
+
+describe('v2.9 같은 운동 중복 합치기 — 숨긴 종목을 쓰는 기존 루틴·기록', () => {
+  // 옛 기기: 루틴·세션이 library-butterfly(버터플라이 머신)를 가리킨다. 지금은 pec-deck-fly로 합쳐 숨긴다
+  const hiddenRoutine: RoutineTemplate = JSON.parse(JSON.stringify(ROUTINE).replaceAll('pec-deck-fly', 'library-butterfly'))
+  const hiddenSession: Session = JSON.parse(JSON.stringify(completedSession({ dayId: 'd1', date: '2026-11-10' })).replaceAll('pec-deck-fly', 'library-butterfly'))
+  /** store.refreshRecords가 화면에 주는 목록과 같은 길 */
+  const shown = (db: AppDb) => mergeExerciseCatalog(db, readAllTables(db).exercises).map(localizeExercise)
+
+  it('숨긴 종목은 고르기 목록에서 빠지지만, 그 종목을 쓰는 루틴·세션 행은 그대로이고 이름이 보인다', () => {
+    const { db } = freshDb()
+    seed(db, { routines: [hiddenRoutine], sessions: [hiddenSession] })
+    installExerciseLibrary(db, readAllTables(db).exercises)
+    const tables = readAllTables(db)
+    const list = shown(db)
+    const butterfly = list.find((e) => e.id === 'library-butterfly')!
+    expect(butterfly.name).toBe('버터플라이 머신')
+    expect(butterfly.catalogHidden).toBe(true)
+    const pickable = list.filter((e) => !e.catalogHidden).map((e) => e.id)
+    expect(pickable).not.toContain('library-butterfly')
+    expect(pickable).toContain('pec-deck-fly')
+    expect(JSON.stringify(tables.routines)).toContain('library-butterfly')
+    expect(tables.sessions).toEqual([hiddenSession])
+  })
+
+  it('서버 관리 카탈로그가 숨긴 종목을 active=true로 보내도 숨김은 유지된다', () => {
+    const { db } = freshDb()
+    seed(db, { routines: [hiddenRoutine] })
+    const row = BUNDLED_EXERCISES.find((e) => e.id === 'library-butterfly')!
+    applyExerciseCatalogChanges(db, [{ id: row.id, active: true, revision: 1, data: row }])
+    const butterfly = shown(db).find((e) => e.id === row.id)!
+    expect(butterfly.catalogHidden).toBe(true)
+    expect(butterfly.name).toBe('버터플라이 머신')
   })
 })

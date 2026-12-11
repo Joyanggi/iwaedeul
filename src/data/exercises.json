@@ -20,7 +20,7 @@
   },
   {
     "id": "pec-deck-fly",
-    "catalog": {"primary": ["가슴"], "mechanic": "isolation", "equipment": "머신", "aliases": ["Pec Deck Fly","펙덱","팩덱 플라이","Pec Deck","Pec Fly","Machine Chest Fly","체스트 플라이 머신"]},
+    "catalog": {"primary": ["가슴"], "mechanic": "isolation", "equipment": "머신", "aliases": ["Pec Deck Fly","펙덱","팩덱 플라이","Pec Deck","Pec Fly","Machine Chest Fly","체스트 플라이 머신","Butterfly","Butterfly Machine","버터플라이","버터플라이 머신"]},
     "name": "펙덱 플라이",
     "shortName": "펙덱 플라이",
     "cueTip": "손이 아니라 팔꿈치 안쪽으로 민다는 느낌. 벌릴 때 3초, 가슴 바깥이 늘어나는 지점에서 1초 멈춤 — 자극은 거기서 난다",
@@ -96,7 +96,7 @@
   },
   {
     "id": "neutral-lat-pulldown",
-    "catalog": {"primary": ["광배"], "mechanic": "compound", "equipment": "케이블", "aliases": ["Neutral Grip Lat Pulldown","뉴트럴 풀다운","뉴트럴 랫풀다운","Neutral Pulldown","Neutral Grip Pulldown","뉴트럴그립 렛풀다운"]},
+    "catalog": {"primary": ["광배"], "mechanic": "compound", "equipment": "케이블", "aliases": ["Neutral Grip Lat Pulldown","뉴트럴 풀다운","뉴트럴 랫풀다운","Neutral Pulldown","Neutral Grip Pulldown","뉴트럴그립 렛풀다운","V-Bar Pulldown","브이바 랫풀다운","브이바 렛풀다운","V바 풀다운"]},
     "name": "뉴트럴그립 랫풀다운",
     "shortName": "뉴트럴 랫풀",
     "cueTip": "팔꿈치를 몸통 옆구리로 끌어내린다는 느낌, 수축 지점에서 1초",
@@ -123,7 +123,7 @@
   },
   {
     "id": "arm-pulldown",
-    "catalog": {"primary": ["광배"], "mechanic": "isolation", "equipment": "케이블", "aliases": ["Arm Pulldown"]},
+    "catalog": {"primary": ["광배"], "mechanic": "isolation", "equipment": "케이블", "aliases": ["Arm Pulldown","Straight-Arm Pulldown","스트레이트 암 풀다운","케이블 암 풀다운","케이블 풀오버"]},
     "name": "암 풀다운",
     "shortName": "암 풀다운",
     "cueTip": "팔꿈치를 편 채 광배로 눌러 내린다 — 이 동작에서 느껴지는 곳이 광배다. 랫풀 전에 그 위치를 기억해둘 것",
@@ -282,7 +282,7 @@
   },
   {
     "id": "cable-rear-delt-fly",
-    "catalog": {"primary": ["후면어깨"], "mechanic": "isolation", "equipment": "케이블", "aliases": ["Cable Reverse Fly","케이블 리버스 플라이"]},
+    "catalog": {"primary": ["후면어깨"], "mechanic": "isolation", "equipment": "케이블", "aliases": ["Cable Reverse Fly","케이블 리버스 플라이","Cable Rear Delt Fly","케이블 크로스 리어델트 플라이"]},
     "name": "케이블 리어델트 플라이",
     "shortName": "케이블 리어델트",
     "cueTip": "팔꿈치 각도를 고정하고 손이 아니라 팔꿈치를 뒤로 벌린다 — 승모가 먼저 조이면 무게를 내린다. 기록은 한쪽 스택"

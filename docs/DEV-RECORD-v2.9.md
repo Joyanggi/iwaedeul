@@ -220,3 +220,33 @@
 - 충돌: 별칭이 다른 종목의 이름·별칭과 겹쳐 처음 두 건 걸렸다(`숄더프레스`는 숄더프레스 머신의 짧은 이름, `크런치`는 머신/케이블 크런치의 짧은 이름). 해당 종목에 두고 덤벨 숄프·복근 크런치로 바꿨다.
 - 기존 기기: `installExerciseLibrary`가 번들과 카탈로그가 다른 번들 행을 새 판으로 맞추므로 별칭도 다음 실행 때 들어간다.
 - 결함 복원: 풀업에 '풀 업'(이름과 정규화 뒤 같음)을 되살리면 "별칭은 같은 종목의 이름…"이 실패, 원복 `cmp` 같음. 리뷰(`/code-review high`)가 짚은 옛 별칭 중복 10건(풀 업·Knee Push-up 등)을 지웠다.
+
+### 중복 합치기 + 서버 카탈로그 새 판 SQL (2026-12-11 사람 결정 — 같은 브랜치 이어서)
+
+사람 결정: 같은 운동이 여러 종목이면 대표만 목록에 두고 나머지는 별칭으로 합친다. 서버 `catalog.items`는 "최신 걸로 맞춰"(운영 DB 직접 실행은 사람).
+
+| 파일 | 바뀐 것 |
+|---|---|
+| `src/core/exerciseSearch.ts` | 숨김 id 집합 `duplicateOfBundled`(1개) → `hiddenDuplicateIds`(9개). 어시스트 풀업 별칭을 밴드 보조 풀업에서 뺌 |
+| `src/data/*.json` | 대표 8종목의 `aliases`에 숨긴 쪽 이름(옛 표시 이름·영어 이름 포함) 추가 |
+| `scripts/export-catalog-baseline.mjs` | `--refresh-exercises`: 운동만, `on conflict do update`로 `data`·`active`(숨김 = false)를 번들 값으로 덮는 SQL. id·revision은 안 건드림 |
+| `docs/MANAGED-CATALOG.md` · `exercise-library.sources.md` | 실행 순서 · 합친 표(대표 ← 숨긴 것, 고른 이유, 옮긴 별칭) |
+| 테스트 | `exerciseCatalogData.test.ts`(겹침 허용 목록 비움, +2), `records.test.ts`(+2), `v26Catalog.test.ts`(별칭 대상 id 1줄) |
+
+판단:
+- **숨기는 방법:** 새 칸을 만들지 않고 이미 있던 `localizeExercise`의 숨김 집합(`catalogHidden`)을 늘렸다. 읽을 때 붙으므로 기기 DB 행은 그대로다(루틴·기록·옛 행 모두 id로 열린다). 서버 행이 `active=true`로 와도 숨김이 이긴다(번들이 정한 중복은 서버가 되살리지 않는다).
+- **서버 `active=false`:** 같은 종목은 서버에서도 비활성으로 맞춘다(운영자가 서버에서 보는 값과 앱이 같게). 앱은 집합 때문에 어느 쪽이어도 숨긴다.
+- **합치지 않은 것(기구·변형이 다름):** 레버/플레이트 로드 체스트·숄더 프레스 ↔ 셀렉터 머신, 밴드 보조 풀업 ↔ 어시스티드 머신, 밴드 스쿼트 ↔ 밴드+바벨 스쿼트, 딥스(삼두형) ↔ 평행봉 딥스(가슴형), 클로즈그립 랫풀다운, 시티드/스탠딩 변형, 회사별 머신 ↔ 일반 종목.
+- **가장 판단이 갈린 합침:** V바 랫풀다운 → 뉴트럴그립 랫풀다운. V바 손잡이로 잡는 그립이 뉴트럴이라 같은 운동으로 봤다. 틀렸다면 `hiddenDuplicateIds`에서 `library-v-bar-pulldown` 한 줄을 빼면 된다(서버 SQL을 다시 만들어 실행).
+
+테스트 ↔ 결정:
+
+| 결정 | 테스트 |
+|---|---|
+| 대표만 보이고 숨긴 쪽 이름으로 찾으면 대표 하나 · 숨김 목록이 정확히 9개 | `exerciseCatalogData.test.ts` "중복 종목은 대표만 보이고…" |
+| 같은 이름이 두 종목에 맞는 곳이 없다(옛 "알려진 겹침 4개" 허용 제거) | 같은 파일 "보이는 종목의 이름·별칭이 다른 종목과…" |
+| 기구가 다르면 안 합침 · 어시스트 풀업은 머신만 | 같은 파일 "기구가 다르면 합치지 않는다…" |
+| 숨긴 종목을 쓰는 기존 루틴·기록이 그대로 열리고 이름이 보인다 | `records.test.ts` "숨긴 종목을 쓰는 기존 루틴·세션 행은 그대로이고 이름이 보인다" |
+| 서버가 active=true로 보내도 숨김 유지 | 같은 묶음 "서버 관리 카탈로그가 숨긴 종목을…" |
+
+서버 SQL 생성: `node scripts/export-catalog-baseline.mjs <디렉터리> --refresh-exercises` → `refresh-exercises-000.sql` 1개, 운동 **826행**(이 중 `active=false` 9행). 실제 서버·Postgres가 없어 SQL은 실행해 보지 못했다(트리거 `catalog.mark_change`를 읽고 맞춤: 갱신 행은 `data`·`active`가 달라야 revision이 오르고, 새 행은 리비전 0). 서버에서 실제로 몇 행이 바뀌는지는 실행 전에는 모른다.
