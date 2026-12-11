@@ -153,8 +153,11 @@ export interface RoutineRules {
 export interface ExerciseCatalogDetails {
   primary: MuscleKey[]
   secondary?: MuscleKey[]
+  /** 다관절(compound)·단관절(isolation) 동작. 없으면 고립으로 본다 */
+  mechanic?: 'compound' | 'isolation'
   equipment?: string
   difficulty?: string
+  /** 첫 항목이 영어 대표 이름이다(번들 종목). 나머지는 같은 운동의 다른 이름 */
   aliases?: string[]
 }
 

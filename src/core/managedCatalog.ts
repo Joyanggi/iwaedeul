@@ -35,6 +35,7 @@ export function managedExercise(change: CatalogChange, fallback?: Exercise): Exe
     primary, secondary: stringList(metadata?.secondary), aliases: stringList(metadata?.aliases),
     equipment: typeof metadata?.equipment === 'string' ? metadata.equipment : undefined,
     difficulty: typeof metadata?.difficulty === 'string' ? metadata.difficulty : undefined,
+    mechanic: metadata?.mechanic === 'compound' || metadata?.mechanic === 'isolation' ? metadata.mechanic : fallback?.catalog?.mechanic,
   } : fallback?.catalog
   return {
     ...fallback, id: change.id, name: row.name,

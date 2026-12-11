@@ -17,21 +17,27 @@ export function writeSetting(db: AppDb, key: string, value: unknown) {
   db.insert(t.settings).values(row).onConflictDoUpdate({ target: t.settings.key, set: { body: row.body } }).run()
 }
 
+const catalogFields = ({ name, shortName, catalog }: Exercise) => JSON.stringify([name, shortName, catalog])
+
+/**
+ * 번들 카탈로그를 기기에 넣고, 번들 판이 바뀐 종목(이름·카탈로그)을 새 판으로 맞춘다.
+ * 내 종목(`custom`)은 사용자가 고친 행이라 건드리지 않는다 — 번들 행은 사용자가 고칠 수 없다(writeCustomExercise)
+ */
 export function installExerciseLibrary(db: AppDb, existing: Exercise[]): boolean {
   const byId = new Map(existing.map((exercise) => [exercise.id, exercise]))
   const missing = BUNDLED_EXERCISES.filter((exercise) => !byId.has(exercise.id))
-  const enrich = BUNDLED_EXERCISES.filter((exercise) => {
+  const stale = BUNDLED_EXERCISES.filter((exercise) => {
     const current = byId.get(exercise.id)
-    return current && !current.custom && !current.catalog && exercise.catalog
+    return current && !current.custom && catalogFields(current) !== catalogFields(exercise)
   })
-  if (!missing.length && !enrich.length) return false
+  if (!missing.length && !stale.length) return false
   db.transaction((tx) => {
     for (let offset = 0; offset < missing.length; offset += 100) {
       tx.insert(t.exercises).values(missing.slice(offset, offset + 100).map(exerciseRow)).onConflictDoNothing().run()
     }
-    for (const exercise of enrich) {
-      const current = byId.get(exercise.id)
-      if (current) tx.update(t.exercises).set({ body: { ...current, catalog: exercise.catalog } }).where(eq(t.exercises.id, exercise.id)).run()
+    for (const { id, name, shortName, catalog } of stale) {
+      const current = byId.get(id)
+      if (current) tx.update(t.exercises).set({ body: { ...current, name, shortName, catalog } }).where(eq(t.exercises.id, id)).run()
     }
   })
   return true

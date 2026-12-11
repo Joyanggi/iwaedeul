@@ -145,3 +145,38 @@ describe('v2.6 WK4 새 번들 종목', () => {
     expect(installExerciseLibrary(db, after.exercises)).toBe(false)
   })
 })
+
+describe('v2.9 운동 목록 보강 — 기존 기기 갱신', () => {
+  const bundled = (id: string) => BUNDLED_EXERCISES.find((e) => e.id === id)!
+
+  it('옛 판(영어 이름·옛 부위·mechanic 없음) 번들 행을 새 판 이름·카탈로그로 맞추고, 다시 돌리면 그대로다', () => {
+    const { db } = freshDb()
+    const squat = bundled('library-barbell-squat')
+    const oldSquat: Exercise = { ...squat, name: 'Barbell Squat', shortName: 'Barbell Squat',
+      catalog: { primary: ['대퇴사두'], secondary: ['종아리', '둔근', '햄스트링', '허리'], equipment: '바벨', aliases: ['Barbell Squat'] } }
+    seed(db, { exercises: [oldSquat, ...BUNDLED_EXERCISES.filter((e) => e.id !== squat.id)] })
+    expect(installExerciseLibrary(db, readAllTables(db).exercises)).toBe(true)
+    const after = readAllTables(db).exercises.find((e) => e.id === squat.id)!
+    expect(after.name).toBe('바벨 백 스쿼트')
+    expect(after.catalog).toEqual(squat.catalog)
+    expect(after.catalog?.mechanic).toBe('compound')
+    expect(after.catalog?.secondary).not.toContain('햄스트링')
+    expect(installExerciseLibrary(db, readAllTables(db).exercises)).toBe(false)
+  })
+
+  it('번들 id를 가진 내 종목(custom)은 이름·카탈로그를 덮어쓰지 않는다', () => {
+    const { db } = freshDb()
+    const mine: Exercise = { ...bundled('library-leg-press'), name: '우리 헬스장 레그프레스', shortName: '레프', custom: true,
+      catalog: { primary: ['둔근'] } }
+    seed(db, { exercises: [mine, ...BUNDLED_EXERCISES.filter((e) => e.id !== mine.id)] })
+    installExerciseLibrary(db, readAllTables(db).exercises)
+    expect(readAllTables(db).exercises.find((e) => e.id === mine.id)).toEqual(mine)
+  })
+
+  it('새 종목(회사별 머신 포함)이 없는 기기에 들어간다', () => {
+    const { db } = freshDb()
+    seed(db, { exercises: BUNDLED_EXERCISES.filter((e) => !e.id.startsWith('iwaedeul-hs-')) })
+    expect(installExerciseLibrary(db, readAllTables(db).exercises)).toBe(true)
+    expect(readAllTables(db).exercises.find((e) => e.id === 'iwaedeul-hs-iso-lateral-row')?.name).toBe('해머스트렝스 아이소 래터럴 로우')
+  })
+})
