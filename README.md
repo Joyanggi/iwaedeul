@@ -364,7 +364,6 @@ src/
   ui/           테마 토큰 · 부품 (VV6)
   home/         홈 화면의 모델·구역 부품 (VV8)
   session/ · routine/ · diet/ · records/ · settings/ · onboarding/   화면별 부품
-  community/    사용자 등록(커뮤니티) 카탈로그
   state/        동기화·공용 카탈로그·알림 상태
 scripts/        검사·하네스 도구
 ```

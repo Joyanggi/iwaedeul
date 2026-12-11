@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import { Alert, Keyboard, useWindowDimensions, View } from 'react-native'
-import { CommunityCatalog } from '../community/CommunityCatalog'
 import { foodNutrientKeys, logTotals, sortedLog } from '../core/diet'
 import { mealsWithChange } from '../core/dietMeals'
 import { applyAddLogs, applyRemoveLog, applyUpdateLog } from '../core/dietOps'
@@ -25,7 +24,7 @@ const readNutrients = (draft: ReturnType<typeof nutrientDraft>): FoodNutrients =
   kcal: optionalNumber(draft.kcal), proteinG: optionalNumber(draft.proteinG), carbsG: optionalNumber(draft.carbsG), fatG: optionalNumber(draft.fatG),
 })
 
-const foodMethods = ['public', 'recent', 'direct', 'community'] as const
+const foodMethods = ['public', 'recent', 'direct'] as const
 const collections = ['recent', 'saved', 'presets'] as const
 type FoodSource = typeof foodMethods[number] | typeof collections[number]
 
@@ -182,7 +181,7 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
   const choices = (source === 'recent' ? recent : saved).filter((food) => foodKey(food.name, food.qty).toLowerCase().includes(query.trim().toLowerCase())).slice(0, 40)
   const preset = source === 'presets' ? presets.find(({ key }) => key === presetKey) : undefined
   const pending = source === 'direct' ? selected.filter((food) => food !== editingSelected) : selected
-  const batch = !meal || source === 'direct' || source === 'community' || publicFood ? undefined : [...selected, ...(preset?.foods ?? [])]
+  const batch = !meal || source === 'direct' || publicFood ? undefined : [...selected, ...(preset?.foods ?? [])]
 
   const inCollection = collections.some((choice) => choice === source)
   function chooseSource(value: FoodSource) {
@@ -216,7 +215,7 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
       }} />
     </> : undefined}>
     {!entry && !publicFood && <>
-      <Segmented label="음식 선택 방법" values={['검색', '보관함', '직접 입력', '사용자 등록']}
+      <Segmented label="음식 선택 방법" values={['검색', '보관함', '직접 입력']}
         selectedIndex={foodMethods.indexOf(inCollection ? 'recent' : source as typeof foodMethods[number])}
         onChange={(index) => chooseSource(foodMethods[index] ?? 'public')} />
       {inCollection && <Segmented label="보관함" values={['최근 음식', '내 음식', '식사 세트']}
@@ -247,10 +246,6 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
           value={food.kcal === undefined ? undefined : `${food.kcal} kcal`} divider={index < Math.min(4, recent.length) - 1}
           onPress={() => editPortion({ ...food, count: 1 })} />)}
       </Section> : undefined} />}
-    {source === 'community' && <CommunityCatalog kind="food" addFood={(food) => {
-      setSelected((items) => [...items, mealFood(food)])
-      setSource('public')
-    }} />}
     {source === 'direct' && <>
       <Panel>
         <LabeledField label="음식 이름" maxLength={40} value={form.name} onChange={(name) => setForm({ ...form, name })} />
@@ -342,7 +337,6 @@ function MealEditor({ meals, mutate }: { meals: DietMeal[]; mutate: ChangeDay })
 
 function FoodCatalogEditor({ foods }: { foods: Food[] }) {
   const [food, setFood] = useState<Food | 'new' | null>(null)
-  const [sharing, setSharing] = useState(false)
   const [draft, setDraft] = useState(() => ({ name: '', qty: '', ...nutrientDraft() }))
   function edit(value: Food | 'new') {
     setFood(value)
@@ -359,13 +353,11 @@ function FoodCatalogEditor({ foods }: { foods: Food[] }) {
     try { saveSetting('userFoods', next); setFood(null) } catch { Alert.alert('음식을 저장하지 못했습니다.') }
   }
 
-  if (sharing && food && food !== 'new') return <CommunityCatalog kind="food" initial={food} close={() => setSharing(false)} />
   return food ? <Panel>
     <LabeledField label="음식 이름" maxLength={40} value={draft.name} onChange={(name) => setDraft({ ...draft, name })} />
     <LabeledField label="한 분량" maxLength={20} value={draft.qty} onChange={(qty) => setDraft({ ...draft, qty })} />
     <NutrientFields draft={draft} change={(key, value) => setDraft({ ...draft, [key]: value })} />
     <Button title="내 음식 저장" onPress={save} />
-    {food !== 'new' && <Button title="사용자 목록에 공유" icon="share" variant="secondary" onPress={() => setSharing(true)} />}
     {food !== 'new' && <Button title="목록에서 삭제" variant="destructive" onPress={() => Alert.alert('목록에서 삭제할까요?', food.name, [
       { text: '취소', style: 'cancel' },
       { text: '삭제', style: 'destructive', onPress: () => {
