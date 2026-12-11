@@ -85,6 +85,7 @@
 |---|---|---|
 | `noteHistory`가 옛 `compensation`을 메모로 읽음 | `syncStore.test` 호환 테스트, `v18.test` "옛 보상작용 값만 있는 세션은 이력이 아니다" | `cmp` 일치 |
 | 프리필이 옛 `compensation`이 있으면 증량 제안을 거둠 | `syncStore.test` 호환 테스트, `prefill.test` "옛 보상작용 값이 저장돼 있어도 증량을 제안한다" | `cmp` 일치 |
+| `deleteRoutine`이 기록 있는 루틴을 지움(연결 기록 검사 삭제) | `records.test` "GR1 … 연결된 운동 기록 오류가 난다" | `cmp` 일치 |
 
 ### 과거 판정이 바뀌는 곳 (RELIABILITY R18)
 
@@ -103,9 +104,19 @@
 - 네이티브(Swift)의 `pickJson`·`shareFile`은 새 빌드가 필요해 지우지 않았다(PR ⓪의 `stopTone`과 같은 이유). JS 쪽 호출처는 없다.
 - 테스트 입력 루틴(`fixtures/routine-physique.json`)의 `progressionNote` 글("+ 보상작용 없음")은 사용자가 쓴 루틴 글이라 그대로 뒀다.
 
+### `/code-review high` 지적과 처리
+
+| 지적 | 등급 | 처리 |
+|---|---|---|
+| 보상작용이 적힌 옛 세션의 증량 판정이 '보류'에서 바뀐다 | Important | 사람 결정의 결과(지휘자 확인). 위 "과거 판정이 바뀌는 곳"에 범위를 적었다 |
+| `importBackup.test.ts`를 지우며 `deleteRoutine`·`installExerciseLibrary`·`seedNewInstall`·승격 열·인덱스 테스트도 사라졌다 | Important | `src/db/records.test.ts`로 옮겼다(기록 넣기만 행 직접 쓰기로 바꿈, 단정 그대로) |
+| Phase 1 '전환 가능'을 `phaseReadiness`와 `homeModel` 두 곳이 판단한다 | Nit | 남김. 홈 배너만 예외이고 테스트가 잠근다 |
+| README 핵심 설계 결정을 뒤집는다(CLAUDE.md 예외 목록에 없음) | Nit | 사람 결정(2026-12-11). CLAUDE.md 예외 목록 갱신은 규칙 정비자 몫으로 넘긴다 |
+| 체중 기록 없이 옛 `bodyWeightKg`만 있으면 지울 길이 없다 | Nit | 남김(A4 결정 범위 밖). 남은 위험으로 보고 |
+
 ### 실행 결과
 
-- `npm run check`: 흔적·경계·린트·knip·타입·테스트·번들 전부 통과. 테스트 103파일 / 1666개(PR ⓪ 뒤 109 / 1940 — 지운 기능의 테스트 파일 6개·274개가 빠졌다).
+- `npm run check`: 흔적·경계·린트·knip·타입·테스트·번들 전부 통과. 테스트 104파일 / 1674개(PR ⓪ 뒤 109 / 1940 — 지운 기능의 테스트가 빠졌다).
 - `git grep -n -i "compensation\|보상작용\|sensoryScore\|bGroupGuide\|exportMarkdown\|importBackup\|community"`(src·scripts): 남은 곳은 삭제 사유 주석, 옛 값 호환 테스트, 골든 JSON(고치지 않는다), 테스트 입력 루틴 글, `weightScale.ts`·`bannerQueue.ts` 주석의 역사 서술뿐이다.
 
 ### 실기기 확인 목록
