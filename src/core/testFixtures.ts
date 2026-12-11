@@ -81,3 +81,22 @@ export function completedSession(args: {
     entries,
   }
 }
+
+/**
+ * v2.9 ⓪c: 증량 판정은 그 종목의 기록 회차를 본다(첫 1~2회 무게 찾기, 12회째까지 초보).
+ * 회차와 상관없는 것(통증·세트 부족·사유 문구·어시스티드 방향 등)을 보던 테스트가 "초보 구간 뒤"에서 판정하도록
+ * 판정 세트와 같은 지난 기록을 12회 깐다.
+ */
+export function matured(sets: { weight: number; reps: number; rir?: number }[], mode: SessionMode = 'normal') {
+  return Array.from({ length: 12 }, () => ({ sets, mode }))
+}
+
+/** `session`과 같은 내용의 완료 세션을 그 앞 날짜에 n번(기본 12) 깔아, 세션 포함 전체 기록을 돌려준다 */
+export function maturedHistory(session: Session, n = 12): Session[] {
+  const day = (i: number) => new Date(Date.parse(`${session.date}T00:00:00.000Z`) - (i + 1) * 2 * 86_400_000).toISOString().slice(0, 10)
+  const past = Array.from({ length: n }, (_, i): Session => ({
+    ...session, id: `${session.id}-past-${i}`, date: day(i), mode: 'normal',
+    startedAt: `${day(i)}T18:00:00.000Z`, endedAt: `${day(i)}T19:30:00.000Z`,
+  }))
+  return [session, ...past]
+}

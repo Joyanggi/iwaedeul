@@ -8,7 +8,7 @@ import { makeBackup } from '../core/backup'
 import { BUNDLED_EXERCISES } from '../core/seed'
 import { receiveAccountRecords, runSyncCycle } from '../core/syncEngine'
 import { hasUserData, isSyncedRow, joinCase, rowKey, stableStringify, type RemoteChange, type RemoteSyncRow } from '../core/syncPlan'
-import { ROUTINE, completedSession } from '../core/testFixtures'
+import { ROUTINE, completedSession, maturedHistory } from '../core/testFixtures'
 import { noteHistory } from '../core/noteHistory'
 import { buildPrefill } from '../core/prefill'
 import { makeRecordKey, recordDayIdOf, type DietDay, type Session } from '../core/types'
@@ -310,14 +310,15 @@ describe('v2.9 ⓪c 지운 운동 단계·적응 기간 값의 호환', () => {
     const { db, store } = device()
     const cloud = server()
     const legacyRoutine = { ...ROUTINE, adaptationUntil: '2099-12-31', rules: { ...ROUTINE.rules, allowProgressionInPhase0: false } }
-    const sessions = [completedSession({ dayId: 'd1', date, fullReps: true })]
+    // 기록 13회 — 옛 규칙이면 Phase 0 증량 금지·적응 기간이 막았을 증량 제안이 나와야 한다
+    const sessions = maturedHistory(completedSession({ dayId: 'd1', date, fullReps: true, weight: 40 }))
     await cloud.push([
       { tbl: 'settings', pk: 'currentPhase', deleted: false, data: { key: 'currentPhase', value: 0 } },
       { tbl: 'settings', pk: 'phaseChangedAt', deleted: false, data: { key: 'phaseChangedAt', value: { 1: '2026-10-01T00:00:00.000Z' } } },
       { tbl: 'routines', pk: legacyRoutine.id, deleted: false, data: legacyRoutine },
-      { tbl: 'sessions', pk: sessions[0].id, deleted: false, data: sessions[0] },
+      ...sessions.map((s) => ({ tbl: 'sessions' as const, pk: s.id, deleted: false as const, data: s })),
     ])
-    await expect(runSyncCycle({ ...store, ...cloud })).resolves.toMatchObject({ status: 'done', pulled: 4 })
+    await expect(runSyncCycle({ ...store, ...cloud })).resolves.toMatchObject({ status: 'done', pulled: 3 + sessions.length })
     expect(() => applyLegacyUpgrade(db)).not.toThrow()
 
     const tables = readAllTables(db)
@@ -329,6 +330,7 @@ describe('v2.9 ⓪c 지운 운동 단계·적응 기간 값의 호환', () => {
     const recordKey = makeRecordKey(routineExercise.exerciseId, recordDayIdOf(day))
     const prefill = (routine: typeof ROUTINE) => buildPrefill({ sessions: tables.sessions, routine, recordKey, routineExercise })
     expect(prefill(stored)).toEqual(prefill(ROUTINE))
+    expect(prefill(stored).progression).toEqual({ from: 40, to: 42.5 })
   })
 })
 

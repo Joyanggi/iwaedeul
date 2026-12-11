@@ -32,7 +32,9 @@ function check(actual: Record<string, string>) {
   void _removed
   expect(Object.keys(actual)).toEqual(Object.keys(want))
   // v2.9 ⓪c: 판정이 든 칸은 v29c 골든과 비교한다
-  const judged = golden29c as Record<string, string>
+  // home 칸은 홈 배너 골든이라 src/home/v27Home.test.ts가 본다
+  const { home: _home, ...judged } = golden29c as Record<string, unknown> as Record<string, string>
+  void _home
   for (const key of Object.keys(want)) expect(actual[key], `core/${key}`).toBe(judged[key] ?? want[key])
 }
 

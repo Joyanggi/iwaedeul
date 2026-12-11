@@ -109,7 +109,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const weekly = isWeeklyRoutine(routine)
   // 주차형은 다음 주에 같은 종목의 목표 반복이 달라 지난 세션 기준의 증량 제안이 맞지 않는다 — 배너를 숨긴다 (WK5가 무게를 제안한다)
   const progressions = last && !weekly
-    ? progressionSuggestions(last, routine, buildScaleMap(exerciseSettings, routine.rules.weightIncrementKg), bundle.catalog)
+    ? progressionSuggestions(last, routine, sessions, buildScaleMap(exerciseSettings, routine.rules.weightIncrementKg), bundle.catalog)
     : []
   const volume = muscleBars(sessions, routine, today)
   const done = completedSessions(sessions)
@@ -173,8 +173,9 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     progression: {
       id: 'progression',
       tone: 'accent',
-      title: '증량 제안',
-      message: progressions.map((p) => `${exerciseLabel(catalog, p.exerciseId)} ${last && entryJudgesByRir(routine, last, p.recordKey) ? `${p.from}kg에서 최소 단위 검토` : formatProgression(p.from, p.to, p.inverse)}`).join(' · '),
+      // 감량 제안이 디로드 권장을 대신한다 (v2.9 ⓪c, 사람 결정 2026-12-11)
+      title: progressions.some((p) => p.down) ? '증량·감량 제안' : '증량 제안',
+      message: progressions.map((p) => `${exerciseLabel(catalog, p.exerciseId)} ${last && !p.down && entryJudgesByRir(routine, last, p.recordKey) ? `${p.from}kg에서 최소 단위 검토` : formatProgression(p.from, p.to, p.inverse)}`).join(' · '),
       actions: [],
     },
   }

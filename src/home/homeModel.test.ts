@@ -12,7 +12,7 @@ import { dayGapNotice, dayLastDone, staleDaysLine } from '../core/dayGap'
 import { progressionSuggestions } from '../core/progression'
 import { BUNDLED_EXERCISES } from '../core/seed'
 import { suggestNextDay } from '../core/suggestNextDay'
-import { ROUTINE, DIET_PLANS, completedSession } from '../core/testFixtures'
+import { ROUTINE, DIET_PLANS, completedSession, maturedHistory } from '../core/testFixtures'
 import type { DietDay, Session, SettingRow } from '../core/types'
 import { buildScaleMap } from '../core/weightScale'
 import { homeModel, type HomeModel } from './homeModel'
@@ -62,7 +62,7 @@ function webAnswer(t: BackupTables, applyReturn: boolean, dismissed: Record<stri
   const catalog = new Map(t.exercises.map((e) => [e.id, e]))
   const last = lastSessionOf(sessions)
   const suggestion = suggestNextDay({ sessions, routine, today: TODAY, now: NOW })
-  const progressions = last ? progressionSuggestions(last, routine, buildScaleMap(exerciseSettings, routine.rules.weightIncrementKg), catalog) : []
+  const progressions = last ? progressionSuggestions(last, routine, sessions, buildScaleMap(exerciseSettings, routine.rules.weightIncrementKg), catalog) : []
   const lastDone = dayLastDone(sessions, routine, TODAY)
   const open = sessions.filter((s) => !s.endedAt).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0]
   const card = homeCardState({
@@ -260,7 +260,8 @@ describe('VV8 배너 글 — 다섯 종류의 제목·설명', () => {
     expect(banners.some((x) => /보상작용/.test(`${x.title} ${x.message}`))).toBe(false)
   })
   it('증량 제안은 단추가 없다', () => {
-    const sessions = [done('d1', '2026-11-25', { fullReps: true, weight: 40 })]
+    // v2.9 ⓪c: 기록 1~2회째는 무게 찾기라 제안이 없다 → 기록이 쌓인 이력
+    const sessions = maturedHistory(done('d1', '2026-11-25', { fullReps: true, weight: 40 }))
     const b = model(tables({ sessions })).banners.find((x) => x.id === 'progression')
     expect(b?.title).toBe('증량 제안')
     expect(b?.tone).toBe('accent')

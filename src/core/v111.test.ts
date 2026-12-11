@@ -11,7 +11,7 @@ import {
 } from './progression'
 import { formatProgression, scaleFor } from './weightScale'
 import { stripComments } from './sourceScan'
-import { ROUTINE } from './testFixtures'
+import { matured, maturedHistory, ROUTINE } from './testFixtures'
 import { suggestNextDay } from './suggestNextDay'
 import { doneSets } from './derive'
 import EXERCISES from '../data/exercises.json'
@@ -97,14 +97,14 @@ export function cellSession(c: GridCell): Session {
 /** 현행(v1.10.0) 두 구현을 같은 칸에 돌린다. 둘이 어긋나면 'MISMATCH'. */
 export function legacyCell(c: GridCell): string {
   const session = cellSession(c)
-  const sug = progressionSuggestions(session, ROUTINE, undefined, catalog)
+  const sug = progressionSuggestions(session, ROUTINE, maturedHistory(session), undefined, catalog)
   const re = c.kind === 'normal' ? NORMAL_RE : { ...ASSIST_ORIGIN, exerciseId: 'assisted-pullup' }
   const key = c.kind === 'normal' ? NORMAL_KEY : ASSIST_KEY
   const inverse = isInverseKey(catalog, key)
   const cp = computeProgression({
     routine: ROUTINE,
     routineExercise: re,
-    lastSets: cellSets(c).map((s) => ({ weight: s.weight, reps: s.reps })),
+    lastSets: cellSets(c).map((s) => ({ weight: s.weight, reps: s.reps })), previous: matured(cellSets(c).map((s) => ({ weight: s.weight, reps: s.reps }))),
     scale: { ...scaleFor(undefined, key, ROUTINE.rules.weightIncrementKg), inverse },
   })
   const a = sug.length === 0 ? 'H' : `U${sug[0].to}`
@@ -339,7 +339,7 @@ describe('GG1 골든 (리팩터링 전 기준)', () => {
 
 const refs = (weight: number, reps: number[]) => reps.map((r) => ({ weight, reps: r }))
 const inclineJudge = (reps: number[], extra: Partial<Parameters<typeof judgeProgression>[0]> = {}) =>
-  judgeProgression({ routine: ROUTINE, routineExercise: NORMAL_RE, sets: refs(30, reps), ...extra })
+  judgeProgression({ routine: ROUTINE, routineExercise: NORMAL_RE, sets: refs(30, reps), previous: matured(refs(30, reps)), ...extra })
 const reasonOf = (v: ReturnType<typeof judgeProgression>) => (v as { reason: HoldReason }).reason
 
 describe('GG1 — 보류 사유', () => {
@@ -349,12 +349,12 @@ describe('GG1 — 보류 사유', () => {
     // 전 세트 상단 + 세트 부족
     expect(inclineJudge([10, 10, 10])).toMatchObject({ kind: 'hold', reason: { kind: 'sets', done: 3, planned: 4 } })
     // 전부 충족
-    expect(inclineJudge([10, 10, 10, 10])).toEqual({ kind: 'up', from: 30, to: 32.5 })
+    expect(inclineJudge([10, 10, 10, 10])).toMatchObject({ kind: 'up', from: 30, to: 32.5 })
   })
 
   it('판정 대상 아님: B그룹 · 수행 세트 없음 → undefined', () => {
     const bEx = ROUTINE.days.flatMap((d) => d.exercises).find((e) => e.group === 'B')!
-    expect(judgeProgression({ routine: ROUTINE, routineExercise: bEx, sets: refs(20, [15, 15, 15]) })).toBeUndefined()
+    expect(judgeProgression({ routine: ROUTINE, routineExercise: bEx, sets: refs(20, [15, 15, 15]) , previous: matured(refs(20, [15, 15, 15]))})).toBeUndefined()
     expect(inclineJudge([])).toBeUndefined()
   })
 
@@ -366,12 +366,12 @@ describe('GG1 — 보류 사유', () => {
       const session = cellSession(c)
       const scale = { ...scaleFor(undefined, key, ROUTINE.rules.weightIncrementKg), inverse: isInverseKey(catalog, key) }
       const v = judgeProgression({
-        routine: ROUTINE, routineExercise: re, sets: cellSets(c),
+        routine: ROUTINE, routineExercise: re, sets: cellSets(c), previous: matured(cellSets(c)),
         mode: c.mode, scale,
       })
       expect(v?.kind === 'up' ? `U${v.to}` : 'H', `judge ${c.key}`).toBe(golden)
       expect(legacyCell(c), `wrappers ${c.key}`).toBe(golden)
-      const sug = progressionSuggestions(session, ROUTINE, undefined, catalog)
+      const sug = progressionSuggestions(session, ROUTINE, maturedHistory(session), undefined, catalog)
       expect(sug.length === 0 ? 'H' : `U${sug[0].to}`, `suggestions ${c.key}`).toBe(golden)
     }
   })
@@ -381,7 +381,7 @@ describe('GG1 — 보류 사유', () => {
     expect(v).toEqual({ kind: 'hold', from: 30, reason: { kind: 'sets', done: 3, planned: 4, mode: 'return' } })
     expect(holdReasonText(reasonOf(v))).toBe('반복 상단 도달 · 계획 4세트 중 3세트 · 복귀 세션 — 4세트로는 아직 시험 안 됨') // KK4(PLAN-v1.13): 세트 부족 사유 끝에 다음 시험을 말한다
     const chest = judgeProgression({
-      routine: ROUTINE, routineExercise: planned('d1', 'flat-chest-press'), sets: refs(25, [12, 12]),
+      routine: ROUTINE, routineExercise: planned('d1', 'flat-chest-press'), sets: refs(25, [12, 12]), previous: matured(refs(25, [12, 12])),
     })
     expect(holdReasonText(reasonOf(chest))).toBe('반복 상단 도달 · 계획 3세트 중 2세트 — 3세트로는 아직 시험 안 됨') // KK4(PLAN-v1.13)
   })
@@ -397,24 +397,24 @@ describe('GG1 — 보류 사유', () => {
 
   it('대체 종목: 대체 entry는 원 종목의 sets·repMax로 판정한다', () => {
     const s = cellSession({ key: '', kind: 'assist', comp: false, n: 3, pattern: 'all', mode: 'normal' })
-    const v = progressionVerdicts(s, ROUTINE, undefined, catalog).get(ASSIST_KEY)
+    const v = progressionVerdicts(s, ROUTINE, maturedHistory(s), undefined, catalog).get(ASSIST_KEY)
     expect(v).toMatchObject({ kind: 'hold', reason: { kind: 'sets', done: 3, planned: ASSIST_ORIGIN.sets } })
     const short = cellSession({ key: '', kind: 'assist', comp: false, n: 4, pattern: 'oneShort', mode: 'normal' })
-    expect(progressionVerdicts(short, ROUTINE, undefined, catalog).get(ASSIST_KEY)).toMatchObject({
+    expect(progressionVerdicts(short, ROUTINE, maturedHistory(short), undefined, catalog).get(ASSIST_KEY)).toMatchObject({
       kind: 'hold', reason: { kind: 'reps', repMax: ASSIST_ORIGIN.repMax, reached: 3, total: 4 },
     })
   })
 
   it('어시스트(inverse): hold 사유는 같고, 스택 최대 up은 formatProgression의 "보조 없이"', () => {
     const hold = cellSession({ key: '', kind: 'assist', comp: false, n: 4, pattern: 'oneShort', mode: 'normal' })
-    expect(progressionVerdicts(hold, ROUTINE, undefined, catalog).get(ASSIST_KEY)).toMatchObject({
+    expect(progressionVerdicts(hold, ROUTINE, maturedHistory(hold), undefined, catalog).get(ASSIST_KEY)).toMatchObject({
       kind: 'hold', reason: { kind: 'reps' },
     })
     const top = judgeProgression({
       routine: ROUTINE, routineExercise: { ...ASSIST_ORIGIN, exerciseId: 'assisted-pullup' },
-      sets: refs(0, [12, 12, 12, 12]), scale: { step: 2.5, inverse: true },
+      sets: refs(0, [12, 12, 12, 12]), previous: matured(refs(0, [12, 12, 12, 12])), scale: { step: 2.5, inverse: true },
     })
-    expect(top).toEqual({ kind: 'up', from: 0, to: null })
+    expect(top).toMatchObject({ kind: 'up', from: 0, to: null })
     expect(formatProgression(0, null, true)).toMatch(/보조 없이/)
   })
 
@@ -426,7 +426,7 @@ describe('GG1 — 보류 사유', () => {
         sets: [12, 12, 12, 12].map((r) => ({ weight: 30, reps: r, done: true })), skipped: false,
       },
     ]
-    const sug = progressionSuggestions(s, ROUTINE, undefined, catalog)
+    const sug = progressionSuggestions(s, ROUTINE, maturedHistory(s), undefined, catalog)
     expect(sug.map((p) => [p.recordKey, p.from, p.to])).toEqual([[makeRecordKey('lat-pulldown', 'd2'), 30, 32.5]])
   })
 
@@ -436,9 +436,9 @@ describe('GG1 — 보류 사유', () => {
       ...fieldSession(), entries: [{ ...fieldSession().entries[0], sets }],
     })
     const work = (n: number) => Array.from({ length: n }, () => ({ weight: 30, reps: 10, done: true }))
-    const three = progressionVerdicts(entry([wu, ...work(3)]), ROUTINE).get(NORMAL_KEY)
+    const three = progressionVerdicts(entry([wu, ...work(3)]), ROUTINE, maturedHistory(entry([wu, ...work(3)]))).get(NORMAL_KEY)
     expect(three).toMatchObject({ kind: 'hold', from: 30, reason: { kind: 'sets', done: 3 } })
-    expect(progressionVerdicts(entry([wu, ...work(4)]), ROUTINE).get(NORMAL_KEY)?.kind).toBe('up')
+    expect(progressionVerdicts(entry([wu, ...work(4)]), ROUTINE, maturedHistory(entry([wu, ...work(4)]))).get(NORMAL_KEY)?.kind).toBe('up')
   })
 
 })
@@ -448,8 +448,9 @@ describe('GG1 — prefill', () => {
     ...fieldSession(), id: date, date, mode, startedAt: `${date}T09:00:00.000Z`, endedAt: `${date}T10:30:00.000Z`,
     entries: [{ ...fieldSession().entries[0], sets: reps.map((r) => ({ weight, reps: r, done: true })) }],
   })
+  // v2.9 ⓪c: 회차를 보는 규칙이라 가장 오래된 세션 앞에 같은 기록 12회를 깐다(초보 구간 뒤에서 판정)
   const prefillOf = (sessions: Session[]) =>
-    buildPrefill({ sessions, routine: ROUTINE, recordKey: NORMAL_KEY, routineExercise: NORMAL_RE })
+    buildPrefill({ sessions: [...sessions, ...maturedHistory(sessions[0]).slice(1)], routine: ROUTINE, recordKey: NORMAL_KEY, routineExercise: NORMAL_RE })
 
   it('복귀 세션(3/4, 전부 상단) 다음 날: lastVerdict = hold sets/return, progression 없음, 칩 문구', () => {
     const p = prefillOf([done('2026-08-26', 'return', [10, 10, 10])])
@@ -490,8 +491,8 @@ describe('GG1 — prefill', () => {
 describe('GG1 — 과거 판정 불변 (2026-08-26 픽스처)', () => {
   it('③ 홈 배지(progressionSuggestions)·요약 증량 행·프리필 무게(defaultSetFor)가 그대로다', () => {
     const s = fieldSession()
-    expect(progressionSuggestions(s, ROUTINE, undefined, catalog)).toEqual([])
-    const verdicts = progressionVerdicts(s, ROUTINE, undefined, catalog)
+    expect(progressionSuggestions(s, ROUTINE, maturedHistory(s), undefined, catalog)).toEqual([])
+    const verdicts = progressionVerdicts(s, ROUTINE, maturedHistory(s), undefined, catalog)
     expect([...verdicts.values()].filter((v) => v.kind === 'up')).toEqual([])
     const p = buildPrefill({
       sessions: [s], routine: ROUTINE, recordKey: NORMAL_KEY, routineExercise: NORMAL_RE,
@@ -515,7 +516,9 @@ describe('GG1 — 소스 스캔 (초크포인트)', () => {
       expect(src(p), p).not.toMatch(/\.length\s*<\s*[\w.]*\.sets\b/)
       expect(src(p), p).not.toMatch(/routineExercise\.sets\b/)
     }
-    expect(src('/src/core/progression.ts')).toMatch(/sets\.length\s*<\s*routineExercise\.sets/)
+    // v2.9 ⓪c: 계획 세트는 `plannedSets ?? routineExercise.sets` 한 줄에서 정한다
+    expect(src('/src/core/progression.ts')).toMatch(/args\.plannedSets \?\? routineExercise\.sets/)
+    expect(src('/src/core/progression.ts')).toMatch(/sets\.length\s*<\s*planned\b/)
   })
 
 })
@@ -533,7 +536,7 @@ describe('GG2', () => {
   const verdictOf = (entry: SessionEntry, mode: SessionMode, re = NORMAL_RE) =>
     judgeProgression({
       routine: ROUTINE, routineExercise: re,
-      sets: doneSets(entry).map((s) => ({ weight: s.weight, reps: s.reps })), mode,
+      sets: doneSets(entry).map((s) => ({ weight: s.weight, reps: s.reps })), previous: matured(doneSets(entry).map((s) => ({ weight: s.weight, reps: s.reps }))), mode,
     })
 
   it('modeSetNotice: 복귀 3행 전부 완료/계획 4 → 문구', () => {

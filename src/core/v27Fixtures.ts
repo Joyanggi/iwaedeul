@@ -168,7 +168,7 @@ export function legacySnapshot(routine: RoutineTemplate, exercises: Exercise[], 
   const catalog = new Map(exercises.map((e) => [e.id, e]))
   const out: Record<string, string> = {}
 
-  out.progressionVerdicts = stable(sessions.map((s) => [s.id, [...progressionVerdicts(s, routine, undefined, catalog)].map(([key, v]) => [key, v, v.kind === 'hold' ? holdReasonText(v.reason) : null])]))
+  out.progressionVerdicts = stable(sessions.map((s) => [s.id, [...progressionVerdicts(s, routine, sessions, undefined, catalog)].map(([key, v]) => [key, v, v.kind === 'hold' ? holdReasonText(v.reason) : null])]))
   out.strengthRecordKeys = stable(strengthRecordKeys(sessions, routine, { includeB: true }))
 
   // 다음 세션: 적응이 끝난 뒤(2026-12-28·2027-01-21)의 오늘 Day 4개. 세트를 줄이지 않고 RIR 줄은 프리필이 무게를 올리지 않는다(`startWorkout`과 같은 인자)

@@ -80,10 +80,11 @@ describe('WK1 세션 생성: 기록 라인이 주차를 넘어 이어진다', ()
     // WK5: W2(8~9회 × 50kg, 최고 9회 → e1RM 65) → W3(9회 RIR 1 → 10회 환산) = 48.75 → 2.5 단위 내림 47.5 (W1·W2 처방이 다르므로 기록 무게 50 그대로가 아니다)
     expect(session.entries[0].sets[0].weight).toBe(47.5)
   })
-  it('증량 판정은 W3D1 줄의 repMax로 한다 — 8회 완주는 2주차(8회)에서는 증량, 3주차(9회)에서는 증량 대신 WK5 e1RM 무게', () => {
+  it('8회 완주는 2주차(8~8회)에서는 그대로, 3주차(9회)에서는 증량 대신 WK5 e1RM 무게', () => {
     const w2 = done(2, 1, '2026-10-26', { w: 50, full: true }) // 8회
     const again = buildSession({ routine: r, day: day(2, 1), mode: 'normal', sessions: [w2], today: '2026-11-02', sessionId: 'a' })
-    expect(again.session.entries[0].sets[0].weight).toBe(52.5)
+    // v2.9 ⓪c: 반복 범위가 한 점(8~8회)인 줄은 저반복 규칙(repMax − repMin < 2)이라 증량 제안이 없다 — 예전엔 52.5
+    expect(again.session.entries[0].sets[0].weight).toBe(50)
     const hold = buildSession({ routine: r, day: day(3, 1), mode: 'normal', sessions: [w2], today: '2026-11-02', sessionId: 'b' })
     // WK5: 처방이 바뀐 주차는 증량(보류) 판정 대신 e1RM(50kg × 8회 = 63.3) → 9회 RIR 1(10회 환산) 47.5
     expect(hold.session.entries[0].sets[0].weight).toBe(47.5)

@@ -8,7 +8,7 @@ import {
 } from './dashboard'
 import { addDays } from './dates'
 import { progressionSuggestions } from './progression'
-import { ROUTINE, completedSession } from './testFixtures'
+import { completedSession, maturedHistory, ROUTINE } from './testFixtures'
 import type { Session } from './types'
 
 /** 2026-08-03 = 월요일 */
@@ -136,7 +136,7 @@ describe('증량 배지 — 홈과 요약이 같은 함수를 쓴다 (§5.1 · �
 
   it('A그룹에서 모든 세트 상단 도달이면 제안한다', () => {
     const s = atMax('d2', MON)
-    const out = progressionSuggestions(s, ROUTINE)
+    const out = progressionSuggestions(s, ROUTINE, maturedHistory(s))
     expect(out.map((p) => p.exerciseId).sort()).toEqual(['lat-pulldown', 'seated-cable-row'])
     expect(out[0]).toMatchObject({ from: 40, to: 42.5 })
   })
@@ -153,7 +153,7 @@ describe('리뷰 P0-2 회귀 — 홈 증량 배지도 계획 세트를 요구한
         e.recordKey === 'lat-pulldown@d2' ? { ...e, sets: e.sets.slice(0, 2) } : e,
       ),
     }
-    const keys = progressionSuggestions(partial, ROUTINE).map((p) => p.recordKey)
+    const keys = progressionSuggestions(partial, ROUTINE, maturedHistory(partial)).map((p) => p.recordKey)
     expect(keys).not.toContain('lat-pulldown@d2')
     // 계획대로 다 한 시티드 로우는 여전히 제안된다
     expect(keys).toContain('seated-cable-row@d2')

@@ -14,7 +14,7 @@ import { exerciseHistory } from '../core/history'
 import { lastNote } from '../core/noteHistory'
 import { hasPain, lastPainChipText } from '../core/pain'
 import { buildPrefill } from '../core/prefill'
-import { holdReasonText, judgesByRir } from '../core/progression'
+import { verdictText } from '../core/progression'
 import { buildRoutineBundle, exerciseLabel, pickOpenSession, settingValue } from '../core/readModel'
 import { applyAddExercise, applyAddSet, applyCardio, applyEditSet, applyPain, applyPatchSet, applyRemoveSet, applySensoryNote, applySkipped, applySubstitute, applyToggleDone } from '../core/sessionOps'
 import { partialEntries, resolveSessionAdjust, returnRepsFor, returnWeightFor, sessionAdjustText, sessionReturnRirText, sessionSetPlan } from '../core/setPlan'
@@ -429,10 +429,7 @@ export default function WorkoutScreen() {
           {!focused && exercise?.cueTip && <Text tone="secondary">{exercise.cueTip}</Text>}
           {line?.note && <Text variant="footnote" tone="secondary">{line.note}</Text>}
           {!editing && !!prefill?.lastSets.length && <Text variant="footnote" tone="secondary">직전 {prefill.lastSets.map((set) => `${set.weight}kg×${set.reps}`).join(' · ')}</Text>}
-          {!editing && !entry.weekShift && prefill?.lastVerdict?.kind === 'hold' && <Text variant="footnote" tone="secondary">{holdReasonText(prefill.lastVerdict.reason)}</Text>}
-          {!editing && prefill?.lastVerdict?.kind === 'up' && shownRoutine && line && judgesByRir(shownRoutine, line) && <Text variant="footnote" tone="accent">
-            반복수·RIR 조건 충족 · 기구 최소 단위로 증량 검토
-          </Text>}
+          {!editing && !entry.weekShift && prefill?.lastVerdict && <Text variant="footnote" tone={prefill.lastVerdict.kind === 'hold' ? 'secondary' : 'accent'}>{verdictText(prefill.lastVerdict, inverse)}</Text>}
           {previousNote && <Text variant="footnote" tone="secondary">{previousNote}</Text>}
           {entry.performedOrder !== null && <Text variant="footnote" tone="secondary">수행 순서 {entry.performedOrder}</Text>}
         </Panel></Collapsible>}

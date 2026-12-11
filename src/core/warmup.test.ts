@@ -5,7 +5,7 @@ import { doneSets, doneSetsAll, totalDoneSets, totalVolume, weeklyVolume } from 
 import { computeProgression } from './prefill'
 import { progressionSuggestions } from './progression'
 import { detectPrs } from './pr'
-import { ROUTINE, completedSession } from './testFixtures'
+import { completedSession, matured, maturedHistory, ROUTINE } from './testFixtures'
 import type { Session } from './types'
 
 const INCLINE = 'incline-chest-press@d1'
@@ -103,7 +103,7 @@ describe('워밍업은 증량 판정에 영향을 주지 않는다', () => {
     // 작업 3세트(계획 4) + 워밍업 1 = 체크 4개지만 증량 조건은 미달이어야 한다
     const lastSets = atMax(3)
     expect(
-      computeProgression({ routine: ROUTINE, routineExercise: inclineD1, lastSets }),
+      computeProgression({ routine: ROUTINE, routineExercise: inclineD1, lastSets , previous: matured(lastSets)}),
     ).toBeUndefined()
   })
 
@@ -121,7 +121,7 @@ describe('워밍업은 증량 판정에 영향을 주지 않는다', () => {
           : e,
       ),
     }
-    const keys = progressionSuggestions(s, ROUTINE).map((p) => p.recordKey)
+    const keys = progressionSuggestions(s, ROUTINE, maturedHistory(s)).map((p) => p.recordKey)
     expect(keys).not.toContain(INCLINE)
   })
 })

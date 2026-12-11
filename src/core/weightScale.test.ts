@@ -9,8 +9,8 @@ import {
   stepUp,
 } from './weightScale'
 import { computeProgression, defaultSetFor, type RecordPrefill } from './prefill'
-import { progressionSuggestions } from './progression'
-import { ROUTINE, completedSession } from './testFixtures'
+import { progressionSuggestions, progressionVerdicts } from './progression'
+import { completedSession, matured, maturedHistory, ROUTINE } from './testFixtures'
 import { makeRecordKey } from './types'
 import type { ExerciseSetting } from './types'
 
@@ -119,28 +119,33 @@ describe('증량 제안이 종목별 무게 단위를 따른다', () => {
   const session = completedSession({ dayId: 'd1', date: '2026-08-04', fullReps: true, weight: 40 })
 
   it('5kg 머신에서 +5를 제안한다 (전역 2.5가 아니라)', () => {
+    // v2.9 ⓪c: 한 번에 10%까지만 올린다 — 40 → 45(12.5%)는 횟수 먼저라, 50 → 55(10%)로 단위를 본다
+    const at50 = completedSession({ dayId: 'd1', date: '2026-08-04', fullReps: true, weight: 50 })
     const scales = buildScaleMap([{ recordKey: A_KEY, weightStepKg: 5 }], 2.5)
-    const one = progressionSuggestions(session, ROUTINE, scales).find(
+    const one = progressionSuggestions(at50, ROUTINE, maturedHistory(at50), scales).find(
       (p) => p.recordKey === A_KEY,
     )
-    expect(one).toMatchObject({ from: 40, to: 45 })
+    expect(one).toMatchObject({ from: 50, to: 55 })
+    expect(progressionVerdicts(session, ROUTINE, maturedHistory(session), scales).get(A_KEY))
+      .toMatchObject({ kind: 'hold', reason: { kind: 'reps-first', to: 45 } })
     // 설정이 없으면 종전대로 전역값
     expect(
-      progressionSuggestions(session, ROUTINE).find((p) => p.recordKey === A_KEY),
+      progressionSuggestions(session, ROUTINE, maturedHistory(session)).find((p) => p.recordKey === A_KEY),
     ).toMatchObject({ from: 40, to: 42.5 })
   })
 
-  it('사다리 종목은 다음 핀을 제안한다', () => {
-    const at35 = completedSession({ dayId: 'd1', date: '2026-08-04', fullReps: true, weight: 35 })
+  it('사다리 종목은 다음 핀을 본다 — 35 → 41(17%)은 10%가 넘어 횟수 먼저, 30 → 35(16.7%)도 같다 (v2.9 ⓪c)', () => {
     const scales = buildScaleMap([{ recordKey: A_KEY, weightLadderKg: LADDER }], 2.5)
-    expect(progressionSuggestions(at35, ROUTINE, scales).find((p) => p.recordKey === A_KEY)?.to)
-      .toBe(41)
+    const at35 = completedSession({ dayId: 'd1', date: '2026-08-04', fullReps: true, weight: 35 })
+    expect(progressionVerdicts(at35, ROUTINE, maturedHistory(at35), scales).get(A_KEY))
+      .toMatchObject({ kind: 'hold', reason: { kind: 'reps-first', to: 41 } })
+    expect(progressionSuggestions(at35, ROUTINE, maturedHistory(at35), scales).find((p) => p.recordKey === A_KEY)).toBeUndefined()
   })
 
   it('스택 최대에서는 목록에 남기되 to를 null로 준다', () => {
     const at47 = completedSession({ dayId: 'd1', date: '2026-08-04', fullReps: true, weight: 47 })
     const scales = buildScaleMap([{ recordKey: A_KEY, weightLadderKg: LADDER }], 2.5)
-    const one = progressionSuggestions(at47, ROUTINE, scales).find((p) => p.recordKey === A_KEY)
+    const one = progressionSuggestions(at47, ROUTINE, maturedHistory(at47), scales).find((p) => p.recordKey === A_KEY)
     // 조건 충족 자체가 사용자에게 필요한 정보다 — 조용히 빼지 않는다
     expect(one).toBeDefined()
     expect(one?.to).toBeNull()
@@ -160,7 +165,7 @@ describe('프리필', () => {
     const progression = computeProgression({
       routine: ROUTINE,
       routineExercise,
-      lastSets,
+      lastSets, previous: matured(lastSets),
       scale: { step: 2.5, ladder: LADDER },
     })
     expect(progression).toEqual({ from: 47, to: null })
@@ -177,14 +182,14 @@ describe('프리필', () => {
     expect(defaultSetFor(prefill, 0, routineExercise).weight).toBe(47)
   })
 
-  it('5kg 머신은 프리필도 +5', () => {
+  it('5kg 머신은 프리필도 +5 (10% 안: 50 → 55)', () => {
     const progression = computeProgression({
       routine: ROUTINE,
       routineExercise,
-      lastSets: lastSets.map((s) => ({ ...s, weight: 40 })),
+      lastSets: lastSets.map((s) => ({ ...s, weight: 50 })), previous: matured(lastSets.map((s) => ({ ...s, weight: 50 }))),
       scale: { step: 5 },
     })
-    expect(progression).toEqual({ from: 40, to: 45 })
+    expect(progression).toEqual({ from: 50, to: 55 })
   })
 })
 

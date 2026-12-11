@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildPrefill, computeProgression, defaultSetFor } from './prefill'
 import { buildSession } from './sessionFactory'
-import { ROUTINE, completedSession } from './testFixtures'
+import { completedSession, matured, maturedHistory, ROUTINE } from './testFixtures'
 import type { Session } from './types'
 
 const INCLINE_D1 = 'incline-chest-press@d1'
@@ -161,8 +161,9 @@ describe('증량 제안 (더블 프로그레션)', () => {
     { weight: 40, reps: 10 },
   ]
 
+  // v2.9 ⓪c: 회차를 보는 규칙이라 가장 오래된 세션 앞에 같은 기록 12회를 깐다(초보 구간 뒤에서 판정)
   const prefillWith = (sessions: Session[]) =>
-    buildPrefill({ sessions, routine: ROUTINE, recordKey: INCLINE_D1, routineExercise: inclineD1 })
+    buildPrefill({ sessions: [...sessions, ...maturedHistory(sessions[0]).slice(1)], routine: ROUTINE, recordKey: INCLINE_D1, routineExercise: inclineD1 })
 
   it('모든 세트가 상단(repMax) 도달 + 보상작용 없음 → +2.5kg', () => {
     const p = prefillWith([sessionWith({ date: '2026-08-05', recordKey: INCLINE_D1, sets: allAtMax })])
@@ -324,19 +325,19 @@ describe('리뷰 P0 회귀 — 증량 판정과 모드 상호작용', () => {
       { weight: 40, reps: 10 },
     ]
     expect(
-      computeProgression({ routine: ROUTINE, routineExercise: inclineD1, lastSets: partial })
+      computeProgression({ routine: ROUTINE, routineExercise: inclineD1, lastSets: partial , previous: matured(partial)})
     ).toBeUndefined()
 
     // 4세트 전부 상단이면 증량
     expect(
-      computeProgression({ routine: ROUTINE, routineExercise: inclineD1, lastSets: four(10) })
+      computeProgression({ routine: ROUTINE, routineExercise: inclineD1, lastSets: four(10) , previous: matured(four(10))})
     ).toEqual({ from: 40, to: 42.5 })
   })
 
   it('세트를 더 한 경우(5세트)는 증량 대상이다', () => {
     const five = [...four(10), { weight: 40, reps: 10 }]
     expect(
-      computeProgression({ routine: ROUTINE, routineExercise: inclineD1, lastSets: five })
+      computeProgression({ routine: ROUTINE, routineExercise: inclineD1, lastSets: five , previous: matured(five)})
     ).toBeDefined()
   })
 
@@ -376,7 +377,7 @@ describe('리뷰 P0 회귀 — 증량 판정과 모드 상호작용', () => {
       routine: ROUTINE,
       day: ROUTINE.days[0],
       mode: 'normal',
-      sessions: history,
+      sessions: maturedHistory(history[0]),
       today: '2026-08-07',
     })
     expect(session.entries.find((e) => e.recordKey === INCLINE_D1)!.sets[0].weight).toBe(42.5)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildSession, withJustFinished } from './sessionFactory'
 import { buildScaleMap } from './weightScale'
-import { ROUTINE, completedSession } from './testFixtures'
+import { completedSession, maturedHistory, ROUTINE } from './testFixtures'
 import { findDay } from './derive'
 import { makeRecordKey } from './types'
 import type { Session } from './types'
@@ -74,14 +74,15 @@ describe('마감 직후 시작한 세션의 프리필', () => {
  * **같은 화면이 서로 다른 말을 한다.**
  */
 describe('F6 종목별 무게 단위가 세션 생성에 반영된다', () => {
-  const full = completedSession({ dayId: 'd1', date: '2026-07-27', fullReps: true, weight: 40 })
+  // v2.9 ⓪c: 회차를 보는 규칙이라 같은 기록 12회를 앞에 깔고(초보 구간 뒤), 한 번에 10%까지만 올리므로 50kg에서 본다
+  const full = completedSession({ dayId: 'd1', date: '2026-07-27', fullReps: true, weight: 50 })
 
   const firstSetWeight = (scales?: ReturnType<typeof buildScaleMap>) => {
     const { session } = buildSession({
       routine: ROUTINE,
       day,
       mode: 'normal',
-      sessions: [full],
+      sessions: maturedHistory(full),
       today: '2026-07-29',
       scales,
     })
@@ -89,15 +90,15 @@ describe('F6 종목별 무게 단위가 세션 생성에 반영된다', () => {
   }
 
   it('5kg 머신이면 프리필도 +5', () => {
-    expect(firstSetWeight(buildScaleMap([{ recordKey: KEY, weightStepKg: 5 }], 2.5))).toBe(45)
+    expect(firstSetWeight(buildScaleMap([{ recordKey: KEY, weightStepKg: 5 }], 2.5))).toBe(55)
   })
 
   it('넘기지 않으면 전역값을 써서 어긋난다 (수정의 근거)', () => {
-    expect(firstSetWeight()).toBe(42.5)
+    expect(firstSetWeight()).toBe(52.5)
   })
 
-  it('사다리 종목은 다음 핀으로 프리필된다', () => {
-    const ladder = buildScaleMap([{ recordKey: KEY, weightLadderKg: [30, 35, 41, 47] }], 2.5)
-    expect(firstSetWeight(ladder)).toBe(41)
+  it('사다리 종목은 다음 핀으로 프리필된다 (10% 안의 핀)', () => {
+    const ladder = buildScaleMap([{ recordKey: KEY, weightLadderKg: [30, 35, 41, 47, 50, 54, 60] }], 2.5)
+    expect(firstSetWeight(ladder)).toBe(54)
   })
 })

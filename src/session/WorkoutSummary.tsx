@@ -1,9 +1,9 @@
 import { orderDeviations, weeklyVolume } from '../core/derive'
 import { PR_LABEL, detectPrs, topPrPerRecord } from '../core/pr'
-import { entryJudgesByRir, holdReasonText, progressionVerdicts } from '../core/progression'
+import { progressionVerdicts, verdictText } from '../core/progression'
 import { exerciseLabel } from '../core/readModel'
 import { parseRecordKey, type Exercise, type RoutineTemplate, type Session } from '../core/types'
-import { formatProgression, isInverseKey, type WeightScaleMap } from '../core/weightScale'
+import { isInverseKey, type WeightScaleMap } from '../core/weightScale'
 import { Collapsible, ListRow, Section } from '../ui'
 import { Panel } from '../ui/Panel'
 import { RankedBars } from '../records/Charts'
@@ -18,7 +18,7 @@ export function WorkoutSummary({ session, sessions, routine, catalog, scales }: 
   const name = (key: string) => exerciseLabel(catalog, parseRecordKey(key).exerciseId)
   const inverse = (key: string) => isInverseKey(catalog, key)
   const milestones = topPrPerRecord(detectPrs(sessions, session, inverse))
-  const verdicts = progressionVerdicts(session, routine, scales, catalog)
+  const verdicts = progressionVerdicts(session, routine, sessions, scales, catalog)
   const changes = orderDeviations(session).filter((item) => item.shift !== 0)
   const order = session.entries.filter((e) => e.performedOrder !== null).sort((a, b) => (a.performedOrder ?? 0) - (b.performedOrder ?? 0))
 
@@ -43,9 +43,7 @@ export function WorkoutSummary({ session, sessions, routine, catalog, scales }: 
     </Collapsible></Section>}
     {verdicts.size > 0 && <Section><Collapsible title="다음 운동 참고">
       {[...verdicts].map(([key, verdict]) => <ListRow key={key} title={name(key)}
-        description={verdict.kind === 'hold' ? holdReasonText(verdict.reason) : entryJudgesByRir(routine, session, key)
-          ? '반복수·RIR 조건 충족 · 기구 최소 단위로 증량 검토'
-          : formatProgression(verdict.from, verdict.to, inverse(key))} />)}
+        description={verdictText(verdict, inverse(key))} />)}
     </Collapsible></Section>}
   </>
 }

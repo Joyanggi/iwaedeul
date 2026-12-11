@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BackupTables } from '../core/backup'
 import { BUNDLED_EXERCISES } from '../core/seed'
-import { DIET_PLANS } from '../core/testFixtures'
+import { DIET_PLANS, maturedHistory } from '../core/testFixtures'
 import type { RoutineTemplate, Session } from '../core/types'
 import { sess } from '../core/v26Fixtures'
 import { weeklyRoutine } from '../core/weeklyFixtures'
@@ -31,8 +31,13 @@ describe('WK1 홈 조립(주차형)', () => {
     expect(m.card.programDone).toBeUndefined()
   })
   it('일반 루틴은 같은 이력에서 증량 제안이 뜬다 — 주차형만 숨긴다', () => {
-    const plain: RoutineTemplate = { ...r, days: r.days.slice(0, 3).map((d) => ({ ...d, week: undefined, recordDayId: undefined })) }
-    expect(home(tables(plain, through(3, plain)), '2026-10-08').queue).toContain('progression')
+    // v2.9 ⓪c: 한 점 반복(8~8회)은 저반복 규칙으로 제안이 없고 기록 1~2회째는 무게 찾기다 → 범위를 넓히고 기록을 쌓는다
+    const plain: RoutineTemplate = {
+      ...r,
+      days: r.days.slice(0, 3).map((d) => ({ ...d, week: undefined, recordDayId: undefined, exercises: d.exercises.map((e) => ({ ...e, repMin: e.repMax - 2 })) })),
+    }
+    const [first, second, last] = through(3, plain)
+    expect(home(tables(plain, [first, second, ...maturedHistory(last)]), '2026-10-08').queue).toContain('progression')
   })
   it('끝 Day를 마치면 완료 카드다: dayName "프로그램을 끝까지 마쳤어요", 부제 "다시 시작하면 1주차 · Day 1부터 해요", cta 다시 시작', () => {
     const m = home(tables(r, through(9)), '2026-10-12')

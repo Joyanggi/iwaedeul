@@ -62,12 +62,16 @@ export function goldenRows(): Record<string, string[]> {
   return out
 }
 
+/**
+ * v2.9 ⓪c(사람 결정 2026-12-11): normal 칸만 바뀐다 — 기록 2회는 "무게 찾기" 구간이라(RIR 기록 없음) 증량을 채우지 않는다.
+ * 옛 값은 A그룹 세 줄이 42.5였다. 디로드·복귀 칸은 원래 증량을 쓰지 않아 그대로다.
+ */
 export const JJ_BUILD_GOLDEN: Record<string, string[]> = {
   normal: [
-    "incline-chest-press@d1: 42.5x10 42.5x10 42.5x10 42.5x10",
+    "incline-chest-press@d1: 40x10 40x10 40x10 40x10",
     "pec-deck-fly@d1: 40x15 40x15 40x15",
-    "flat-chest-press@d1: 42.5x12 42.5x12 42.5x12",
-    "shoulder-press@d1: 42.5x12 42.5x12 42.5x12",
+    "flat-chest-press@d1: 40x12 40x12 40x12",
+    "shoulder-press@d1: 40x12 40x12 40x12",
     "lateral-raise@d1: 40x20 40x20 40x20 40x20",
     "rear-delt-fly@d1: 40x20 40x20",
     "pushdown@d1: 40x15 40x15 40x15"
