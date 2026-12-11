@@ -1,4 +1,4 @@
-# v2.9 개발 기록 (PR ⓪: 템포 가이드 삭제 · PR ⓪b: 기능 정리 삭제 · PR ⓪c: 운동 단계 삭제와 증량·감량 제안 · PR ⓪d: 운동학 보정)
+# v2.9 개발 기록 (PR ⓪: 템포 가이드 삭제 · PR ⓪b: 기능 정리 삭제 · PR ⓪c: 운동 단계 삭제와 증량·감량 제안 · PR ⓪d: 운동학 보정 · PR ①: DS0 토큰)
 
 사람 결정(2026-12-11): 템포 가이드를 삭제한다 — "구현 완성도가 매우 낮았다". v2.9 디자인 시안에도 템포 버튼이 없다. v2.9 PR ①(토큰) 전에 먼저 머지해 운동 중 화면(⑤) 작업을 가볍게 한다.
 **실기기 빌드·설치·조작은 하지 않았다** — 확인 목록만 아래에 있다.
@@ -537,3 +537,71 @@ recovery·pr·routineEdit는 생존 보강 테스트를 넣은 뒤 다시 돌린
 6. 12-12 이후 세션에서 13회 이상 세트는 e1RM 신기록 축하가 뜨지 않고, 1회 세트는 무게 그대로가 신기록 기준이다. 12-11 이전 세션의 PR·메달 표시는 그대로.
 7. 분석 차트: 12회 이하 세트가 있는 날은 그중 최고 세트가 점이 된다.
 8. 고립 종목은 두 번 연속 상단이어야, 복합 종목(카탈로그 mechanic)은 한 번이면 증량 제안이 뜬다.
+
+## PR ① DS0 토큰 체계·Astryx 정리·UI-STANDARD
+
+PLAN v2.9 10절 DS0, 3.1~3.7, 12절. 기준: `main`(#131·#132 머지 뒤). **실기기 빌드·설치·조작은 하지 않았다** — 확인 목록만 아래에 있다.
+
+| 커밋 | 내용 | 바뀐 파일 |
+|---|---|---|
+| `c8836f4` | `src/ui/tokens.ts`(새), `theme.ts`·`motion.ts`, Astryx 삭제(`palette.generated.ts`·`palette.ios.ts`·`scripts/theme-tokens.mjs`·`.test.mjs`·의존성 2), `app-scans` 예외 → `tokens.ts`, `boundary.test` Astryx 줄 삭제, `palette.test.ts` 새로, `t.colors.accent` → `.accent.fill` 25곳(15파일) | 28 |
+| `c8f4f2f` | `docs/UI-STANDARD.md` 12절대로 새로, README 테마 줄(DS0 "README 반영" 문장 그대로) | 2 |
+| (이 커밋) | 이 기록 | 1 |
+
+**PLAN 표와 다르게 한 것(지휘자 결정 A, 2026-12-11).** 10절 표는 옛 `accent`(문자열)를 이름 그대로 두고 `accent.fill`의 별칭으로 하라고 했지만 같은 `colors.accent`에 문자열과 `{ fill, text, soft }`를 함께 둘 수 없다. `colors.accent`를 역할 객체로 만들고 `t.colors.accent` 25곳을 `t.colors.accent.fill`로 기계적으로 옮겼다(값 같음, 화면 diff는 이름뿐). `textAccent`·`accentMuted`는 별칭으로 남겼다.
+**PLAN에 이름이 없어 정한 키.** `size`(`button.large/medium/small`·`iconButton`·`setField.height/radius`·`stepGlyph.field/small`·`badge`·`textField`·`listRow`·`weekDay`), `motion`(`press.duration/scale`·`quick.duration`·`settle.duration/friction/tension`·`celebrate.maxDuration`), `font.rounded`. 값은 3.4·3.5·3.3 그대로. `usePressScale`은 `motion.press`를 읽는다(값 같음). `shadow.float`·`weight` 800은 3.2·3.3에 있지만 DS0 표에 없어 넣지 않았다(DS1에서 쓰는 부품과 같이).
+**그대로 둔 값.** `info`·`borderAccent`·`accessoryTint`(②에서 지움)는 v2.8 값 그대로 — `accessoryTint`는 옛 강조 `#1E66E0` 기반이다. `heat`·`recovery`·`muscleBase`·`medal`·`ribbon` 그대로. `radius` 옛 키(`element` 14·`container` 20)·`type.title3` 20 그대로.
+
+### 검증 대응
+
+| PLAN DS0 검증 | 테스트 |
+|---|---|
+| 3.1 대비 표 모든 줄, 라이트·다크, 역할을 반복문으로 | `palette.test.ts` "palette: %s 대비 (v2.9 3.1)" — 역할은 `roles()`가 `{fill,text,soft}`를 찾아 돈다. "역할 찾기가 3.1의 역할을 모두 찾는다"가 헛도는 반복문을 막는다 |
+| 지금 검사가 모두 남았다(옛 이름 목록과 대조) | 아래 표 |
+| 속성: 두 테마 키 모양이 같다(재귀) | "tokens: 두 테마의 모양 › 라이트에 있는 키 경로는 다크에도 있고 그 반대도 같다" (+ 타입 `dark: typeof light`) |
+| 옛 이름 = 새 값의 별칭 | "옛 이름은 새 값의 별칭이다" |
+| `chart.past` 미리 계산 | "chart.past = accent.fill을 bgCard 위에 42% 섞은 값" |
+| app-scans가 `tokens.ts`만 예외 | `scripts/app-scans.test.mjs:48` + 결함 복원 1 |
+| knip이 지운 의존성·파일 확인 | `npm run check` 안 쓰는 파일·의존성 통과 |
+
+| 옛 검사(v2.1 VV6·v2.8) | 옮긴 곳 |
+|---|---|
+| 다크 면 ①②③④(Astryx 값, ②③ 하한 1.5) | "다크 면 구분 (VV6 → v2.9 화면 값)" ①~④ — 화면 값을 재고 ②③ 하한 1.25(3.1), ⑤ `bgSurface` vs `bgCard` ≥ 1.15 추가 |
+| 글자 대비 textPrimary ≥ 7, textSecondary ≥ 4.5, onAccent, textAccent vs bgCard, 상태 onMuted on muted, textPrimary on fillNeutral | "대비 (v2.9 3.1)"의 ≥ 7 줄, 모든 글자 역할 × 면 다섯, onAccent, 상태 줄 |
+| iOS 가독성: 면 다섯에서 본문·보조·강조 글 | 같은 이름 그대로("%s에서 본문·보조·강조 글 ≥ 4.5") |
+| 강조 버튼 글자, 비활성 글자·입력칸 테두리 | onAccent 줄, textDisabled(+bgCard), borderEmphasized(+fillNeutral) |
+| 상태색 4종(info·success·warning·error) 배경·옅은 면 | 같은 이름 그대로 |
+| 회복 지도 색(GR2)·메달 색(GR6) | 그대로 |
+| `theme-tokens.test.mjs` 4개(생성물 = 생성 결과 등) | 생성물이 없어져 함께 지웠다 |
+
+### 결함 복원
+
+| 되살린 결함 | 실패한 테스트 | 복구 |
+|---|---|---|
+| `src/home/WeekDots.tsx`에 `color: '#2763EE'` (11절 관례) | app-scans "src/app·src/home에 # hex 색 …" | `cmp` 같음 |
+| 다크 `chart` 키 삭제 | "두 테마의 모양 › 키 경로…" (+ chart.past) | `cmp` 같음 |
+| 라이트 `part.arms.text` = fill 값 | "모든 글자 역할 … vs 면 다섯" 5개, "text vs 자기 soft" | `cmp` 같음 |
+| 다크 `bgSurface` = `bgCard` | "⑤ 다크 bgSurface vs bgCard ≥ 1.15" | `cmp` 같음 |
+| 라이트 `chart.past` 한 자리 틀림 | "chart.past = … 42% 섞은 값" | `cmp` 같음, `git status` 깨끗 |
+
+변이 테스트: `src/core`를 바꾸지 않아 대상 없음. 판정 골든(`src/core/*.golden.json`)은 고치지 않았고 그대로 통과한다.
+
+### 실행 결과
+
+`npm run check` 통과(흔적·경계·린트·knip·타입·테스트·번들). `Test Files 105 passed (105)`, `Tests 1774 passed (1774)`(`theme-tokens.test.mjs` 한 파일을 지웠다). `npm run typecheck` 통과. `git rev-list --count origin/main..HEAD` = 3(main 합침 1 + 작업 2, 이 기록 전).
+
+### 화면에 보이는 변화(값만, 모양은 그대로)
+
+강조 `#1E66E0` → `#2763EE`(주 버튼·선택·스위치·차트·세트 완료·기록 달력), 면·글자 값(3.1), 다크 `cardEdge` `1F` → `0F`, 상태색 `success`·`warning`·`error`의 글자·옅은 면(Astryx 값 → 3.1 값: `Badge`·`Banner`·`ProgressBar`·`Text` 톤).
+
+### 실기기 확인 목록(지휘자)
+
+1. R12: 오늘·운동·분석·식단·설정 첫 화면을 **라이트·다크**로 — 면(카드/바탕/칸)·경계·입력칸 테두리가 읽히는지, 다크 카드 테두리(`0F`)가 너무 흐리지 않은지.
+2. 강조 `#2763EE`: 주 버튼 흰 글자, 기록 달력 선택 날, 세트 완료 칸.
+3. 상태 칩·배너(복귀·증량 제안·경고)의 새 글자·옅은 면 색.
+4. `fontFamily: 'ui-rounded'`: 아직 화면에서 쓰는 곳이 없다(DS1 `Text`가 쓴다). 확인하려면 숫자 하나에 임시로 걸어 찍고 되돌린다 — 안 되면 기본 글꼴 800으로 하고 여기 적는다.
+
+### 규칙 정비자에게 넘길 문장(3.7)
+
+- `CLAUDE.md:70`·`agents/DESIGNER.md:27`·`agents/IMPLEMENTER.md:35`: "(웹·Astryx는 `WEB_FINAL`에만 있다)" → "(웹 화면은 `WEB_FINAL`에만 있다)" + "값은 `src/ui/tokens.ts`".
+- `docs/RELIABILITY.md` R12 방아쇠: "`scripts/theme-tokens.mjs`, `src/ui/palette.generated.ts` — PR 2에서 생김" → "`src/ui/tokens.ts`(v2.9 DS0)". 지운 두 파일이 방아쇠라 그대로 두면 토큰 변경에서 R12가 걸리지 않는다.
