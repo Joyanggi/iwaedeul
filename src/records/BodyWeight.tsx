@@ -10,7 +10,7 @@ import { TrendChart } from './Charts'
 type Settings = NonNullable<ReturnType<typeof useRecords>['tables']>['settings']
 
 /**
- * 체중을 적는 유일한 길(체중 탭·설정 화면). 보조 운동 무게를 정하는 `bodyWeightKg`는
+ * 체중을 적는 유일한 길(분석 › 몸무게 — 설정의 체중 칸은 v2.9 ⓪b에서 지웠다). 보조 운동 무게를 정하는 `bodyWeightKg`는
  * 기록의 가장 최근 값을 따라간다 — 두 숫자가 따로 놀지 않게.
  */
 export function recordBodyWeight(settings: Settings, date: string, kg: number | null) {
@@ -63,6 +63,7 @@ export function BodyWeight({ settings }: { settings: Settings }) {
           }} />
         </View>
       </View>
+      <Text variant="footnote" tone="secondary">기록한 체중은 보조 운동 무게를 셀 때도 써요.</Text>
     </Panel></Section>
     {log.length > 0 && <Section><Collapsible title={`지난 기록 ${log.length}개`}><Panel style={{ padding: 0, gap: 0 }}>
       {[...log].reverse().slice(0, 30).map((entry, index, shown) => <ListRow key={entry.date} title={calendarDayLabel(entry.date)} value={`${entry.kg} kg`}

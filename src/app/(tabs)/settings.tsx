@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Alert, Keyboard, Switch, View } from 'react-native'
-import { parseBodyKg } from '../../core/bodyLog'
+import { Alert, Switch, View } from 'react-native'
 import { todayLocal } from '../../core/dates'
 import { phaseReadiness } from '../../core/phaseReadiness'
 import { BAR_OPTIONS_KG, PLATE_BAR_KEY, PLATE_KINDS_KEY, PLATES_KG, readPlateSetup } from '../../core/plates'
@@ -9,14 +8,12 @@ import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/rea
 import type { Phase } from '../../core/types'
 import { readReturnPreference, RETURN_PROFILE_KEY, RETURN_RECOMMENDATIONS_KEY, returnProfiles } from '../../core/returnPreference'
 import { GuideSheet } from '../../onboarding/GettingStarted'
-import { recordBodyWeight } from '../../records/BodyWeight'
 import { HealthPanel } from '../../settings/HealthPanel'
 import { HabitRemindersPanel } from '../../settings/HabitRemindersPanel'
 import { AccountDeletion, AccountPanel } from '../../settings/AccountPanel'
 import { useCloudStatus } from '../../state/cloudSync'
 import { saveSetting, useRecords } from '../../state/store'
 import { Button, Collapsible, Divider, ListRow, Screen, Section, Segmented, Text, useTheme } from '../../ui'
-import { LabeledField } from '../../ui/Fields'
 import { Panel } from '../../ui/Panel'
 import type { ThemePreference } from '../../ui/theme'
 
@@ -29,7 +26,6 @@ export default function SettingsScreen() {
   const { tables } = useRecords()
   const cloud = useCloudStatus()
   const [showGuide, setShowGuide] = useState(false)
-  const [bodyWeight, setBodyWeight] = useState<string | null>(null)
   if (!tables) return <Screen title="설정"><Text>설정을 여는 중입니다.</Text></Screen>
   const { settings, sessions } = tables
   const routine = pickActiveRoutine(tables.routines, settingValue<string | null>(settings, 'activeRoutineId', null))
@@ -106,7 +102,7 @@ export default function SettingsScreen() {
         <Text variant="footnote" tone="secondary">{returnPreference.profile.detail}</Text>
       </Panel>}
     </Section>
-    {routine && <Section title="운동 단계와 체중"><Panel>
+    {routine && <Section title="운동 단계"><Panel>
       {readiness && <Collapsible title={`운동 단계 ${phase} · 전환 조건`}>
         {readiness.checks.map((c) => <ListRow key={c.label} title={c.label} description={c.detail} value={c.met ? '충족' : '미충족'} />)}
       </Collapsible>}
@@ -121,24 +117,6 @@ export default function SettingsScreen() {
           } },
         ])
       }} />}
-      {/* 저장 버튼을 입력칸과 한 줄에 둔다 — 아래에 두면 숫자 키보드가 덮는다 */}
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: t.space[2] }}>
-        <View style={{ flex: 1 }}>
-          <LabeledField label="체중 (kg) · 보조 운동에 사용" numeric maxLength={5} value={bodyWeight ?? (settingValue<number | null>(settings, 'bodyWeightKg', null)?.toString() ?? '')} onChange={setBodyWeight} />
-        </View>
-        <Button title="저장" accessibilityLabel="체중 저장" variant="secondary" disabled={bodyWeight === null || (bodyWeight.trim() !== '' && parseBodyKg(bodyWeight) === undefined)
-          // 바꿨다 되돌린 같은 값은 오늘 체중으로 새로 남기지 않는다
-          || parseBodyKg(bodyWeight) === settingValue<number | null>(settings, 'bodyWeightKg', null)}
-          onPress={() => {
-            if (bodyWeight === null) return
-            Keyboard.dismiss()
-            // 적은 값은 오늘 체중 기록으로 남긴다(분석 > 체중과 같은 길) — 비우면 보조 운동 체중만 지운다
-            const kg = parseBodyKg(bodyWeight)
-            if (kg !== undefined) recordBodyWeight(settings, todayLocal(), kg)
-            else set('bodyWeightKg', null)
-            setBodyWeight(null)
-          }} />
-      </View>
     </Panel></Section>}
     <HealthPanel />
     {showGuide && <GuideSheet close={() => setShowGuide(false)} />}
