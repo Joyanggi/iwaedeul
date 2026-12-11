@@ -1,6 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { strengthTrend } from './analysis'
+import { buildPlan, DEFAULT_PLAN_ANSWERS } from './plans'
 import { achievements } from './achievements'
 import { muscleBars } from './dashboard'
 import { e1rm, weeklyVolume } from './derive'
@@ -131,5 +132,22 @@ describe('⓪d-3 e1RM — 1회는 무게 그대로, 12회 넘는 세트는 신�
     const [high, mixed] = strengthTrend([pulldown('2026-12-02', [{ weight: 40, reps: 20 }, { weight: 30, reps: 10 }]), pulldown('2026-12-01', [{ weight: 20, reps: 15 }, { weight: 25, reps: 13 }])], KEY)
     expect(mixed).toMatchObject({ topWeight: 30, maxReps: 10, e1rm: 40 })
     expect(high).toMatchObject({ topWeight: 25, maxReps: 13 })
+  })
+})
+
+describe('⓪d-4 감량 목표 처방은 근비대와 같고, 문구는 근육 지키기 + 식단 (Helms 외 2015 · WHO 2020)', () => {
+  const lines = (goal: 'fatloss' | 'hypertrophy') => buildPlan({ ...DEFAULT_PLAN_ANSWERS, goal }).days.flatMap((d) => d.lines.filter((l) => !l.cardio))
+    .map(({ exerciseId, sets, repMin, repMax, restSec }) => ({ exerciseId, sets, repMin, repMax, restSec }))
+
+  it('감량 플랜의 근력 줄(종목·세트·반복·휴식)이 근비대 플랜과 같다 — 큰 동작 8~12회·2분', () => {
+    expect(lines('fatloss')).toEqual(lines('hypertrophy'))
+    expect(lines('fatloss')[0]).toMatchObject({ repMin: 8, repMax: 12, restSec: 120 })
+  })
+
+  it('설명은 "쉬는 시간을 짧게" 대신 식단으로 감량·근육 지키기, 유산소는 걷기 포함 주 150분', () => {
+    const reasons = buildPlan({ ...DEFAULT_PLAN_ANSWERS, goal: 'fatloss' }).reasons.join(' ')
+    expect(reasons).not.toContain('쉬는 시간을 짧게')
+    expect(reasons).toContain('감량은 식단으로 하고, 운동은 근육을 지키도록 근비대와 같이 큰 동작 8~12회로 해요.')
+    expect(reasons).toContain('걷기를 포함해 주 150분')
   })
 })

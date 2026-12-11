@@ -178,10 +178,12 @@ const muscleGroup: Record<MuscleKey, string> = {
 
 // ─── 처방 ───────────────────────────────────────────────
 interface Prescription { reps: [number, number]; rest: number }
+const hypertrophy: Record<Kind, Prescription> = { compound: { reps: [8, 12], rest: 120 }, isolation: { reps: [10, 15], rest: 90 }, core: { reps: [12, 20], rest: 60 } }
 const prescriptions: Record<PlanGoal, Record<Kind, Prescription>> = {
-  hypertrophy: { compound: { reps: [8, 12], rest: 120 }, isolation: { reps: [10, 15], rest: 90 }, core: { reps: [12, 20], rest: 60 } },
+  hypertrophy,
   strength: { compound: { reps: [3, 6], rest: 180 }, isolation: { reps: [8, 12], rest: 90 }, core: { reps: [10, 15], rest: 60 } },
-  fatloss: { compound: { reps: [10, 15], rest: 75 }, isolation: { reps: [12, 15], rest: 60 }, core: { reps: [15, 20], rest: 45 } },
+  // 감량은 근육을 지키는 운동 — 근비대와 같은 처방, 살은 식단으로 (v2.9 ⓪d, Helms 외 2015 J Sports Med Phys Fitness 55:164)
+  fatloss: hypertrophy,
   fitness: { compound: { reps: [12, 15], rest: 60 }, isolation: { reps: [12, 15], rest: 60 }, core: { reps: [15, 20], rest: 45 } },
 }
 const setsByLevel: Record<PlanLevel, Record<Kind, number>> = {
@@ -321,7 +323,7 @@ export function buildPlan(answers: PlanAnswers, names: (id: string) => string = 
   reasons.push({
     hypertrophy: `근비대가 목표라 큰 동작은 ${reps}, 2~3회 더 할 수 있을 만큼 남기고 끝내요.`,
     strength: `근력이 목표라 큰 동작은 ${reps} 무겁게, 쉬는 시간은 ${restIs}.`,
-    fatloss: `감량이 목표라 ${reps}로 쉬는 시간을 짧게(${rest}) 하고, 끝에 유산소 ${cardioMinutes.fatloss}분을 붙였어요.`,
+    fatloss: `감량은 식단으로 하고, 운동은 근육을 지키도록 근비대와 같이 큰 동작 ${reps}로 해요. 끝에 유산소 ${cardioMinutes.fatloss}분을 붙였어요 — 걷기를 포함해 주 150분이 기준이에요.`,
     fitness: `체력이 목표라 가벼운 무게로 ${reps}, 끝에 유산소 ${cardioMinutes.fitness}분을 붙였어요.`,
   }[answers.goal])
   const most = (kind: Kind) => {
