@@ -566,6 +566,8 @@ describe('속성: 증량·감량 제안 (v2.9 ⓪c)', () => {
           expect(v).toMatchObject({ bigStep: true, steps: 1 })
           expect(v.from).not.toBe(0)
           expect(c.sets.every((s) => s.reps >= c.x.repMin + c.x.span + 2)).toBe(true)
+          // 역방향이 아니면 다음 무게에서도 repMin회가 나오는 무게(e1RM)까지만
+          if (!c.x.inverse) expect(v.to).toBeLessThanOrEqual(Math.min(...c.sets.map((s) => s.weight * (1 + s.reps / 30))) / (1 + c.x.repMin / 30) + 1e-9)
         } else expect(v.bigStep).toBeUndefined()
       }
       if (v?.kind === 'down') expect(harder(v.from, v.to)).toBe(true)

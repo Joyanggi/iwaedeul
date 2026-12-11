@@ -9,7 +9,7 @@ import type {
   SessionMode,
   SettingRow,
 } from './types'
-import { completedSessions, doneSets, routineExerciseOfEntry } from './derive'
+import { completedSessions, doneSets, e1rm, routineExerciseOfEntry } from './derive'
 import { isWeeklyRoutine } from './weekly'
 import type { SetRef } from './prefill' // 타입 전용 — prefill이 이 파일을 값으로 import하므로 순환 방지
 import { isCompoundExercise } from './plans'
@@ -34,7 +34,7 @@ import {
  * | 〃 | 모든 작업 세트 ≥ repMax, 기록된 RIR 모두 ≥ 3 | 2단위(10% 이내로 자름) |
  * | 초보(12회째까지) | 1회 모든 세트 ≥ repMax | 1단위 (repMax+2 이상이면 2단위, 10% 이내) |
  * | 그 뒤 | 복합 1회 / 고립 2회 연속 모든 세트 ≥ repMax | 1단위 |
- * | 공통 | 1단위가 지금 무게의 10% 초과 | 증량 대신 횟수 쌓기 — 모든 세트 ≥ repMax + 2면 그때 1단위(0kg은 늘 횟수 쌓기) |
+ * | 공통 | 1단위가 지금 무게의 10% 초과 | 증량 대신 횟수 쌓기 — 모든 세트 ≥ repMax + 2면 그때 1단위(0kg은 늘 횟수 쌓기). 단 다음 무게가 e1RM으로 본 repMin회 무게를 넘으면 횟수 쌓기 |
  * | 공통 | 1회, 작업 세트 절반 이상 < repMin | 같은 무게 유지 |
  * | 공통(무게 찾기 제외) | 2회 연속 위 조건 | 감량: repMin을 채운 가장 최근 무게, 없으면 약 −10% |
  * | 공통 | 마지막 세트 하나만 repMin보다 1회 모자람 | 미달로 세지 않음 |
@@ -105,7 +105,8 @@ export type HoldReason =
   | { kind: 'sets'; done: number; planned: number; mode: SessionMode } // 전 세트 상단, 세트 부족
   | { kind: 'finding'; record: number } // 무게 찾기 구간 (그 종목 n회째)
   | { kind: 'confirm'; reps: number[] } // 고립 종목, 초보 구간 뒤 — 한 번 더 채우면 제안
-  | { kind: 'reps-first'; reps: number[]; from: number; to: number } // 1단위가 지금 무게의 10% 초과 — 횟수 먼저
+  /** 1단위가 지금 무게의 10% 초과 — 횟수 먼저. tooFar: 횟수는 쌓였지만 다음 무게에서 repMin회가 안 나올 만큼 멀다 */
+  | { kind: 'reps-first'; reps: number[]; from: number; to: number; tooFar?: true }
   /** 작업 세트 절반 이상이 repMin 미만 (1회) — 같은 무게로 회차별 목표 min(지난 횟수 + 1, repMax). 쉰 시간이 짧았으면 shortRest */
   | { kind: 'short'; reps: number[]; repMin: number; targets: number[]; shortRest?: true }
 
@@ -265,7 +266,13 @@ export function judgeProgression(args: {
   if (one === null) return { kind: 'up', from, to: null, basis, steps: 1, reps: shown }
   if (!withinStep(from, one)) {
     // 10% 상한이 증량을 영영 막지 않게: 횟수가 repMax + 2까지 쌓이면 1단위. 0kg은 늘 횟수 쌓기(지휘자 결정)
-    if (from !== 0 && allReach(sets, repMax + BIG_STEP_EXTRA_REPS)) return { kind: 'up', from, to: one, basis, steps: 1, reps: shown, bigStep: true }
+    if (from !== 0 && allReach(sets, repMax + BIG_STEP_EXTRA_REPS)) {
+      // 다음 무게에서도 목표 하단(repMin)회가 나오게: 가장 약한 세트의 e1RM(Epley)으로 repMin회 무게를 넘지 않을 때만.
+      // 역방향(보조)은 숫자가 클수록 쉬워 e1RM이 맞지 않아 보지 않는다
+      const reachable = Math.min(...sets.map((s) => e1rm(s.weight, s.reps))) / (1 + repMin / 30)
+      if (scale.inverse || one <= reachable + 1e-9) return { kind: 'up', from, to: one, basis, steps: 1, reps: shown, bigStep: true }
+      return { kind: 'hold', from, reason: { kind: 'reps-first', reps, from, to: one, tooFar: true } }
+    }
     return { kind: 'hold', from, reason: { kind: 'reps-first', reps, from, to: one } }
   }
   const two = steps === 2 ? nextWeightForProgression(one, scale) : null
@@ -294,6 +301,7 @@ export function holdReasonText(reason: HoldReason, inverse = false): string {
     case 'confirm':
       return `지난번 모든 세트 ${repsText(reason.reps)} 했어요. 한 번 더 채우면 증량을 제안할게요`
     case 'reps-first':
+      if (reason.tooFar) return `지난번 모든 세트 ${repsText(reason.reps)} 했어요. 다음 무게(${kgText(reason.to, inverse)})와 차이가 커서, 지금 무게로 횟수를 더 쌓아 보세요`
       // 0kg은 10%가 0이라 늘 여기 온다 — "지금 무게의 10%"는 말이 안 되니 무게만 말한다
       return `지난번 모든 세트 ${repsText(reason.reps)} 했어요. ${reason.from === 0 ? '지금 무게가 0kg이라' : `한 단계(${kgText(reason.to, inverse)})는 지금 무게의 10%가 넘어서`}, 횟수를 1~2회 더 쌓아 보세요`
     case 'short':

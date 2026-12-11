@@ -155,6 +155,18 @@ describe('공통 — 10% 상한', () => {
     const off = buildPrefill({ sessions: maturedHistory(last), routine: ROUTINE, recordKey: key, routineExercise: re, hints: false })
     expect(defaultSetFor(off, 0, re)).toMatchObject({ weight: 20, reps: over })
   })
+  it('10% 출구도 다음 무게가 e1RM으로 본 repMin회 무게를 넘으면 횟수 쌓기 — 경계(20kg × 14회, repMin 8 → 23.16kg)', () => {
+    // e1RM 20 × (1 + 14/30) = 29.33 → 8회 무게 29.33 / (1 + 8/30) = 23.16
+    expect(judge(S(20, [14, 14, 14]), MATURE, { scale: { step: 2.5, ladder: [20, 23] } })).toMatchObject({ kind: 'up', to: 23, bigStep: true })
+    expect(judge(S(20, [14, 14, 14]), MATURE, { scale: { step: 2.5, ladder: [20, 23.5] } }))
+      .toEqual({ kind: 'hold', from: 20, reason: { kind: 'reps-first', reps: [14, 14, 14], from: 20, to: 23.5, tooFar: true } })
+    // 가장 약한 세트로 본다: 한 세트만 14회면(나머지 15회) 그 세트가 기준
+    expect(judge(S(20, [15, 15, 14]), MATURE, { scale: { step: 2.5, ladder: [20, 23.5] } })).toMatchObject({ reason: { tooFar: true } })
+    // 성긴 사다리 5 → 20kg, 2.5kg 덤벨 → 5kg
+    expect(judge(S(5, [14, 14, 14]), MATURE, { scale: { step: 2.5, ladder: [5, 20] } })).toMatchObject({ kind: 'hold', reason: { kind: 'reps-first', to: 20, tooFar: true } })
+    expect(judge(S(2.5, [14, 14, 14]), MATURE)).toMatchObject({ kind: 'hold', reason: { kind: 'reps-first', to: 5, tooFar: true } })
+    expect(holdReasonText({ kind: 'reps-first', reps: [14, 14, 14], from: 5, to: 20, tooFar: true })).toBe('지난번 모든 세트 14회씩 했어요. 다음 무게(20kg)와 차이가 커서, 지금 무게로 횟수를 더 쌓아 보세요')
+  })
   it('2단위 자르기는 그대로 — 2단위를 원해도 10%를 넘는 1단위는 한 단계만', () => {
     expect(judge(S(20, [14, 14, 14]), P(2))).toMatchObject({ kind: 'up', to: 22.5, steps: 1, basis: 'novice', bigStep: true })
     expect(judge(S(20, [14, 14, 14], 3), [])).toMatchObject({ kind: 'up', to: 22.5, steps: 1, basis: 'finding', bigStep: true })
@@ -291,7 +303,7 @@ describe('문구 — 근거 + 제안 + 선택권, "실패"·"~해야" 없음', (
   it('새 문구 어디에도 "실패"·"해야"가 없다', () => {
     const verdicts: ProgressionVerdict[] = [
       ...(['finding', 'confirm', 'reps-first', 'short'] as const).map((kind): ProgressionVerdict => ({
-        kind: 'hold', from: 60, reason: { kind, record: 1, reps: [8, 7, 6], from: 60, to: 62.5, repMin: 8, targets: [8, 8, 7], shortRest: true } as unknown as HoldReason,
+        kind: 'hold', from: 60, reason: { kind, record: 1, reps: [8, 7, 6], from: 60, to: 62.5, repMin: 8, targets: [8, 8, 7], shortRest: true, tooFar: kind === 'reps-first' ? true : undefined } as unknown as HoldReason,
       })),
       { kind: 'down', from: 60, to: 55, repMin: 8 },
       ...(['finding', 'novice', 'compound', 'isolation'] as const).map((basis): ProgressionVerdict => ({ kind: 'up', from: 60, to: 62.5, basis, steps: 1, reps: [12] })),
