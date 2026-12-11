@@ -45,7 +45,6 @@ export type RestProgress = { remaining: number; total: number }
 export type WorkoutActivity = { sessionId: string; started: number; title: string; detail: string; restEnd: number | null }
 export const showWorkoutActivity = (a: WorkoutActivity) =>
   device?.showWorkoutActivity?.(a.sessionId, a.started, a.title, a.detail, a.restEnd) ?? Promise.resolve(false)
-export const supportsWorkoutActivity = typeof device?.showWorkoutActivity === 'function'
 /** sessionId를 빼면 남은 표시를 모두 내린다 */
 export const endWorkoutActivity = (sessionId?: string) => device?.endWorkoutActivity?.(sessionId ?? null) ?? Promise.resolve()
 

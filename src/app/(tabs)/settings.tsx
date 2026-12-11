@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router'
-import { useState } from 'react'
 import { Alert, Switch, View } from 'react-native'
 import { todayLocal } from '../../core/dates'
 import { phaseReadiness } from '../../core/phaseReadiness'
@@ -7,7 +6,6 @@ import { BAR_OPTIONS_KG, PLATE_BAR_KEY, PLATE_KINDS_KEY, PLATES_KG, readPlateSet
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
 import type { Phase } from '../../core/types'
 import { readReturnPreference, RETURN_PROFILE_KEY, RETURN_RECOMMENDATIONS_KEY, returnProfiles } from '../../core/returnPreference'
-import { GuideSheet } from '../../onboarding/GettingStarted'
 import { HealthPanel } from '../../settings/HealthPanel'
 import { HabitRemindersPanel } from '../../settings/HabitRemindersPanel'
 import { AccountDeletion, AccountPanel } from '../../settings/AccountPanel'
@@ -25,7 +23,6 @@ export default function SettingsScreen() {
   const t = useTheme()
   const { tables } = useRecords()
   const cloud = useCloudStatus()
-  const [showGuide, setShowGuide] = useState(false)
   if (!tables) return <Screen title="설정"><Text>설정을 여는 중입니다.</Text></Screen>
   const { settings, sessions } = tables
   const routine = pickActiveRoutine(tables.routines, settingValue<string | null>(settings, 'activeRoutineId', null))
@@ -48,9 +45,8 @@ export default function SettingsScreen() {
 
   return <Screen title="설정">
     <AccountPanel />
-    <Section title="운동과 도움말">
-      <ListRow title="루틴 관리" description={routine?.name} icon="routine" onPress={() => router.push('/routines')} />
-      <ListRow title="앱 사용법" icon="info" divider={false} onPress={() => setShowGuide(true)} />
+    <Section title="운동">
+      <ListRow title="루틴 관리" description={routine?.name} icon="routine" divider={false} onPress={() => router.push('/routines')} />
     </Section>
     <HabitRemindersPanel />
     <Section title="화면 테마">
@@ -119,7 +115,6 @@ export default function SettingsScreen() {
       }} />}
     </Panel></Section>}
     <HealthPanel />
-    {showGuide && <GuideSheet close={() => setShowGuide(false)} />}
     <AccountDeletion />
   </Screen>
 }
