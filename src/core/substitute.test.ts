@@ -11,7 +11,6 @@ import {
   weightForReps,
 } from './substitute'
 import { e1rm, muscleOfEntry, routineExerciseOfEntry, weeklyVolume } from './derive'
-import { exportMarkdown } from './exportMarkdown'
 import { progressionSuggestions } from './progression'
 import { buildScaleMap, formatProgression, nextWeightForProgression } from './weightScale'
 import { applySubstitute } from './sessionOps'
@@ -337,11 +336,11 @@ describe('applySubstitute', () => {
     expect(entry.substituteFor).toBe(ORIGIN_KEY)
   })
 
-  it('감각·보상작용을 원 종목에서 물려받지 않는다', () => {
+  it('종목 메모를 원 종목에서 물려받지 않는다', () => {
     const withNotes: Session = {
       ...fresh,
       entries: fresh.entries.map((e) =>
-        e.recordKey === ORIGIN_KEY ? { ...e, sensoryScore: 3 as const, compensation: '승모 개입' } : e,
+        e.recordKey === ORIGIN_KEY ? { ...e, sensoryNote: '승모 개입' } : e,
       ),
     }
     const entry = applySubstitute(withNotes, ORIGIN_KEY, {
@@ -350,8 +349,7 @@ describe('applySubstitute', () => {
       weight: 28,
       reps: 6,
     }).entries.find((e) => e.recordKey === SUB_KEY)!
-    expect(entry.sensoryScore).toBeUndefined()
-    expect(entry.compensation).toBe('없음')
+    expect(entry.sensoryNote).toBeUndefined()
   })
 })
 
@@ -384,18 +382,6 @@ describe('대체 수행의 분석 해석', () => {
     expect(found.some((p) => p.recordKey === ORIGIN_KEY)).toBe(false)
   })
 
-  it('내보내기에 원 종목을 함께 적는다', () => {
-    const md = exportMarkdown({
-      sessions: [sessionWithSubstitute({ weight: 40 })],
-      routine: ROUTINE,
-      catalog,
-      phase: 1,
-      range: { from: '2026-08-01', to: '2026-08-31' },
-    })
-    expect(md).toContain('(대체: 인클라인 프레스 — 자리 없음)')
-    // 그룹이 '?'로 빠지지 않는다 (원 종목 계획을 되짚으므로)
-    expect(md).toMatch(/### 스미스 인클라인 \(D1\/A\)/)
-  })
 })
 
 // ─── 어시스티드: 증량 방향이 반대 ───────────────────────

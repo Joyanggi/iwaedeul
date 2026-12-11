@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { NO_COMPENSATION } from './types'
 import { stripComments } from './sourceScan'
 
 /**
@@ -13,13 +12,6 @@ describe('X6 — 파괴적 동작의 시각 언어가 하나다', () => {
   it('주석 제거가 라벨을 지우지 않는다 (검사가 헛돌지 않게)', () => {
     expect(stripComments('/* 지워질 주석 */ <button>이 세션 삭제</button>')).toContain('이 세션 삭제')
     expect(stripComments('/* 이 세션 삭제 */')).not.toContain('이 세션 삭제')
-  })
-})
-
-describe('X9 — 비우기 버튼은 지울 것이 있을 때만 보인다', () => {
-  it('기준 상수가 실제로 그 값이다', () => {
-    // '없음'이 아닌 다른 값으로 바뀌면 조건도 함께 바뀌어야 한다
-    expect(NO_COMPENSATION).toBe('없음')
   })
 })
 

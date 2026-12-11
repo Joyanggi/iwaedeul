@@ -16,7 +16,6 @@ import {
   emptyDietDay,
   seedVariantChoices,
 } from './dietOps'
-import { dietSectionMarkdown } from './exportMarkdown'
 import { DIET_PLANS } from './testFixtures'
 import { validateDietPlan } from './validateDietPlan'
 import type { DietDay, DietPlan, DietSlot, SlotRecord } from './types'
@@ -103,14 +102,6 @@ describe('EE1 — 저녁 다리살 변형', () => {
       )
       expect(withVariants).toEqual(['lunch.chicken-2', 'dinner.chicken-3'])
     }
-  })
-
-  it('다리살을 고르면 내보내기에 이름·수량이 그대로 실린다', () => {
-    const day = fullDay(NEW)
-    day.slots.dinner = { ...day.slots.dinner, variantChoices: { 'chicken-3': 2 } }
-    expect(dietSectionMarkdown(NEW, day).join('\n')).toContain(
-      '단백질원: 닭다리살 320g · 그날 점심 오일·오후 아몬드 생략',
-    )
   })
 
   it('조건을 어기면 막지 않고 +274가 합계에 그대로 보인다 (오일·아몬드를 먹고 저녁 다리살)', () => {

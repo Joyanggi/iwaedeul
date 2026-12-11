@@ -1,10 +1,9 @@
 import { strengthRecordKeys } from './analysis'
 import type { BackupTables } from './backup'
-import { exportMarkdown } from './exportMarkdown'
 import { holdReasonText, judgesByRir, progressionVerdicts } from './progression'
 import { DEFAULT_ROUTINE_RULES } from './routineEdit'
 import { buildSession } from './sessionFactory'
-import { NO_COMPENSATION, makeRecordKey } from './types'
+import { makeRecordKey } from './types'
 import { buildScaleMap, isInverseKey } from './weightScale'
 import type { Exercise, RoutineDay, RoutineExercise, RoutineTemplate, Session, SessionEntry, SessionMode, SetRecord } from './types'
 
@@ -66,7 +65,7 @@ export const LEGACY: RoutineTemplate & { program?: string } = {
 }
 
 const machine = (id: string, name: string, extra: Partial<Exercise> = {}): Exercise => ({
-  id: exId(id), name, shortName: name, cueTip: '지어낸 큐', compensationSigns: ['반동'], ...extra,
+  id: exId(id), name, shortName: name, cueTip: '지어낸 큐', ...extra,
 })
 export const LEGACY_EXERCISES: Exercise[] = [
   machine('press', '테스트 프레스'), machine('fly', '테스트 플라이'), machine('lateral', '테스트 레터럴'),
@@ -85,7 +84,7 @@ function gSession(id: string, date: string, dayId: string, mode: SessionMode, en
       const own = makeRecordKey(exId(e.sub ?? e.id), dayId)
       const sets: SetRecord[] = e.sets.map(([weight, reps, rir]) => ({ weight, reps, done: true, doneAt: startedAt, ...(rir === undefined ? {} : { rir }) }))
       return {
-        recordKey: own, plannedOrder: i + 1, performedOrder: i + 1, firstSetAt: startedAt, sets, compensation: NO_COMPENSATION, skipped: false,
+        recordKey: own, plannedOrder: i + 1, performedOrder: i + 1, firstSetAt: startedAt, sets, skipped: false,
         ...(e.sensory === undefined ? {} : { sensoryScore: e.sensory }),
         ...(e.sub ? { substituteFor: makeRecordKey(exId(e.id), dayId) } : {}),
         ...(e.planned === undefined ? {} : { plannedSets: e.planned }),
@@ -110,7 +109,7 @@ export const LEGACY_SESSIONS: Session[] = [
     { id: 'press', sets: [[50, 12, 1], [50, 12, 1]], planned: 3, generated: 2 }, { id: 'fly', sets: [[30, 15, 2], [30, 15, 2]], planned: 2, generated: 2 },
     { id: 'lateral', sets: [[10, 20, 2], [10, 20, 2]], planned: 3, generated: 2 },
   ]),
-  // 정규 — RIR 범위 안(증량) / RIR 없음 / 무게 섞임(레터럴은 무게를 올리고 감각 1점 — Phase 2의 B그룹 복귀 경고 조건, 짐박스는 안내하지 않는다)
+  // 정규 — RIR 범위 안(증량) / RIR 없음 / 무게 섞임(레터럴은 무게를 올리고 옛 감각 1점 — v2.9 ⓪b부터 읽지 않는 값)
   gSession('g-1223', '2026-12-23', 'gymbox-push', 'normal', [
     { id: 'press', sets: [[60, 12, 1], [60, 12, 1], [60, 12, 1]], planned: 3, generated: 3 }, { id: 'fly', sets: [[30, 15], [30, 15]], planned: 2, generated: 2 },
     { id: 'lateral', sets: [[10, 20, 2], [12, 20, 2], [10, 20, 2]], planned: 3, generated: 3, sensory: 1 },
@@ -165,7 +164,7 @@ const LEGACY_PHASE = 0
 const NEXT_PHASE = 2
 
 /**
- * 짐박스 경로 골든 (PD0). 세션별 판정·내보내기·B그룹 차트 키·다음 세션 entry를 JSON 문자열로 낸다.
+ * 짐박스 경로 골든 (PD0). 세션별 판정·B그룹 차트 키·다음 세션 entry를 JSON 문자열로 낸다.
  * PR①: `LEGACY` 그대로의 지금 코드가 낸 값. PR②: `upgradeLegacyData`를 건 루틴 + 일반 코드가 **같은 값**을 내야 한다.
  */
 export function legacySnapshot(routine: RoutineTemplate, exercises: Exercise[], sessions: Session[] = LEGACY_SESSIONS): Record<string, string> {
@@ -174,10 +173,6 @@ export function legacySnapshot(routine: RoutineTemplate, exercises: Exercise[], 
 
   out.progressionVerdicts = stable(sessions.map((s) => [s.id, [...progressionVerdicts(s, routine, LEGACY_PHASE, undefined, catalog)].map(([key, v]) => [key, v, v.kind === 'hold' ? holdReasonText(v.reason) : null])]))
   out.strengthRecordKeys = stable(strengthRecordKeys(sessions, routine, { includeB: true }))
-
-  // 내보내기: 머리말(루틴 이름·범위)은 빼고 세션 부분만 — 시각은 시간대에 기대므로 가린다
-  const md = exportMarkdown({ sessions, routine, catalog, phase: LEGACY_PHASE, range: { from: '2026-12-01', to: '2027-01-31' } })
-  out.exportMarkdown = md.replace(/\[\d\d:\d\d–\d\d:\d\d, /g, '[시각, ')
 
   // 다음 세션: 적응이 끝난 뒤(2026-12-28·2027-01-21)의 오늘 Day 4개. 세트를 줄이지 않고 RIR 줄은 프리필이 무게를 올리지 않는다(`startWorkout`과 같은 인자)
   for (const [today, cut] of [['2026-12-28', '2026-12-27'], ['2027-01-21', '2027-01-20']] as const) {
@@ -189,8 +184,9 @@ export function legacySnapshot(routine: RoutineTemplate, exercises: Exercise[], 
         allowsZeroWeight: (id) => catalog.get(id)?.allowZeroWeight === true,
         preventPrefillIncrease: (line) => judgesByRir(routine, line),
       })
-      // 프리필의 지난 판정·증량 제안·B그룹 안내도 같이 — 짐박스는 B그룹 안내가 없고 판정은 저장된 plannedSets를 따른다
-      const prefill = [...prefills].map(([key, p]) => [key, p.lastVerdict, p.progression, p.bGroup])
+      // 프리필의 지난 판정·증량 제안도 같이 — 판정은 저장된 plannedSets를 따른다.
+      // 넷째 칸은 옛 B그룹 안내 자리다(v2.9 ⓪b에서 지웠다) — 골든 모양을 지키려고 빈 칸으로 둔다
+      const prefill = [...prefills].map(([key, p]) => [key, p.lastVerdict, p.progression, undefined])
       return [day.id, session.entries.map((e) => [e.recordKey, e.sets.map((s) => [s.weight, s.reps])]), prefill]
     }))
   }

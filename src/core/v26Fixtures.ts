@@ -1,7 +1,7 @@
 import { DEFAULT_PLAN_ANSWERS, buildPlan, planToRoutine } from './plans'
 import { BUNDLED_EXERCISES } from './seed'
 import { DEFAULT_ROUTINE_RULES } from './routineEdit'
-import { NO_COMPENSATION, makeRecordKey, recordDayIdOf } from './types'
+import { makeRecordKey, recordDayIdOf } from './types'
 import type { RoutineDay, RoutineTemplate, Session, SessionEntry, SessionMode, SetRecord } from './types'
 
 /** v2.6 WK0 골든·WK1 테스트가 같이 쓰는 지어낸 이력. 루틴만 바뀌면 같은 모양의 3주치가 나온다 */
@@ -33,7 +33,7 @@ export function sess(routine: RoutineTemplate, day: RoutineDay, date: string, o:
       const key = makeRecordKey(ex.exerciseId, recordDayIdOf(day))
       const base: SessionEntry = {
         recordKey: key, plannedOrder: ex.plannedOrder, performedOrder: i + 1, firstSetAt: startedAt,
-        sets, compensation: NO_COMPENSATION, skipped: false,
+        sets, skipped: false,
       }
       return o.sub && i === 0
         ? { ...base, recordKey: makeRecordKey('golden-substitute', recordDayIdOf(day)), substituteFor: key }
@@ -43,7 +43,7 @@ export function sess(routine: RoutineTemplate, day: RoutineDay, date: string, o:
     const ex = o.extraFrom.exercises.find((e) => !e.cardio)!
     entries.push({
       recordKey: makeRecordKey(ex.exerciseId, recordDayIdOf(o.extraFrom)), plannedOrder: 99, performedOrder: entries.length + 1,
-      firstSetAt: startedAt, extra: true, compensation: NO_COMPENSATION, skipped: false,
+      firstSetAt: startedAt, extra: true, skipped: false,
       sets: [{ weight: 30, reps: ex.repMin, done: true, doneAt: startedAt }],
     })
   }

@@ -50,7 +50,7 @@ describe('localizeExercise (한국어 표시 이름)', () => {
   }
   /** 옛 기기에 저장된 모양: 영어 이름 그대로 */
   const stored = (id: string, english: string): Exercise => ({
-    id, name: english, shortName: english, cueTip: '', compensationSigns: [], catalog: { primary: ['등'], aliases: [] },
+    id, name: english, shortName: english, cueTip: '', catalog: { primary: ['등'], aliases: [] },
   })
 
   for (const [id, [english, korean]] of Object.entries(FIVE)) {

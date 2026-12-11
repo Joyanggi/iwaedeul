@@ -122,7 +122,6 @@ describe('종목별 히스토리 (§5.3)', () => {
           plannedOrder: 99,
           performedOrder: 9,
           sets: [{ weight: 10, reps: 10, done: true }],
-          compensation: '없음',
           skipped: false,
         },
       ],

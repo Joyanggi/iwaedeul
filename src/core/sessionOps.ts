@@ -1,4 +1,4 @@
-import { NO_COMPENSATION, type CardioRecord, type RecordKey, type Session, type SessionEntry, type SetRecord } from './types'
+import { type CardioRecord, type RecordKey, type Session, type SessionEntry, type SetRecord } from './types'
 
 /**
  * 세션 변형 로직 — 순수 함수. store는 이걸 호출하고 저장만 담당한다.
@@ -174,7 +174,6 @@ export function applyAddExercise(
       reps: args.reps,
       done: false,
     })),
-    compensation: NO_COMPENSATION,
     skipped: false,
     extra: true,
   }
@@ -219,30 +218,16 @@ export function applySubstitute(
       reps: next.reps,
       done: false,
     })),
-    // 교체 시점에는 아직 수행하지 않았다. 감각·보상작용도 원 종목 것을 물려받지 않는다
+    // 교체 시점에는 아직 수행하지 않았다. 메모도 원 종목 것을 물려받지 않는다
     performedOrder: null,
     firstSetAt: undefined,
-    sensoryScore: undefined,
     sensoryNote: undefined,
     // 새 행의 무게는 앱의 복귀 무게가 아니다 (KK1)
     returnWeight: undefined,
     weekShift: undefined,
-    compensation: NO_COMPENSATION,
     // 통증도 원 종목 라인의 사실이다 (LL2)
     pain: undefined,
     skipped: false,
-  }))
-}
-
-/** B그룹 감각 점수 (§5.2). 같은 점수를 다시 누르면 해제한다 */
-export function applySensoryScore(
-  session: Session,
-  recordKey: RecordKey,
-  score: 0 | 1 | 2 | 3,
-): Session {
-  return mapEntry(session, recordKey, (entry) => ({
-    ...entry,
-    sensoryScore: entry.sensoryScore === score ? undefined : score,
   }))
 }
 
@@ -262,19 +247,4 @@ export function applyPain(
   pain: { note: string } | undefined,
 ): Session {
   return mapEntry(session, recordKey, (entry) => ({ ...entry, pain }))
-}
-
-/**
- * 보상작용. 빈 문자열로 만들 수 없다 — 루틴 문서가 빈칸을 금지한다.
- * 호출자는 serializeCompensation()의 결과를 넘기고, 그 함수가 "없음"을 보장한다.
- */
-export function applyCompensation(
-  session: Session,
-  recordKey: RecordKey,
-  compensation: string,
-): Session {
-  return mapEntry(session, recordKey, (entry) => ({
-    ...entry,
-    compensation: compensation.trim() === '' ? NO_COMPENSATION : compensation,
-  }))
 }

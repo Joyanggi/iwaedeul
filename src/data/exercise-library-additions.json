@@ -10,8 +10,7 @@
       "difficulty": "중급",
       "aliases": ["Pendulum Squat", "펜들럼 스쿼트"]
     },
-    "cueTip": "어깨와 등을 패드에 대고, 발바닥 전체로 발판을 누르며 일어난다.",
-    "compensationSigns": []
+    "cueTip": "어깨와 등을 패드에 대고, 발바닥 전체로 발판을 누르며 일어난다."
   },
   {
     "id": "iwaedeul-belt-squat",
@@ -24,8 +23,7 @@
       "difficulty": "중급",
       "aliases": ["Belt Squat", "힙 벨트 스쿼트"]
     },
-    "cueTip": "벨트를 골반에 채우고, 손잡이를 가볍게 잡은 채 엉덩이와 무릎을 굽혔다 편다.",
-    "compensationSigns": []
+    "cueTip": "벨트를 골반에 채우고, 손잡이를 가볍게 잡은 채 엉덩이와 무릎을 굽혔다 편다."
   },
   {
     "id": "iwaedeul-v-squat",
@@ -38,8 +36,7 @@
       "difficulty": "중급",
       "aliases": ["V Squat", "V스쿼트", "해머 브이 스쿼트"]
     },
-    "cueTip": "어깨 패드를 받친 채 발 전체로 발판을 누르고, 무릎을 발끝 방향으로 움직인다.",
-    "compensationSigns": []
+    "cueTip": "어깨 패드를 받친 채 발 전체로 발판을 누르고, 무릎을 발끝 방향으로 움직인다."
   },
   {
     "id": "iwaedeul-assisted-dip",
@@ -53,7 +50,6 @@
       "aliases": ["Assisted Dip", "어시스트 딥스", "보조 딥스"]
     },
     "cueTip": "보조 패드에 무릎을 얹고, 팔꿈치를 굽혔다 펴서 몸을 들어 올린다. 보조 중량이 클수록 동작이 쉬워진다.",
-    "compensationSigns": [],
     "inverseWeight": true
   },
   {
@@ -68,7 +64,6 @@
       "aliases": ["Bodyweight Squat", "에어 스쿼트"]
     },
     "cueTip": "발을 어깨너비로 두고 엉덩이를 뒤로 빼며 앉았다가, 발바닥 전체로 밀며 일어난다.",
-    "compensationSigns": [],
     "allowZeroWeight": true
   },
   {
@@ -83,7 +78,6 @@
       "aliases": ["Reverse Lunge", "뒤로 런지"]
     },
     "cueTip": "한 발을 뒤로 크게 딛고 뒷무릎이 바닥에 닿기 직전까지 내려갔다가, 앞발 뒤꿈치로 밀어 돌아온다.",
-    "compensationSigns": [],
     "allowZeroWeight": true
   },
   {
@@ -98,7 +92,6 @@
       "aliases": ["Glute Bridge", "힙 브릿지"]
     },
     "cueTip": "누워서 무릎을 세우고, 뒤꿈치로 바닥을 밀며 엉덩이를 들어 1초 멈춘다. 허리를 꺾지 않는다.",
-    "compensationSigns": [],
     "allowZeroWeight": true
   },
   {
@@ -113,7 +106,6 @@
       "aliases": ["Inverted Row", "오스트레일리안 풀업"]
     },
     "cueTip": "낮은 철봉이나 튼튼한 테이블 아래에 누워 몸을 일자로 두고, 가슴을 봉 쪽으로 당긴다. 발을 앞으로 뺄수록 어렵다.",
-    "compensationSigns": [],
     "allowZeroWeight": true
   },
   {
@@ -128,7 +120,6 @@
       "aliases": ["Knee Push-up", "니 푸시업"]
     },
     "cueTip": "무릎을 대고 머리부터 무릎까지 일자를 유지한 채 가슴이 바닥에 가까워질 때까지 내려간다.",
-    "compensationSigns": [],
     "allowZeroWeight": true
   },
   {
@@ -143,7 +134,6 @@
       "aliases": ["Pike Push-up"]
     },
     "cueTip": "엉덩이를 높이 들어 몸을 ㅅ자로 만들고, 정수리가 손 사이 바닥으로 향하게 내려갔다 민다.",
-    "compensationSigns": [],
     "allowZeroWeight": true
   },
   {
@@ -157,8 +147,7 @@
       "difficulty": "초급",
       "aliases": ["Dumbbell Romanian Deadlift", "덤벨 RDL"]
     },
-    "cueTip": "무릎을 살짝 굽힌 채 엉덩이를 뒤로 밀며 덤벨을 허벅지를 따라 내린다. 등은 끝까지 곧게.",
-    "compensationSigns": []
+    "cueTip": "무릎을 살짝 굽힌 채 엉덩이를 뒤로 밀며 덤벨을 허벅지를 따라 내린다. 등은 끝까지 곧게."
   },
   {
     "id": "iwaedeul-bulgarian-split-squat",
@@ -171,8 +160,7 @@
       "difficulty": "중급",
       "aliases": ["Bulgarian Split Squat"]
     },
-    "cueTip": "",
-    "compensationSigns": []
+    "cueTip": ""
   },
   {
     "id": "iwaedeul-underhand-seated-row",
@@ -185,7 +173,6 @@
       "difficulty": "초급",
       "aliases": ["Underhand Seated Cable Row", "리버스 그립 시티드 로우"]
     },
-    "cueTip": "",
-    "compensationSigns": []
+    "cueTip": ""
   }
 ]

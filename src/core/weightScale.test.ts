@@ -8,12 +8,11 @@ import {
   stepDown,
   stepUp,
 } from './weightScale'
-import { exportMarkdown } from './exportMarkdown'
 import { computeProgression, defaultSetFor, type RecordPrefill } from './prefill'
 import { progressionSuggestions } from './progression'
 import { ROUTINE, completedSession } from './testFixtures'
 import { makeRecordKey } from './types'
-import type { Exercise, ExerciseSetting } from './types'
+import type { ExerciseSetting } from './types'
 
 /** 실제 불규칙 스택 예시 — 2.5씩 가다 마지막에 6씩 뛴다 */
 const LADDER = [5, 10, 15, 20, 25, 30, 35, 41, 47]
@@ -191,57 +190,3 @@ describe('프리필', () => {
   })
 })
 
-describe('내보내기 Markdown', () => {
-  const catalog = new Map<string, Exercise>(
-    ROUTINE.days
-      .flatMap((d) => d.exercises)
-      .map((e) => [
-        e.exerciseId,
-        { id: e.exerciseId, name: e.exerciseId, shortName: e.exerciseId, cueTip: '', compensationSigns: [] },
-      ]),
-  )
-  const range = { from: '2026-08-01', to: '2026-08-31' }
-
-  /** 한 종목 블록만 떼어낸다 — 설정하지 않은 다른 A그룹 종목까지 검사하지 않도록 */
-  function section(md: string, exerciseId: string): string {
-    const rest = md.slice(md.indexOf(`### ${exerciseId} (`))
-    const end = rest.indexOf('\n###')
-    return end === -1 ? rest : rest.slice(0, end)
-  }
-
-  it('"다음: N kg로 증량"이 종목별 단위를 따른다', () => {
-    const sessions = [
-      completedSession({ dayId: 'd1', date: '2026-08-04', fullReps: true, weight: 40 }),
-    ]
-    const md = exportMarkdown({
-      sessions,
-      routine: ROUTINE,
-      catalog,
-      phase: 1,
-      range,
-      exerciseSettings: [{ recordKey: A_KEY, weightStepKg: 5 }],
-    })
-    expect(section(md, A_EXERCISE)).toContain('다음: 45kg로 증량')
-    // recordKey별 설정이다 — 설정하지 않은 같은 Day의 A그룹은 전역값(2.5)을 그대로 쓴다
-    expect(section(md, 'flat-chest-press')).toContain('다음: 42.5kg로 증량')
-  })
-
-  it('스택 최대는 "증량"이 아니라 그 사실을 적는다', () => {
-    const sessions = [
-      completedSession({ dayId: 'd1', date: '2026-08-04', fullReps: true, weight: 47 }),
-    ]
-    const md = exportMarkdown({
-      sessions,
-      routine: ROUTINE,
-      catalog,
-      phase: 1,
-      range,
-      exerciseSettings: [{ recordKey: A_KEY, weightLadderKg: LADDER }],
-    })
-    // LLM 분석이 존재하지 않는 무게를 전제하지 않도록 유지 + 사유를 적는다
-    const block = section(md, A_EXERCISE)
-    expect(block).toContain('스택 최대')
-    expect(block).toContain('다음: 47kg 유지')
-    expect(block).not.toMatch(/다음: (49\.5|null)/)
-  })
-})

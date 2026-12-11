@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  SENSORY_BUCKET_WEEKS,
-  sensoryTrend,
   strengthRecordKeys,
   strengthTrend,
   weeklyBars,
@@ -94,69 +92,6 @@ describe('A그룹 추이 (§5.4)', () => {
     ])
     // B그룹(레터럴·펙덱 등)은 없다
     expect(keys.some((k) => k.startsWith('lateral-raise'))).toBe(false)
-  })
-})
-
-describe('B그룹 감각 점수 추이 (§5.4)', () => {
-  function withSensory(date: string, scores: Record<string, 0 | 1 | 2 | 3>): Session {
-    const base = completedSession({ dayId: 'd2', date })
-    return {
-      ...base,
-      entries: base.entries.map((e) =>
-        scores[e.recordKey] !== undefined ? { ...e, sensoryScore: scores[e.recordKey] } : e,
-      ),
-    }
-  }
-
-  it('4주 단위로 묶어 평균을 낸다', () => {
-    const sessions = [
-      withSensory(week(0), { 'rear-delt-fly@d2': 1 }),
-      withSensory(week(1), { 'rear-delt-fly@d2': 3 }),
-      // 5주차 = 다음 구간
-      withSensory(week(4), { 'rear-delt-fly@d2': 2 }),
-    ]
-    const t = sensoryTrend(sessions, ROUTINE, week(4))
-    expect(t.buckets).toHaveLength(2)
-    expect(t.buckets[0].scores['rear-delt-fly@d2']).toBe(2) // (1+3)/2
-    expect(t.buckets[0].counts['rear-delt-fly@d2']).toBe(2)
-    expect(t.buckets[1].scores['rear-delt-fly@d2']).toBe(2)
-    expect(SENSORY_BUCKET_WEEKS).toBe(4)
-  })
-
-  it('감각 점수가 입력되지 않은 종목은 대상에서 뺀다', () => {
-    const t = sensoryTrend([withSensory(week(0), { 'rear-delt-fly@d2': 2 })], ROUTINE, week(0))
-    expect(t.recordKeys).toEqual(['rear-delt-fly@d2'])
-  })
-
-  it('A그룹은 감각 점수 대상이 아니다', () => {
-    // 데이터에 실수로 들어가 있어도 차트에 넣지 않는다 (§5.2 B그룹만)
-    const s = withSensory(week(0), { 'lat-pulldown@d2': 3 })
-    expect(sensoryTrend([s], ROUTINE, week(0)).recordKeys).toEqual([])
-  })
-
-  it('평균 1점 이하 + 2회 이상 입력이면 "약한 종목"으로 잡는다', () => {
-    // §5.4 "계속 0인 종목" 탐지. 1회만 낮은 것은 우연일 수 있어 제외한다
-    const sessions = [
-      withSensory(week(0), { 'rear-delt-fly@d2': 0, 'curl@d2': 0 }),
-      withSensory(week(1), { 'rear-delt-fly@d2': 1 }),
-    ]
-    const t = sensoryTrend(sessions, ROUTINE, week(1))
-    expect(t.weak.map((w) => w.recordKey)).toEqual(['rear-delt-fly@d2'])
-    expect(t.weak[0]).toMatchObject({ average: 0.5, count: 2 })
-  })
-
-  it('0점은 유효한 기록이다 (미입력과 구분)', () => {
-    const sessions = [
-      withSensory(week(0), { 'rear-delt-fly@d2': 0 }),
-      withSensory(week(1), { 'rear-delt-fly@d2': 0 }),
-    ]
-    const t = sensoryTrend(sessions, ROUTINE, week(1))
-    expect(t.buckets[0].scores['rear-delt-fly@d2']).toBe(0)
-    expect(t.weak[0].average).toBe(0)
-  })
-
-  it('기록이 없으면 빈 결과', () => {
-    expect(sensoryTrend([], ROUTINE, MON)).toEqual({ buckets: [], recordKeys: [], weak: [] })
   })
 })
 

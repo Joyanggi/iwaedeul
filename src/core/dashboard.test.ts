@@ -325,16 +325,11 @@ describe('증량 배지 — 홈과 요약이 같은 함수를 쓴다 (§5.1 · �
   const atMax = (dayId: string, date: string): Session =>
     completedSession({ dayId, date, fullReps: true })
 
-  it('A그룹에서 모든 세트 상단 도달 + 보상작용 없음이면 제안한다', () => {
+  it('A그룹에서 모든 세트 상단 도달이면 제안한다', () => {
     const s = atMax('d2', MON)
     const out = progressionSuggestions(s, ROUTINE, 0)
     expect(out.map((p) => p.exerciseId).sort()).toEqual(['lat-pulldown', 'seated-cable-row'])
     expect(out[0]).toMatchObject({ from: 40, to: 42.5 })
-  })
-
-  it('보상작용이 있으면 제안하지 않는다', () => {
-    const s = completedSession({ dayId: 'd2', date: MON, fullReps: true, compensation: '상체가 크게 젖혀짐' })
-    expect(progressionSuggestions(s, ROUTINE, 0)).toEqual([])
   })
 
   it('Phase 0에서도 활성이다 (v2.4)', () => {

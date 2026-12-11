@@ -17,9 +17,6 @@
   "src/core/v113.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
-    },
-    "no-regex-spaces": {
-      "count": 2
     }
   },
   "src/core/v116.test.ts": {

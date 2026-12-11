@@ -3,13 +3,10 @@ import { buildSession } from './sessionFactory'
 import {
   entryWeightLine,
   modeAdjustFor,
-  resolveSessionAdjust,
   returnStepText,
   returnWeightFor,
   returnWeightRuleOf,
-  sessionAdjustText,
   sessionReturnRirText,
-  sessionSetPlan,
 } from './setPlan'
 import { returnStepFor, suggestNextDay } from './suggestNextDay'
 import { holdReasonText } from './progression'
@@ -18,14 +15,11 @@ import { applySubstitute, applyAddExercise } from './sessionOps'
 import { applyDayChange } from './dayChange'
 import { stripComments } from './sourceScan'
 import { dayGapNotice, dayLastDone, lastDoneText, sessionDayGapLine, staleDaysLine } from './dayGap'
-import { exportMarkdown, sessionToMarkdown } from './exportMarkdown'
 import { validateRoutine } from './validateRoutine'
-import { DIET_PLANS, ROUTINE, completedSession } from './testFixtures'
+import { ROUTINE, completedSession } from './testFixtures'
 import EXERCISES from '../data/exercises.json'
 import { makeRecordKey } from './types'
 import type {
-  DietDay,
-  SlotRecord,
   Exercise,
   Phase,
   ReturnProtocolStep,
@@ -40,7 +34,6 @@ import type {
  * 이 파일의 describe는 작업별(KK1…)로 이어 붙는다.
  */
 
-const catalog = new Map<string, Exercise>((EXERCISES as Exercise[]).map((e) => [e.id, e]))
 const PHASE: Phase = 1
 const STEPS = ROUTINE.rules.returnProtocol
 const D1 = ROUTINE.days.find((d) => d.id === 'd1')!
@@ -228,20 +221,12 @@ describe('KK1', () => {
       expect(d.entries.every((e) => e.returnWeight === undefined)).toBe(true)
       expect(build('normal').entries.every((e) => e.returnWeight === undefined)).toBe(true)
     })
-    it('0kg 종목: D3 크런치(프리필 0) · 2단계·3단계 → 세트 무게 0, returnWeight 키 없음, 내보내기에 `무게:` 줄 없음', () => {
+    it('0kg 종목: D3 크런치(프리필 0) · 2단계·3단계 → 세트 무게 0, returnWeight 키 없음', () => {
       for (const i of [1, 2]) {
         const s = build('return', { day: D3, sessions: [], step: STEPS[i] })
         const e = s.entries.find((x) => x.recordKey === K_CRUNCH)!
         expect(e.sets.every((x) => x.weight === 0)).toBe(true)
         expect('returnWeight' in e).toBe(false)
-        const md = exportMarkdown({
-          sessions: [{ ...s, endedAt: '2026-10-07T20:00:00.000Z' }],
-          routine: ROUTINE,
-          catalog,
-          phase: PHASE,
-          range: { from: '2026-10-01', to: '2026-10-31' },
-        })
-        expect(md).not.toContain('무게:')
       }
     })
     it('기록 없는 종목: 이력 없는 D2 + 체중·startWeightPctBW → 세트 무게 = startEstimate 그대로, returnWeight 키 없음', () => {
@@ -391,9 +376,8 @@ describe('KK1', () => {
   })
 })
 
-
 // ═══ 골든 (KK 구현 전 · 이후 커밋에서 고치지 않는다) ═══
-// KK_EXPORT_BEFORE = v1.12 코드(커밋 609072f)의 exportMarkdown 출력. FIELD_1104 = 보고서 0절 11세션.
+// FIELD_1104 = 보고서 0절 11세션.
 
 // ─── FIELD_1104 픽스처 (KK 골든) ─────────────────────────
 // 보고서 0절의 11세션. 복귀 세션은 저장값 없음(JJ 이전 모양). 시각은 렌더 때 고정한다.
@@ -441,138 +425,10 @@ export function buildFieldSessions(): Session[] {
   })
 }
 
-/** 08-03~08-06 식단 나흘 + 08-12 슬롯 없는 레코드 1건 */
-export function buildFieldDiet(): DietDay[] {
-  const plan = DIET_PLANS.find((p) => p.id === 'cut-1800')!
-  const full = Object.fromEntries(
-    plan.slots.map((sl) => [sl.id, { checkedItemIds: sl.items.map((i) => i.id) }]),
-  ) as Record<string, SlotRecord>
-  const day = (date: string, slots: Record<string, SlotRecord>): DietDay => ({
-    date,
-    planId: plan.id,
-    isTrainingDay: true,
-    slots,
-  })
-  return [
-    day('2026-08-03', full),
-    day('2026-08-04', full),
-    day('2026-08-05', full),
-    day('2026-08-06', full),
-    day('2026-08-12', {}),
-  ]
-}
-
-export function renderFieldExport(): string {
-  return exportMarkdown({
-    sessions: buildFieldSessions(),
-    routine: ROUTINE,
-    catalog,
-    phase: PHASE,
-    range: { from: '2026-08-01', to: '2026-11-30' },
-    dietPlans: DIET_PLANS,
-    dietDays: buildFieldDiet(),
-  }).replace(/\[\d\d:\d\d–\d\d:\d\d, /g, '[시각, ')
-}
-
-
-/** v1.12 코드(609072f)로 뽑은 FIELD_1104 내보내기 전문 */
-export const KK_EXPORT_BEFORE: string = "# 운동 기록 2026-08-01 ~ 2026-11-30\n\n> 간격 = 앞 세트 체크 ~ 이 세트 체크. **수행 시간이 포함되므로 순수 휴식이 아니다.**\n> 첫 세트는 앞이 없어 생략한다. (`—`는 그 세트에 타임스탬프가 없는 옛 기록)\n> 식단 슬롯 마크 = 그 끼니 이행률(항목 영양 가중): ● 100% · ◕ 80% 이상 · ◐ 45% 이상 · ◔ 45% 미만 · ✗ 0%. 대체·안 먹음은 상세 줄에 적는다.\n> 식단 준수 = 기록한 슬롯 점수의 평균: ● 85% 이상 · ◐ 50% 이상 · ○ 50% 미만. 3슬롯 미만이면 판정하지 않고 \"기록 n/m슬롯\"으로 적는다.\n\n## 2026-08-03 (월) — Day 1 Push  [시각, 0분]\n수행 순서: 인클라인 프레스 → 펙덱 플라이 → 체스트프레스 → 숄더프레스 → 레터럴 레이즈 → 리어델트 → 푸쉬다운\n\n유산소: 유산소 마이마운틴 · 30분\n\n### 식단 — 감량 1,800 (구) · 훈련일 · 준수 ● 100% (단백질 추정 166g / 166g)\n- 슬롯: 아침 ● · 점심 ● · 오후 ● · 훈련 전 ● · 훈련 직후 ● · 저녁 ●\n\n## 2026-08-04 (화) — 운동 없음\n\n### 식단 — 감량 1,800 (구) · 훈련일 · 준수 ● 100% (단백질 추정 166g / 166g)\n- 슬롯: 아침 ● · 점심 ● · 오후 ● · 훈련 전 ● · 훈련 직후 ● · 저녁 ●\n\n## 2026-08-05 (수) — Day 3 하체 + 코어  [시각, 90분]\n수행 순서: 레그 익스텐션 → 레그 컬 → 몬스터 글루트 → 힙 어덕션 → 크런치 → 데드버그\n\n### 레그 익스텐션 (D3/A) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(15회) 미달 — 3세트 중 0세트 도달)\n\n### 레그 컬 (D3/A) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(15회) 미달 — 3세트 중 0세트 도달)\n\n### 몬스터 글루트 (D3/B) 40kg\n15 / 15 / 15\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 힙 어덕션 (D3/B) 40kg\n15 / 15 / 15\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 크런치 (D3/core) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 데드버그 (D3/core) 40kg\n10 / 10\n간격: 0:00\n보상작용: 없음\n\n유산소: 유산소 20분\n\n### 식단 — 감량 1,800 (구) · 훈련일 · 준수 ● 100% (단백질 추정 166g / 166g)\n- 슬롯: 아침 ● · 점심 ● · 오후 ● · 훈련 전 ● · 훈련 직후 ● · 저녁 ●\n\n## 2026-08-06 (목) — 운동 없음\n\n### 식단 — 감량 1,800 (구) · 훈련일 · 준수 ● 100% (단백질 추정 166g / 166g)\n- 슬롯: 아침 ● · 점심 ● · 오후 ● · 훈련 전 ● · 훈련 직후 ● · 저녁 ●\n\n## 2026-08-12 (수) — 운동 없음\n\n\n## 2026-08-26 (수) — Day 1 Push [복귀]  [시각, 90분]\n복귀 조정: 세트 −30% · 무게 −5% (공백 21일로 재계산) — 현재 루틴 계획 22세트 → 15세트 생성 · 완료 19세트\n수행 순서: 인클라인 프레스 → 펙덱 플라이 → 체스트프레스 → 숄더프레스 → 레터럴 레이즈 → 리어델트 → 푸쉬다운\n\n### 인클라인 프레스 (D1/A) 30kg\n10 / 10 / 10\n세트: 계획 4 → 복귀 조정 3 · 완료 3\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 30kg 유지 (반복 상단 도달 · 계획 4세트 중 3세트 · 복귀 세션)\n\n### 펙덱 플라이 (D1/B) 40kg\n12 / 12 / 12\n세트: 계획 3 → 복귀 조정 2 · 완료 3\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 체스트프레스 (D1/A) 25kg\n12 / 12\n세트: 계획 3 → 복귀 조정 2 · 완료 2\n간격: 0:00\n보상작용: 없음\n다음: 25kg 유지 (반복 상단 도달 · 계획 3세트 중 2세트 · 복귀 세션)\n\n### 숄더프레스 (D1/A) 20kg\n12 / 12\n세트: 계획 3 → 복귀 조정 2 · 완료 2\n간격: 0:00\n보상작용: 없음\n다음: 20kg 유지 (반복 상단 도달 · 계획 3세트 중 2세트 · 복귀 세션)\n\n### 레터럴 레이즈 (D1/B) 40kg\n12 / 12 / 12 / 12\n세트: 계획 4 → 복귀 조정 3 · 완료 4\n간격: 0:00 / 0:00 / 0:00\n보상작용: 없음\n\n### 리어델트 (D1/B) 40kg\n12 / 12\n세트: 계획 2 → 복귀 조정 1 · 완료 2\n간격: 0:00\n보상작용: 없음\n\n### 푸쉬다운 (D1/B) 40kg\n10 / 10 / 10\n세트: 계획 3 → 복귀 조정 2 · 완료 3\n간격: 0:00 / 0:00\n보상작용: 없음\n\n유산소: 유산소 20분\n\n\n## 2026-08-28 (금) — Day 3 하체 + 코어  [시각, 90분]\n수행 순서: 레그 익스텐션 → 레그 컬 → 몬스터 글루트 → 힙 어덕션 → 크런치 → 데드버그\n\n### 레그 익스텐션 (D3/A) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(15회) 미달 — 3세트 중 0세트 도달)\n\n### 레그 컬 (D3/A) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(15회) 미달 — 3세트 중 0세트 도달)\n\n### 몬스터 글루트 (D3/B) 40kg\n15 / 15 / 15\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 힙 어덕션 (D3/B) 40kg\n15 / 15 / 15\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 크런치 (D3/core) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 데드버그 (D3/core) 40kg\n10 / 10\n간격: 0:00\n보상작용: 없음\n\n유산소: 유산소 10분\n\n\n## 2026-09-21 (월) — Day 1 Push [복귀]  [시각, 90분]\n복귀 조정: 세트 −30% · 무게 −5% (공백 24일로 재계산) — 현재 루틴 계획 22세트 → 15세트 생성 · 완료 19세트\n수행 순서: 인클라인 프레스 → 펙덱 플라이 → 체스트프레스 → 숄더프레스 → 레터럴 레이즈 → 리어델트 → 푸쉬다운\n\n### 인클라인 프레스 (D1/A) 30kg\n10 / 9 / 10\n세트: 계획 4 → 복귀 조정 3 · 완료 3\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 30kg 유지 (반복 상단(10회) 미달 — 3세트 중 2세트 도달)\n\n### 펙덱 플라이 (D1/B) 40kg\n12 / 12 / 12\n세트: 계획 3 → 복귀 조정 2 · 완료 3\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 체스트프레스 (D1/A) 25kg\n12 / 12\n세트: 계획 3 → 복귀 조정 2 · 완료 2\n간격: 0:00\n보상작용: 없음\n다음: 25kg 유지 (반복 상단 도달 · 계획 3세트 중 2세트 · 복귀 세션)\n\n### 숄더프레스 (D1/A) 20kg\n12 / 12\n세트: 계획 3 → 복귀 조정 2 · 완료 2\n간격: 0:00\n보상작용: 없음\n다음: 20kg 유지 (반복 상단 도달 · 계획 3세트 중 2세트 · 복귀 세션)\n\n### 레터럴 레이즈 (D1/B) 40kg\n12 / 12 / 12 / 12\n세트: 계획 4 → 복귀 조정 3 · 완료 4\n간격: 0:00 / 0:00 / 0:00\n보상작용: 없음\n\n### 리어델트 (D1/B) 40kg\n12 / 12\n세트: 계획 2 → 복귀 조정 1 · 완료 2\n간격: 0:00\n보상작용: 없음\n\n### 푸쉬다운 (D1/B) 40kg\n10 / 10 / 10\n세트: 계획 3 → 복귀 조정 2 · 완료 3\n간격: 0:00 / 0:00\n보상작용: 없음\n\n유산소: 유산소 15분\n\n\n## 2026-09-22 (화) — Day 3 하체 + 코어  [시각, 90분]\n수행 순서: 레그 익스텐션 → 레그 컬 → 몬스터 글루트 → 힙 어덕션 → 크런치 → 데드버그\n\n### 레그 익스텐션 (D3/A) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(15회) 미달 — 3세트 중 0세트 도달)\n\n### 레그 컬 (D3/A) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(15회) 미달 — 3세트 중 0세트 도달)\n\n### 몬스터 글루트 (D3/B) 40kg\n15 / 15 / 15\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 힙 어덕션 (D3/B) 40kg\n15 / 15 / 15\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 크런치 (D3/core) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 데드버그 (D3/core) 40kg\n10 / 10\n간격: 0:00\n보상작용: 없음\n\n\n## 2026-10-06 (화) — Day 1 Push [복귀]  [시각, 90분]\n복귀 조정: 세트 −30% · 무게 −5% (공백 14일로 재계산) — 현재 루틴 계획 22세트 → 15세트 생성 · 완료 19세트\n수행 순서: 인클라인 프레스 → 펙덱 플라이 → 체스트프레스 → 숄더프레스 → 레터럴 레이즈 → 리어델트 → 푸쉬다운\n\n### 인클라인 프레스 (D1/A) 30kg\n13 / 10 / 10\n세트: 계획 4 → 복귀 조정 3 · 완료 3\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 30kg 유지 (반복 상단 도달 · 계획 4세트 중 3세트 · 복귀 세션)\n\n### 펙덱 플라이 (D1/B) 40kg\n12 / 12 / 12\n세트: 계획 3 → 복귀 조정 2 · 완료 3\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 체스트프레스 (D1/A) 25kg\n12 / 12\n세트: 계획 3 → 복귀 조정 2 · 완료 2\n간격: 0:00\n보상작용: 없음\n다음: 25kg 유지 (반복 상단 도달 · 계획 3세트 중 2세트 · 복귀 세션)\n\n### 숄더프레스 (D1/A) 20kg\n12 / 12\n세트: 계획 3 → 복귀 조정 2 · 완료 2\n간격: 0:00\n보상작용: 없음\n다음: 20kg 유지 (반복 상단 도달 · 계획 3세트 중 2세트 · 복귀 세션)\n\n### 레터럴 레이즈 (D1/B) 40kg\n12 / 12 / 12 / 12\n세트: 계획 4 → 복귀 조정 3 · 완료 4\n간격: 0:00 / 0:00 / 0:00\n보상작용: 없음\n\n### 리어델트 (D1/B) 40kg\n12 / 12\n세트: 계획 2 → 복귀 조정 1 · 완료 2\n간격: 0:00\n보상작용: 없음\n\n### 푸쉬다운 (D1/B) 40kg\n10 / 10 / 10\n세트: 계획 3 → 복귀 조정 2 · 완료 3\n간격: 0:00 / 0:00\n보상작용: 없음\n\n유산소: 유산소 20분\n\n\n## 2026-10-07 (수) — Day 3 하체 + 코어  [시각, 90분]\n수행 순서: 레그 익스텐션 → 레그 컬 → 몬스터 글루트 → 힙 어덕션 → 크런치 → 데드버그\n\n### 레그 익스텐션 (D3/A) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(15회) 미달 — 3세트 중 0세트 도달)\n\n### 레그 컬 (D3/A) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(15회) 미달 — 3세트 중 0세트 도달)\n\n### 몬스터 글루트 (D3/B) 40kg\n15 / 15 / 15\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 힙 어덕션 (D3/B) 40kg\n15 / 15 / 15\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 크런치 (D3/core) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 데드버그 (D3/core) 40kg\n10 / 10\n간격: 0:00\n보상작용: 없음\n\n유산소: 유산소 20분\n\n\n## 2026-10-16 (금) — Day 2 Pull  [시각, 90분]\n수행 순서: 암 풀다운 → 랫풀다운 → 시티드 로우 → 리어델트 → 레터럴 레이즈 → 컬\n\n### 암 풀다운 (D2/B) 40kg\n15 / 15\n간격: 0:00\n보상작용: 없음\n\n### 랫풀다운 (D2/A) 40kg\n8 / 8 / 8 / 8\n간격: 0:00 / 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(12회) 미달 — 4세트 중 0세트 도달)\n\n### 시티드 로우 (D2/A) 40kg\n8 / 8 / 8 / 8\n간격: 0:00 / 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(12회) 미달 — 4세트 중 0세트 도달)\n\n### 리어델트 (D2/B) 40kg\n12 / 12 / 12 / 12\n간격: 0:00 / 0:00 / 0:00\n보상작용: 없음\n\n### 레터럴 레이즈 (D2/B) 40kg\n12 / 12\n간격: 0:00\n보상작용: 없음\n\n### 컬 (D2/B) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n\n유산소: 유산소 19분\n\n\n## 2026-10-29 (목) — Day 3 하체 + 코어  [시각, 90분]\n수행 순서: 레그 익스텐션 → 레그 컬 → 몬스터 글루트 → 힙 어덕션 → 크런치 → 데드버그\n\n### 레그 익스텐션 (D3/A) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(15회) 미달 — 3세트 중 0세트 도달)\n\n### 레그 컬 (D3/A) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(15회) 미달 — 3세트 중 0세트 도달)\n\n### 몬스터 글루트 (D3/B) 40kg\n15 / 15 / 15\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 힙 어덕션 (D3/B) 40kg\n15 / 15 / 15\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 크런치 (D3/core) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 데드버그 (D3/core) 40kg\n10 / 10\n간격: 0:00\n보상작용: 없음\n\n\n## 2026-11-04 (수) — Day 1 Push  [시각, 90분]\n수행 순서: 인클라인 프레스 → 펙덱 플라이 → 체스트프레스 → 숄더프레스 → 레터럴 레이즈 → 리어델트 → 푸쉬다운\n\n### 인클라인 프레스 (D1/A) 30kg\n10 / 10 / 10 / 10\n간격: 0:00 / 0:00 / 0:00\n보상작용: 없음\n다음: 32.5kg로 증량\n\n### 펙덱 플라이 (D1/B) 40kg\n12 / 12 / 12\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 체스트프레스 (D1/A) 30kg\n11 / 6 / 7\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 30kg 유지 (반복 상단(12회) 미달 — 3세트 중 0세트 도달)\n\n### 숄더프레스 (D1/A) 20kg\n12 / 8 / 8\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 20kg 유지 (반복 상단(12회) 미달 — 3세트 중 1세트 도달)\n\n### 레터럴 레이즈 (D1/B) 40kg\n12 / 12 / 12 / 12\n간격: 0:00 / 0:00 / 0:00\n보상작용: 없음\n\n### 리어델트 (D1/B) 40kg\n12 / 12\n간격: 0:00\n보상작용: 없음\n\n### 푸쉬다운 (D1/B) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n\n유산소: 유산소 16분\n"
-
-describe('KK 골든', () => {
-  it('FIELD_1104 픽스처는 11세션 · 식단 5건이고 KK_EXPORT_BEFORE는 11세션 날짜를 모두 담는다', () => {
-    const sessions = buildFieldSessions()
-    expect(sessions).toHaveLength(11)
-    expect(buildFieldDiet()).toHaveLength(5)
-    for (const s of sessions) expect(KK_EXPORT_BEFORE).toContain(`## ${s.date} `)
-  })
-})
 
 // ─── KK2 ─────────────────────────────────────────────────
 
 describe('KK2', () => {
-  const END = '2026-10-07T19:30:00.000Z'
-  /** 전 행 체크 + 수행한 것으로 (내보내기 본문은 performedOrder가 있는 종목만 쓴다) */
-  const done = (s: Session): Session => ({
-    ...s,
-    endedAt: END,
-    entries: s.entries.map((e) => ({
-      ...e,
-      performedOrder: e.plannedOrder,
-      firstSetAt: '2026-10-07T18:20:00.000Z',
-      sets: e.sets.map((x) => ({ ...x, done: true })),
-    })),
-  })
-  const stepRun = (i: number) => done(build('return', { step: STEPS[i] }))
-  const md = (s: Session, sessions?: Session[]) =>
-    sessionToMarkdown(s, ROUTINE, catalog, PHASE, undefined, sessions).split('\n')
-  const next = (lines: string[]) => lines[lines.findIndex((l) => l.startsWith('## 2026-10-07')) + 1]
-  /** JJ 이전 모양: 저장값(modeAdjust·plannedSets·returnWeight) 없음 */
-  const stripNew = (s: Session): Session => {
-    const { modeAdjust: _m, ...rest } = s
-    void _m
-    return {
-      ...rest,
-      entries: s.entries.map((e) => {
-        const { plannedSets: _p, returnWeight: _r, ...r } = e
-        void _p
-        void _r
-        return r
-      }),
-    }
-  }
-  const prior = (daysBefore: number): Session[] => {
-    const d = new Date(Date.UTC(2026, 9, 7) - daysBefore * 86400000).toISOString().slice(0, 10)
-    return [completedSession({ dayId: 'd1', date: d, weight: 40 })]
-  }
-  const TAIL = ' — 계획 22세트 → 15세트 생성 · 완료 15세트'
-
-  describe('헤더', () => {
-    it('KK 이후 복귀 1단계 → 세트 −30% · 무게 유지 · 반복 3회 남기기', () => {
-      expect(next(md(stepRun(0)))).toBe(`복귀 조정: 세트 −30% · 무게 유지 · 반복 3회 남기기${TAIL}`)
-    })
-    it('KK 이후 복귀 2단계 → 무게 한 단계 내림', () => {
-      expect(
-        next(md(stepRun(1))).startsWith('복귀 조정: 세트 −40% · 무게 한 단계 내림 · 반복 3회 남기기 — 계획 22세트'),
-      ).toBe(true)
-    })
-    it('KK 이후 복귀 3단계 → 무게 −20% (기구 무게로 내림) · 반복 4회', () => {
-      expect(
-        next(md(stepRun(2))).startsWith(
-          '복귀 조정: 세트 −50% · 무게 −20% (기구 무게로 내림) · 반복 4회 남기기 — 계획 22세트',
-        ),
-      ).toBe(true)
-    })
-    it('v1.12 모양(modeAdjust {-30,-5} + plannedSets) → 무게 −5% (당시 규칙)', () => {
-      const s = { ...stepRun(0), modeAdjust: { setPct: -30, weightPct: -5 } }
-      expect(next(md(s))).toBe(`복귀 조정: 세트 −30% · 무게 −5% (당시 규칙)${TAIL}`)
-    })
-    it('JJ 이전 모양(저장값 없음, 21일 전) → (당시 규칙) (공백 21일로 재계산)', () => {
-      expect(next(md(stripNew(stepRun(0)), prior(21)))).toBe(
-        '복귀 조정: 세트 −30% · 무게 −5% (당시 규칙) (공백 21일로 재계산) — 현재 루틴 계획 22세트 → 15세트 생성 · 완료 15세트',
-      )
-    })
-    it('JJ 이전 모양, 공백 28일 → 옛 경계로 세트 −40% · 무게 −10% (당시 규칙)', () => {
-      expect(
-        next(md(stripNew(stepRun(0)), prior(28))).startsWith(
-          '복귀 조정: 세트 −40% · 무게 −10% (당시 규칙) (공백 28일로 재계산)',
-        ),
-      ).toBe(true)
-    })
-    it('JJ 이전 모양 + 루틴 사본의 returnProtocol을 []로 → 결과가 같다 (되짚기가 현재 루틴을 읽지 않는다)', () => {
-      const empty = { ...ROUTINE, rules: { ...ROUTINE.rules, returnProtocol: [] } } as RoutineTemplate
-      const s = stripNew(stepRun(0))
-      const a = sessionToMarkdown(s, ROUTINE, catalog, PHASE, undefined, prior(21))
-      const b = sessionToMarkdown(s, empty, catalog, PHASE, undefined, prior(21))
-      expect(b).toBe(a)
-    })
-    it('디로드(저장·되짚기)·step 없는 복귀는 JJ 문자열 그대로', () => {
-      const dl = done(build('deload'))
-      expect(next(md(dl))).toMatch(/^디로드 조정: 세트 −50% — /)
-      expect(next(md(stripNew(dl), prior(21)))).toMatch(/^디로드 조정: 세트 −50% \(재계산\) — /)
-      expect(next(md(done(build('return'))))).toMatch(/^복귀 조정: 없음 — /)
-    })
-  })
-
   describe('entryWeightLine', () => {
     const incline = (step: number, w: number) => {
       const s = build('return', { step: STEPS[step] })
@@ -599,13 +455,6 @@ describe('KK2', () => {
       expect(entryWeightLine({ ...incline(1, 40), substituteFor: K_INCLINE }, 'return')).toBeUndefined()
       expect(entryWeightLine({ ...incline(1, 40), extra: true }, 'return')).toBeUndefined()
       expect(entryWeightLine(incline(1, 40), 'normal')).toBeUndefined()
-    })
-    it('종목 블록 순서(2단계): 반복 줄 → 세트: → 무게: → 간격: → 보상작용:', () => {
-      const lines = md(stepRun(1))
-      const i = lines.findIndex((l) => l.startsWith('### 인클라인'))
-      const kinds = lines.slice(i + 2, i + 6).map((l) => l.split(':')[0])
-      expect(lines[i + 1]).toMatch(/^[\d / ]+$/)
-      expect(kinds).toEqual(['세트', '무게', '간격', '보상작용'])
     })
   })
 
@@ -634,28 +483,12 @@ describe('KK2', () => {
     })
   })
 
-  describe('종료 시트 = 내보내기', () => {
-    it('sessionAdjustText 한 줄이 내보내기 헤더 다음 줄과 같다 (KK 1단계)', () => {
-      const s = stepRun(0)
-      const adjust = resolveSessionAdjust(s, ROUTINE, [s])
-      const plan = sessionSetPlan(s, ROUTINE, adjust)
-      expect(sessionAdjustText(s, plan, adjust)).toBe(next(md(s)))
-    })
-  })
-
   describe('소스 스캔', () => {
     const raw = import.meta.glob(
-      ['/src/core/exportMarkdown.ts', '/src/core/setPlan.ts'],
+      ['/src/core/setPlan.ts'],
       { query: '?raw', import: 'default', eager: true },
     ) as Record<string, string>
     const src = (name: string) => stripComments(raw[name])
-    it('exportMarkdown.ts·ExerciseCard.tsx·HomeScreen.tsx에 남기기·당시 규칙·한 단계·무게 유지 리터럴 없음', () => {
-      for (const f of ['/src/core/exportMarkdown.ts']) {
-        // 디로드 배너의 `세트 50%, 무게 유지`(HomeScreen)는 복귀 문구가 아니라 제외한다
-        const text = src(f).replace('디로드 권장 — 세트 50%, 무게 유지', '')
-        for (const lit of ['남기기', '당시 규칙', '한 단계', '무게 유지']) expect(text, `${f} ${lit}`).not.toContain(lit)
-      }
-    })
     it('setPlan.ts: LEGACY_RETURN_PROTOCOL 있음, resolveSessionAdjust 안에 returnStepFor( 없음', () => {
       const s = src('/src/core/setPlan.ts')
       expect(s).toContain('LEGACY_RETURN_PROTOCOL')
@@ -755,7 +588,6 @@ describe('KK3', () => {
     const raw = import.meta.glob(
       [
         '/src/core/dayGap.ts',
-        '/src/core/exportMarkdown.ts',
       ],
       { query: '?raw', import: 'default', eager: true },
     ) as Record<string, string>
@@ -763,9 +595,6 @@ describe('KK3', () => {
     it('dayGap.ts의 staleDaysLine 본문에 dayLastDone( 없음', () => {
       const s = src('/src/core/dayGap.ts')
       expect(s.slice(s.indexOf('export function staleDaysLine'))).not.toContain('dayLastDone(')
-    })
-    it('exportMarkdown.ts에 function dayLabel 없음', () => {
-      expect(src('/src/core/exportMarkdown.ts')).not.toContain('function dayLabel')
     })
   })
 })
@@ -874,18 +703,6 @@ describe('KK4', () => {
       expect(run(20)).toBeUndefined()
       expect(run(13)).toBe('Day 공백 30일 — 복귀 조정 없음 (직전 근력 세션 13일 전 기준)')
     })
-    it('줄 위치: 헤더 바로 다음, 수행 순서: 앞', () => {
-      const s = all.find((x) => x.date === '2026-10-29')!
-      const lines = sessionToMarkdown(s, ROUTINE, catalog, PHASE, undefined, all).split('\n')
-      expect(lines[0]).toContain('2026-10-29')
-      expect(lines[1]).toMatch(/^Day 공백 22일/)
-      expect(lines[2]).toMatch(/^수행 순서:/)
-    })
-    it('내보내기 전문에 Day 공백 줄은 정확히 다섯 줄 (골든에는 없다)', () => {
-      const gapLines = renderFieldExport().split('\n').filter((l) => l.startsWith('Day 공백 '))
-      expect(gapLines).toHaveLength(5)
-      expect(KK_EXPORT_BEFORE).not.toContain('Day 공백')
-    })
   })
 
   describe('holdReasonText 세트 부족', () => {
@@ -896,29 +713,19 @@ describe('KK4', () => {
       expect(r(4, 3, 'normal')).toBe('반복 상단 도달 · 계획 4세트 중 3세트 — 4세트로는 아직 시험 안 됨')
       expect(r(4, 3, 'deload')).toBe('반복 상단 도달 · 계획 4세트 중 3세트 · 디로드 세션 — 4세트로는 아직 시험 안 됨')
     })
-    it('reps · compensation · phase0는 이전 문구 그대로', () => {
+    it('reps · phase0는 이전 문구 그대로', () => {
       expect(holdReasonText({ kind: 'reps', repMax: 12, total: 3, reached: 1 })).toBe('반복 상단(12회) 미달 — 3세트 중 1세트 도달')
-      expect(holdReasonText({ kind: 'compensation' })).toBe('보상작용 있음')
       expect(holdReasonText({ kind: 'phase0' })).toBe('Phase 0 — 증량 판정 꺼짐')
     })
   })
 
   describe('소스 스캔', () => {
     const raw = import.meta.glob(
-      ['/src/core/exportMarkdown.ts', '/src/core/progression.ts'],
+      ['/src/core/progression.ts'],
       { query: '?raw', import: 'default', eager: true },
     ) as Record<string, string>
     const src = (name: string) => stripComments(raw[name])
     const count = (text: string, needle: string) => text.split(needle).length - 1
-    it('HomeScreen·exportMarkdown에 문구 리터럴 없음', () => {
-      for (const f of ['/src/core/exportMarkdown.ts']) {
-        expect(src(f)).not.toContain('일 만이에요')
-        expect(src(f)).not.toContain('Day 공백')
-      }
-    })
-    it('dayGapNotice( · sessionDayGapLine( 각 한 번', () => {
-      expect(count(src('/src/core/exportMarkdown.ts'), 'sessionDayGapLine(')).toBe(1)
-    })
     it('progression.ts에 아직 시험 안 됨 한 번', () => {
       expect(count(src('/src/core/progression.ts'), '아직 시험 안 됨')).toBe(1)
     })
@@ -927,120 +734,3 @@ describe('KK4', () => {
 
 // ─── KK5 ─────────────────────────────────────────────────
 
-describe('KK5', () => {
-  const all = buildFieldSessions()
-  const cardioOnly = () => all.find((s) => s.date === '2026-08-03')!
-  const md = (s: Session) => sessionToMarkdown(s, ROUTINE, catalog, PHASE, undefined, all)
-  const fieldMd = () => renderFieldExport()
-
-  describe('유산소만 한 세션', () => {
-    it('08-03 (D1, 유산소 마이마운틴 30, 체크 0) → 헤더 + 유산소 줄뿐', () => {
-      const out = md(cardioOnly())
-      expect(out).toMatch(
-        /^## 2026-08-03 \(월\) — 유산소만  \[\d\d:\d\d–\d\d:\d\d, 0분\]\n유산소: 유산소 · 강도 마이마운틴 · 30분$/,
-      )
-      for (const w of ['미수행', 'Day 1', '수행 순서', '복귀']) expect(out).not.toContain(w)
-    })
-    it('내보내기 전문의 08-03 블록이 같은 모양이다', () => {
-      expect(fieldMd()).toContain(
-        '## 2026-08-03 (월) — 유산소만  [시각, 0분]\n유산소: 유산소 · 강도 마이마운틴 · 30분\n',
-      )
-      expect(fieldMd()).not.toContain('미수행:')
-    })
-    it('워밍업만 체크 + 유산소 → 유산소만', () => {
-      const s = structuredClone(cardioOnly())
-      s.entries[0].sets = [{ weight: 20, reps: 10, done: true, warmup: true }]
-      expect(md(s)).toContain('— 유산소만  ')
-    })
-    it('체크 0 + 유산소 없음 + 메모 → 근력 기록 없음 + 메모 줄', () => {
-      const s = structuredClone(cardioOnly())
-      delete s.cardio
-      s.sessionNote = '컨디션 나쁨'
-      const out = md(s)
-      expect(out).toMatch(/^## 2026-08-03 \(월\) — 근력 기록 없음  \[/)
-      expect(out.split('\n').slice(1)).toEqual(['메모: 컨디션 나쁨'])
-    })
-    it('유산소만 + mode return → [복귀]·복귀 조정: 없음', () => {
-      const s = { ...structuredClone(cardioOnly()), mode: 'return' as SessionMode }
-      const out = md(s)
-      expect(out).not.toContain('[복귀]')
-      expect(out).not.toContain('복귀 조정:')
-      expect(out).toContain('— 유산소만')
-    })
-    it('유산소 + 메모 → 두 줄 모두', () => {
-      const s = structuredClone(cardioOnly())
-      s.sessionNote = '비 와서 실내'
-      expect(md(s).split('\n').slice(1)).toEqual(['유산소: 유산소 · 강도 마이마운틴 · 30분', '메모: 비 와서 실내'])
-    })
-  })
-
-  describe('내용 없는 식단 날짜', () => {
-    it('슬롯 없는 식단 레코드만 있는 08-12 → 날짜 줄이 없다', () => {
-      expect(fieldMd()).not.toContain('## 2026-08-12')
-    })
-    it('슬롯 하나 기록한 날 → 운동 없음 블록이 남는다', () => {
-      const out = exportMarkdown({
-        sessions: [],
-        routine: ROUTINE,
-        catalog,
-        phase: PHASE,
-        range: { from: '2026-08-01', to: '2026-08-31' },
-        dietPlans: DIET_PLANS,
-        dietDays: buildFieldDiet().filter((d) => d.date === '2026-08-04'),
-      })
-      expect(out).toContain('## 2026-08-04 (화) — 운동 없음')
-      expect(out).toContain('### 식단')
-    })
-    it('그 레코드 하나뿐인 기간 → (기간 내 기록 없음)', () => {
-      const out = exportMarkdown({
-        sessions: [],
-        routine: ROUTINE,
-        catalog,
-        phase: PHASE,
-        range: { from: '2026-08-01', to: '2026-08-31' },
-        dietPlans: DIET_PLANS,
-        dietDays: buildFieldDiet().filter((d) => d.date === '2026-08-12'),
-      })
-      expect(out).toContain('(기간 내 기록 없음)')
-      expect(out).not.toContain('## 2026-08-12')
-    })
-  })
-
-  describe('근력 세션 불변', () => {
-    it('KK_EXPORT_BEFORE와 달라지는 줄은 08-03 블록 · 08-12 · 복귀 (당시 규칙) · 세트 사유 · Day 공백뿐', () => {
-      const before = KK_EXPORT_BEFORE.split('\n')
-      const after = fieldMd().split('\n')
-      const bset = new Set(before)
-      const added = after.filter((l) => !bset.has(l))
-      const allowed = (l: string) =>
-        l.startsWith('## 2026-08-03') ||
-        // LL4(PLAN-v1.14): 픽스처 note가 강도 자리로 간다
-        l.startsWith('유산소: 유산소 · 강도 마이마운틴') ||
-        l.startsWith('Day 공백 ') ||
-        l.startsWith('복귀 조정:') ||
-        l.startsWith('다음: ') ||
-        /^세트: /.test(l) ||
-        /^### /.test(l) ||
-        /^\d+ \/ /.test(l) ||
-        /^간격:/.test(l)
-      expect(added.filter((l) => !allowed(l))).toEqual([])
-    })
-    it('근력 세션의 Day 헤더 블록은 그대로다 (08-05)', () => {
-      const pick = (t: string) => t.slice(t.indexOf('## 2026-08-05'), t.indexOf('## 2026-08-06'))
-      expect(pick(fieldMd())).toBe(pick(KK_EXPORT_BEFORE))
-    })
-  })
-
-  describe('소스 스캔', () => {
-    const raw = import.meta.glob('/src/core/exportMarkdown.ts', {
-      query: '?raw',
-      import: 'default',
-      eager: true,
-    }) as Record<string, string>
-    it('exportMarkdown.ts가 hasStrengthWork를 import하고 쓴다', () => {
-      const src = stripComments(raw['/src/core/exportMarkdown.ts'])
-      expect(src).toMatch(/import \{[^}]*\bhasStrengthWork\b[^}]*\} from '\.\/derive'/)
-      expect(src).toContain('!hasStrengthWork(session)')
-    })
-  })
-})

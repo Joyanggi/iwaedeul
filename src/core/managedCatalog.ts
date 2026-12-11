@@ -40,7 +40,6 @@ export function managedExercise(change: CatalogChange, fallback?: Exercise): Exe
     ...fallback, id: change.id, name: row.name,
     shortName: typeof row.shortName === 'string' && row.shortName.trim() ? row.shortName : row.name,
     cueTip: typeof row.cueTip === 'string' ? row.cueTip : fallback?.cueTip ?? '',
-    compensationSigns: stringList(row.compensationSigns) ?? fallback?.compensationSigns ?? [],
     cardioType: fallback?.cardioType ?? (typeof row.cardioType === 'string' && row.cardioType.trim() ? row.cardioType : undefined),
     catalog, catalogHidden: !change.active,
   }

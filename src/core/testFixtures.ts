@@ -2,7 +2,7 @@
 import routineJson from './fixtures/routine-physique.json'
 import dietPlansJson from './fixtures/diet-plans.json'
 import type { DietPlan, RoutineTemplate, Session, SessionEntry, SessionMode, SetRecord } from './types'
-import { NO_COMPENSATION, makeRecordKey, recordDayIdOf } from './types'
+import { makeRecordKey, recordDayIdOf } from './types'
 import { findDay } from './derive'
 import { formatPlanLabel } from './diet'
 
@@ -31,7 +31,6 @@ export function completedSession(args: {
   weight?: number
   /** 이 종목들만 수행 (부분 수행 시나리오) */
   onlyExercises?: string[]
-  compensation?: string
   /** 전 세트 반복수를 이 값으로 고정 (수행 저하 시나리오) */
   repsOverride?: number
   mode?: SessionMode
@@ -44,7 +43,6 @@ export function completedSession(args: {
     fullReps = false,
     weight = 40,
     onlyExercises,
-    compensation = NO_COMPENSATION,
     repsOverride,
     mode = 'normal',
   } = args
@@ -67,7 +65,6 @@ export function completedSession(args: {
         performedOrder: i + 1,
         firstSetAt: startedAt,
         sets,
-        compensation,
         skipped: false,
       }
     })

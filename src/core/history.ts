@@ -81,8 +81,6 @@ export interface HistoryPoint {
   totalReps: number
   volume: number
   bestE1rm: number
-  sensoryScore?: 0 | 1 | 2 | 3
-  compensation: string
   /** 통증 기록 여부 (LL3) */
   pain: boolean
 }
@@ -113,8 +111,6 @@ export function exerciseHistory(sessions: Session[], recordKey: RecordKey): Hist
       totalReps: sets.reduce((n, s) => n + s.reps, 0),
       volume: sets.reduce((n, s) => n + s.weight * s.reps, 0),
       bestE1rm: sets.length ? Math.max(...sets.map((s) => e1rm(s.weight, s.reps))) : 0,
-      sensoryScore: entry?.sensoryScore,
-      compensation: entry?.compensation ?? '',
       pain: entry ? hasPain(entry) : false,
     })
   }

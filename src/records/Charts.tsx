@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { daysBetween } from '../core/dates'
 import { Button, Text, useTheme } from '../ui'
 
@@ -81,22 +81,6 @@ export function BarChart({ rows, unit, target }: { rows: BarRow[]; unit: string;
     </View>
     {target !== undefined && <Text variant="footnote" tone="secondary">점선 · 주 {target}{unit} 기준</Text>}
   </View>
-}
-
-export function ScoreCells({ cells }: { cells: { label: string; score?: number; count?: number }[] }) {
-  const t = useTheme()
-  return <ScrollView horizontal>
-    <View style={{ flexDirection: 'row', gap: t.space[1] }}>
-      {cells.map((cell) => {
-        const fill = cell.score === undefined ? t.colors.bgSurface : cell.score >= 2 ? t.colors.success.muted : cell.score <= 1 ? t.colors.error.muted : t.colors.warning.muted
-        return <View key={cell.label} accessibilityLabel={`${cell.label} ${cell.score ?? '미기록'}`} style={{ width: 58, alignItems: 'center', padding: t.space[2], gap: t.space[1], borderRadius: t.radius.element, backgroundColor: fill }}>
-          <Text variant="footnote" tone="secondary">{cell.label}</Text>
-          <Text numeric>{cell.score ?? '—'}</Text>
-          {cell.count !== undefined && <Text variant="footnote">{cell.count}회</Text>}
-        </View>
-      })}
-    </View>
-  </ScrollView>
 }
 
 type TrendPoint = { date: string; value: number; detail?: string }

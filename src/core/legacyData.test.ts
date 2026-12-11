@@ -126,7 +126,7 @@ describe('PD1 upgradeLegacyData — 짐박스 모양 루틴', () => {
 
 describe('PD1 upgradeLegacyData — 종목과 나머지 표', () => {
   it('gymbox- 종목은 custom: true만 더하고 나머지 필드는 같다. 그 밖의 종목과 이미 custom인 종목은 같은 객체다', () => {
-    const own: Exercise = { id: 'gymbox-test-own', name: '내 종목', shortName: '내 종목', cueTip: '', compensationSigns: [], custom: true }
+    const own: Exercise = { id: 'gymbox-test-own', name: '내 종목', shortName: '내 종목', cueTip: '', custom: true }
     const other = BUNDLED_EXERCISES[0]
     const tables = { ...legacyTables(), exercises: [...LEGACY_EXERCISES, own, other] }
     const { tables: out, changed } = upgradeLegacyData(tables)

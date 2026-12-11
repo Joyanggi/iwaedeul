@@ -1,6 +1,6 @@
 import { asc, count } from 'drizzle-orm'
 import type { BackupTables } from '../core/backup'
-import type { AppDb } from './importBackup'
+import type { AppDb } from './appDb'
 import * as t from './schema'
 
 /** 일곱 테이블을 기본키 오름차순으로, body만 읽는다 */

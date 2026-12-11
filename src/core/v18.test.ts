@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TAP_SLOP_PX, isTap } from './tapJudge'
 import { homeCardState } from './dayChoice'
-import { lastNote, noteHistory, noteLineText } from './noteHistory'
+import { lastNote, noteHistory } from './noteHistory'
 import { buildPrefill, startWeightEstimate } from './prefill'
 import { snapDownToScale } from './weightScale'
 import { applyAddExercise } from './sessionOps'
@@ -9,7 +9,7 @@ import { zeroWeightHint } from './setRowState'
 import { BUNDLED_EXERCISES } from './seed'
 import { ROUTINE, completedSession } from './testFixtures'
 import { dayTotalSets } from './readModel'
-import { NO_COMPENSATION, type Session, type SetRecord } from './types'
+import { type Session, type SessionEntry, type SetRecord } from './types'
 
 const routine = ROUTINE
 const catalog = new Map(BUNDLED_EXERCISES.map((e) => [e.id, e]))
@@ -218,14 +218,6 @@ describe('CC9 — D3 루틴 변경 미러링 (문서 2026-08-05 갱신분)', () 
     expect([mg.sets, mg.repMin, mg.repMax, mg.restSec]).toEqual([3, 15, 20, 90])
   })
 
-  it('두 신규 종목에 cue와 보상작용 신호가 있다', () => {
-    for (const id of ['monster-glute', 'hip-adduction']) {
-      const ex = catalog.get(id)!
-      expect(ex.cueTip.length, id).toBeGreaterThan(10)
-      expect(ex.compensationSigns.length, id).toBeGreaterThan(0)
-    }
-  })
-
   it('힙 어덕션 cue가 "시작 폭 80%"를 말한다 (과이완 방지 — 문서 0장)', () => {
     expect(catalog.get('hip-adduction')!.cueTip).toContain('80%')
   })
@@ -264,11 +256,12 @@ describe('CC14 — 종목별 메모 이력 (파생, 새 저장소 없음)', () =
           plannedOrder: 1,
           performedOrder: 1,
           sets: [{ weight: 10, reps: 10, done: true }],
-          compensation: over.comp ?? NO_COMPENSATION,
+          // v2.9 ⓪b 전에 저장된 보상작용 값 — 지금 앱은 읽지 않는다
+          ...(over.comp !== undefined ? { compensation: over.comp } : {}),
           skipped: false,
           ...(over.note !== undefined ? { sensoryNote: over.note } : {}),
           ...(over.score !== undefined ? { sensoryScore: over.score } : {}),
-        },
+        } as SessionEntry,
       ],
     }
   }
@@ -279,22 +272,15 @@ describe('CC14 — 종목별 메모 이력 (파생, 새 저장소 없음)', () =
     const sessions = [
       withNote('2026-08-01', KEY, { note: '목에 긴장' }),
       withNote('2026-08-03', KEY, {}),
-      withNote('2026-08-05', KEY, { note: '오늘은 괜찮음', score: 3 }),
+      withNote('2026-08-05', KEY, { note: '오늘은 괜찮음', score: 3 }), // 옛 자극 점수는 읽지 않는다
     ]
     const out = noteHistory(sessions, KEY)
     expect(out.map((n) => n.date)).toEqual(['2026-08-05', '2026-08-01'])
-    expect(out[0].sensoryScore).toBe(3)
+    expect(out[0]).toEqual({ sessionId: expect.any(String), date: '2026-08-05', note: '오늘은 괜찮음' })
   })
 
-  it('보상작용만 있어도 이력이다 (그 날 그 종목에 있었던 일이다)', () => {
-    const sessions = [withNote('2026-08-05', KEY, { comp: '허리 젖힘' })]
-    const out = noteHistory(sessions, KEY)
-    expect(out).toHaveLength(1)
-    expect(out[0].compensation).toBe('허리 젖힘')
-  })
-
-  it('"없음"은 이력에 들어가지 않는다', () => {
-    const sessions = [withNote('2026-08-05', KEY, {})]
+  it('옛 보상작용 값만 있는 세션은 이력이 아니다 (v2.9 ⓪b — 읽고 무시)', () => {
+    const sessions = [withNote('2026-08-05', KEY, { comp: '허리 젖힘' }), withNote('2026-08-06', KEY, { comp: '없음' })]
     expect(noteHistory(sessions, KEY)).toEqual([])
   })
 
@@ -314,16 +300,6 @@ describe('CC14 — 종목별 메모 이력 (파생, 새 저장소 없음)', () =
       withNote('2026-08-05', KEY, { note: '최근 것' }),
     ]
     expect(lastNote(sessions, KEY)?.note).toBe('최근 것')
-  })
-
-  it('메모와 보상작용이 한 줄로 합쳐진다 (카드·이력이 같은 문구)', () => {
-    const line = noteLineText({
-      sessionId: 'x',
-      date: '2026-08-05',
-      note: '목에 긴장',
-      compensation: '허리 젖힘',
-    })
-    expect(line).toBe('목에 긴장 · 보상작용: 허리 젖힘')
   })
 
   it('진행 중 세션(endedAt 없음)은 이력이 아니다', () => {
@@ -348,7 +324,7 @@ describe('CC15 — 세션에 종목 얹기', () => {
     expect(added.extra).toBe(true)
     expect(added.sets).toHaveLength(3)
     expect(added.sets[0]).toEqual({ weight: 20, reps: 12, done: false })
-    expect(added.compensation).toBe(NO_COMPENSATION)
+    expect('compensation' in added).toBe(false)
   })
 
   it('기존 종목은 그대로 남는다 — 대체가 아니라 얹기다', () => {
@@ -476,7 +452,6 @@ describe('대체 프리필 — 첫 대체와 재대체가 갈린다', () => {
           plannedOrder: 1,
           performedOrder: 1,
           sets: [{ weight, reps, done: true }],
-          compensation: NO_COMPENSATION,
           skipped: false,
           substituteFor: 'incline-chest-press@d1',
         },

@@ -1,5 +1,4 @@
 import { parseRecordKey } from './types'
-import { hasCompensation } from './compensation'
 import { hasPain } from './pain'
 import type {
   Exercise,
@@ -24,7 +23,8 @@ import {
 /**
  * 더블 프로그레션 증량 판정 (DESIGN.md §7).
  *
- *   모든 세트 reps ≥ repMax  AND  compensation == "없음"  → +weightIncrementKg
+ *   모든 세트 reps ≥ repMax  → +weightIncrementKg
+ *   (보상작용 조건은 v2.9 ⓪b에서 뺐다 — 사람 결정 2026-12-11. 저장된 entry.compensation은 읽지 않는다)
  *
  * A그룹만. Phase 0에서도 활성이다 (v2.4 — progressive overload가 근비대의 1차 드라이버이고,
  * 더블 프로그레션 조건 자체가 과욕을 막는 장치라는 근거. §7)
@@ -56,7 +56,6 @@ export type HoldReason =
   | { kind: 'rir'; minimum: number; maximum?: number }
   | { kind: 'mixed-weight' }
   | { kind: 'pain' } // 통증 있음 (LL2)
-  | { kind: 'compensation' } // 보상작용 있음
   | { kind: 'reps'; reached: number; total: number; repMax: number } // 상단 도달 세트 수 / 수행 세트 수
   | { kind: 'sets'; done: number; planned: number; mode: SessionMode } // 전 세트 상단, 세트 부족
 
@@ -83,7 +82,7 @@ export function entryJudgesByRir(routine: RoutineTemplate, session: Session, rec
  * 증량 판정의 **유일한 초크포인트.** progressionSuggestions·computeProgression·buildPrefill이
  * 모두 이 함수를 거친다 — 규칙을 다른 곳에 복제하지 않는다 (소스 스캔이 잠근다).
  *
- * 순서: 0 판정 대상 아님 → 1 Phase 0 → 2 통증 → 3 보상작용 → 4 반복 미달 → 5 세트 부족 → 증량.
+ * 순서: 0 판정 대상 아님 → 1 Phase 0 → 2 통증 → 3 반복 미달 → 4 세트 부족 → 증량.
  * 0이 통증보다 앞이다 — 세트가 없으면 보류할 무게(`from`)가 없다 (LL2).
  * 반복 미달을 세트 부족보다 먼저 본다: 반복이 모자라면 세트를 채워도 증량이 안 되므로 "세트 부족"은 틀린 처방이다.
  * `mode`는 사유 문구에만 쓰고 판정에는 쓰지 않는다.
@@ -93,7 +92,6 @@ export function judgeProgression(args: {
   routineExercise: RoutineExercise
   phase: Phase
   sets: SetRef[] // doneSets 결과 (워밍업 제외)
-  compensation?: string
   pain?: boolean
   mode?: SessionMode
   scale?: WeightScale
@@ -110,9 +108,6 @@ export function judgeProgression(args: {
   }
   if (args.pain) {
     return { kind: 'hold', from, reason: { kind: 'pain' } }
-  }
-  if (hasCompensation(args.compensation)) {
-    return { kind: 'hold', from, reason: { kind: 'compensation' } }
   }
   const reached = sets.filter((s) => s.reps >= routineExercise.repMax).length
   if (reached < sets.length) {
@@ -168,8 +163,6 @@ export function holdReasonText(reason: HoldReason): string {
       return 'Phase 0 — 증량 판정 꺼짐'
     case 'pain':
       return '통증 있음'
-    case 'compensation':
-      return '보상작용 있음'
     case 'reps':
       return `반복 상단(${reason.repMax}회) 미달 — ${reason.total}세트 중 ${reason.reached}세트 도달`
     case 'sets':
@@ -220,7 +213,6 @@ export function progressionVerdicts(
       routineExercise,
       phase,
       sets: doneSets(entry),
-      compensation: entry.compensation,
       pain: hasPain(entry),
       mode: session.mode,
       date: session.date,

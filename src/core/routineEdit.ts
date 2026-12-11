@@ -205,7 +205,7 @@ export function uniqueId(
  * 새 루틴(편집·플랜·텍스트 가져오기)의 규칙 (v2.6 WK2·v2.7 PD4). 옛 번들 루틴의 `rules` 값을 그대로 적은 알고리즘 값이다 — 개인 데이터가 아니다.
  */
 export const DEFAULT_ROUTINE_RULES: RoutineRules = {
-  progressionNote: '모든 세트 상단 도달 + 보상작용 없음 → 소폭 증량',
+  progressionNote: '모든 세트 상단 도달 → 소폭 증량',
   weightIncrementKg: 2.5,
   allowProgressionInPhase0: true,
   deloadEveryPerformedWeeks: 8,

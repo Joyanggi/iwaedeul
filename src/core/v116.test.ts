@@ -6,7 +6,6 @@ import { keyARecordKeys, muscleBars } from "./dashboard"
 import { displayDay } from "./dayChoice"
 import { planDayChange } from "./dayChange"
 import { findDay, findDayForRecord, weeklyVolume } from "./derive"
-import { sessionToMarkdown } from "./exportMarkdown"
 import { allRecordKeys, summarize } from "./history"
 import {
   blankRoutine,
@@ -40,7 +39,6 @@ import type { Exercise, RoutineDay, RoutineTemplate, Session, SessionEntry } fro
 
 // ─── NN0 픽스처 (다른 테스트 파일을 import하지 않는다) ─────────────
 const NN_ROUTINE = ROUTINE
-const NN_CATALOG = new Map<string, Exercise>(BUNDLED_EXERCISES.map((e) => [e.id, e]))
 const NN_TODAY = "2026-11-07"
 const NN_NOW = new Date("2026-11-07T09:00:00.000Z")
 
@@ -58,7 +56,6 @@ function nnEntries(day: RoutineDay, startedAt: string, limit = Infinity): Sessio
     performedOrder: i + 1,
     firstSetAt: startedAt,
     sets: Array.from({ length: ex.sets }, () => ({ weight: 40, reps: ex.repMin, done: true, doneAt: startedAt })),
-    compensation: "없음",
     skipped: false,
   }))
 }
@@ -105,7 +102,6 @@ const NN_SESSIONS: Session[] = [
       performedOrder: nnD3Entries.length + 1,
       firstSetAt: nnD3Started,
       sets: Array.from({ length: 2 }, () => ({ weight: 5, reps: 12, done: true, doneAt: nnD3Started })),
-      compensation: "없음",
       skipped: false,
       extra: true,
     },
@@ -121,11 +117,6 @@ function nnOutputs(routine: RoutineTemplate) {
     week: weeklyVolume(NN_SESSIONS, routine, NN_TODAY),
     suggest: { dayId: suggestion.day.id, rule: suggestion.rule, reason: suggestion.reason, scores: suggestion.scores },
     bars: muscleBars(NN_SESSIONS, routine, NN_TODAY),
-    exportLines: NN_SESSIONS.map((s) =>
-      sessionToMarkdown(s, routine, NN_CATALOG, 0)
-        .replace(/\[\d\d:\d\d–\d\d:\d\d, /g, "[시각, ")
-        .split("\n"),
-    ),
     keys: allRecordKeys(NN_SESSIONS, routine),
   }
 }
@@ -349,127 +340,6 @@ const NN_BARS_BEFORE = {
   "sessionCount": 4
 }
 
-const NN_EXPORT_BEFORE: string[][] = [
-  [
-    "## 2026-11-02 (월) — Day 1 Push  [시각, 90분]",
-    "수행 순서: 스미스 인클라인 → 펙덱 플라이 → 체스트프레스 → 숄더프레스 → 레터럴 레이즈 → 리어델트 → 푸쉬다운",
-    "",
-    "### 스미스 인클라인 (D1/A) 40kg (대체: 인클라인 프레스 — 자리 없음)",
-    "6 / 6 / 6 / 6",
-    "간격: 0:00 / 0:00 / 0:00",
-    "보상작용: 없음",
-    "다음: 40kg 유지 (반복 상단(10회) 미달 — 4세트 중 0세트 도달)",
-    "",
-    "### 펙덱 플라이 (D1/B) 40kg",
-    "12 / 12 / 12",
-    "간격: 0:00 / 0:00",
-    "보상작용: 없음",
-    "",
-    "### 체스트프레스 (D1/A) 40kg",
-    "8 / 8 / 8",
-    "간격: 0:00 / 0:00",
-    "보상작용: 없음",
-    "다음: 40kg 유지 (반복 상단(12회) 미달 — 3세트 중 0세트 도달)",
-    "",
-    "### 숄더프레스 (D1/A) 40kg",
-    "8 / 8 / 8",
-    "간격: 0:00 / 0:00",
-    "보상작용: 없음",
-    "다음: 40kg 유지 (반복 상단(12회) 미달 — 3세트 중 0세트 도달)",
-    "",
-    "### 레터럴 레이즈 (D1/B) 40kg",
-    "12 / 12 / 12 / 12",
-    "간격: 0:00 / 0:00 / 0:00",
-    "보상작용: 없음",
-    "",
-    "### 리어델트 (D1/B) 40kg",
-    "12 / 12",
-    "간격: 0:00",
-    "보상작용: 없음",
-    "",
-    "### 푸쉬다운 (D1/B) 40kg",
-    "10 / 10 / 10",
-    "간격: 0:00 / 0:00",
-    "보상작용: 없음"
-  ],
-  [
-    "## 2026-11-03 (화) — Pull 축소  [시각, 90분]",
-    "수행 순서: 랫풀다운 → 시티드 로우 → 리어델트",
-    "",
-    "### 랫풀다운 (D2/A) 40kg",
-    "8 / 8 / 8",
-    "간격: 0:00 / 0:00",
-    "보상작용: 없음",
-    "다음: 40kg 유지 (반복 상단(12회) 미달 — 3세트 중 0세트 도달)",
-    "",
-    "### 시티드 로우 (D2/A) 40kg",
-    "8 / 8 / 8",
-    "간격: 0:00 / 0:00",
-    "보상작용: 없음",
-    "다음: 40kg 유지 (반복 상단(12회) 미달 — 3세트 중 0세트 도달)",
-    "",
-    "### 리어델트 (D2/B) 40kg",
-    "12 / 12",
-    "간격: 0:00",
-    "보상작용: 없음"
-  ],
-  [
-    "## 2026-11-05 (목) — Day 3 하체 + 코어  [시각, 90분]",
-    "수행 순서: 레그 익스텐션 → 레그 컬 → 몬스터 글루트 → 힙 어덕션 → 크런치 → 데드버그 → 레터럴 레이즈",
-    "",
-    "### 레그 익스텐션 (D3/A) 40kg",
-    "10 / 10 / 10",
-    "간격: 0:00 / 0:00",
-    "보상작용: 없음",
-    "다음: 40kg 유지 (반복 상단(15회) 미달 — 3세트 중 0세트 도달)",
-    "",
-    "### 레그 컬 (D3/A) 40kg",
-    "10 / 10 / 10",
-    "간격: 0:00 / 0:00",
-    "보상작용: 없음",
-    "다음: 40kg 유지 (반복 상단(15회) 미달 — 3세트 중 0세트 도달)",
-    "",
-    "### 몬스터 글루트 (D3/B) 40kg",
-    "15 / 15 / 15",
-    "간격: 0:00 / 0:00",
-    "보상작용: 없음",
-    "",
-    "### 힙 어덕션 (D3/B) 40kg",
-    "15 / 15 / 15",
-    "간격: 0:00 / 0:00",
-    "보상작용: 없음",
-    "",
-    "### 크런치 (D3/core) 40kg",
-    "10 / 10 / 10",
-    "간격: 0:00 / 0:00",
-    "보상작용: 없음",
-    "",
-    "### 데드버그 (D3/core) 40kg",
-    "10 / 10",
-    "간격: 0:00",
-    "보상작용: 없음",
-    "",
-    "### 레터럴 레이즈 (D1/B) 5kg (추가 — 계획 외)",
-    "12 / 12",
-    "간격: 0:00",
-    "보상작용: 없음"
-  ],
-  [
-    "## 2026-11-06 (금) — Day 4 피지크 보완  [시각, 90분]",
-    "수행 순서: 뉴트럴 랫풀 → 인클라인 프레스",
-    "",
-    "### 뉴트럴 랫풀 (D4/B) 40kg",
-    "10 / 10 / 10",
-    "간격: 0:00 / 0:00",
-    "보상작용: 없음",
-    "",
-    "### 인클라인 프레스 (D4/B) 40kg",
-    "10 / 10 / 10",
-    "간격: 0:00 / 0:00",
-    "보상작용: 없음"
-  ]
-]
-
 const NN_KEYS_BEFORE = [
   {
     "recordKey": "pec-deck-fly@d1",
@@ -630,10 +500,6 @@ describe("NN0 골든 — v1.15 출력 고정", () => {
     expect(nnOutputs(NN_ROUTINE).bars).toEqual(NN_BARS_BEFORE)
   })
 
-  it("NN0 세션별 sessionToMarkdown 줄 배열이 v1.15와 같다", () => {
-    expect(nnOutputs(NN_ROUTINE).exportLines).toEqual(NN_EXPORT_BEFORE)
-  })
-
   it("NN0 allRecordKeys가 v1.15와 같다", () => {
     expect(nnOutputs(NN_ROUTINE).keys).toEqual(NN_KEYS_BEFORE)
   })
@@ -651,10 +517,6 @@ const nn1Day = (r: RoutineTemplate, id: string) => [...r.days, ...r.fallbackDays
 // 소스 스캔은 import.meta.glob(?raw)로 읽는다 (node:fs 타입이 빌드에 없다 — dietBackup.test.ts와 같은 방식)
 const NN1_SOURCES = import.meta.glob("/src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }) as Record<string, string>
 const nn1Src = (path: string) => stripComments(NN1_SOURCES["/" + path] ?? "")
-const nn1Export = (s: Session, r: RoutineTemplate) =>
-  sessionToMarkdown(s, r, NN_CATALOG, 0)
-    .replace(/\[\d\d:\d\d–\d\d:\d\d, /g, "[시각, ")
-    .split("\n")
 
 describe("NN1 finalizeRoutine·보관·시드·쓰기", () => {
   it("NN1 아무것도 안 고친 번들 루틴은 finalizeRoutine(toDraft(r), r, 빈 used)가 r과 같다 (항등)", () => {
@@ -693,7 +555,6 @@ describe("NN1 finalizeRoutine·보관·시드·쓰기", () => {
     expect(out.week).toEqual(NN_WEEK_BEFORE)
     expect(out.suggest).toEqual(NN_SUGGEST_BEFORE)
     expect(out.bars).toEqual(NN_BARS_BEFORE)
-    expect(out.exportLines).toEqual(NN_EXPORT_BEFORE)
     expect(out.keys).toEqual(NN_KEYS_BEFORE)
   })
 
@@ -725,10 +586,9 @@ describe("NN1 finalizeRoutine·보관·시드·쓰기", () => {
       expect(validateRoutine(out, BUNDLED_EXERCISES)).toEqual([])
     })
 
-    it("NN1 같은 편집 뒤에도 weeklyVolume·sessionToMarkdown이 골든과 같다 (과거 판정 불변)", () => {
+    it("NN1 같은 편집 뒤에도 weeklyVolume이 골든과 같다 (과거 판정 불변)", () => {
       const out = nnOutputs(edit(nn1Used))
       expect(out.week).toEqual(NN_WEEK_BEFORE)
-      expect(out.exportLines).toEqual(NN_EXPORT_BEFORE)
     })
 
     it("NN1 같은 편집 뒤 새 세션에는 그 종목이 없고 allRecordKeys의 그 라인은 known:false·group B", () => {
@@ -765,13 +625,12 @@ describe("NN1 finalizeRoutine·보관·시드·쓰기", () => {
         d.days = d.days.filter((x) => x.id !== id)
       }, used)
 
-    it("NN1 d4를 지우면 retiredDays에 보관되고 제목·내보내기·판정은 그대로다", () => {
+    it("NN1 d4를 지우면 retiredDays에 보관되고 제목·판정은 그대로다", () => {
       const out = del("d4")
       expect(out.retiredDays?.map((d) => d.id)).toEqual(["d4"])
       const scores = suggestNextDay({ sessions: NN_SESSIONS, routine: out, today: NN_TODAY, now: NN_NOW }).scores
       expect(scores.some((s) => s.dayId === "d4")).toBe(false)
       expect(summarize(NN_SESSIONS[3], out).dayName).toBe("Day 4 — 피지크 보완")
-      expect(nn1Export(NN_SESSIONS[3], out)).toEqual(NN_EXPORT_BEFORE[3])
       expect(Object.keys(out.muscleTargets).sort()).toEqual(Object.keys(NN_ROUTINE.muscleTargets).sort())
     })
 
@@ -809,7 +668,6 @@ describe("NN1 finalizeRoutine·보관·시드·쓰기", () => {
       expect(out.fallbackDays.some((d) => d.id === "fallback-pull")).toBe(false)
       expect(findDayForRecord(out, "fallback-pull")?.recordDayId).toBe("d2")
       expect(summarize(NN_SESSIONS[1], out).dayName).toBe("Pull 축소")
-      expect(nn1Export(NN_SESSIONS[1], out)).toEqual(NN_EXPORT_BEFORE[1])
       expect(validateRoutine(out, BUNDLED_EXERCISES)).toEqual([])
     })
 
@@ -898,10 +756,8 @@ describe("NN1 finalizeRoutine·보관·시드·쓰기", () => {
       expect(nn1Src("src/core/derive.ts")).not.toMatch(/export function findRoutineExercise/)
     })
 
-    it("NN1 exportMarkdown.ts는 routine.fallbackDays를 직접 훑지 않고, dayChoice·dayChange는 findDayForRecord를 쓰지 않는다", () => {
-      expect(nn1Src("src/core/exportMarkdown.ts")).not.toContain("routine.fallbackDays")
-      expect(nn1Src("src/core/exportMarkdown.ts")).toContain("findDayForRecord")
-      expect(nn1Src("src/core/dayChoice.ts")).not.toContain("findDayForRecord")
+    it("NN1 dayChoice·dayChange는 findDayForRecord를 쓰지 않는다", () => {
+        expect(nn1Src("src/core/dayChoice.ts")).not.toContain("findDayForRecord")
       expect(nn1Src("src/core/dayChange.ts")).not.toContain("findDayForRecord")
     })
 
@@ -961,12 +817,11 @@ describe("NN2 루틴 편집 화면", () => {
     expect(validateRoutine(out, catalog)).toEqual([])
   })
 
-  it("NN2 종목 순서를 바꿔 finalizeRoutine한 뒤에도 골든 세션의 sessionToMarkdown이 NN_EXPORT_BEFORE와 같다", () => {
+  it("NN2 종목 순서를 바꿔 finalizeRoutine하면 plannedOrder가 1부터 다시 매겨진다", () => {
     const out = nn1Fin((d) => {
       d.days[0].exercises.reverse()
     })
     expect(out.days[0].exercises.map((e) => e.plannedOrder)).toEqual(out.days[0].exercises.map((_, i) => i + 1))
-    expect(nnOutputs(out).exportLines).toEqual(NN_EXPORT_BEFORE)
   })
 
   it("NN2 주요 3종목(keyARecordKeys): 번들 값, B종목을 빼도 같고, A종목 세트 변경은 순위를 바꾼다", () => {
@@ -1000,7 +855,7 @@ describe("NN2 루틴 편집 화면", () => {
 describe("NN3 내 종목", () => {
   const catalog = BUNDLED_EXERCISES
   const mine = (over: Partial<Exercise> = {}): Exercise => ({
-    id: "custom-aaaa1111", name: "푸시업", shortName: "푸시업", cueTip: "", compensationSigns: [], custom: true, allowZeroWeight: true, ...over,
+    id: "custom-aaaa1111", name: "푸시업", shortName: "푸시업", cueTip: "", custom: true, allowZeroWeight: true, ...over,
   })
   const firstBundled = catalog[0]
   const keys = (...k: string[]): UsedKeys => ({ dayIds: new Set(), recordKeys: new Set(k) })

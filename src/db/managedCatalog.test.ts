@@ -4,7 +4,7 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { expect, it } from 'vitest'
 import { managedFood, parseCatalogChanges } from '../core/managedCatalog'
 import { BUNDLED_EXERCISES } from '../core/seed'
-import type { AppDb } from './importBackup'
+import type { AppDb } from './appDb'
 import { applyExerciseCatalogChanges, exerciseCatalogRevision, mergeExerciseCatalog } from './managedExercises'
 import * as schema from './schema'
 

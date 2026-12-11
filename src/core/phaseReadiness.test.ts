@@ -26,7 +26,7 @@ function withSets(date: string, recordKey: string, weight: number, dayId = 'd2')
   }
 }
 
-/** B그룹 감각 점수를 지정한 완료 세션 */
+/** 옛 B그룹 감각 점수(v2.9 ⓪b에서 지웠다)가 저장된 완료 세션 */
 function withSensory(date: string, scores: Record<string, 0 | 1 | 2 | 3>, dayId = 'd2'): Session {
   const base = completedSession({ dayId, date })
   return {
@@ -57,66 +57,14 @@ describe('Phase 0 → 1', () => {
   })
 })
 
-describe('Phase 1 → 2 (B그룹 절반 이상 감각 2점 안정)', () => {
-  it('절반 이상이 중앙값 2 이상이면 충족', () => {
-    // D2의 B그룹: arm-pulldown, rear-delt-fly, lateral-raise, curl (4종목)
-    const high = { 'arm-pulldown@d2': 3, 'rear-delt-fly@d2': 2 } as const
-    const low = { 'lateral-raise@d2': 1, 'curl@d2': 0 } as const
-    const sessions = [0, 3, 6].map((d) =>
-      withSensory(back(d), { ...high, ...low } as Record<string, 0 | 1 | 2 | 3>),
-    )
-    const r = phaseReadiness(sessions, ROUTINE, 1, TODAY)
-    expect(r.to).toBe(2)
-    // 4종목 중 2종목 안정 → 필요 2 → 충족
-    expect(r.checks[0].detail).toContain('2/4종목')
-    expect(r.allMet).toBe(true)
-  })
-
-  it('절반 미달이면 미충족', () => {
-    const sessions = [0, 3, 6].map((d) =>
-      withSensory(back(d), {
-        'arm-pulldown@d2': 3,
-        'rear-delt-fly@d2': 1,
-        'lateral-raise@d2': 1,
-        'curl@d2': 0,
-      }),
-    )
-    const r = phaseReadiness(sessions, ROUTINE, 1, TODAY)
-    expect(r.allMet).toBe(false)
-  })
-
-  it('감각을 입력하지 않은 종목은 분모에 들고 분자에서 빠진다', () => {
-    // 기록은 있지만 점수가 없으면 "검증되지 않음"이므로 충족으로 볼 수 없다
-    const sessions = [0, 3].map((d) => withSensory(back(d), { 'arm-pulldown@d2': 3 }))
-    const r = phaseReadiness(sessions, ROUTINE, 1, TODAY)
-    expect(r.checks[0].detail).toContain('1/4종목')
-    expect(r.allMet).toBe(false)
-  })
-
-  it('최근 4주에 B그룹 기록이 없으면 "기록 부족"으로 배너를 띄우지 않는다', () => {
-    const old = withSensory(back(60), { 'arm-pulldown@d2': 3 })
-    const r = phaseReadiness([old], ROUTINE, 1, TODAY)
-    expect(r.checks[0].insufficient).toBe(true)
-    expect(r.allMet).toBe(false)
-  })
-
-  it('중앙값이므로 한 번의 저점이 판정을 뒤집지 않는다', () => {
-    // 2, 0, 2 → 중앙값 2 (통과) / 평균 1.33 (미달). 평균을 썼다면 이 케이스가 깨진다.
-    // 컨디션 나쁜 하루가 Phase 전환을 막으면 안 되므로 중앙값을 쓴다.
-    const all = (v: 0 | 2) => ({
-      'arm-pulldown@d2': v,
-      'rear-delt-fly@d2': v,
-      'lateral-raise@d2': v,
-      'curl@d2': v,
-    })
-    const sessions = [
-      withSensory(back(0), all(2)),
-      withSensory(back(3), all(0)),
-      withSensory(back(6), all(2)),
-    ]
-    const r = phaseReadiness(sessions, ROUTINE, 1, TODAY)
-    expect(r.checks[0].detail).toContain('4/4종목')
-    expect(r.allMet).toBe(true)
+describe('Phase 1 → 2 (조건 없음 — v2.9 ⓪b, 사람 결정 2026-12-11)', () => {
+  it('기록과 상관없이 전환할 수 있다 — 옛 자극 점수는 읽지 않는다', () => {
+    const low = Object.fromEntries(ROUTINE.days.find((d) => d.id === 'd2')!.exercises.map((e) => [`${e.exerciseId}@d2`, 0 as const]))
+    for (const sessions of [[], [withSensory(back(0), low)]]) {
+      expect(phaseReadiness(sessions, ROUTINE, 1, TODAY)).toEqual({
+        from: 1, to: 2, checks: [{ label: '조건 없음', met: true, detail: '원할 때 전환' }], allMet: true,
+      })
+    }
   })
 })
 
@@ -175,28 +123,16 @@ describe('공백 판정', () => {
   })
 })
 
-describe('Phase 2 → 3 (4개 조건)', () => {
-  it('조건 4개를 모두 낸다', () => {
+describe('Phase 2 → 3 (무게 증가·공백 없음)', () => {
+  it('조건 2개를 낸다', () => {
     const r = phaseReadiness([], ROUTINE, 2, TODAY)
     expect(r.to).toBe(3)
-    expect(r.checks).toHaveLength(4)
+    expect(r.checks).toHaveLength(2)
     expect(r.allMet).toBe(false)
   })
 
-  it('보상작용이 최근 4주에 하나라도 있으면 미충족', () => {
-    const sessions = [
-      completedSession({ dayId: 'd1', date: back(3), compensation: '반동' }),
-      completedSession({ dayId: 'd2', date: back(1) }),
-    ]
-    const comp = phaseReadiness(sessions, ROUTINE, 2, TODAY).checks.find((c) =>
-      c.label.includes('보상작용'),
-    )!
-    expect(comp.met).toBe(false)
-    expect(comp.detail).toContain('1세션')
-  })
-
   it('전 조건 충족 시 allMet', () => {
-    // 5일 간격으로 꾸준히 + 무게 계단 증가 + 감각 3점 + 보상작용 없음
+    // 5일 간격으로 꾸준히 + 무게 계단 증가
     const sessions: Session[] = []
     for (let i = 0; i < 36; i += 1) {
       const date = back(i * 5)
@@ -208,7 +144,6 @@ describe('Phase 2 → 3 (4개 조건)', () => {
           entries: base.entries.map((e) => ({
             ...e,
             sets: e.sets.map((s) => ({ ...s, weight, done: true })),
-            sensoryScore: 3 as const,
           })),
         })
       }

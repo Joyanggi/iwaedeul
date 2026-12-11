@@ -16,18 +16,15 @@ import { applyDayChange } from './dayChange'
 import { doneSets, workSetRows } from './derive'
 import { stripComments } from './sourceScan'
 import { makeRecordKey } from './types'
-import { exportMarkdown, sessionToMarkdown } from './exportMarkdown'
 import { ROUTINE, completedSession } from './testFixtures'
-import EXERCISES from '../data/exercises.json'
-import type { Exercise, Phase, RoutineTemplate, Session, SessionMode } from './types'
+import type { Phase, RoutineTemplate, Session, SessionMode } from './types'
 
 /**
  * v1.12 JJ — 복귀·디로드가 깎은 세트 수를 세션이 기억한다.
- * 이 파일의 JJ_BUILD_GOLDEN·JJ_EXPORT_NORMAL_BEFORE는 v1.11.2 코드(JJ 구현 전)로 만든 표이고
+ * 이 파일의 JJ_BUILD_GOLDEN은 v1.11.2 코드(JJ 구현 전)로 만든 표이고
  * 이후 커밋에서 고치지 않는다.
  */
 
-const catalog = new Map<string, Exercise>((EXERCISES as Exercise[]).map((e) => [e.id, e]))
 const PHASE: Phase = 1
 
 // ─── 생성 불변 골든 (JJ1) ────────────────────────────────
@@ -65,30 +62,6 @@ export function goldenRows(): Record<string, string[]> {
     )
   }
   return out
-}
-
-// ─── normal 내보내기 골든 (JJ2) ──────────────────────────
-
-export function normalExportFixtures(): Record<string, string> {
-  const range = { from: '2026-08-01', to: '2026-08-31' }
-  const render = (s: Session) =>
-    exportMarkdown({ sessions: [s], routine: ROUTINE, catalog, phase: PHASE, range })
-      // 시각은 실행 환경 시간대를 따르므로 괄호 안만 고정한다 (소요 분은 유지)
-      .replace(/\[\d\d:\d\d–\d\d:\d\d, /g, '[시각, ')
-
-  const allDone = completedSession({ dayId: 'd1', date: '2026-08-12', weight: 40, fullReps: true })
-
-  const oneUnchecked = completedSession({ dayId: 'd1', date: '2026-08-12', weight: 40 })
-  oneUnchecked.entries[0].sets[oneUnchecked.entries[0].sets.length - 1].done = false
-
-  const rowDeleted = completedSession({ dayId: 'd1', date: '2026-08-12', weight: 40 })
-  rowDeleted.entries[0].sets.pop()
-
-  return {
-    allDone: render(allDone),
-    oneUnchecked: render(oneUnchecked),
-    rowDeleted: render(rowDeleted),
-  }
 }
 
 export const JJ_BUILD_GOLDEN: Record<string, string[]> = {
@@ -148,12 +121,6 @@ export const JJ_BUILD_GOLDEN: Record<string, string[]> = {
   ]
 }
 
-export const JJ_EXPORT_NORMAL_BEFORE: Record<string, string> = {
-  allDone: "# 운동 기록 2026-08-01 ~ 2026-08-31\n\n> 간격 = 앞 세트 체크 ~ 이 세트 체크. **수행 시간이 포함되므로 순수 휴식이 아니다.**\n> 첫 세트는 앞이 없어 생략한다. (`—`는 그 세트에 타임스탬프가 없는 옛 기록)\n\n## 2026-08-12 (수) — Day 1 Push  [시각, 90분]\n수행 순서: 인클라인 프레스 → 펙덱 플라이 → 체스트프레스 → 숄더프레스 → 레터럴 레이즈 → 리어델트 → 푸쉬다운\n\n### 인클라인 프레스 (D1/A) 40kg\n10 / 10 / 10 / 10\n간격: 0:00 / 0:00 / 0:00\n보상작용: 없음\n다음: 42.5kg로 증량\n\n### 펙덱 플라이 (D1/B) 40kg\n15 / 15 / 15\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 체스트프레스 (D1/A) 40kg\n12 / 12 / 12\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 42.5kg로 증량\n\n### 숄더프레스 (D1/A) 40kg\n12 / 12 / 12\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 42.5kg로 증량\n\n### 레터럴 레이즈 (D1/B) 40kg\n20 / 20 / 20 / 20\n간격: 0:00 / 0:00 / 0:00\n보상작용: 없음\n\n### 리어델트 (D1/B) 40kg\n20 / 20\n간격: 0:00\n보상작용: 없음\n\n### 푸쉬다운 (D1/B) 40kg\n15 / 15 / 15\n간격: 0:00 / 0:00\n보상작용: 없음\n",
-  oneUnchecked: "# 운동 기록 2026-08-01 ~ 2026-08-31\n\n> 간격 = 앞 세트 체크 ~ 이 세트 체크. **수행 시간이 포함되므로 순수 휴식이 아니다.**\n> 첫 세트는 앞이 없어 생략한다. (`—`는 그 세트에 타임스탬프가 없는 옛 기록)\n\n## 2026-08-12 (수) — Day 1 Push  [시각, 90분]\n수행 순서: 인클라인 프레스 → 펙덱 플라이 → 체스트프레스 → 숄더프레스 → 레터럴 레이즈 → 리어델트 → 푸쉬다운\n\n### 인클라인 프레스 (D1/A) 40kg\n6 / 6 / 6\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(10회) 미달 — 3세트 중 0세트 도달)\n\n### 펙덱 플라이 (D1/B) 40kg\n12 / 12 / 12\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 체스트프레스 (D1/A) 40kg\n8 / 8 / 8\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(12회) 미달 — 3세트 중 0세트 도달)\n\n### 숄더프레스 (D1/A) 40kg\n8 / 8 / 8\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(12회) 미달 — 3세트 중 0세트 도달)\n\n### 레터럴 레이즈 (D1/B) 40kg\n12 / 12 / 12 / 12\n간격: 0:00 / 0:00 / 0:00\n보상작용: 없음\n\n### 리어델트 (D1/B) 40kg\n12 / 12\n간격: 0:00\n보상작용: 없음\n\n### 푸쉬다운 (D1/B) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n",
-  rowDeleted: "# 운동 기록 2026-08-01 ~ 2026-08-31\n\n> 간격 = 앞 세트 체크 ~ 이 세트 체크. **수행 시간이 포함되므로 순수 휴식이 아니다.**\n> 첫 세트는 앞이 없어 생략한다. (`—`는 그 세트에 타임스탬프가 없는 옛 기록)\n\n## 2026-08-12 (수) — Day 1 Push  [시각, 90분]\n수행 순서: 인클라인 프레스 → 펙덱 플라이 → 체스트프레스 → 숄더프레스 → 레터럴 레이즈 → 리어델트 → 푸쉬다운\n\n### 인클라인 프레스 (D1/A) 40kg\n6 / 6 / 6\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(10회) 미달 — 3세트 중 0세트 도달)\n\n### 펙덱 플라이 (D1/B) 40kg\n12 / 12 / 12\n간격: 0:00 / 0:00\n보상작용: 없음\n\n### 체스트프레스 (D1/A) 40kg\n8 / 8 / 8\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(12회) 미달 — 3세트 중 0세트 도달)\n\n### 숄더프레스 (D1/A) 40kg\n8 / 8 / 8\n간격: 0:00 / 0:00\n보상작용: 없음\n다음: 40kg 유지 (반복 상단(12회) 미달 — 3세트 중 0세트 도달)\n\n### 레터럴 레이즈 (D1/B) 40kg\n12 / 12 / 12 / 12\n간격: 0:00 / 0:00 / 0:00\n보상작용: 없음\n\n### 리어델트 (D1/B) 40kg\n12 / 12\n간격: 0:00\n보상작용: 없음\n\n### 푸쉬다운 (D1/B) 40kg\n10 / 10 / 10\n간격: 0:00 / 0:00\n보상작용: 없음\n"
-}
-
 describe('JJ1 — 생성 불변 (골든)', () => {
   it('normal·deload·return(1·2·3단계)·return(step 없음)의 entries(행 수·무게·반복)가 JJ_BUILD_GOLDEN과 칸마다 같다', () => {
     // KK1(PLAN-v1.13): return1~3 칸은 무게를 빼고(행 수·반복) 비교한다 — 복귀 무게 규칙이 바뀌었다. 그 칸의 무게는 v113 KK1이 고정한다. 골든 데이터는 그대로
@@ -166,12 +133,6 @@ describe('JJ1 — 생성 불변 (골든)', () => {
       got[k] = noWeight(got[k])
     }
     expect(got).toEqual(expected)
-  })
-})
-
-describe('JJ2 — normal 불변 (골든)', () => {
-  it('normal 세션 셋(전부 완료 · 한 행 미체크 · 행 하나 삭제)의 exportMarkdown 전문이 JJ_EXPORT_NORMAL_BEFORE와 문자 단위로 같다', () => {
-    expect(normalExportFixtures()).toEqual(JJ_EXPORT_NORMAL_BEFORE)
   })
 })
 
@@ -538,186 +499,14 @@ describe('JJ2', () => {
     entries: allChecked(s).entries.map((e) => ({ ...e, performedOrder: e.plannedOrder, firstSetAt: '2026-10-07T18:20:00.000Z' })),
   })
   const FULL = (): Session => done(build('return', 0)) // 08-26 재현: 22세트 계획 → 15세트 생성·완료
-  const noJJ = () => stripJJ(FULL())
-  const all = (s: Session, sessions: Session[] = prevAt('2026-09-16')) => [s, ...sessions]
-  const out = (s: Session, sessions?: Session[], routine: RoutineTemplate = ROUTINE) =>
-    exportMarkdown({
-      sessions: sessions ?? all(s),
-      routine,
-      catalog,
-      phase: PHASE,
-      range: { from: '2026-10-01', to: '2026-10-31' },
-    }).split('\n')
-  const headerNext = (lines: string[]) => lines[lines.findIndex((l) => l.startsWith('## 2026-10-07')) + 1]
-  const block = (lines: string[], name: string) => {
-    const i = lines.findIndex((l) => l.startsWith(`### ${name}`))
-    return lines.slice(i + 1, i + 4)
-  }
-  /** `### <머리>`로 시작하는 블록: 머리 줄 ~ 다음 빈 줄 앞. 블록이 없으면 빈 배열 */
-  const section = (lines: string[], head: string) => {
-    const i = lines.findIndex((l) => l.startsWith(head))
-    if (i < 0) return []
-    const end = lines.findIndex((l, j) => j > i && l === '')
-    return lines.slice(i, end < 0 ? undefined : end)
-  }
-  const md = (s: Session) => sessionToMarkdown(s, ROUTINE, catalog, PHASE).split('\n')
 
-  it('08-26 재현: 저장값 없음 + 21일 전 근력 세션 — 헤더 다음 줄·리어델트 블록 순서·인클라인 세트 줄', () => {
-    const lines = out(noJJ())
-    expect(headerNext(lines)).toBe(
-      // KK2(PLAN-v1.13): weightRule 없는 복귀(KK 이전 곱셈 규칙)는 `무게 −N%` 뒤에 `(당시 규칙)`
-      '복귀 조정: 세트 −30% · 무게 −5% (당시 규칙) (공백 21일로 재계산) — 현재 루틴 계획 22세트 → 15세트 생성 · 완료 15세트',
-    )
-    expect(block(lines, '리어델트')).toEqual([expect.stringMatching(/^\d+$/), '세트: 계획 2 → 복귀 조정 1 · 완료 1', expect.stringMatching(/^간격|^보상작용/)].slice(0, 3))
-    expect(block(lines, '리어델트')[1]).toBe('세트: 계획 2 → 복귀 조정 1 · 완료 1')
-    expect(lines).toContain('세트: 계획 4 → 복귀 조정 3 · 완료 3')
-  })
-  it('08-26 픽스처 diff: 복귀 조정 1줄 + 세트: 7줄이 추가될 뿐이다 (그 줄을 빼면 sessions 유무와 무관하게 같은 본문)', () => {
-    const withLines = md(noJJ())
-    const rest = withLines.filter((l) => !l.startsWith('복귀 조정:') && !l.startsWith('세트:'))
-    expect(withLines.filter((l) => l.startsWith('복귀 조정:'))).toHaveLength(1)
-    expect(withLines.filter((l) => l.startsWith('세트:'))).toHaveLength(7)
-    expect(withLines.length - rest.length).toBe(8)
-  })
-  it('modeAdjust만 저장 → 공백 재계산 문구 없음, 현재 루틴 계획 그대로 (조정률·P 출처는 독립)', () => {
-    const s = { ...noJJ(), modeAdjust: { setPct: -30, weightPct: -5 } }
-    expect(headerNext(out(s))).toBe(
-      // KK2(PLAN-v1.13): v1.12 저장값 {−30,−5}(weightRule 없음) → `(당시 규칙)`
-      '복귀 조정: 세트 −30% · 무게 −5% (당시 규칙) — 현재 루틴 계획 22세트 → 15세트 생성 · 완료 15세트',
-    )
-  })
-  it('modeAdjust + 전 entry plannedSets → 계획 22세트 (현재 루틴 없음)', () => {
-    // KK1(PLAN-v1.13): FULL()은 buildSession 산출이라 1단계 무게 유지(weightPct 0). 문구 자체는 KK2에서 바뀐다
-    // KK2(PLAN-v1.13): buildSession 산출 1단계는 KK 문구로 말한다
-    expect(headerNext(out(FULL()))).toBe(
-      '복귀 조정: 세트 −30% · 무게 유지 · 반복 3회 남기기 — 계획 22세트 → 15세트 생성 · 완료 15세트',
-    )
-  })
-  it('sessions 없이(저장값 없음) → 기록 없음, 종목 줄은 세트: 계획 2 · 완료 1', () => {
-    const lines = md(noJJ())
-    expect(lines[lines.findIndex((l) => l.startsWith('## 2026-10-07')) + 1]).toBe('복귀 조정: 기록 없음 — 현재 루틴 계획 22세트 · 완료 15세트')
-    expect(lines).toContain('세트: 계획 2 · 완료 1')
-    expect(lines).not.toContain('세트: 계획 2 → 복귀 조정 1 · 완료 1')
-  })
-  it('디로드(buildSession, 저장값 {−50,0}) → 무게 없음', () => {
-    const s = done(build('deload'))
-    expect(headerNext(out(s, [s]))).toBe('디로드 조정: 세트 −50% — 계획 22세트 → 13세트 생성 · 완료 13세트')
-  })
-  it('저장값 없는 디로드 → (재계산)', () => {
-    const s = stripJJ(done(build('deload')))
-    expect(headerNext(out(s, [s]))).toBe(
-      '디로드 조정: 세트 −50% (재계산) — 현재 루틴 계획 22세트 → 13세트 생성 · 완료 13세트',
-    )
-  })
-  it('step 없는 복귀({0,0} 저장) → 복귀 조정: 없음 · 인클라인 세트: 계획 4 · 완료 4', () => {
-    const s = done(build('return'))
-    const lines = out(s, [s])
-    expect(headerNext(lines)).toMatch(/^복귀 조정: 없음 — 계획 22세트 · 완료 \d+세트$/)
-    expect(lines).toContain('세트: 계획 4 · 완료 4')
-  })
-  it('루틴 변경 (회귀): 인클라인 sets 4→5로 바꿔도 그날 헤더 줄·세트 줄이 같다', () => {
-    const s = FULL()
-    const a = out(s)
-    const b = out(s, undefined, withRoutineSets({ 'incline-chest-press': 5 }))
-    expect(headerNext(b)).toBe(headerNext(a))
-    expect(b).toContain('세트: 계획 4 → 복귀 조정 3 · 완료 3')
-    expect(a.filter((l) => l.startsWith('세트:'))).toEqual(b.filter((l) => l.startsWith('세트:')))
-  })
-  it('루틴 변경 (회귀): 인클라인이 반복 상단에 도달한 픽스처 — `다음:` 사유는 현재 루틴 sets를 따르고 `세트:` 줄은 저장 P를 따른다', () => {
-    // 인클라인 전 행을 반복 상단(10회)으로 — 반복 상단 도달 사유가 나온다
-    const s = FULL()
-    const top = {
-      ...s,
-      entries: s.entries.map((e) =>
-        e.recordKey === K_INCLINE ? { ...e, sets: e.sets.map((x) => ({ ...x, reps: 10 })) } : e,
-      ),
-    }
-    const nextLine = (lines: string[]) => section(lines, '### 인클라인 프레스').find((l) => l.startsWith('다음:'))
-    const copy = out(top, undefined, withRoutineSets({ 'incline-chest-press': 5 }))
-    const orig = out(top)
-    expect(nextLine(copy)).toContain('계획 5세트 중 3세트')
-    expect(nextLine(orig)).toContain('계획 4세트 중 3세트')
-    // 같은 세션인데도 세트: 줄은 두 루틴에서 같다 (저장 P=4)
-    expect(section(copy, '### 인클라인 프레스')).toContain('세트: 계획 4 → 복귀 조정 3 · 완료 3')
-    expect(section(orig, '### 인클라인 프레스')).toContain('세트: 계획 4 → 복귀 조정 3 · 완료 3')
-  })
-  it('계획 1세트 종목 → 세트: 계획 1 · 완료 1', () => {
-    const s = FULL()
-    const k = K_REAR
-    const one = { ...s, entries: s.entries.map((e) => (e.recordKey === k ? { ...e, plannedSets: 1, sets: e.sets.slice(0, 1) } : e)) }
-    expect(out(one)).toContain('세트: 계획 1 · 완료 1')
-  })
   it('entrySetLine(plan, "normal") → undefined', () => {
     const s = FULL()
     const p = entrySetPlan(s.entries[0], ROUTINE, { kind: 'known', setPct: -30, weightPct: -5, source: 'stored' })!
     expect(entrySetLine(p, 'normal')).toBeUndefined()
     expect(sessionAdjustText(build('normal'), undefined, { kind: 'none' })).toBeUndefined()
   })
-  it('복귀에서 행을 더해 G보다 많이 완료 → 세트: 계획 4 → 복귀 조정 3 · 완료 4', () => {
-    const s = FULL()
-    const more = {
-      ...s,
-      entries: s.entries.map((e) =>
-        e.recordKey === K_INCLINE ? { ...e, sets: [...e.sets, { ...e.sets[e.sets.length - 1] }] } : e,
-      ),
-    }
-    expect(out(more)).toContain('세트: 계획 4 → 복귀 조정 3 · 완료 4')
-  })
-  it('얹은 종목 → 세트 줄 없음·세션 줄 합에 없음 · 대체 종목 → 원 종목 P', () => {
-    const s = FULL()
-    const withExtra = {
-      ...s,
-      entries: [...s.entries, { ...s.entries[0], recordKey: makeRecordKey('lat-pulldown', 'd2'), extra: true as const, plannedSets: undefined }],
-    }
-    const lines = out(withExtra)
-    expect(headerNext(lines)).toContain('계획 22세트')
-    expect(headerNext(lines)).toContain('완료 15세트')
-    const extraBlock = section(lines, `### ${catalog.get('lat-pulldown')!.shortName}`)
-    expect(extraBlock.length).toBeGreaterThan(1)
-    expect(extraBlock.some((l) => l.startsWith('세트:'))).toBe(false)
 
-    // 대체 종목: 원 종목(인클라인) P 기준 — 저장값 있음·없음 모두
-    for (const variant of [(x: Session) => x, stripJJ]) {
-      const sub = variant(done(applySubstitute(build('return', 0), K_INCLINE, { recordKey: K_FLAT_SUB, setCount: 3, weight: 30, reps: 10 })))
-      const subBlock = section(out(sub), `### ${catalog.get('flat-chest-press')!.shortName} (D2`)
-      expect(subBlock.length).toBeGreaterThan(1)
-      expect(subBlock).toContain('세트: 계획 4 → 복귀 조정 3 · 완료 3')
-    }
-  })
-  it('skipped 종목 → 본문에 없음 · 세션 줄 완료만 줄어든다', () => {
-    const s = FULL()
-    const sk = { ...s, entries: s.entries.map((e, i) => (i === 0 ? { ...e, skipped: true, performedOrder: null, sets: e.sets.map((x) => ({ ...x, done: false })) } : e)) }
-    const lines = out(sk)
-    const h = headerNext(lines)
-    expect(h).toContain('계획 22세트 → 15세트 생성')
-    expect(h).toMatch(/완료 1[0-4]세트$/)
-    expect(section(lines, '### 인클라인 프레스')).toEqual([])
-  })
-  it('워밍업만 체크한 종목 → 본문에 없음 · 세션 줄 합엔 P·G로 들어가고 D 0', () => {
-    const s = FULL()
-    const w = { ...s, entries: s.entries.map((e, i) => (i === 0 ? { ...e, sets: e.sets.map((x, j) => ({ ...x, warmup: j === 0, done: j === 0 })) } : e)) }
-    const lines = out(w)
-    const h = headerNext(lines)
-    const gIncline = adjustedSetCount(4, -30) // 3 — 워밍업 1행만 체크, 나머지 행은 미체크
-    expect(h).toContain('계획 22세트 → 15세트 생성')
-    expect(h.endsWith(`완료 ${15 - gIncline}세트`)).toBe(true)
-    expect(section(lines, '### 인클라인 프레스')).toEqual([])
-  })
-
-  describe('소스 스캔', () => {
-    const raw = import.meta.glob('/src/core/exportMarkdown.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
-    const e = stripComments(Object.values(raw)[0])
-    it('exportMarkdown.ts: 문구 리터럴·Math.round( 없음, 초크포인트 import', () => {
-      expect(e).not.toContain('조정')
-      expect(e).not.toContain('생성')
-      expect(e).not.toContain('setPct') // 세트 수 계산은 setPlan.ts에만
-      for (const n of ['sessionAdjustText', 'entrySetLine', 'resolveSessionAdjust']) expect(e).toContain(n)
-    })
-    it('resolveSessionAdjust( 호출은 한 번, exportMarkdown이 sessions를 넘긴다', () => {
-      expect(e.split('resolveSessionAdjust(').length - 1).toBe(1)
-      expect(e).toContain('sessionToMarkdown(s, routine, catalog, phase, scales, sessions)')
-    })
-  })
 })
 
 describe('JJ3', () => {
@@ -781,11 +570,6 @@ describe('JJ3', () => {
       const adj = resolveSessionAdjust(s, routine)
       return sessionAdjustText(s, sessionSetPlan(s, routine, adj), adj)
     }
-    const header = (s: Session) => {
-      const d = { ...s, entries: s.entries.map((e) => ({ ...e, performedOrder: e.plannedOrder, firstSetAt: '2026-10-07T18:20:00.000Z' })) }
-      const lines = sessionToMarkdown(d, ROUTINE, catalog, PHASE).split('\n')
-      return lines[lines.findIndex((l) => l.startsWith('## 2026-10-07')) + 1]
-    }
     it('08-26 픽스처: 저장 조정률·전 entry plannedSets → 한 줄', () => {
       // KK1(PLAN-v1.13): base()는 buildSession 산출 — 1단계 무게 유지(weightPct 0)
       // KK2(PLAN-v1.13): buildSession 산출 1단계는 KK 문구로 말한다
@@ -795,9 +579,6 @@ describe('JJ3', () => {
     })
     it('normal → undefined', () => {
       expect(line(allChecked(build('normal')))).toBeUndefined()
-    })
-    it('같은 세션의 내보내기 헤더 다음 줄과 문자열이 같다', () => {
-      expect(line(base())).toBe(header(base()))
     })
     it('루틴 사본의 sets를 바꿔도 같다 (JJ2 "루틴 변경"과 같은 픽스처)', () => {
       expect(line(base(), withRoutineSets({ 'incline-chest-press': 5 }))).toBe(line(base()))

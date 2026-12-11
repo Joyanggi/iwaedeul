@@ -1,18 +1,18 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { sensoryTrend, strengthRecordKeys, strengthTrend, substituteUses, weeklyWorkload } from '../../core/analysis'
+import { strengthRecordKeys, strengthTrend, weeklyWorkload } from '../../core/analysis'
 import { findDayForRecord } from '../../core/derive'
 import { judgesByRir } from '../../core/progression'
 import { todayLocal } from '../../core/dates'
 import { exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
 import { parseRecordKey, type Phase } from '../../core/types'
-import { BarChart, RankedBars, ScoreCells, TrendChart } from '../../records/Charts'
+import { BarChart, TrendChart } from '../../records/Charts'
 import { Achievements } from '../../records/Achievements'
 import { BodyWeight } from '../../records/BodyWeight'
 import { Footprint } from '../../records/Footprint'
 import { isInverseKey } from '../../core/weightScale'
 import { useRecords } from '../../state/store'
-import { Collapsible, ListRow, PageSheet, Screen, Section, Segmented, Text, TextField, useTheme } from '../../ui'
+import { ListRow, PageSheet, Screen, Section, Segmented, Text, TextField, useTheme } from '../../ui'
 import { Panel } from '../../ui/Panel'
 
 const WEEK_METRICS = [
@@ -59,8 +59,6 @@ export default function AnalysisScreen() {
   const weekMetric = WEEK_METRICS[weekMetricIndex]
   const weekly = weeklyWorkload(sessions, today, weeks[period], routine.rules.deloadMinSessionsPerWeek, (key) => isInverseKey(catalog, key))
   const workoutsInPeriod = weekly.reduce((count, row) => count + row.count, 0)
-  const sensory = sensoryTrend(sessions, routine, today)
-  const substitutions = substituteUses(sessions)
   const label = (key: string) => {
     const { exerciseId, dayId } = parseRecordKey(key)
     return `${exerciseLabel(catalog, exerciseId)} · ${findDayForRecord(routine, dayId)?.name ?? dayId}`
@@ -107,21 +105,6 @@ export default function AnalysisScreen() {
           }))} unit={metric.unit} />}
       </> : <Text tone="secondary">운동 세트를 완료하면 이곳에서 종목별 변화를 볼 수 있어요.</Text>}
     </Panel></Section>
-    {sensory.recordKeys.length > 0 && <Section><Collapsible title="최근 4주 감각 점수"><Panel>
-      {sensory.recordKeys.map((key) => <View key={key}>
-        <Text variant="footnote" tone="secondary" strong>{label(key)}</Text>
-        <ScoreCells cells={sensory.buckets.map((b) => ({ label: b.label, score: b.scores[key], count: b.counts[key] }))} />
-      </View>)}
-      {sensory.weak.map((row) => <Text key={row.recordKey} tone="secondary">{label(row.recordKey)} · 평균 {row.average}점 ({row.count}회)</Text>)}
-    </Panel></Collapsible></Section>}
-    {substitutions.length > 0 && <Section><Collapsible title="대체 운동">
-      <Panel><RankedBars rows={substitutions.map((item) => ({
-          id: `${item.recordKey}/${item.originRecordKey}`,
-          label: label(item.recordKey),
-          description: `원 종목 ${label(item.originRecordKey)}`,
-          value: item.count,
-        }))} /></Panel>
-    </Collapsible></Section>}
     </>}
     {choosing && <PageSheet title={choosing === 'routine' ? '루틴 선택' : '운동 종목 선택'} close={() => setChoosing(null)}>
       {choosing === 'exercise' && <TextField accessibilityLabel="분석할 종목 검색" placeholder="운동 이름 검색"

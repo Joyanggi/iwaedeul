@@ -1,7 +1,6 @@
 import type { BackupTables } from '../core/backup'
 import { muscleRecovery, RECOVERED_PERCENT, type MuscleRecovery } from '../core/recovery'
 import { bannerQueue, type BannerId } from '../core/bannerQueue'
-import { bannerWatches, compensationWatches } from '../core/compensationWatch'
 import {
   deloadState,
   lastSessionOf,
@@ -28,7 +27,7 @@ import { applyReturnPreference, readReturnPreference } from '../core/returnPrefe
 import { returnStepText } from '../core/setPlan'
 import { suggestNextDay } from '../core/suggestNextDay'
 import { dayTitle, isWeeklyRoutine } from '../core/weekly'
-import { parseRecordKey, type Phase } from '../core/types'
+import type { Phase } from '../core/types'
 import { weekStreak } from '../core/consistency'
 import { buildScaleMap, formatProgression } from '../core/weightScale'
 
@@ -123,7 +122,6 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     ? progressionSuggestions(last, routine, currentPhase, buildScaleMap(exerciseSettings, routine.rules.weightIncrementKg), bundle.catalog)
     : []
   const phase = phaseReadiness(sessions, routine, currentPhase, today)
-  const watches = bannerWatches(compensationWatches(sessions))
   const volume = muscleBars(sessions, routine, today)
   const done = completedSessions(sessions)
 
@@ -166,8 +164,8 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       hasReturn: !!returnStep && !card.resuming,
       deloadDue: deload.due || deload.earlySignal,
       backupStale: backupStale || Boolean(accountUnset),
-      phaseReady: phase.allMet && phase.to !== null,
-      hasWatches: watches.length > 0,
+      // 1→2는 조건이 없어(v2.9 ⓪b) '충족' 알림을 띄우지 않는다 — 전환은 설정에서 원할 때 한다
+      phaseReady: phase.allMet && phase.to !== null && phase.from !== 1,
       hasProgressions: progressions.length > 0,
     },
     dismissed,
@@ -198,13 +196,6 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       tone: 'success',
       title: `Phase ${phase.from} 조건을 모두 충족했어요`,
       message: phase.checks.map((c) => c.detail).join(' · '),
-      actions: ['dismiss'],
-    },
-    compensation: {
-      id: 'compensation',
-      tone: 'warning',
-      title: '보상작용 반복 — 무게 하향 검토',
-      message: watches.map((w) => `${exerciseLabel(catalog, parseRecordKey(w.recordKey).exerciseId)} ${w.streak}회 연속`).join(' · '),
       actions: ['dismiss'],
     },
     progression: {

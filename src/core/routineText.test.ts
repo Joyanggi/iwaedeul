@@ -126,7 +126,7 @@ describe('WK2 오류는 줄 번호와 문구로 모두 모은다', () => {
 
 describe('WK2 matchExerciseName (지어낸 카탈로그)', () => {
   const ex = (id: string, name: string, extra: Partial<Exercise> = {}): Exercise => ({
-    id, name, shortName: name, cueTip: '', compensationSigns: [], catalog: { primary: ['가슴'], aliases: [] }, ...extra,
+    id, name, shortName: name, cueTip: '', catalog: { primary: ['가슴'], aliases: [] }, ...extra,
   })
   const catalog = [
     ex('a', '바벨 벤치프레스', { catalog: { primary: ['가슴'], aliases: ['Barbell Bench Press', '벤치 프레스'] } }),
@@ -176,7 +176,7 @@ describe('WK2 matchExerciseName (지어낸 카탈로그)', () => {
 describe('WK2 buildImportedRoutine', () => {
   const catalog: Exercise[] = [
     ...BUNDLED_EXERCISES,
-    { id: 'custom-row', name: '덤벨 로우', shortName: '덤벨 로우', cueTip: '', compensationSigns: [], custom: true, catalog: { primary: ['등'] } },
+    { id: 'custom-row', name: '덤벨 로우', shortName: '덤벨 로우', cueTip: '', custom: true, catalog: { primary: ['등'] } },
   ]
   /** 화면이 하는 일: 이름마다 match → new면 내 종목으로 */
   const mapping = (text: string, extra: Record<string, string> = {}) => {

@@ -54,13 +54,12 @@ describe('WK4 새 번들 종목 두 개', () => {
   const ids = ['iwaedeul-bulgarian-split-squat', 'iwaedeul-underhand-seated-row']
   const found = ids.map((id) => BUNDLED_EXERCISES.find((e) => e.id === id))
 
-  it('BUNDLED_EXERCISES에 있고 validateExercise를 통과한다 — 팁·보상작용 문구는 비어 있다', () => {
+  it('BUNDLED_EXERCISES에 있고 validateExercise를 통과한다 — 팁 문구는 비어 있다', () => {
     for (const exercise of found) {
       expect(exercise).toBeDefined()
       const others = BUNDLED_EXERCISES.filter((e) => e.id !== exercise!.id)
       expect(validateExercise({ name: exercise!.name, shortName: exercise!.shortName }, others)).toEqual([])
       expect(exercise!.cueTip).toBe('')
-      expect(exercise!.compensationSigns).toEqual([])
       expect(exercise!.custom).toBeUndefined()
     }
   })

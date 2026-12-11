@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BANNER_ORDER, bannerQueue, type BannerConditions } from './bannerQueue'
-import { BANNER_BACKUP, BANNER_COMPENSATION, BANNER_DELOAD, BANNER_PHASE } from './bannerQueue'
+import { BANNER_BACKUP, BANNER_DELOAD, BANNER_PHASE } from './bannerQueue'
 
 /**
  * 배너 큐 (BB4).
@@ -13,7 +13,6 @@ const NONE: BannerConditions = {
   deloadDue: false,
   backupStale: false,
   phaseReady: false,
-  hasWatches: false,
   hasProgressions: false,
 }
 
@@ -36,45 +35,32 @@ describe('우선순위', () => {
       'deload',
       'backup',
       'phase',
-      'compensation',
       'progression',
     ])
   })
 })
 
 describe('상호 배제 — 현행 규칙 그대로', () => {
-  it('복귀는 디로드·Phase·보상작용·증량을 전부 가린다', () => {
+  it('복귀는 디로드·Phase·증량을 전부 가린다', () => {
     // 복귀는 이미 볼륨을 줄인 상태 — 디로드 권고가 중복이고 증량은 모순이다
     const all: BannerConditions = {
       hasReturn: true,
       deloadDue: true,
       backupStale: true,
       phaseReady: true,
-      hasWatches: true,
       hasProgressions: true,
     }
     expect(bannerQueue(all, {})).toEqual(['return', 'backup'])
   })
 
-  it('디로드는 Phase·보상작용·증량을 가린다', () => {
+  it('디로드는 Phase·증량을 가린다', () => {
     expect(
-      q({ deloadDue: true, phaseReady: true, hasWatches: true, hasProgressions: true }),
+      q({ deloadDue: true, phaseReady: true, hasProgressions: true }),
     ).toEqual(['deload'])
   })
 
-  it('Phase는 증량만 가리고 보상작용은 함께 뜬다', () => {
-    // 현행 코드가 그렇다: watches는 return/deload만 배제하고 phase는 보지 않는다
-    expect(q({ phaseReady: true, hasWatches: true, hasProgressions: true })).toEqual([
-      'phase',
-      'compensation',
-    ])
-  })
-
-  it('보상작용과 증량은 함께 뜬다 — 둘 다 종목별 목록이고 대상이 다르다', () => {
-    expect(q({ hasWatches: true, hasProgressions: true })).toEqual([
-      'compensation',
-      'progression',
-    ])
+  it('Phase는 증량을 가린다', () => {
+    expect(q({ phaseReady: true, hasProgressions: true })).toEqual(['phase'])
   })
 
   it('백업은 아무것도 가리지 않고 아무것에도 가려지지 않는다', () => {
@@ -88,7 +74,6 @@ describe('dismiss', () => {
     expect(q({ deloadDue: true }, { [BANNER_DELOAD]: true })).toEqual([])
     expect(q({ backupStale: true }, { [BANNER_BACKUP]: true })).toEqual([])
     expect(q({ phaseReady: true }, { [BANNER_PHASE]: true })).toEqual([])
-    expect(q({ hasWatches: true }, { [BANNER_COMPENSATION]: true })).toEqual([])
   })
 
   it('닫은 배너는 아무것도 가리지 않는다 — 닫았는데 아무것도 안 보이면 안 된다', () => {
@@ -101,19 +86,18 @@ describe('dismiss', () => {
       [BANNER_DELOAD]: true,
       [BANNER_BACKUP]: true,
       [BANNER_PHASE]: true,
-      [BANNER_COMPENSATION]: true,
     }
     expect(q({ hasReturn: true }, dismissAll)).toEqual(['return'])
   })
 })
 
 describe('접기 판단의 근거 — 실제로 쌓이는 조합', () => {
-  it('백업 + 증량 + 보상작용이 동시에 3개다 (BB4가 지목한 상황)', () => {
-    const stacked = q({ backupStale: true, hasWatches: true, hasProgressions: true })
-    expect(stacked).toHaveLength(3)
-    // 첫 번째만 펼치고 2개가 접힌다
+  // v2.9 ⓪b: 보상작용 배너를 지워 BB4가 지목한 '백업 + 증량 + 보상작용' 3개는 이제 2개다
+  it('백업 + 증량이 동시에 2개다', () => {
+    const stacked = q({ backupStale: true, hasProgressions: true })
+    expect(stacked).toHaveLength(2)
+    // 첫 번째만 펼치고 1개가 접힌다
     expect(stacked[0]).toBe('backup')
-    expect(stacked.length - 1).toBe(2)
   })
 })
 

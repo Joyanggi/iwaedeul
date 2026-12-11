@@ -27,7 +27,6 @@ import {
   emptyDietDay,
   seedVariantChoices,
 } from './dietOps'
-import { dietSectionMarkdown } from './exportMarkdown'
 import { allSlots, isTrainingOnlySlot, parseTimeHint } from './diet'
 import { DIET_PLANS } from './testFixtures'
 import { stripComments } from './sourceScan'
@@ -546,46 +545,3 @@ describe('DD3 5-b — 마지막 선택을 기억한다', () => {
   })
 })
 
-describe('DD3 — 내보내기가 고른 단백질원을 적는다', () => {
-  const dayWith = (choice: number): DietDay => {
-    const day = fullDay(NEW)
-    day.slots.lunch = { ...day.slots.lunch, variantChoices: { 'chicken-2': choice } }
-    return day
-  }
-
-  it('기본이 아닌 변형은 이름·수량이 그대로 실린다 (LLM이 로테이션을 본다)', () => {
-    const md = dietSectionMarkdown(NEW, dayWith(2)).join('\n')
-    expect(md).toContain('단백질원: 닭다리살 200g · 그날 올리브오일 생략')
-  })
-
-  it('기본 변형이면 적지 않는다 (문서를 길게 만들지 않는다)', () => {
-    expect(dietSectionMarkdown(NEW, dayWith(0)).join('\n')).not.toContain('단백질원:')
-  })
-
-  it('미섭취 목록도 고른 변형 이름을 쓴다', () => {
-    const day = dayWith(1)
-    day.slots.dinner = {
-      checkedItemIds: ['brown-rice'],
-      variantChoices: { 'chicken-3': 1 },
-    }
-    const md = dietSectionMarkdown(NEW, day).join('\n')
-    expect(md).toContain('미섭취: 닭안심')
-    expect(md).not.toContain('미섭취: 닭가슴살')
-  })
-
-  it('새 플랜에는 훈련일/휴식일 표기를 붙이지 않는다 (의미 없는 라벨을 주지 않는다)', () => {
-    const md = dietSectionMarkdown(NEW, fullDay(NEW)).join('\n')
-    expect(md).not.toContain('휴식일')
-    expect(md).not.toContain('훈련일')
-    // 옛 플랜에서는 그 표기가 남는다 (그때는 구성이 실제로 갈렸다)
-    const old = dietSectionMarkdown(OLD, {
-      date: '2026-08-04',
-      planId: OLD.id,
-      isTrainingDay: true,
-      slots: Object.fromEntries(
-        OLD.slots.map((s) => [s.id, { checkedItemIds: s.items.map((i) => i.id) }]),
-      ) as Record<string, SlotRecord>,
-    }).join('\n')
-    expect(old).toContain('훈련일')
-  })
-})

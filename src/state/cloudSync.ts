@@ -109,14 +109,6 @@ async function readySession(client: NonNullable<typeof api>) {
   return refresh
 }
 
-export async function communityRequest(procedure: 'list' | 'comments' | 'profile' | 'publish' | 'action', body: object) {
-  await busy
-  if (!session || state.status.kind !== 'active' || !api) throw new CloudError('auth')
-  const current = await readySession(api)
-  if (!current || session !== current || state.status.kind !== 'active') throw new CloudError('auth')
-  return await api.community(current.accessToken, procedure, body)
-}
-
 async function sync(client: NonNullable<typeof api>) {
   if (!session) return
   if (networkReachable === false) { publishOffline(); return }
@@ -327,10 +319,6 @@ export function useCloudLifecycle() {
     }
   }, [])
   useEffect(() => { scheduleSync(8_000) }, [revision])
-}
-
-export function cloudRestoreAccount(): string | undefined {
-  return session?.userId
 }
 
 export function dismissCloudNotice() {

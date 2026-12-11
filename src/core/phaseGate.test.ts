@@ -62,22 +62,6 @@ describe('Y1 ④ — 유산소가 근력 공백을 가리지 않는다', () => {
   })
 })
 
-describe('Y1 ③ — 보상작용 판정의 분모도 근력 기준이다', () => {
-  it('근력 0회 + 유산소만이면 met이 아니다 (기록 없음으로 본다)', () => {
-    const out: Session[] = []
-    for (const d of [12, 15, 18, 21, 24, 27, 30]) out.push(cardioOnly('d1', iso(2026, 7, d)))
-    for (const d of [2, 5, 8]) out.push(cardioOnly('d1', iso(2026, 8, d)))
-    const comp = check(out, '보상작용')
-    // 예전에는 met: true / "10세션 모두 없음"이 나왔다 — 분모가 전 세션이었다
-    expect(comp).toMatchObject({ met: false, insufficient: true })
-  })
-
-  it('근력 세션이 있으면 정상 판정한다', () => {
-    const out = [S('d1', iso(2026, 8, 2)), S('d2', iso(2026, 8, 5))]
-    expect(check(out, '보상작용')).toMatchObject({ met: true, insufficient: false })
-  })
-})
-
 describe('Y1 디로드 — 유산소가 4주+ 리셋을 막지 않는다', () => {
   /** 6월에 근력 주 3회 4주 → 카운터가 쌓인 상태 */
   const june = (): Session[] =>

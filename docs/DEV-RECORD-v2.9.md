@@ -1,4 +1,4 @@
-# v2.9 개발 기록 (PR ⓪: 템포 가이드 삭제)
+# v2.9 개발 기록 (PR ⓪: 템포 가이드 삭제 · PR ⓪b: 기능 정리 삭제)
 
 사람 결정(2026-12-11): 템포 가이드를 삭제한다 — "구현 완성도가 매우 낮았다". v2.9 디자인 시안에도 템포 버튼이 없다. v2.9 PR ①(토큰) 전에 먼저 머지해 운동 중 화면(⑤) 작업을 가볍게 한다.
 **실기기 빌드·설치·조작은 하지 않았다** — 확인 목록만 아래에 있다.
@@ -53,3 +53,79 @@
 2. 운동 중 세트 줄: 메트로놈 버튼이 없고, 무게·횟수 스테퍼·완료 체크·RIR·밀어서 삭제가 그대로다. 세트 체크 → 휴식 타이머 정상.
 3. **템포 가이드가 켜져 있던 기기에서 업데이트 후:** 앱이 정상 실행되고 설정·운동 화면이 열린다. 로그인 동기화·백업 내보내기/가져오기가 정상이다(남은 `tempoGuide` 설정 행은 무시).
 4. 레그 컬 종목이 있는 루틴으로 운동을 시작·완료해도 오류가 없다.
+
+## PR ⓪b 기능 정리 삭제
+
+사람 결정(2026-12-11, 기능 감사 `feature-audit-v2.9`): 아래 기능을 지운다. Phase 체계(C2)와 대체 운동 기능 자체는 남긴다.
+자극 점수 삭제는 작업 중 지휘자를 거쳐 추가된 결정이고, 판정이 바뀌는 곳(Phase 조건·B그룹 안내)은 지휘자 답을 받아 정했다.
+**실기기 빌드·설치·조작은 하지 않았다** — 확인 목록만 아래에 있다. 변이 테스트는 위 제약 1 그대로 돌리지 않았다(이 PR은 판정 줄을 지우기만 한다).
+
+### 범위 표 (기능마다 커밋 하나)
+
+| 기능 | 커밋 | 줄(+/−) | 지운 것 |
+|---|---|---|---|
+| A1 사용자 등록(커뮤니티) | `9c3c727` | +11 / −344 | 식단 '사용자 등록' 탭, 내 음식·루틴 종목의 '사용자 목록에 공유', 별·댓글·숨기기·신고(`src/community/`), `communityRequest`·`cloudApi.community`. 서버 `community_catalog` 스키마·RPC 마이그레이션은 그대로 |
+| A2 분석 › 대체 운동 빈도 | `32c9bc7` | +2 / −47 | 막대 구역과 `substituteUses`. 대체 운동 기능은 그대로 |
+| A3 기록 › 종목별 탭 | `8becf93` | +5 / −98 | 탭·필터·지표 상태. 기록 탭은 달력만 |
+| A4 설정 › 체중 칸 | `a1d02c2` | +4 / −25 | 설정의 체중 칸. "보조 운동 무게에도 써요" 안내는 분석 › 몸무게로 옮겼다. 구역 이름 "운동 단계" |
+| A5 앱 사용법 | `6318d84` | +3 / −59 | 설정 '앱 사용법' 줄, 첫 실행의 사용법 버튼·시트, `supportsWorkoutActivity` |
+| C1 Markdown 내보내기·백업 파일 복원 | `a3022c0` | +54 / −3195 | `core/exportMarkdown.ts`, `db/importBackup.ts`, `state/backups.ts`, `cloudRestoreAccount`, `dietDayStatusText`·`dietMarkLegend`, `shareTextFile`·`pickJson`·`shareFile` JS 쪽, 각 테스트의 Markdown 단정. `AppDb` 타입은 `db/appDb.ts`로 옮겼다 |
+| C3 보상작용 | `0cdfe0b` | +181 / −938 | 운동 화면 칩·직접 입력·반복 경고, 홈 보상작용 배너(`BANNER_COMPENSATION`), 요약 표시, `compensation.ts`·`compensationWatch.ts`, 증량 보류 사유·Phase 조건, `SessionEntry.compensation`·`Exercise.compensationSigns`·`NO_COMPENSATION`, 시드 JSON의 `compensationSigns`(42곳). 새 루틴 기본 증량 메모 "모든 세트 상단 도달 → 소폭 증량" |
+| 자극 점수(감각 0~3) | `27b30ce` | +56 / −768 | 운동 화면 감각 0~3 버튼, 분석 '최근 4주 감각 점수'(`sensoryTrend`·`ScoreCells`), `bGroupGuide.ts`(회복 힌트·감각 저하 복귀)와 프리필 자동 복귀, `applySensoryScore`, `SessionEntry.sensoryScore`. '감각' 방식 이름(주력·감각·코어)은 그대로, 설명만 "목표 근육 느낌에 집중하는 고립 종목" |
+| 문서 | 이 커밋 | | README(소개·Why·기능 표·핵심 설계 결정·백업·구조·내보내기·한계), `docs/FEATURE-MAP.md` F2·F5·F10, 이 기록 |
+
+### 데이터 호환 (가장 중요)
+
+- 저장된 `entry.compensation`·`entry.sensoryScore`, 종목의 `compensationSigns`는 **읽지 않고 그대로 둔다.** 지우는 마이그레이션 없음. `APP_ID`·`SCHEMA_VERSION`·백업 파일 이름 그대로. 설정 키는 없었다(보상작용 배너 닫기는 메모리 상태였다).
+- 백업 형식 코드(`core/backup.ts`의 `parseBackup`·`makeBackup`)는 남겼다 — 동기화·테스트가 쓴다.
+- 잠금(실제로 도는 경로): `src/db/syncStore.test.ts` "옛 값이 든 세션·종목 행을 받아 기기 DB에서 읽고, 판정은 그 값을 무시한다" — 옛 값이 든 세션·종목 행을 동기화로 받고(`runSyncCycle`), 기기 SQLite에서 읽고(`readAllTables`), `applyLegacyUpgrade`가 깨지지 않으며, 프리필이 옛 값 없는 세션과 같고 메모 이력에 들어가지 않는다.
+- 단위 잠금: `prefill.test` "옛 보상작용 값이 저장돼 있어도 증량을 제안한다", `v18.test` "옛 보상작용 값만 있는 세션은 이력이 아니다", `homeModel.test` 보상작용 배너 없음, `phaseReadiness.test` "옛 자극 점수는 읽지 않는다", `v114.test` 앱 코드에 `.compensation`·`compensationSigns`·`NO_COMPENSATION`이 없다는 소스 스캔.
+
+| 되살린 결함 | 실패한 테스트 | 원상복구 |
+|---|---|---|
+| `noteHistory`가 옛 `compensation`을 메모로 읽음 | `syncStore.test` 호환 테스트, `v18.test` "옛 보상작용 값만 있는 세션은 이력이 아니다" | `cmp` 일치 |
+| 프리필이 옛 `compensation`이 있으면 증량 제안을 거둠 | `syncStore.test` 호환 테스트, `prefill.test` "옛 보상작용 값이 저장돼 있어도 증량을 제안한다" | `cmp` 일치 |
+| `deleteRoutine`이 기록 있는 루틴을 지움(연결 기록 검사 삭제) | `records.test` "GR1 … 연결된 운동 기록 오류가 난다" | `cmp` 일치 |
+
+### 과거 판정이 바뀌는 곳 (RELIABILITY R18)
+
+사람 결정의 결과다. 골든 파일(`v26.golden.json`·`v27.golden.json`)은 고치지 않았다 — 지운 키(`exportMarkdown`)는 비교에서 빼고, 프리필 넷째 칸(옛 B그룹 안내)은 빈 칸으로 둬 모양을 지켰다.
+
+- **증량 판정:** 보상작용이 적힌 세션의 다음 판정이 '보류(보상작용)'에서 반복·세트 조건 판정으로 바뀐다. 테스트 기대값으로 드러난 곳: LL 고정 기록의 08-28 레그 컬(→ `hold`, 반복 미달 0/3), GG1의 보상작용 칸(→ 정상 칸). 운동 화면 '다음 운동 참고'·홈 증량 제안도 같은 판정을 따른다.
+- **Phase 1→2:** 조건 없음(설정에서 원할 때 전환, `allMet: true`). 조건 충족 알림이 아니므로 홈 'Phase 전환' 배너는 Phase 1에서 띄우지 않는다(`homeModel.ts`).
+- **Phase 2→3:** 무게 증가 3회·6개월 공백 없음 두 조건만 본다(옛 "B그룹 2/3 감각 안정"·"최근 4주 보상작용 없음" 삭제). 전보다 일찍 충족될 수 있다.
+- **B그룹 안내:** Phase와 상관없이 회복 힌트·감각 저하 자동 복귀(프리필을 이전 무게로 내림)가 없다.
+
+### 남긴 것
+
+- `exerciseHistory`·`allRecordKeys`·`noteHistory`(A3 이후 테스트만 쓴다) — v2.9 ⑧에서 분석으로 옮길 때 쓴다. knip은 export를 보지 않는다.
+- C1 후 테스트만 쓰는 함수: `painText`·`formatClock`·`entrySetLine`·`entryWeightLine`·`logEntryText`. `saveDietPlan`(store.ts)은 원래 호출처가 없었다.
+- 동기화 엔진의 `replaceRemote` 경로와 `markSyncRestore`는 남겼다 — 앱에서 여는 곳은 없어졌고 테스트가 직접 연다. 지울지는 동기화 정리 때 정한다.
+- 네이티브(Swift)의 `pickJson`·`shareFile`은 새 빌드가 필요해 지우지 않았다(PR ⓪의 `stopTone`과 같은 이유). JS 쪽 호출처는 없다.
+- 테스트 입력 루틴(`fixtures/routine-physique.json`)의 `progressionNote` 글("+ 보상작용 없음")은 사용자가 쓴 루틴 글이라 그대로 뒀다.
+
+### `/code-review high` 지적과 처리
+
+| 지적 | 등급 | 처리 |
+|---|---|---|
+| 보상작용이 적힌 옛 세션의 증량 판정이 '보류'에서 바뀐다 | Important | 사람 결정의 결과(지휘자 확인). 위 "과거 판정이 바뀌는 곳"에 범위를 적었다 |
+| `importBackup.test.ts`를 지우며 `deleteRoutine`·`installExerciseLibrary`·`seedNewInstall`·승격 열·인덱스 테스트도 사라졌다 | Important | `src/db/records.test.ts`로 옮겼다(기록 넣기만 행 직접 쓰기로 바꿈, 단정 그대로) |
+| Phase 1 '전환 가능'을 `phaseReadiness`와 `homeModel` 두 곳이 판단한다 | Nit | 남김. 홈 배너만 예외이고 테스트가 잠근다 |
+| README 핵심 설계 결정을 뒤집는다(CLAUDE.md 예외 목록에 없음) | Nit | 사람 결정(2026-12-11). CLAUDE.md 예외 목록 갱신은 규칙 정비자 몫으로 넘긴다 |
+| 체중 기록 없이 옛 `bodyWeightKg`만 있으면 지울 길이 없다 | Nit | 남김(A4 결정 범위 밖). 남은 위험으로 보고 |
+
+### 실행 결과
+
+- `npm run check`: 흔적·경계·린트·knip·타입·테스트·번들 전부 통과. 테스트 104파일 / 1674개(PR ⓪ 뒤 109 / 1940 — 지운 기능의 테스트가 빠졌다).
+- `git grep -n -i "compensation\|보상작용\|sensoryScore\|bGroupGuide\|exportMarkdown\|importBackup\|community"`(src·scripts): 남은 곳은 삭제 사유 주석, 옛 값 호환 테스트, 골든 JSON(고치지 않는다), 테스트 입력 루틴 글, `weightScale.ts`·`bannerQueue.ts` 주석의 역사 서술뿐이다.
+
+### 실기기 확인 목록
+
+1. 식단 › 음식 고르기: '공용·최근·직접' 세 칸이고 '사용자 등록'이 없다. 내 음식 편집·루틴 종목 추가에 '사용자 목록에 공유'가 없다.
+2. 분석: 대체 운동 빈도 막대·'최근 4주 감각 점수'가 없고, 몸무게 구역에 "기록한 체중은 보조 운동 무게를 셀 때도 써요."가 보인다.
+3. 기록 탭: 달력만 있고 '종목별' 탭이 없다. 날짜를 눌러 운동·식단 상세가 열린다.
+4. 설정: 체중 칸·'앱 사용법' 줄이 없다. 구역 이름 "운동 단계"·"운동". Phase 1이면 전환 조건 줄이 "조건 없음 · 원할 때 전환"이고 전환 버튼이 눌린다. Phase 2면 조건 두 줄.
+5. 첫 실행(빈 기기): 사용법 버튼이 없고 플랜 찾기·직접 만들기·텍스트로 가져오기가 그대로다.
+6. 운동 중 카드: 보상작용 칩·직접 입력·반복 경고, 감각 0~3 버튼, '감각 저하로 이전 무게 권장'·'다음 무게 회복 검토' 줄이 없다. 컨디션 › 통증 표시·통증 메모가 정상. 운동 종료 요약에 보상작용 구역이 없다.
+7. 홈: 보상작용 배너가 없고, Phase 1에서 Phase 전환 배너가 뜨지 않는다.
+8. **옛 기록이 있는 기기에서 업데이트 후:** 보상작용·감각 점수가 적힌 지난 세션이 기록 상세에서 열리고, 로그인 동기화가 정상이다(옛 값은 무시).

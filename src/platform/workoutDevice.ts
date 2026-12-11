@@ -1,5 +1,5 @@
 import { requireOptionalNativeModule } from 'expo'
-import { Share, Vibration } from 'react-native'
+import { Vibration } from 'react-native'
 import { healthWorkoutFrom } from '../core/healthWorkout'
 import type { HabitNotice } from '../core/habitReminders'
 import type { Session } from '../core/types'
@@ -17,8 +17,6 @@ type DeviceModule = {
   setAwake(awake: boolean): void
   celebrate?(): void
   tick?(): void
-  shareFile(name: string, content: string): Promise<void>
-  pickJson(): Promise<string | null>
   healthWorkoutStatus?(): 'unsupported' | 'unset' | 'off' | 'on'
   setHealthWorkoutSync?(enabled: boolean): Promise<boolean>
   writeHealthWorkout?(id: string, start: number, end: number, kind: string, automatic: boolean): Promise<boolean>
@@ -45,7 +43,6 @@ export type RestProgress = { remaining: number; total: number }
 export type WorkoutActivity = { sessionId: string; started: number; title: string; detail: string; restEnd: number | null }
 export const showWorkoutActivity = (a: WorkoutActivity) =>
   device?.showWorkoutActivity?.(a.sessionId, a.started, a.title, a.detail, a.restEnd) ?? Promise.resolve(false)
-export const supportsWorkoutActivity = typeof device?.showWorkoutActivity === 'function'
 /** sessionId를 빼면 남은 표시를 모두 내린다 */
 export const endWorkoutActivity = (sessionId?: string) => device?.endWorkoutActivity?.(sessionId ?? null) ?? Promise.resolve()
 
@@ -77,13 +74,7 @@ export function keepScreenAwake(awake: boolean) {
   device?.setAwake(awake)
 }
 
-export async function shareTextFile(name: string, content: string) {
-  if (device) await device.shareFile(name, content)
-  else await Share.share({ title: name, message: content })
-}
-
-export const supportsFilePicker = device !== null
-export const pickJson = () => device?.pickJson() ?? Promise.resolve(null)
+// 파일 공유(shareFile)·JSON 고르기(pickJson)는 Markdown 내보내기·백업 복원용이었다 — v2.9 ⓪b에서 JS 쪽을 지웠다(네이티브 함수는 다음 빌드 정리 때)
 
 export const healthWorkoutStatus = () => device?.healthWorkoutStatus?.() ?? 'unsupported'
 

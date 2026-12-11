@@ -114,7 +114,7 @@ export default function RoutineImportScreen() {
       const problems = validateExercise(input, exercises)
       if (problems.length || !link.muscle) { Alert.alert(`'${n}' 종목을 확인해 주세요`, problems.join('\n') || '부위를 골라 주세요'); return }
       const id = uniqueId(CUSTOM_EXERCISE_PREFIX, new Set(exercises.map((e) => e.id)), newId)
-      const exercise: Exercise = { id, ...input, custom: true, compensationSigns: [], catalog: { primary: [link.muscle] } }
+      const exercise: Exercise = { id, ...input, custom: true, catalog: { primary: [link.muscle] } }
       exercises.push(exercise)
       created.push(exercise)
       mapping.set(n, id)
