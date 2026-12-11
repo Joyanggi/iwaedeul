@@ -229,7 +229,7 @@
 |---|---|
 | `src/core/exerciseSearch.ts` | 숨김 id 집합 `duplicateOfBundled`(1개) → `hiddenDuplicateIds`(9개). 어시스트 풀업 별칭을 밴드 보조 풀업에서 뺌 |
 | `src/data/*.json` | 대표 8종목의 `aliases`에 숨긴 쪽 이름(옛 표시 이름·영어 이름 포함) 추가 |
-| `scripts/export-catalog-baseline.mjs` | `--refresh-exercises`: 운동만, `on conflict do update`로 `data`·`active`(숨김 = false)를 번들 값으로 덮는 SQL. id·revision은 안 건드림 |
+| `scripts/export-catalog-baseline.mjs` | 식품 작업이 넣은 `--update --kind=exercise` 위에, 운동 행만 `active`(숨김 = false)도 맞추게 더함. 별도 옵션 없음. id·revision은 안 건드림 |
 | `docs/MANAGED-CATALOG.md` · `exercise-library.sources.md` | 실행 순서 · 합친 표(대표 ← 숨긴 것, 고른 이유, 옮긴 별칭) |
 | 테스트 | `exerciseCatalogData.test.ts`(겹침 허용 목록 비움, +2), `records.test.ts`(+2), `v26Catalog.test.ts`(별칭 대상 id 1줄) |
 
@@ -249,4 +249,18 @@
 | 숨긴 종목을 쓰는 기존 루틴·기록이 그대로 열리고 이름이 보인다 | `records.test.ts` "숨긴 종목을 쓰는 기존 루틴·세션 행은 그대로이고 이름이 보인다" |
 | 서버가 active=true로 보내도 숨김 유지 | 같은 묶음 "서버 관리 카탈로그가 숨긴 종목을…" |
 
-서버 SQL 생성: `node scripts/export-catalog-baseline.mjs <디렉터리> --refresh-exercises` → `refresh-exercises-000.sql` 1개, 운동 **826행**(이 중 `active=false` 9행). 실제 서버·Postgres가 없어 SQL은 실행해 보지 못했다(트리거 `catalog.mark_change`를 읽고 맞춤: 갱신 행은 `data`·`active`가 달라야 revision이 오르고, 새 행은 리비전 0). 서버에서 실제로 몇 행이 바뀌는지는 실행 전에는 모른다.
+서버 SQL 생성: `node scripts/export-catalog-baseline.mjs <빈 디렉터리> --update --kind=exercise` → `baseline-000.sql` 1개, 운동 **826행**(이 중 `active=false` 9행). 실제 서버·Postgres가 없어 SQL은 실행해 보지 못했다(트리거 `catalog.mark_change`를 읽고 맞춤: 갱신 행은 `data`·`active`가 달라야 revision이 오르고, 새 행은 리비전 0). 서버에서 실제로 몇 행이 바뀌는지는 실행 전에는 모른다.
+
+## 식품 서버 baseline 다시 내보내기 (2026-12-11 사람 결정)
+
+새 번들 DB(`public-foods-2026-12-brands.db`)로 서버 food 행을 맞춘다. 운영자가 서버에서 고친 행을 덮어써도 된다는 사람 승인을 받았다. **실제 서버에는 실행하지 않았다** — 사람이 SQL Editor에서 실행한다(순서·명령: `docs/MANAGED-CATALOG.md` "식품: 새 번들 DB에 서버 기준 목록 맞추기").
+
+| 바꾼 것 | 내용 |
+|---|---|
+| `scripts/export-catalog-baseline.mjs` | `--update`(같은 id는 data가 다를 때만 `do update`), `--kind=food\|exercise` 옵션. 옵션이 없으면 예전과 같다 |
+| 옵션 검사 | 모르는 `--` 옵션·빈 `--kind=`·`baseline-*.sql`이 남은 디렉터리·한 종류 안의 id 중복은 오류로 멈춘다(`/code-review high` nit 반영) |
+| 결과 | `--update --kind=food`: food 98,505행(번들 98,496 + 배달 9), 파일 57개, 한 파일 ≤700KB, id 중복 없음 |
+
+판단: 같은 id 갱신을 `revision = 0`으로 강제하지 않고 트리거에 맡겼다. 트리거(`catalog.mark_change`)는 UPDATE에서 data가 바뀌면 리비전을 올리므로(0 강제는 트리거 끄기가 필요) 갱신된 행은 옛 번들 기기에 변경분으로 간다. 새 id는 INSERT 리비전 0이라 기기로 안 간다. `active`는 안 건드려 숨긴 행이 되살아나지 않는다.
+변경 규모(`/code-review high` Important 확인): 옛 번들(74,403행, 커밋 a6be3a4 직전 DB)과 새 번들을 sqlite로 비교하니 같은 id 74,403행은 모든 열이 같고 새 id가 24,093개다. 서버가 옛 번들 그대로면 바뀌는 행은 0, 새 행 24,093개만 리비전 0이라 기기 재다운로드가 생기지 않는다. 운영자가 고친 행만 리비전이 오른다.
+확인하지 못한 것: 이 환경에 Postgres가 없어 SQL을 실제로 실행해 보지 못했다(문법은 기존 insert 형식에 `on conflict … do update … where` 한 줄만 더했다).
