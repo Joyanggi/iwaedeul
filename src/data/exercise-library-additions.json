@@ -32,7 +32,7 @@
     "id": "iwaedeul-bodyweight-squat",
     "name": "맨몸 스쿼트",
     "shortName": "맨몸 스쿼트",
-    "catalog": {"primary": ["대퇴사두"], "secondary": ["둔근"], "mechanic": "compound", "equipment": "맨몸", "difficulty": "초급", "aliases": ["Bodyweight Squat", "에어 스쿼트"]},
+    "catalog": {"primary": ["대퇴사두"], "secondary": ["둔근"], "mechanic": "compound", "equipment": "맨몸", "difficulty": "초급", "aliases": ["Bodyweight Squat", "에어 스쿼트", "보디웨이트 스쿼트", "바디웨이트 스쿼트"]},
     "cueTip": "발을 어깨너비로 두고 엉덩이를 뒤로 빼며 앉았다가, 발바닥 전체로 밀며 일어난다.",
     "allowZeroWeight": true
   },
@@ -56,7 +56,7 @@
     "id": "iwaedeul-inverted-row",
     "name": "인버티드 로우",
     "shortName": "인버티드 로우",
-    "catalog": {"primary": ["등 두께"], "secondary": ["이두", "후면어깨"], "mechanic": "compound", "equipment": "맨몸", "difficulty": "초급", "aliases": ["Inverted Row", "오스트레일리안 풀업"]},
+    "catalog": {"primary": ["등 두께"], "secondary": ["이두", "후면어깨"], "mechanic": "compound", "equipment": "맨몸", "difficulty": "초급", "aliases": ["Inverted Row", "오스트레일리안 풀업", "인버티드 로우 (바벨)", "바벨 인버티드 로우"]},
     "cueTip": "낮은 철봉이나 튼튼한 테이블 아래에 누워 몸을 일자로 두고, 가슴을 봉 쪽으로 당긴다. 발을 앞으로 뺄수록 어렵다.",
     "allowZeroWeight": true
   },

@@ -100,3 +100,20 @@ Cybex는 현행 공식 제품 페이지를 찾지 못했고(단종 라인 매뉴
 ### 쓰지 않은 데이터
 
 wger(CC-BY-SA)·ExerciseDB 등 공유·상업 조건이 있는 데이터베이스는 복사하지 않았다. 논문은 사실 확인에만 썼고 문장을 옮기지 않았다.
+
+## 같은 운동 중복 합치기 (2026-12-11)
+
+같은 동작·같은 기구가 두 종목으로 있던 것은 대표 하나만 목록에 두고 나머지는 숨겼다(`hiddenDuplicateIds`). 이미 배포된 id라 행은 남는다 — 루틴·기록이 가리켜도 이름이 보인다. 숨긴 종목의 이름은 대표의 `catalog.aliases`로 옮겼다. **기구가 다르면 합치지 않는다**(레버·플레이트 로드 머신과 셀렉터 머신, 밴드 보조와 어시스티드 머신, 바벨과 밴드+바벨 스쿼트 등).
+
+| 대표(보임) | 숨긴 것 | 대표를 고른 이유 | 옮긴 별칭 |
+| --- | --- | --- | --- |
+| 맨몸 스쿼트 `iwaedeul-bodyweight-squat` | 보디웨이트 스쿼트 `library-bodyweight-squat` | 헬스장에서 "맨몸 스쿼트"가 흔한 이름, 요령 문구·0kg 허용이 있다 | 보디웨이트·바디웨이트 스쿼트 |
+| 인버티드 로우 `iwaedeul-inverted-row` | 인버티드 로우 (바벨) `library-inverted-row` | 기구(맨몸)·주동근(등 두께)이 채워져 있다. 숨긴 쪽은 기구가 비어 있었다 | 인버티드 로우 (바벨), 바벨 인버티드 로우 |
+| 케이블 리어델트 플라이 `cable-rear-delt-fly` | 케이블 크로스 리어델트 플라이 `library-cable-rear-delt-fly` | 주동근이 후면어깨(숨긴 쪽은 뭉뚱그린 "어깨"), 요령 문구 있음 | Cable Rear Delt Fly, 케이블 크로스 리어델트 플라이 |
+| 암 풀다운 `arm-pulldown` | 스트레이트 암 풀다운 `library-straight-arm-pulldown` | 짧고 흔한 이름, 요령 문구·시작 무게 있음 | 스트레이트 암 풀다운, Straight-Arm Pulldown, 케이블 암 풀다운, 케이블 풀오버 |
+| 펙덱 플라이 `pec-deck-fly` | 버터플라이 머신 `library-butterfly` | 대체 운동(substitutes)·시작 무게가 이 종목에 걸려 있다. 두 이름 모두 찾힌다 | Butterfly, Butterfly Machine, 버터플라이, 버터플라이 머신 |
+| 스미스머신 디클라인 프레스 `library-decline-smith-press` | 스미스머신 디클라인 벤치프레스 `library-smith-machine-decline-press` | 같은 줄의 스미스머신 인클라인 프레스와 이름 규칙이 같다. 데이터가 같다 | Smith Machine Decline Press, 스미스(머신) 디클라인 벤치프레스 |
+| 케이블 로프 오버헤드 트라이셉스 익스텐션 `library-cable-rope-overhead-triceps-extension` | 케이블 로프 오버헤드 익스텐션 (스탠딩) `library-triceps-overhead-extension-with-rope` | 부위를 이름에 적었다. 데이터가 같다 | Triceps Overhead Extension with Rope, Overhead Rope Triceps Extension, (케이블 로프) 오버헤드 익스텐션 |
+| 뉴트럴그립 랫풀다운 `neutral-lat-pulldown` | 브이바 랫풀다운 `library-v-bar-pulldown` | V바 손잡이로 잡는 그립이 뉴트럴 그립이다. 요령 문구·시작 무게 있음 | V-Bar Pulldown, 브이바 랫(렛)풀다운, V바 풀다운 |
+
+이미 숨겨 둔 `library-thigh-adductor`(→ 힙 어덕션 머신)는 그대로다. 어시스트 풀업이라는 이름은 머신 종목(`assisted-pullup`)에만 둔다 — 밴드 보조 풀업(`library-band-assisted-pull-up`)은 기구가 달라 따로 보이고, 둘 다 "어시스트 풀업"에 맞던 별칭을 밴드 쪽에서 뺐다.

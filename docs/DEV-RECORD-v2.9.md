@@ -221,6 +221,51 @@
 - 기존 기기: `installExerciseLibrary`가 번들과 카탈로그가 다른 번들 행을 새 판으로 맞추므로 별칭도 다음 실행 때 들어간다.
 - 결함 복원: 풀업에 '풀 업'(이름과 정규화 뒤 같음)을 되살리면 "별칭은 같은 종목의 이름…"이 실패, 원복 `cmp` 같음. 리뷰(`/code-review high`)가 짚은 옛 별칭 중복 10건(풀 업·Knee Push-up 등)을 지웠다.
 
+### 중복 합치기 + 서버 카탈로그 새 판 SQL (2026-12-11 사람 결정 — 같은 브랜치 이어서)
+
+사람 결정: 같은 운동이 여러 종목이면 대표만 목록에 두고 나머지는 별칭으로 합친다. 서버 `catalog.items`는 "최신 걸로 맞춰"(운영 DB 직접 실행은 사람).
+
+| 파일 | 바뀐 것 |
+|---|---|
+| `src/core/exerciseSearch.ts` | 숨김 id 집합 `duplicateOfBundled`(1개) → `hiddenDuplicateIds`(9개). 어시스트 풀업 별칭을 밴드 보조 풀업에서 뺌 |
+| `src/data/*.json` | 대표 8종목의 `aliases`에 숨긴 쪽 이름(옛 표시 이름·영어 이름 포함) 추가 |
+| `scripts/export-catalog-baseline.mjs` | 식품 작업이 넣은 `--update --kind=exercise` 위에, 운동 행만 `active`(숨김 = false)도 맞추게 더함. 별도 옵션 없음. id·revision은 안 건드림 |
+| `docs/MANAGED-CATALOG.md` · `exercise-library.sources.md` | 실행 순서 · 합친 표(대표 ← 숨긴 것, 고른 이유, 옮긴 별칭) |
+| 테스트 | `exerciseCatalogData.test.ts`(겹침 허용 목록 비움, +2), `records.test.ts`(+2), `v26Catalog.test.ts`(별칭 대상 id 1줄) |
+
+판단:
+- **숨기는 방법:** 새 칸을 만들지 않고 이미 있던 `localizeExercise`의 숨김 집합(`catalogHidden`)을 늘렸다. 읽을 때 붙으므로 기기 DB 행은 그대로다(루틴·기록·옛 행 모두 id로 열린다). 서버 행이 `active=true`로 와도 숨김이 이긴다(번들이 정한 중복은 서버가 되살리지 않는다).
+- **서버 `active=false`:** 같은 종목은 서버에서도 비활성으로 맞춘다(운영자가 서버에서 보는 값과 앱이 같게). 앱은 집합 때문에 어느 쪽이어도 숨긴다.
+- **합치지 않은 것(기구·변형이 다름):** 레버/플레이트 로드 체스트·숄더 프레스 ↔ 셀렉터 머신, 밴드 보조 풀업 ↔ 어시스티드 머신, 밴드 스쿼트 ↔ 밴드+바벨 스쿼트, 딥스(삼두형) ↔ 평행봉 딥스(가슴형), 클로즈그립 랫풀다운, 시티드/스탠딩 변형, 회사별 머신 ↔ 일반 종목.
+- **가장 판단이 갈린 합침:** V바 랫풀다운 → 뉴트럴그립 랫풀다운. V바 손잡이로 잡는 그립이 뉴트럴이라 같은 운동으로 봤다. 틀렸다면 `hiddenDuplicateIds`에서 `library-v-bar-pulldown` 한 줄을 빼면 된다(서버 SQL을 다시 만들어 실행).
+
+테스트 ↔ 결정:
+
+| 결정 | 테스트 |
+|---|---|
+| 대표만 보이고 숨긴 쪽 이름으로 찾으면 대표 하나 · 숨김 목록이 정확히 9개 | `exerciseCatalogData.test.ts` "중복 종목은 대표만 보이고…" |
+| 같은 이름이 두 종목에 맞는 곳이 없다(옛 "알려진 겹침 4개" 허용 제거) | 같은 파일 "보이는 종목의 이름·별칭이 다른 종목과…" |
+| 기구가 다르면 안 합침 · 어시스트 풀업은 머신만 | 같은 파일 "기구가 다르면 합치지 않는다…" |
+| 숨긴 종목을 쓰는 기존 루틴·기록이 그대로 열리고 이름이 보인다 | `records.test.ts` "숨긴 종목을 쓰는 기존 루틴·세션 행은 그대로이고 이름이 보인다" |
+| 서버가 active=true로 보내도 숨김 유지 | 같은 묶음 "서버 관리 카탈로그가 숨긴 종목을…" |
+
+서버 SQL 생성: `node scripts/export-catalog-baseline.mjs <빈 디렉터리> --update --kind=exercise` → `baseline-000.sql` 1개, 운동 **826행**(이 중 `active=false` 9행). 실제 서버·Postgres가 없어 SQL은 실행해 보지 못했다(트리거 `catalog.mark_change`를 읽고 맞춤: 갱신 행은 `data`·`active`가 달라야 revision이 오르고, 새 행은 리비전 0). 서버에서 실제로 몇 행이 바뀌는지는 실행 전에는 모른다.
+
+## 식품 서버 baseline 다시 내보내기 (2026-12-11 사람 결정)
+
+새 번들 DB(`public-foods-2026-12-brands.db`)로 서버 food 행을 맞춘다. 운영자가 서버에서 고친 행을 덮어써도 된다는 사람 승인을 받았다. **실제 서버에는 실행하지 않았다** — 사람이 SQL Editor에서 실행한다(순서·명령: `docs/MANAGED-CATALOG.md` "식품: 새 번들 DB에 서버 기준 목록 맞추기").
+
+| 바꾼 것 | 내용 |
+|---|---|
+| `scripts/export-catalog-baseline.mjs` | `--update`(같은 id는 data가 다를 때만 `do update`), `--kind=food\|exercise` 옵션. 옵션이 없으면 예전과 같다 |
+| 옵션 검사 | 모르는 `--` 옵션·빈 `--kind=`·`baseline-*.sql`이 남은 디렉터리·한 종류 안의 id 중복은 오류로 멈춘다(`/code-review high` nit 반영) |
+| 결과 | `--update --kind=food`: food 98,505행(번들 98,496 + 배달 9), 파일 57개, 한 파일 ≤700KB, id 중복 없음 |
+
+판단: 같은 id 갱신을 `revision = 0`으로 강제하지 않고 트리거에 맡겼다. 트리거(`catalog.mark_change`)는 UPDATE에서 data가 바뀌면 리비전을 올리므로(0 강제는 트리거 끄기가 필요) 갱신된 행은 옛 번들 기기에 변경분으로 간다. 새 id는 INSERT 리비전 0이라 기기로 안 간다. `active`는 안 건드려 숨긴 행이 되살아나지 않는다.
+변경 규모(`/code-review high` Important 확인): 옛 번들(74,403행, 커밋 a6be3a4 직전 DB)과 새 번들을 sqlite로 비교하니 같은 id 74,403행은 모든 열이 같고 새 id가 24,093개다. 서버가 옛 번들 그대로면 바뀌는 행은 0, 새 행 24,093개만 리비전 0이라 기기 재다운로드가 생기지 않는다. 운영자가 고친 행만 리비전이 오른다.
+확인하지 못한 것: 이 환경에 Postgres가 없어 SQL을 실제로 실행해 보지 못했다(문법은 기존 insert 형식에 `on conflict … do update … where` 한 줄만 더했다).
+
+
 ## PR ⓪c 운동 단계 삭제와 근거 기반 증량·감량 제안
 
 사람 결정(2026-12-11): 운동 단계(Phase 0~3)와 홈 '디로드 권장'을 지우고, 객관 기록만 보는 증량·감량 제안으로 바꾼다.
