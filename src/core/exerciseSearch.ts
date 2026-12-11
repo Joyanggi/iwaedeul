@@ -62,7 +62,7 @@ const otherNames: Record<string, string[]> = {
 /**
  * 같은 동작·같은 기구가 두 종목으로 있어 목록에 같은 운동이 두 번 보이는 것 — 한쪽을 대표로 두고 나머지는 숨긴다(고르기·검색에서만 빠진다).
  * 이미 배포된 id라 행은 남는다: 루틴·기록이 가리켜도 이름이 보인다. 숨긴 쪽 이름은 대표 종목의 별칭(`catalog.aliases`)으로 옮겼다.
- * 서버 관리 카탈로그에서도 같은 종목은 active=false다(scripts/export-catalog-baseline.mjs --refresh-exercises).
+ * 서버 관리 카탈로그에서도 같은 종목은 active=false다(scripts/export-catalog-baseline.mjs --update --kind=exercise).
  */
 const hiddenDuplicateIds: ReadonlySet<string> = new Set([
   'library-thigh-adductor', // → hip-adduction

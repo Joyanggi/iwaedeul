@@ -24,8 +24,11 @@ function exportRows(kind, rows) {
   function flush() {
     if (!batch.length) return
     const name = 'baseline-' + String(file++).padStart(3, '0') + '.sql'
-    const sql = 'insert into catalog.items as item (kind,id,data,revision) values\n' + batch.join(',\n') +
-      (update ? '\non conflict (kind,id) do update set data = excluded.data where item.data is distinct from excluded.data;\n'
+    // 운동은 숨김(active=false, 같은 운동 중복 합치기)도 서버에 맞춘다. 식품의 active는 운영자 몫이라 건드리지 않는다.
+    const withActive = update && kind === 'exercise'
+    const sql = 'insert into catalog.items as item (kind,id,data,' + (withActive ? 'active,' : '') + 'revision) values\n' + batch.join(',\n') +
+      (withActive ? '\non conflict (kind,id) do update set data = excluded.data, active = excluded.active where item.data is distinct from excluded.data or item.active is distinct from excluded.active;\n'
+        : update ? '\non conflict (kind,id) do update set data = excluded.data where item.data is distinct from excluded.data;\n'
         : '\non conflict (kind,id) do nothing;\n')
     writeFileSync(join(output, name), sql)
     batch = []
@@ -37,7 +40,8 @@ function exportRows(kind, rows) {
     // do update는 한 문장에 같은 id가 둘이면 실패하고 파일이 반쯤 적용된다.
     if (seen.has(row.id)) throw new Error('Duplicate ' + kind + ' id ' + row.id)
     seen.add(row.id)
-    const value = '(' + quote(kind) + ',' + quote(row.id) + ',' + quote(JSON.stringify(row)) + '::jsonb,0)'
+    const active = update && kind === 'exercise' ? (row.catalogHidden ? 'false' : 'true') + ',' : ''
+    const value = '(' + quote(kind) + ',' + quote(row.id) + ',' + quote(JSON.stringify(row)) + '::jsonb,' + active + '0)'
     if (bytes + Buffer.byteLength(value) > 700_000) flush()
     batch.push(value)
     bytes += Buffer.byteLength(value) + 2
