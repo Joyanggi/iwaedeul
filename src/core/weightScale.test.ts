@@ -120,27 +120,27 @@ describe('증량 제안이 종목별 무게 단위를 따른다', () => {
 
   it('5kg 머신에서 +5를 제안한다 (전역 2.5가 아니라)', () => {
     const scales = buildScaleMap([{ recordKey: A_KEY, weightStepKg: 5 }], 2.5)
-    const one = progressionSuggestions(session, ROUTINE, 1, scales).find(
+    const one = progressionSuggestions(session, ROUTINE, scales).find(
       (p) => p.recordKey === A_KEY,
     )
     expect(one).toMatchObject({ from: 40, to: 45 })
     // 설정이 없으면 종전대로 전역값
     expect(
-      progressionSuggestions(session, ROUTINE, 1).find((p) => p.recordKey === A_KEY),
+      progressionSuggestions(session, ROUTINE).find((p) => p.recordKey === A_KEY),
     ).toMatchObject({ from: 40, to: 42.5 })
   })
 
   it('사다리 종목은 다음 핀을 제안한다', () => {
     const at35 = completedSession({ dayId: 'd1', date: '2026-08-04', fullReps: true, weight: 35 })
     const scales = buildScaleMap([{ recordKey: A_KEY, weightLadderKg: LADDER }], 2.5)
-    expect(progressionSuggestions(at35, ROUTINE, 1, scales).find((p) => p.recordKey === A_KEY)?.to)
+    expect(progressionSuggestions(at35, ROUTINE, scales).find((p) => p.recordKey === A_KEY)?.to)
       .toBe(41)
   })
 
   it('스택 최대에서는 목록에 남기되 to를 null로 준다', () => {
     const at47 = completedSession({ dayId: 'd1', date: '2026-08-04', fullReps: true, weight: 47 })
     const scales = buildScaleMap([{ recordKey: A_KEY, weightLadderKg: LADDER }], 2.5)
-    const one = progressionSuggestions(at47, ROUTINE, 1, scales).find((p) => p.recordKey === A_KEY)
+    const one = progressionSuggestions(at47, ROUTINE, scales).find((p) => p.recordKey === A_KEY)
     // 조건 충족 자체가 사용자에게 필요한 정보다 — 조용히 빼지 않는다
     expect(one).toBeDefined()
     expect(one?.to).toBeNull()
@@ -160,7 +160,6 @@ describe('프리필', () => {
     const progression = computeProgression({
       routine: ROUTINE,
       routineExercise,
-      phase: 1,
       lastSets,
       scale: { step: 2.5, ladder: LADDER },
     })
@@ -182,7 +181,6 @@ describe('프리필', () => {
     const progression = computeProgression({
       routine: ROUTINE,
       routineExercise,
-      phase: 1,
       lastSets: lastSets.map((s) => ({ ...s, weight: 40 })),
       scale: { step: 5 },
     })

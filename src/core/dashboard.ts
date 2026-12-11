@@ -8,12 +8,6 @@ import { completedSessions, strengthSessions, doneSets, weeklyVolume } from './d
  * 저장하지 않고 sessions에서 매번 계산한다 — 기록을 나중에 고쳐도 지표가 같이 맞춰지도록.
  */
 
-/** Phase 0 목표: 주 3회 이상 × 8주 연속 (§1 사용자 컨텍스트) */
-export const PHASE0_TARGET_WEEKS = 8
-
-/** Phase 0에서 "주 2회" 주를 통과로 인정해주는 횟수 (§7) */
-export const PHASE0_TWO_SESSION_ALLOWANCE = 1
-
 /** 4주+ 공백이면 디로드 카운터를 리셋한다 (§7) */
 export const DELOAD_RESET_GAP_DAYS = 28
 
@@ -32,7 +26,7 @@ export interface WeekCount {
  * 기록이 없는 주도 count 0으로 포함해서 연속성 판정에 쓸 수 있게 한다.
  *
  * 유산소만 한 날은 세지 않는다 (X3) — 문서의 "주 3회"는 근력 세션이고,
- * 디로드 카운터·Phase 0 진행이 이 값을 쓴다. 주간 도트는 반대로 유산소도 보여준다
+ * 디로드 카운터가 이 값을 쓴다. 주간 도트는 반대로 유산소도 보여준다
  * (헬스장에 간 것은 사실이다) — **표시와 판정의 기준이 다르다**는 것을 홈에 명시했다.
  */
 export function weekCounts(sessions: Session[], today: string): WeekCount[] {
@@ -55,7 +49,7 @@ export function weekCounts(sessions: Session[], today: string): WeekCount[] {
  * 이번 주 **근력** 세션 수 (X3).
  *
  * 도트 합계와 다를 수 있다 — 도트는 "헬스장에 간 날"이고 이 값은 "근력을 한 날"이다.
- * 디로드 카운터·Phase 0 진행이 쓰는 기준이 이쪽이므로, 두 숫자가 갈릴 때
+ * 디로드 카운터가 쓰는 기준이 이쪽이므로, 두 숫자가 갈릴 때
  * 홈에서 그 사실을 한 줄로 알린다 (설명 없이 다른 숫자가 나란히 있으면 버그로 보인다).
  */
 export function strengthCountThisWeek(sessions: Session[], today: string): number {
@@ -308,65 +302,6 @@ export function earlyDeloadSignal(
   return {
     signal,
     detail: signal ? `주요 3종목 총 반복수 ${a.total} → ${b.total} → ${c.total}` : null,
-  }
-}
-
-// ─── Phase 0 진행률 ──────────────────────────────────────
-
-export interface Phase0Progress {
-  /** 연속 주 수 */
-  streak: number
-  target: number
-  /** 주 2회 통과를 몇 번 썼는가 */
-  allowanceUsed: number
-  achieved: boolean
-}
-
-/**
- * Phase 0 진행: 최근 주부터 거슬러 "주 3회 이상" 연속 주 수 (§7).
- * 주 2회 주는 8주 중 1회까지 통과로 인정한다.
- *
- * **진행 중인 이번 주는 미달이어도 연속을 끊지 않는다.** 수요일에 2회를 한 상태를
- * "실패"로 처리하면 주중에 진행률이 0으로 떨어졌다가 주말에 되살아난다.
- * 이번 주가 이미 조건을 충족했으면 포함하고, 아직 아니면 판정을 보류한다.
- */
-export function phase0Progress(
-  sessions: Session[],
-  routine: RoutineTemplate,
-  today: string,
-): Phase0Progress {
-  const min = routine.rules.deloadMinSessionsPerWeek
-  const weeks = weekCounts(sessions, today)
-  const thisWeek = weekStart(today)
-
-  let streak = 0
-  let allowanceUsed = 0
-
-  for (let i = weeks.length - 1; i >= 0; i -= 1) {
-    const { weekStart: ws, count } = weeks[i]
-    const isCurrent = ws === thisWeek
-
-    if (count >= min) {
-      streak += 1
-    } else if (isCurrent) {
-      // 아직 진행 중 — 판정 보류. **통과권도 쓰지 않는다.**
-      // 수요일에 2회를 한 상태에서 8주 중 단 1회뿐인 통과권을 소진하면,
-      // 그 주에 3회를 채워도 이미 쓴 것처럼 보이고 다음 주에 쓸 수 없게 된다.
-      continue
-    } else if (count === min - 1 && allowanceUsed < PHASE0_TWO_SESSION_ALLOWANCE) {
-      allowanceUsed += 1
-      streak += 1
-    } else {
-      break
-    }
-    if (streak >= PHASE0_TARGET_WEEKS) break
-  }
-
-  return {
-    streak,
-    target: PHASE0_TARGET_WEEKS,
-    allowanceUsed,
-    achieved: streak >= PHASE0_TARGET_WEEKS,
   }
 }
 

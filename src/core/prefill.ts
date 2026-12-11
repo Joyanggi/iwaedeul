@@ -1,5 +1,4 @@
 import type {
-  Phase,
   RecordKey,
   RoutineDay,
   RoutineExercise,
@@ -160,7 +159,6 @@ export function buildPrefill(args: {
   routine: RoutineTemplate
   recordKey: RecordKey
   routineExercise: RoutineExercise
-  phase: Phase
   scales?: WeightScaleMap
   /** 표시 무게가 클수록 쉬운 종목 (T8 어시스티드) — 기준 기록 비교 방향이 반대다 */
   inverse?: boolean
@@ -178,7 +176,6 @@ export function buildPrefill(args: {
     routine,
     recordKey,
     routineExercise,
-    phase,
     scales,
     inverse = false,
     bodyWeightKg,
@@ -216,7 +213,6 @@ export function buildPrefill(args: {
   const lastVerdict = judgeProgression({
     routine,
     routineExercise,
-    phase,
     sets: lastSets,
     pain: trail !== undefined,
     mode: history[0]?.mode,
@@ -302,13 +298,11 @@ function weekShiftFor(args: {
  *   직전 세션 같은 recordKey에서 모든 세트 reps ≥ repMax
  *   → +weightIncrementKg 제안
  *
- * A그룹만. Phase 0에서도 활성이다 (v2.4 — progressive overload가 근비대의 1차
- * 드라이버이고, 더블 프로그레션 조건 자체가 과욕을 막는 장치라는 근거. §7)
+ * A그룹만.
  */
 export function computeProgression(args: {
   routine: RoutineTemplate
   routineExercise: RoutineExercise
-  phase: Phase
   lastSets: SetRef[]
   lastPain?: boolean
   /** 종목별 무게 단위 (T9) + inverse 여부 (T8). 미지정 시 루틴 전역값 */
@@ -317,7 +311,6 @@ export function computeProgression(args: {
   const v = judgeProgression({
     routine: args.routine,
     routineExercise: args.routineExercise,
-    phase: args.phase,
     sets: args.lastSets,
     pain: args.lastPain,
     scale: args.scale,

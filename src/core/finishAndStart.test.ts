@@ -51,7 +51,6 @@ describe('마감 직후 시작한 세션의 프리필', () => {
       day,
       mode: 'normal',
       sessions,
-      phase: 1,
       today: '2026-07-29',
     })
     return session.entries.find((e) => e.recordKey === KEY)!.sets[0].weight
@@ -83,7 +82,6 @@ describe('F6 종목별 무게 단위가 세션 생성에 반영된다', () => {
       day,
       mode: 'normal',
       sessions: [full],
-      phase: 1,
       today: '2026-07-29',
       scales,
     })

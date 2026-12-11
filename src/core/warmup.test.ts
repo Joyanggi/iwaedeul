@@ -18,7 +18,6 @@ function fresh(): Session {
     day: ROUTINE.days[0],
     mode: 'normal',
     sessions: [],
-    phase: 0,
     today: '2026-08-05',
   }).session
 }
@@ -104,7 +103,7 @@ describe('워밍업은 증량 판정에 영향을 주지 않는다', () => {
     // 작업 3세트(계획 4) + 워밍업 1 = 체크 4개지만 증량 조건은 미달이어야 한다
     const lastSets = atMax(3)
     expect(
-      computeProgression({ routine: ROUTINE, routineExercise: inclineD1, phase: 0, lastSets }),
+      computeProgression({ routine: ROUTINE, routineExercise: inclineD1, lastSets }),
     ).toBeUndefined()
   })
 
@@ -122,7 +121,7 @@ describe('워밍업은 증량 판정에 영향을 주지 않는다', () => {
           : e,
       ),
     }
-    const keys = progressionSuggestions(s, ROUTINE, 0).map((p) => p.recordKey)
+    const keys = progressionSuggestions(s, ROUTINE).map((p) => p.recordKey)
     expect(keys).not.toContain(INCLINE)
   })
 })

@@ -5,12 +5,10 @@ import {
   deloadState,
   lastSessionOf,
   muscleBars,
-  phase0Progress,
   strengthCountThisWeek,
   weekDots,
   type DeloadState,
   type MuscleBar,
-  type Phase0Progress,
   type WeekDot,
 } from '../core/dashboard'
 import { daysBetween, formatDateTimeLocal, localDateOf, weekStart } from '../core/dates'
@@ -20,14 +18,12 @@ import { hasDietRecord, summarizeDietDay } from '../core/diet'
 import { PERSONAL_DIET_PLAN } from '../core/dietMeals'
 import { completedEntryCardio } from '../core/cardio'
 import { completedSessions, doneSetsAll, findDayForRecord } from '../core/derive'
-import { phaseReadiness } from '../core/phaseReadiness'
 import { entryJudgesByRir, progressionSuggestions } from '../core/progression'
 import { buildDietData, buildRoutineBundle, exerciseLabel, pickActiveRoutine, pickOpenSession, settingValue } from '../core/readModel'
 import { applyReturnPreference, readReturnPreference } from '../core/returnPreference'
 import { returnStepText } from '../core/setPlan'
 import { suggestNextDay } from '../core/suggestNextDay'
 import { dayTitle, isWeeklyRoutine } from '../core/weekly'
-import type { Phase } from '../core/types'
 import { weekStreak } from '../core/consistency'
 import { buildScaleMap, formatProgression } from '../core/weightScale'
 
@@ -56,7 +52,7 @@ export interface BannerView {
 
 export interface HomeModel {
   empty: false
-  header: { routineName: string; phaseLabel: string; doneLabel: string; importedLabel: string | null }
+  header: { routineName: string; doneLabel: string; importedLabel: string | null }
   card: {
     dayId: string
     recommendedDayId: string
@@ -82,7 +78,7 @@ export interface HomeModel {
   recovery: MuscleRecovery[]
   /** 완료한 운동이 하나라도 있는가 — 회복 보기의 빈 문구를 가른다 */
   everWorked: boolean
-  cycle: { currentPhase: Phase; phase0: Phase0Progress; deload: DeloadState; minSessionsPerWeek: number }
+  cycle: { deload: DeloadState; minSessionsPerWeek: number }
   scores: { dayId: string; name: string; penalized: boolean; detail: string; scoreText: string }[]
 }
 
@@ -92,7 +88,6 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const activeRoutine = pickActiveRoutine(tables.routines, settingValue<string | null>(settings, 'activeRoutineId', null))
   if (!activeRoutine) return { empty: true }
   const bundle = buildRoutineBundle(activeRoutine, tables.exercises)
-  const currentPhase = settingValue<Phase>(settings, 'currentPhase', 0)
   const openSession = pickOpenSession(tables.sessions)
   const exerciseSettings = tables.exerciseNotes
   const { routine, catalog } = bundle
@@ -115,13 +110,11 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const returnStep = applyReturnPreference(suggestion.returnStep, readReturnPreference(settings))
   const lastDone = dayLastDone(sessions, routine, today)
   const deload = deloadState(sessions, routine, today)
-  const phase0 = phase0Progress(sessions, routine, today)
   const weekly = isWeeklyRoutine(routine)
   // 주차형은 다음 주에 같은 종목의 목표 반복이 달라 지난 세션 기준의 증량 제안이 맞지 않는다 — 배너를 숨긴다 (WK5가 무게를 제안한다)
   const progressions = last && !weekly
-    ? progressionSuggestions(last, routine, currentPhase, buildScaleMap(exerciseSettings, routine.rules.weightIncrementKg), bundle.catalog)
+    ? progressionSuggestions(last, routine, buildScaleMap(exerciseSettings, routine.rules.weightIncrementKg), bundle.catalog)
     : []
-  const phase = phaseReadiness(sessions, routine, currentPhase, today)
   const volume = muscleBars(sessions, routine, today)
   const done = completedSessions(sessions)
 
@@ -164,8 +157,6 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       hasReturn: !!returnStep && !card.resuming,
       deloadDue: deload.due || deload.earlySignal,
       backupStale: backupStale || Boolean(accountUnset),
-      // 1→2는 조건이 없어(v2.9 ⓪b) '충족' 알림을 띄우지 않는다 — 전환은 설정에서 원할 때 한다
-      phaseReady: phase.allMet && phase.to !== null && phase.from !== 1,
       hasProgressions: progressions.length > 0,
     },
     dismissed,
@@ -191,13 +182,6 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       message: backupMessage,
       actions: ['openAccount', 'dismiss'],
     },
-    phase: {
-      id: 'phase',
-      tone: 'success',
-      title: `Phase ${phase.from} 조건을 모두 충족했어요`,
-      message: phase.checks.map((c) => c.detail).join(' · '),
-      actions: ['dismiss'],
-    },
     progression: {
       id: 'progression',
       tone: 'accent',
@@ -213,7 +197,6 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     empty: false,
     header: {
       routineName: routine.name,
-      phaseLabel: `Phase ${currentPhase}`,
       doneLabel: `누적 ${done.length}세션`,
       importedLabel: importedAt ? `웹 기록 ${formatDateTimeLocal(importedAt)} 기준` : null,
     },
@@ -243,7 +226,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     volume: { bars: volume.bars, sessionCount: volume.sessionCount, minSessionsToJudge: routine.rules.deloadMinSessionsPerWeek },
     recovery: muscleRecovery(sessions, routine, now).filter((r) => r.percent < RECOVERED_PERCENT),
     everWorked: done.length > 0,
-    cycle: { currentPhase, phase0, deload, minSessionsPerWeek: routine.rules.deloadMinSessionsPerWeek },
+    cycle: { deload, minSessionsPerWeek: routine.rules.deloadMinSessionsPerWeek },
     scores: suggestion.scores.map((s) => ({
       dayId: s.dayId,
       name: findDayForRecord(routine, s.dayId)?.name ?? s.dayId,

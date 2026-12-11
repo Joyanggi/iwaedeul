@@ -118,7 +118,7 @@ describe('기록 쓰기', () => {
   it('세트 쓰기를 영속화하고 진행 중 세션을 한 번만 만든다', () => {
     const { db } = freshDb()
     seedNewInstall(db)
-    const { session } = buildSession({ routine: ROUTINE, day: ROUTINE.days[0], mode: 'normal', phase: 0, today: '2026-12-21', now: NOW, sessions: [], sessionId: 'native-workout' })
+    const { session } = buildSession({ routine: ROUTINE, day: ROUTINE.days[0], mode: 'normal', today: '2026-12-21', now: NOW, sessions: [], sessionId: 'native-workout' })
     expect(insertSession(db, session)).toBe(true)
     expect(insertSession(db, { ...session, id: 'another' })).toBe(false)
     const key = session.entries[0].recordKey

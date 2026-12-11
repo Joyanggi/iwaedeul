@@ -17,7 +17,7 @@ import { doneSets, workSetRows } from './derive'
 import { stripComments } from './sourceScan'
 import { makeRecordKey } from './types'
 import { ROUTINE, completedSession } from './testFixtures'
-import type { Phase, RoutineTemplate, Session, SessionMode } from './types'
+import type { RoutineTemplate, Session, SessionMode } from './types'
 
 /**
  * v1.12 JJ — 복귀·디로드가 깎은 세트 수를 세션이 기억한다.
@@ -25,7 +25,6 @@ import type { Phase, RoutineTemplate, Session, SessionMode } from './types'
  * 이후 커밋에서 고치지 않는다.
  */
 
-const PHASE: Phase = 1
 
 // ─── 생성 불변 골든 (JJ1) ────────────────────────────────
 
@@ -53,7 +52,6 @@ export function goldenRows(): Record<string, string[]> {
       day,
       mode: c.mode,
       sessions: GOLDEN_HISTORY(),
-      phase: PHASE,
       today: '2026-10-07',
       returnStep: c.step === undefined ? undefined : ROUTINE.rules.returnProtocol![c.step],
     })
@@ -150,7 +148,6 @@ function build(mode: SessionMode, step?: number): Session {
     day: D1,
     mode,
     sessions: GOLDEN_HISTORY(),
-    phase: PHASE,
     today: '2026-10-07',
     returnStep: step === undefined ? undefined : STEPS[step],
   }).session

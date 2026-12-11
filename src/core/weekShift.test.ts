@@ -44,7 +44,7 @@ function w1(r: RoutineTemplate, o: { rir?: number; weight?: number; reps?: numbe
   }
 }
 const start = (r: RoutineTemplate, sessions: Session[], extra: Partial<Parameters<typeof buildSession>[0]> = {}) =>
-  buildSession({ routine: r, day: weekDay(r, 2), mode: 'normal', sessions, phase: 1, today: '2026-10-12', sessionId: 'w2', ...extra })
+  buildSession({ routine: r, day: weekDay(r, 2), mode: 'normal', sessions, today: '2026-10-12', sessionId: 'w2', ...extra })
 const benchEntry = (s: Session) => s.entries.find((e) => e.recordKey === KEY)!
 
 describe('WK5 e1RM 무게 제안', () => {
@@ -95,7 +95,7 @@ describe('WK5 e1RM 무게 제안', () => {
   })
   it('처방이 같으면(같은 주차 Day를 다시) weekShift가 없고 프리필은 지금과 같다', () => {
     const r = program()
-    const again = buildSession({ routine: r, day: weekDay(r, 1), mode: 'normal', sessions: [w1(r, { rir: 2 })], phase: 1, today: '2026-10-12', sessionId: 'again' })
+    const again = buildSession({ routine: r, day: weekDay(r, 1), mode: 'normal', sessions: [w1(r, { rir: 2 })], today: '2026-10-12', sessionId: 'again' })
     const e = benchEntry(again.session)
     expect(e.weekShift).toBeUndefined()
     // 100kg × 6회 완주 → 지금의 증량 제안(+2.5) 그대로
@@ -107,7 +107,7 @@ describe('WK5 e1RM 무게 제안', () => {
     const plain: RoutineTemplate = { ...r, days: r.days.map((d) => ({ ...d, week: undefined })) }
     // 같은 기록 라인(recordDayId d1)에 처방이 다른 Day(d4: 3회 RIR 1)로 만들어도 일반 루틴이다
     const done = sess(plain, plain.days[0], '2026-10-05', { id: 'plain-1', w: 100 })
-    const { prefills } = buildSession({ routine: plain, day: plain.days[3], mode: 'normal', sessions: [done], phase: 1, today: '2026-10-12', sessionId: 'p' })
+    const { prefills } = buildSession({ routine: plain, day: plain.days[3], mode: 'normal', sessions: [done], today: '2026-10-12', sessionId: 'p' })
     expect(prefills.size).toBeGreaterThan(0)
     expect([...prefills.values()].every((p) => p.weekShift === undefined)).toBe(true)
   })
@@ -136,7 +136,7 @@ describe('WK5 e1RM 무게 제안', () => {
       const r0 = weeklyRoutine(3)
       const r = { ...r0, days: r0.days.filter((d) => d.week !== 1) }
       const done = sess(r0, weekDay(r0, 1), '2026-10-05', { id: 'gone-1', w: 100 })
-      const { session } = buildSession({ routine: r, day: weekDay(r, 3), mode: 'normal', sessions: [done], phase: 1, today: '2026-10-19', sessionId: 'g' })
+      const { session } = buildSession({ routine: r, day: weekDay(r, 3), mode: 'normal', sessions: [done], today: '2026-10-19', sessionId: 'g' })
       const e = session.entries.find((x) => x.recordKey === KEY)!
       expect(e).toBeDefined()
       expect(e.weekShift).toBeUndefined()
@@ -152,7 +152,7 @@ describe('WK5 e1RM 무게 제안', () => {
   describe('defaultSetFor 우선순위', () => {
     // 1주차 6회 RIR 2 처방을 가득 채우면 증량 조건이 참이다 → 일반 규칙이면 증량 제안이 나온다
     const r = program({ from: { repMin: 6, repMax: 6, targetRir: { min: 2, max: 2 } } })
-    const prefill = () => buildPrefill({ sessions: [w1(r, { rir: 2 })], routine: r, recordKey: KEY, routineExercise: weekDay(r, 2).exercises[0], phase: 1, day: weekDay(r, 2) })
+    const prefill = () => buildPrefill({ sessions: [w1(r, { rir: 2 })], routine: r, recordKey: KEY, routineExercise: weekDay(r, 2).exercises[0], day: weekDay(r, 2) })
     it('직전 세션이 증량 조건을 채웠어도 weekShift면 progression.to 대신 weekShift.weight다', () => {
       const p = prefill()
       expect(p.progression?.to).toBeDefined()

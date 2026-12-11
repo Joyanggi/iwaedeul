@@ -9,7 +9,7 @@ import { strengthRecordKeys } from './analysis'
 import { suggestNextDay } from './suggestNextDay'
 import { ROUTINE } from './testFixtures'
 import { makeRecordKey, recordDayIdOf } from './types'
-import type { Exercise, Phase, RoutineTemplate } from './types'
+import type { Exercise, RoutineTemplate } from './types'
 import { goldenHistory, planRoutine } from './v26Fixtures'
 import golden from './v26.golden.json'
 
@@ -23,7 +23,6 @@ import golden from './v26.golden.json'
  * 번들 루틴(BUNDLED_ROUTINE)은 골든 입력으로 쓰지 않는다 — 이슈 #102가 지워도 골든이 남는다.
  */
 
-const PHASE: Phase = 1
 
 const stable = (v: unknown) => JSON.stringify(v)
 const catalogOf = (list: Exercise[]) => new Map(list.map((e) => [e.id, e]))
@@ -58,7 +57,7 @@ export function goldenSnapshot(routine: RoutineTemplate, exercises: Exercise[]):
   out.takenDayIds = stable([...takenDayIds([routine], all, routine)].sort())
 
   // 판정
-  out.progressionVerdicts = stable(all.map((s) => [s.id, [...progressionVerdicts(s, routine, PHASE, undefined, catalog)]]))
+  out.progressionVerdicts = stable(all.map((s) => [s.id, [...progressionVerdicts(s, routine, undefined, catalog)]]))
 
   // 프리필
   const prefill: unknown[] = []
@@ -66,7 +65,7 @@ export function goldenSnapshot(routine: RoutineTemplate, exercises: Exercise[]):
     for (const ex of day.exercises) {
       if (ex.cardio) continue
       const recordKey = makeRecordKey(ex.exerciseId, recordDayIdOf(day))
-      const p = buildPrefill({ sessions: all, routine, recordKey, routineExercise: ex, phase: PHASE })
+      const p = buildPrefill({ sessions: all, routine, recordKey, routineExercise: ex })
       prefill.push([recordKey, p, (['normal', 'return', 'deload'] as const).map((m) => [0, 1, 2].map((i) => defaultSetFor(p, i, ex, m)))])
     }
   }

@@ -20,7 +20,7 @@ import { applyAddExercise, applyAddSet, applyCardio, applyEditSet, applyPain, ap
 import { partialEntries, resolveSessionAdjust, returnRepsFor, returnWeightFor, sessionAdjustText, sessionReturnRirText, sessionSetPlan } from '../core/setPlan'
 import { zeroWeightHint } from '../core/setRowState'
 import { availableSubstituteKeys, previewSubstitutes, routineSubstitutes } from '../core/substitute'
-import { makeRecordKey, parseRecordKey, recordDayIdOf, type Phase, type Session, type SessionEntry, type SetRecord } from '../core/types'
+import { makeRecordKey, parseRecordKey, recordDayIdOf, type Session, type SessionEntry, type SetRecord } from '../core/types'
 import { buildScaleMap, describeScale, isInverseKey, scaleFor } from '../core/weightScale'
 import { celebrate, healthWorkoutStatus, tick, writeHealthWorkout } from '../platform/workoutDevice'
 import { changeSession, finishSession, removeSession, saveExerciseNote, useRecords } from '../state/store'
@@ -146,7 +146,6 @@ export default function WorkoutScreen() {
     <Text variant="footnote" tone="secondary">{label}</Text>
     <Text variant="title2" strong numeric>{value}</Text>
   </View>
-  const phase = settingValue<Phase>(tables.settings, 'currentPhase', 0)
   const rest = restFor(tables.settings)
   const activeRest = !editing && rest?.sessionId === workout.id ? rest : null
   const adjust = shownRoutine ? resolveSessionAdjust(workout, shownRoutine, tables.sessions) : null
@@ -331,7 +330,7 @@ export default function WorkoutScreen() {
     const barbell = equipmentTags(exercise?.catalog?.equipment).includes('바벨') && !/ez-bar|landmine|jammer|smith|one-arm/.test(exercise?.id ?? '')
     const scale = scaleFor(scales, key, defaultStep)
     const prefill = line && shownRoutine ? buildPrefill({
-      sessions: tables?.sessions ?? [], routine: shownRoutine, recordKey: key, routineExercise: line, phase, scales, inverse,
+      sessions: tables?.sessions ?? [], routine: shownRoutine, recordKey: key, routineExercise: line, scales, inverse,
     }) : undefined
     const pain = lastPainChipText(prefill?.lastPain, prefill?.lastVerdict, workout.mode)
     const bodyWeightKg = settingValue<number | undefined>(tables?.settings ?? [], 'bodyWeightKg', undefined)
@@ -545,7 +544,7 @@ export default function WorkoutScreen() {
       <Section><Panel>{sessionDetails}</Panel></Section>
       <Button title="운동 버리기" variant="destructive" onPress={discard} />
     </PageSheet>}
-    {editing && shownRoutine && workSetCount > 0 && <WorkoutSummary session={workout} sessions={tables.sessions} routine={shownRoutine} catalog={catalog} phase={phase} scales={scales} />}
+    {editing && shownRoutine && workSetCount > 0 && <WorkoutSummary session={workout} sessions={tables.sessions} routine={shownRoutine} catalog={catalog} scales={scales} />}
     {editing && <Section><Collapsible title={workout.cardio ? '운동 메모와 이전 유산소 기록' : '운동 메모'}><Panel>
       {adjustment && <Text variant="footnote" tone="secondary">{adjustment}</Text>}
       {sessionDetails}
@@ -596,7 +595,7 @@ export default function WorkoutScreen() {
             const cardio = line.cardio
             const result = save((s) => {
               if (cardio) return applyAddExercise(s, { recordKey: key, cardio })
-              const prefill = buildPrefill({ sessions: tables.sessions, routine: shownRoutine, recordKey: key, routineExercise: line, phase, scales, inverse: isInverseKey(catalog, key) })
+              const prefill = buildPrefill({ sessions: tables.sessions, routine: shownRoutine, recordKey: key, routineExercise: line, scales, inverse: isInverseKey(catalog, key) })
               return applyAddExercise(s, { recordKey: key, setCount: line.sets, reps: prefill.best?.reps ?? line.repMin, weight: prefill.best?.weight ?? 0 })
             })
             if (result) { setFocusIndex(result.entries.length - 1); setAddKind(null) }

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { phaseReadiness } from './phaseReadiness'
 import { deloadState, earlyDeloadSignal } from './dashboard'
 import { ROUTINE, completedSession } from './testFixtures'
 import { stripComments } from './sourceScan'
@@ -30,37 +29,6 @@ const iso = (y: number, m: number, d: number) =>
   `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
 
 const TODAY = '2026-08-08'
-const check = (sessions: Session[], label: string) =>
-  phaseReadiness(sessions, ROUTINE, 2, TODAY).checks.find((c) => c.label.includes(label))
-
-describe('Y1 ④ — 유산소가 근력 공백을 가리지 않는다', () => {
-  /** 6개월 창 안에 근력 0회, 유산소만 5일 간격 */
-  const cardioDense = (): Session[] => {
-    const out: Session[] = []
-    for (let m = 2; m <= 8; m += 1) {
-      for (const d of [3, 8, 13, 18, 23, 28]) {
-        if (m === 8 && d > 8) continue
-        out.push(cardioOnly('d1', iso(2026, m, d)))
-      }
-    }
-    return out
-  }
-
-  it('근력이 없으면 유산소가 촘촘해도 "공백 있음"이다', () => {
-    expect(check(cardioDense(), '공백')).toMatchObject({ met: false })
-  })
-
-  it('근력이 촘촘하면 "공백 없음"이다 (수정이 조건 자체를 막지 않았다)', () => {
-    const out: Session[] = []
-    for (let m = 2; m <= 8; m += 1) {
-      for (const d of [3, 13, 23]) {
-        if (m === 8 && d > 8) continue
-        out.push(S('d1', iso(2026, m, d)))
-      }
-    }
-    expect(check(out, '공백')).toMatchObject({ met: true })
-  })
-})
 
 describe('Y1 디로드 — 유산소가 4주+ 리셋을 막지 않는다', () => {
   /** 6월에 근력 주 3회 4주 → 카운터가 쌓인 상태 */
@@ -104,16 +72,6 @@ describe('인바리언트 — Phase 판정에 completedSessions가 다시 들어
     import: 'default',
     eager: true,
   }) as Record<string, string>
-
-  it('phaseReadiness.ts는 completedSessions를 쓰지 않는다', () => {
-    const src = sources['/src/core/phaseReadiness.ts']
-    expect(src, 'phaseReadiness.ts를 찾지 못했다').toBeDefined()
-    expect(stripComments(src!)).not.toMatch(/\bcompletedSessions\b/)
-  })
-
-  it('phaseReadiness.ts가 실제로 strengthSessions를 쓴다 (검사가 헛돌지 않게)', () => {
-    expect(stripComments(sources['/src/core/phaseReadiness.ts']!)).toMatch(/\bstrengthSessions\(/)
-  })
 
   it('deloadState의 카운터 시작 주가 근력 기준이다', () => {
     const src = stripComments(sources['/src/core/dashboard.ts']!)

@@ -378,7 +378,7 @@ describe('속성: 주차형 (WK1)', () => {
     const plain = ROUTINE
     fc.assert(fc.property(fc.integer({ min: 0, max: plain.days.length - 1 }), fc.integer({ min: 0, max: plain.days.length - 1 }), (a, b) => {
       const done = sess(plain, plain.days[a], '2026-10-05', { id: 'p8', w: 80 })
-      const { prefills } = buildSession({ routine: plain, day: plain.days[b], mode: 'normal', sessions: [done], phase: 1, today: '2026-10-12', sessionId: 'p8b' })
+      const { prefills } = buildSession({ routine: plain, day: plain.days[b], mode: 'normal', sessions: [done], today: '2026-10-12', sessionId: 'p8b' })
       expect([...prefills.values()].every((p) => p.weekShift === undefined)).toBe(true)
     }))
   })

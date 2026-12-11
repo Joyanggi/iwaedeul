@@ -16,8 +16,6 @@ import { validateRoutine } from './validateRoutine'
 /** 옛 짐박스 루틴의 모양 표시. 타입에서 지워진 뒤에도 옛 데이터를 읽기 위해 이 파일이 지역 타입으로 읽는다 */
 const LEGACY_PROGRAM = 'gymbox-v3'
 const LEGACY_PREFIX = 'gymbox-'
-/** 옛 `GYMBOX_START`(2026-12-07) + 13일. 포크도 같은 날짜다(옛 코드는 루틴과 상관없이 전역 날짜를 썼다) */
-const ADAPTATION_UNTIL = '2026-12-20'
 const LOWER_MUSCLES = ['대퇴사두근', '햄스트링', '대둔근', '중둔근']
 /** 주 횟수별 정규 Day(이름). 4(기본·그 밖의 값) · 3 · 2 */
 const SCHEDULE: Record<'2' | '3' | '4', string[]> = {
@@ -83,7 +81,6 @@ function convertRoutine(routine: LegacyRoutine, tables: BackupTables): RoutineTe
     days: days.map(withTargetRirDay),
     fallbackDays: [],
     ...(retiredDays.length > 0 ? { retiredDays: retiredDays.map(withTargetRirDay) } : {}),
-    adaptationUntil: ADAPTATION_UNTIL,
     weeklySessions: days.length,
   }
   delete out.program

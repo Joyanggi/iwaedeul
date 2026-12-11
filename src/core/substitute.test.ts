@@ -376,7 +376,7 @@ describe('대체 수행의 분석 해석', () => {
 
   it('증량 판정이 원 종목의 repMax 기준으로 대체 라인에 적용된다', () => {
     const session = sessionWithSubstitute({ fullReps: true, weight: 40 })
-    const found = progressionSuggestions(session, ROUTINE, 1, undefined, catalog)
+    const found = progressionSuggestions(session, ROUTINE, undefined, catalog)
     expect(found.find((p) => p.recordKey === SUB_KEY)).toMatchObject({ from: 40, to: 42.5 })
     // 원 종목 라인에는 아무것도 붙지 않는다 — 프리필·증량이 섞이지 않는다
     expect(found.some((p) => p.recordKey === ORIGIN_KEY)).toBe(false)
@@ -424,7 +424,6 @@ describe('어시스티드 머신의 증량 방향', () => {
     const one = progressionSuggestions(
       session,
       ROUTINE,
-      1,
       buildScaleMap([], ROUTINE.rules.weightIncrementKg),
       catalog,
     ).find((p) => p.recordKey === assistKey)

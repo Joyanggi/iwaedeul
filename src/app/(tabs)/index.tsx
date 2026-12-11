@@ -16,7 +16,7 @@ import { MuscleMap } from '../../home/MuscleMap'
 import { FirstRunStart } from '../../onboarding/GettingStarted'
 import { SyncNotice } from '../../home/SyncNotice'
 import { WeekDots } from '../../home/WeekDots'
-import { Banner, Button, Collapsible, Divider, Icon, ListRow, PageSheet, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../../ui'
+import { Banner, Button, Collapsible, Icon, ListRow, PageSheet, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 import { WorkoutDayPicker } from '../../home/WorkoutDayPicker'
 
 function BannerCard({ banner, dismiss, openAccount }: {
@@ -108,27 +108,6 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
       <Section>
         <Collapsible title="운동 주기">
           <View style={{ padding: t.space[4], gap: t.space[3] }}>
-            {cycle.currentPhase === 0 && (
-              <>
-                <View style={{ gap: t.space[2] }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Text variant="footnote" tone="secondary">
-                      적응 단계
-                    </Text>
-                    <Text strong numeric>
-                      {cycle.phase0.streak}/{cycle.phase0.target}주
-                    </Text>
-                  </View>
-                  <ProgressBar value={Math.min(cycle.phase0.streak, cycle.phase0.target) / cycle.phase0.target} tone={cycle.phase0.achieved ? 'success' : 'accent'} />
-                  <Text variant="footnote" tone="secondary">
-                    주 {cycle.minSessionsPerWeek}회 이상 연속
-                    {cycle.phase0.allowanceUsed > 0 && ` · 주 ${cycle.minSessionsPerWeek - 1}회 통과 ${cycle.phase0.allowanceUsed}회 사용`}
-                    {cycle.phase0.achieved && ' · 조건 충족! 설정에서 Phase 1로 전환할 수 있어요'}
-                  </Text>
-                </View>
-                <Divider />
-              </>
-            )}
             <View style={{ gap: t.space[2] }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text variant="footnote" tone="secondary">

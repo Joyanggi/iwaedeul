@@ -20,12 +20,12 @@ const lineOf = (routine: RoutineTemplate, dayId: string, exerciseId: string) =>
   [...routine.days, ...(routine.retiredDays ?? [])].find((d) => d.id === dayId)?.exercises.find((e) => e.exerciseId === `gymbox-test-${exerciseId}`)
 
 describe('PD1 upgradeLegacyData — 짐박스 모양 루틴', () => {
-  it('LEGACY는 검증을 통과하고 program이 없고 fallbackDays가 비고 adaptationUntil·weeklySessions가 정해진다', () => {
+  it('LEGACY는 검증을 통과하고 program이 없고 fallbackDays가 비고 weeklySessions가 정해진다(적응 기간 adaptationUntil은 v2.9 ⓪c에서 지워 붙이지 않는다)', () => {
     const { routine, changed } = convert()
     expect(validateRoutine(routine, LEGACY_EXERCISES)).toEqual([])
     expect('program' in routine).toBe(false)
     expect(routine.fallbackDays).toEqual([])
-    expect(routine.adaptationUntil).toBe('2026-12-20')
+    expect('adaptationUntil' in routine).toBe(false)
     expect(routine.weeklySessions).toBe(4)
     expect(changed.routines).toEqual([LEGACY.id])
   })

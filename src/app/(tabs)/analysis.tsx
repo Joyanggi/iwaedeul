@@ -2,10 +2,9 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { strengthRecordKeys, strengthTrend, weeklyWorkload } from '../../core/analysis'
 import { findDayForRecord } from '../../core/derive'
-import { judgesByRir } from '../../core/progression'
 import { todayLocal } from '../../core/dates'
 import { exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
-import { parseRecordKey, type Phase } from '../../core/types'
+import { parseRecordKey } from '../../core/types'
 import { BarChart, TrendChart } from '../../records/Charts'
 import { Achievements } from '../../records/Achievements'
 import { BodyWeight } from '../../records/BodyWeight'
@@ -50,8 +49,8 @@ export default function AnalysisScreen() {
   const today = todayLocal()
   const catalog = new Map(tables.exercises.map((exercise) => [exercise.id, exercise]))
   const sessions = tables.sessions.filter((s) => s.routineId === routine.id)
-  const phase = settingValue<Phase>(tables.settings, 'currentPhase', 0)
-  const keys = strengthRecordKeys(sessions, routine, { includeB: phase >= 2 || routine.days.some((day) => day.exercises.some((line) => judgesByRir(routine, line))), isInverse: (key) => isInverseKey(catalog, key) })
+  // B그룹 추이는 옛 운동 단계 2부터 보였다 — 단계를 v2.9 ⓪c에서 지워(사람 결정 2026-12-11) 늘 보인다
+  const keys = strengthRecordKeys(sessions, routine, { includeB: true, isInverse: (key) => isInverseKey(catalog, key) })
   const recordKey = keys.find((k) => k.recordKey === pickedKey)?.recordKey ?? keys[0]?.recordKey
   const points = recordKey ? strengthTrend(sessions, recordKey) : []
   const metric = METRICS[metricIndex]

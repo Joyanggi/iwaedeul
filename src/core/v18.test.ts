@@ -465,7 +465,6 @@ describe('대체 프리필 — 첫 대체와 재대체가 갈린다', () => {
       routine,
       recordKey: SUB_KEY,
       routineExercise,
-      phase: 1,
     })
 
   it('첫 대체: 기록이 없으므로 hasHistory가 false다 (칩이 뜬다)', () => {

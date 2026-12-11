@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BANNER_ORDER, bannerQueue, type BannerConditions } from './bannerQueue'
-import { BANNER_BACKUP, BANNER_DELOAD, BANNER_PHASE } from './bannerQueue'
+import { BANNER_BACKUP, BANNER_DELOAD } from './bannerQueue'
 
 /**
  * 배너 큐 (BB4).
@@ -12,7 +12,6 @@ const NONE: BannerConditions = {
   hasReturn: false,
   deloadDue: false,
   backupStale: false,
-  phaseReady: false,
   hasProgressions: false,
 }
 
@@ -34,33 +33,25 @@ describe('우선순위', () => {
       'return',
       'deload',
       'backup',
-      'phase',
       'progression',
     ])
   })
 })
 
 describe('상호 배제 — 현행 규칙 그대로', () => {
-  it('복귀는 디로드·Phase·증량을 전부 가린다', () => {
+  it('복귀는 디로드·증량을 전부 가린다', () => {
     // 복귀는 이미 볼륨을 줄인 상태 — 디로드 권고가 중복이고 증량은 모순이다
     const all: BannerConditions = {
       hasReturn: true,
       deloadDue: true,
       backupStale: true,
-      phaseReady: true,
       hasProgressions: true,
     }
     expect(bannerQueue(all, {})).toEqual(['return', 'backup'])
   })
 
-  it('디로드는 Phase·증량을 가린다', () => {
-    expect(
-      q({ deloadDue: true, phaseReady: true, hasProgressions: true }),
-    ).toEqual(['deload'])
-  })
-
-  it('Phase는 증량을 가린다', () => {
-    expect(q({ phaseReady: true, hasProgressions: true })).toEqual(['phase'])
+  it('디로드는 증량을 가린다', () => {
+    expect(q({ deloadDue: true, hasProgressions: true })).toEqual(['deload'])
   })
 
   it('백업은 아무것도 가리지 않고 아무것에도 가려지지 않는다', () => {
@@ -73,19 +64,17 @@ describe('dismiss', () => {
   it('닫은 배너는 큐에서 빠진다', () => {
     expect(q({ deloadDue: true }, { [BANNER_DELOAD]: true })).toEqual([])
     expect(q({ backupStale: true }, { [BANNER_BACKUP]: true })).toEqual([])
-    expect(q({ phaseReady: true }, { [BANNER_PHASE]: true })).toEqual([])
   })
 
   it('닫은 배너는 아무것도 가리지 않는다 — 닫았는데 아무것도 안 보이면 안 된다', () => {
-    // 현행 semantics: showDeload에 !dismissed가 들어 있고 showPhase가 그 값을 본다
-    expect(q({ deloadDue: true, phaseReady: true }, { [BANNER_DELOAD]: true })).toEqual(['phase'])
+    // 현행 semantics: showDeload에 !dismissed가 들어 있고 증량 배너가 그 값을 본다 (운동 단계 배너는 v2.9 ⓪c에서 지웠다)
+    expect(q({ deloadDue: true, hasProgressions: true }, { [BANNER_DELOAD]: true })).toEqual(['progression'])
   })
 
   it('복귀는 dismiss 대상이 아니다 — 모드 판정이지 알림이 아니다', () => {
     const dismissAll = {
       [BANNER_DELOAD]: true,
       [BANNER_BACKUP]: true,
-      [BANNER_PHASE]: true,
     }
     expect(q({ hasReturn: true }, dismissAll)).toEqual(['return'])
   })

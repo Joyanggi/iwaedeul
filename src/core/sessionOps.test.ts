@@ -9,7 +9,6 @@ function freshSession() {
     day: ROUTINE.days[0], // D1: 인클라인, 펙덱, 체스트프레스, 숄더, 레터럴, 리어델트, 푸쉬다운
     mode: 'normal',
     sessions: [],
-    phase: 0,
     today: '2026-08-05',
   }).session
 }

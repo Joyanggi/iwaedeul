@@ -207,7 +207,6 @@ export function uniqueId(
 export const DEFAULT_ROUTINE_RULES: RoutineRules = {
   progressionNote: '모든 세트 상단 도달 → 소폭 증량',
   weightIncrementKg: 2.5,
-  allowProgressionInPhase0: true,
   deloadEveryPerformedWeeks: 8,
   deloadMinSessionsPerWeek: 3,
   lowerBodyMaxGapDays: 10,

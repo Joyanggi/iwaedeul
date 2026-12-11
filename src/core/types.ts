@@ -29,8 +29,7 @@ export interface RoutineTemplate {
    */
   seedRevision: number
   createdAt: string // ISO
-  /** v2.7. 이 날(YYYY-MM-DD, 포함)까지의 세션은 목표 RIR 줄의 증량 판정을 보류한다. 옛 짐박스 적응 기간의 판정을 지키는 값이고 편집 화면에 두지 않는다 */
-  adaptationUntil?: string
+  // (옛 `adaptationUntil` 적응 기간은 v2.9 ⓪c에서 지웠다 — 사람 결정 2026-12-11. 저장된 값은 읽지 않는다)
   /** 기본 플랜(PLAN v2.5)의 주 횟수. Day 수와 다르다(전신 A/B를 주 3회). 없으면 Day 수를 주 목표로 본다 */
   weeklySessions?: number
   isActive: boolean // 활성 루틴은 하나
@@ -138,7 +137,7 @@ export interface ReturnProtocolStep {
 export interface RoutineRules {
   progressionNote: string // 더블 프로그레션 요약
   weightIncrementKg: number // 2.5
-  allowProgressionInPhase0: boolean // true (v2.4)
+  // (옛 `allowProgressionInPhase0`는 운동 단계와 함께 v2.9 ⓪c에서 지웠다 — 저장된 값은 읽지 않는다)
   deloadEveryPerformedWeeks: number // 8
   deloadMinSessionsPerWeek: number // 3 (이 미만 주는 디로드 카운트 제외)
   lowerBodyMaxGapDays: number // 10 (§4 하체 최소 보장)
@@ -249,7 +248,7 @@ export interface SetRecord {
   rir?: number
   doneAt?: string
   /**
-   * 워밍업 세트 (T7). 볼륨·증량 판정·PR·Phase 조건에서 **제외**된다.
+   * 워밍업 세트 (T7). 볼륨·증량 판정·PR에서 **제외**된다.
    *
    * 제외는 `derive.doneSets()` 한 곳에서 이뤄진다 — 분석 경로 전부가 그 함수를
    * 거치므로, 새 분석을 추가해도 자동으로 올바르게 동작한다.
@@ -309,7 +308,7 @@ export interface SessionEntry {
   /**
    * KK1. 복귀 감량이 실제로 걸린 루틴 종목 entry에만, 그리고 base > 0일 때만.
    * base = 생성 때 세트별 프리필 기준 무게 중 최댓값(최고 무게 기준), given = returnWeightFor(base).
-   * 기준 무게는 이력·Phase·단위에 달려 나중에 되짚을 수 없어서 저장한다.
+   * 기준 무게는 이력·단위에 달려 나중에 되짚을 수 없어서 저장한다.
    * given === base(사다리 최하단 등)도 남긴다 — "내릴 무게가 없었다"는 사실이다.
    * Day 변경은 펼쳐 복사로 따라가고, 대체는 행을 새로 만들므로 지운다.
    */
@@ -378,16 +377,12 @@ export interface Session {
 
 // ─── 설정 ────────────────────────────────────────────────
 
-export type Phase = 0 | 1 | 2 | 3
-
 export interface Settings {
   activeRoutineId: string
-  currentPhase: Phase // 수동 전환 (조건 충족은 앱이 표시만)
+  // (옛 `currentPhase`·`phaseChangedAt` 운동 단계 키는 v2.9 ⓪c에서 지웠다 — 사람 결정 2026-12-11. 저장된 행은 읽지 않고 그대로 둔다)
   onboardingDone: boolean
   /** 시드 마이그레이션 판단용 — 마지막으로 주입한 시드 리비전 (R2) */
   seededRoutineRevision?: number
-  /** Phase별 전환 시각 (T3). Phase가 바뀌면 목표 반복수·볼륨 기준도 바뀌므로 추이 해석에 필요 */
-  phaseChangedAt?: Partial<Record<Phase, string>>
   /** 체중 (T8) — 어시스티드 풀업 보조 무게 역산 전용. 추이는 저장하지 않는다 */
   bodyWeightKg?: number
   /** 기본 식단 플랜 (D1). 날짜별 변경은 DietDay.planId가 담당한다 */

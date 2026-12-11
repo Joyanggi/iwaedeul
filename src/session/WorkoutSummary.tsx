@@ -2,24 +2,23 @@ import { orderDeviations, weeklyVolume } from '../core/derive'
 import { PR_LABEL, detectPrs, topPrPerRecord } from '../core/pr'
 import { entryJudgesByRir, holdReasonText, progressionVerdicts } from '../core/progression'
 import { exerciseLabel } from '../core/readModel'
-import { parseRecordKey, type Exercise, type Phase, type RoutineTemplate, type Session } from '../core/types'
+import { parseRecordKey, type Exercise, type RoutineTemplate, type Session } from '../core/types'
 import { formatProgression, isInverseKey, type WeightScaleMap } from '../core/weightScale'
 import { Collapsible, ListRow, Section } from '../ui'
 import { Panel } from '../ui/Panel'
 import { RankedBars } from '../records/Charts'
 
-export function WorkoutSummary({ session, sessions, routine, catalog, phase, scales }: {
+export function WorkoutSummary({ session, sessions, routine, catalog, scales }: {
   session: Session
   sessions: Session[]
   routine: RoutineTemplate
   catalog: Map<string, Exercise>
-  phase: Phase
   scales: WeightScaleMap
 }) {
   const name = (key: string) => exerciseLabel(catalog, parseRecordKey(key).exerciseId)
   const inverse = (key: string) => isInverseKey(catalog, key)
   const milestones = topPrPerRecord(detectPrs(sessions, session, inverse))
-  const verdicts = progressionVerdicts(session, routine, phase, scales, catalog)
+  const verdicts = progressionVerdicts(session, routine, scales, catalog)
   const changes = orderDeviations(session).filter((item) => item.shift !== 0)
   const order = session.entries.filter((e) => e.performedOrder !== null).sort((a, b) => (a.performedOrder ?? 0) - (b.performedOrder ?? 0))
 

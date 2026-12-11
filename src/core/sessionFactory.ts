@@ -1,5 +1,4 @@
 import type {
-  Phase,
   ReturnProtocolStep,
   RoutineDay,
   RoutineExercise,
@@ -36,7 +35,6 @@ export function buildSession(args: {
   day: RoutineDay
   mode: SessionMode
   sessions: Session[]
-  phase: Phase
   today: string
   now?: Date
   sessionId?: string
@@ -60,7 +58,7 @@ export function buildSession(args: {
   /** WK5. 맨몸 종목이면 e1RM 무게를 제안하지 않는다 (카탈로그를 이 모듈이 알 필요가 없다) */
   allowsZeroWeight?: (exerciseId: string) => boolean
 }): BuiltSession {
-  const { routine, day, mode, sessions, phase, today, now = new Date(), returnStep } = args
+  const { routine, day, mode, sessions, today, now = new Date(), returnStep } = args
 
   // 조정률은 setPlan 한 곳에서 정하고 세션에 남긴다 (JJ1) — 나중에 "앱이 줄였나"를 되짚지 않아도 된다
   const modeAdjust = modeAdjustFor(mode, returnStep)
@@ -80,7 +78,6 @@ export function buildSession(args: {
         routine,
         recordKey,
         routineExercise,
-        phase,
         scales: args.scales,
         inverse: args.isInverse?.(recordKey) ?? false,
         // 첫 기록 시작 무게 추정 (CC13). 세션 생성 시점의 프리필이 카드와 같아야 한다

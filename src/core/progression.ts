@@ -2,7 +2,6 @@ import { parseRecordKey } from './types'
 import { hasPain } from './pain'
 import type {
   Exercise,
-  Phase,
   RoutineExercise,
   RoutineTemplate,
   Session,
@@ -26,8 +25,7 @@ import {
  *   모든 세트 reps ≥ repMax  → +weightIncrementKg
  *   (보상작용 조건은 v2.9 ⓪b에서 뺐다 — 사람 결정 2026-12-11. 저장된 entry.compensation은 읽지 않는다)
  *
- * A그룹만. Phase 0에서도 활성이다 (v2.4 — progressive overload가 근비대의 1차 드라이버이고,
- * 더블 프로그레션 조건 자체가 과욕을 막는 장치라는 근거. §7)
+ * A그룹만. (운동 단계별 분기는 v2.9 ⓪c에서 지웠다 — 사람 결정 2026-12-11)
  *
  * prefill.ts의 computeProgression은 "다음 세션 프리필에 넣을 무게"를 구하고,
  * 이 함수는 "완료된 세션에서 달성한 종목 목록"을 구한다. 판정 규칙은 동일하다 —
@@ -51,8 +49,7 @@ export interface ProgressionSuggestion {
 
 /** 증량하지 않는 이유. 판정 순서(위에서 처음 걸리는 것)가 곧 우선순위다. */
 export type HoldReason =
-  | { kind: 'phase0' } // Phase 0 + allowProgressionInPhase0=false
-  | { kind: 'adaptation' } // RIR 줄: 루틴의 adaptationUntil까지·디로드·복귀
+  | { kind: 'mode' } // RIR 줄: 디로드·복귀 세션 (옛 'adaptation'의 루틴 적응 기간은 v2.9 ⓪c에서 지웠다)
   | { kind: 'rir'; minimum: number; maximum?: number }
   | { kind: 'mixed-weight' }
   | { kind: 'pain' } // 통증 있음 (LL2)
@@ -65,7 +62,7 @@ export type ProgressionVerdict =
 
 /**
  * 이 줄을 목표 RIR로 판정하는가 (PLAN v2.7 5.3). 일반 루틴에서 `targetRir`을 정한 줄이다 — B그룹도 판정하고,
- * Phase 0 보류가 없고, RIR 범위·세트 무게·적응 기간을 보며, 프리필이 무게를 올리지 않는다. 주차형은 v2.6 규칙(WK5)을 따른다.
+ * RIR 범위·세트 무게·디로드·복귀 세션을 보며, 프리필이 무게를 올리지 않는다. 주차형은 v2.6 규칙(WK5)을 따른다.
  */
 export function judgesByRir(routine: RoutineTemplate, line: RoutineExercise): boolean {
   return line.targetRir !== undefined && !isWeeklyRoutine(routine)
@@ -82,7 +79,7 @@ export function entryJudgesByRir(routine: RoutineTemplate, session: Session, rec
  * 증량 판정의 **유일한 초크포인트.** progressionSuggestions·computeProgression·buildPrefill이
  * 모두 이 함수를 거친다 — 규칙을 다른 곳에 복제하지 않는다 (소스 스캔이 잠근다).
  *
- * 순서: 0 판정 대상 아님 → 1 Phase 0 → 2 통증 → 3 반복 미달 → 4 세트 부족 → 증량.
+ * 순서: 0 판정 대상 아님 → 1 통증 → 2 반복 미달 → 3 세트 부족 → 증량.
  * 0이 통증보다 앞이다 — 세트가 없으면 보류할 무게(`from`)가 없다 (LL2).
  * 반복 미달을 세트 부족보다 먼저 본다: 반복이 모자라면 세트를 채워도 증량이 안 되므로 "세트 부족"은 틀린 처방이다.
  * `mode`는 사유 문구에만 쓰고 판정에는 쓰지 않는다.
@@ -90,7 +87,6 @@ export function entryJudgesByRir(routine: RoutineTemplate, session: Session, rec
 export function judgeProgression(args: {
   routine: RoutineTemplate
   routineExercise: RoutineExercise
-  phase: Phase
   sets: SetRef[] // doneSets 결과 (워밍업 제외)
   pain?: boolean
   mode?: SessionMode
@@ -98,14 +94,11 @@ export function judgeProgression(args: {
   date?: string
   plannedSets?: number
 }): ProgressionVerdict | undefined {
-  const { routine, routineExercise, phase, sets } = args
+  const { routine, routineExercise, sets } = args
   const rir = judgesByRir(routine, routineExercise)
   if (sets.length === 0 || (rir ? routineExercise.group === 'core' : routineExercise.group !== 'A')) return undefined
 
   const from = Math.max(...sets.map((s) => s.weight))
-  if (!rir && phase === 0 && !routine.rules.allowProgressionInPhase0) {
-    return { kind: 'hold', from, reason: { kind: 'phase0' } }
-  }
   if (args.pain) {
     return { kind: 'hold', from, reason: { kind: 'pain' } }
   }
@@ -128,9 +121,8 @@ export function judgeProgression(args: {
     }
   }
   if (rir && routineExercise.targetRir) {
-    const until = routine.adaptationUntil
-    if ((until !== undefined && (!args.date || args.date <= until)) || args.mode === 'deload' || args.mode === 'return') {
-      return { kind: 'hold', from, reason: { kind: 'adaptation' } }
+    if (args.mode === 'deload' || args.mode === 'return') {
+      return { kind: 'hold', from, reason: { kind: 'mode' } }
     }
     const minimum = routineExercise.targetRir.min
     // 상한 10은 "이상"이다 — 문구가 "RIR 3 이상"으로 옛 하체 A와 같다
@@ -153,14 +145,12 @@ const MODE_SUFFIX: Record<SessionMode, string> = {
 /** 보류 사유 문구 — 화면·내보내기가 쓰는 문구는 여기 한 곳에만 둔다 */
 export function holdReasonText(reason: HoldReason): string {
   switch (reason.kind) {
-    case 'adaptation':
-      return '정규 루틴에서 증량 검토'
+    case 'mode':
+      return '보통 세션에서 증량 검토'
     case 'rir':
       return `모든 작업 세트에 RIR ${reason.maximum === undefined ? `${reason.minimum} 이상` : `${reason.minimum}~${reason.maximum}`} 기록 필요`
     case 'mixed-weight':
       return '계획 세트의 중량을 맞춰 증량 조건 확인'
-    case 'phase0':
-      return 'Phase 0 — 증량 판정 꺼짐'
     case 'pain':
       return '통증 있음'
     case 'reps':
@@ -197,7 +187,6 @@ export function modeSetNotice(
 export function progressionVerdicts(
   session: Session,
   routine: RoutineTemplate,
-  phase: Phase,
   scales?: WeightScaleMap,
   catalog?: Map<string, Exercise>,
 ): Map<string, ProgressionVerdict> {
@@ -211,7 +200,6 @@ export function progressionVerdicts(
     const verdict = judgeProgression({
       routine,
       routineExercise,
-      phase,
       sets: doneSets(entry),
       pain: hasPain(entry),
       mode: session.mode,
@@ -227,12 +215,11 @@ export function progressionVerdicts(
 export function progressionSuggestions(
   session: Session,
   routine: RoutineTemplate,
-  phase: Phase,
   scales?: WeightScaleMap,
   catalog?: Map<string, Exercise>,
 ): ProgressionSuggestion[] {
   const out: ProgressionSuggestion[] = []
-  for (const [recordKey, v] of progressionVerdicts(session, routine, phase, scales, catalog)) {
+  for (const [recordKey, v] of progressionVerdicts(session, routine, scales, catalog)) {
     if (v.kind !== 'up') continue
     out.push({
       recordKey,

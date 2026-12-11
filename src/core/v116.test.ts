@@ -533,7 +533,7 @@ describe("NN1 finalizeRoutine·보관·시드·쓰기", () => {
     expect(ids(toDraft(r).days[0])).toEqual(ids(NN_ROUTINE.days[0]))
     expect(finalizeRoutine(toDraft(r), r, NN1_EMPTY).days[0]).toEqual(NN_ROUTINE.days[0])
     const build = (routine: RoutineTemplate) =>
-      buildSession({ routine, day: routine.days[0], mode: "normal", sessions: [], phase: 0, today: NN_TODAY, now: NN_NOW })
+      buildSession({ routine, day: routine.days[0], mode: "normal", sessions: [], today: NN_TODAY, now: NN_NOW })
         .session.entries.map((e) => e.recordKey)
     expect(build(r)).toEqual(build(NN_ROUTINE))
   })
@@ -593,7 +593,7 @@ describe("NN1 finalizeRoutine·보관·시드·쓰기", () => {
 
     it("NN1 같은 편집 뒤 새 세션에는 그 종목이 없고 allRecordKeys의 그 라인은 known:false·group B", () => {
       const out = edit(nn1Used)
-      const built = buildSession({ routine: out, day: out.days[0], mode: "normal", sessions: [], phase: 0, today: NN_TODAY, now: NN_NOW })
+      const built = buildSession({ routine: out, day: out.days[0], mode: "normal", sessions: [], today: NN_TODAY, now: NN_NOW })
       expect(built.session.entries.some((e) => e.recordKey === "pec-deck-fly@d1")).toBe(false)
       const line = allRecordKeys(NN_SESSIONS, out).find((k) => k.recordKey === "pec-deck-fly@d1")
       expect(line?.known).toBe(false)
