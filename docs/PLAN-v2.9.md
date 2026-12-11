@@ -4,6 +4,7 @@
 지휘자 전달 사람 지시 여섯 건(같은 날: "Astryx는 안 써도 된다", "애슬로직은 심층 분석", "애슬로직 레벨·뱃지 참고 — 레벨 표현·메달 다듬기·뱃지 종류와 조건", "레벨 표현은 바벨 따라 하기 금지", "앱 아이콘·마스코트 재디자인", "레벨 표현은 운동기구와 관련되게").
 작업 ID **DS**(디자인 시스템). 기준 커밋 `b04856a`(v2.8 GR4 메달 머지 포함 — 작업 중 `fba7e2d`에서 앞당김).
 관련: 게임 모드 이슈 #118 — 나중(사람 결정 12, 이번 범위에 대비 구조·코드 없음). 앱 아이콘·마스코트(4.1). **사람 결정은 16절에 확정으로 적었다(18-1 아이콘 배경 = 크림→하늘 그라데이션). 결정 19 숫자 키보드 위 도구 줄 = (B)도 확정.**
+**설계 검토 반영(2026-12-11)**: 검토 커밋 `d2afe72`(반려 — Important 4·Nit 3)의 지적을 모두 반영했다. 사람 결정(16절)은 바꾸지 않았다. 지적별 처리는 19절 "검토 반영 기록".
 시안: `docs/screenshots/v2.9/`(9절). 조사 스크린샷 91장은 메인 체크아웃의 `.drafts/design-research/<앱>/`에 있다(git이 추적하지 않는 폴더 — 다른 앱 화면이라 커밋하지 않는다). 시안 원본 HTML은 같은 곳 `mock/`.
 
 ## 0. 핵심 결정
@@ -16,7 +17,7 @@
 | 4 | **쉬운 말이 기본, 전문 용어는 ⓘ 설명 시트로.** 데이터·내보내기 Markdown의 글자(RIR·A/B·디로드)는 바꾸지 않는다 | 사람 요청 5. LLM 분석 경로(README Why)는 그대로 |
 | 5 | **축하는 운동을 마친 뒤에만 크게, 운동 중에는 작게.** 마치기 완료 화면에서 팡파레(색종이·불꽃·숫자 세기) 1.6초 이하, 동작 줄이기·설정 끄기면 정지 화면 | 사람 추가 요청. HIG "자주 일어나는 상호작용에 움직임을 더하지 않는다"(1.6절) |
 | 6 | **새 라이브러리 없이** 만든다. 움직임은 RN `Animated`(네이티브 드라이버), 불꽃은 SF Symbols `flame.fill`(`expo-symbols`의 `animationSpec`), 부위 그림은 이미 있는 근육 지도 레이어를 잘라 쓴다 | 9.4절 비교. Lottie·Reanimated·Skia는 네이티브 모듈·빌드 부담에 비해 얻는 것이 연출 하나다 |
-| 7 | **Astryx를 걷어낸다.** 값은 `src/ui/tokens.ts`에 손으로 적고, 일관성은 토큰 + 크기 고정표(3.4절) + `src/ui` 부품 규칙으로 지킨다 | 사람 지시(2026-12-11). Astryx를 써도 버튼 높이가 52/44로 갈렸다(`Button.tsx:48`) |
+| 7 | **Astryx를 걷어낸다.** 값은 `src/ui/tokens.ts`에 손으로 적고, 일관성은 토큰 + 크기 고정표(3.4절) + `src/ui` 부품 규칙으로 지킨다 | 사람 지시(2026-12-11). Astryx를 써도 버튼 높이가 52/44로 갈렸다(`Button.tsx:47`) |
 | 8 | **저장 구조·백업 형식·판정 규칙은 바꾸지 않는다.** 새로 저장하는 것은 기기 설정 둘(`celebrations` 축하 연출 켜기/끄기, `levelArt` 레벨 그림)뿐이다 | 불꽃·부위 색·첫 운동 안내는 기존 기록에서 파생된다(10절 각 작업) |
 | 9 | **게임 모드(#118)는 나중이다.** 이번에는 운동 기록이라는 본질에 집중하고 게임 모드 대비 구조(테마 `skin` 칸 등)·코드를 넣지 않는다 | 사람 결정 12 |
 | 10 | **레벨을 "머신 웨이트 스택"으로 보여 준다.** 운동 7번마다 레벨 1 = 판 한 장. 주황 핀이 지금 레벨 판에 꽂혀 있고, 다음 판은 운동할 때마다 7분의 1씩 찬다. 저장하지 않고 기록에서 계산한다. **설정에서 케틀벨·바벨 그림으로 바꿔 고를 수 있다**(규칙·숫자는 같다). 작은 자리는 숫자 + 7칸 점(DS10, 운동기구 다섯 안 + 바벨 기준 중 1위, 사람 결정 11) | 사람 지시: 애슬로직 바벨은 따라 하지 않되 **운동기구와 관련되게**. 바벨보다 나은 안이 없으면 바벨로 간다 — 그때의 차이도 DS10에 적었다. 업적이 흩어져 "얼마나 해 왔나"를 한 숫자로 못 본다 |
@@ -154,13 +155,13 @@
 | 증상 | 코드 |
 |---|---|
 | 내용 카드가 전부 같은 흰 면 + 반경 20 + 회색 글. 위계가 글자 크기 하나로만 갈린다 | `src/ui/Section.tsx:14`, `src/ui/theme.ts:6` |
-| 색이 파랑 하나다. 선택·진행·완료·오늘·연속 배지·차트가 모두 `accent` | `src/ui/palette.ios.ts:28~31`, `tone="accent"` 24곳 |
-| 주간 체크가 작은 ✓(caption2 크기) | `src/home/WeekDots.tsx:33~34` |
+| 색이 파랑 하나다. 선택·진행·완료·오늘·연속 배지·차트가 모두 `accent` | `src/ui/palette.ios.ts:22·53`, `tone="accent"` 24곳 |
+| 주간 체크가 작은 ✓(caption2 크기) | `src/home/WeekDots.tsx:31~32` |
 | 분석 한 화면에 `Segmented`가 셋 겹친다(보기 · 기간 · 지표) | `src/app/(tabs)/analysis.tsx:42·85·86` |
 | 펼치기(`Collapsible`) 29곳, `Segmented` 38곳 — 정보를 접어서 숨긴다 | `grep` |
 | 전문 용어가 화면에 그대로: 본세트·디로드·복귀 조정·RIR·감각 점수·보상작용·적응 단계·운동 주기·추천 근거 | `workout.tsx:171·172·462`, `index.tsx:109·116·152`, `analysis.tsx:110` |
 | 안내가 설명문이다: "이 Day는 35일 만이에요 — 복귀 조정은 마지막 운동(2일 전) 기준이라 적용되지 않습니다" | `src/core/dayGap.ts:96` |
-| 버튼 높이가 종류마다 52/44로 갈리고 폭은 글자 길이를 따른다 | `src/ui/Button.tsx:48` |
+| 버튼 높이가 종류마다 52/44로 갈리고 폭은 글자 길이를 따른다 | `src/ui/Button.tsx:47` |
 | 글꼴·숫자가 시스템 기본 하나 — 큰 숫자도 본문과 같은 얼굴 | `src/ui/Text.tsx:22` |
 | 축하는 마스코트 + 배지 + 새 메달(v2.8 GR4) + 진동, 움직임은 카드·메달 한 번 튀기기 | `src/session/FinishReport.tsx:91~98` |
 
@@ -236,12 +237,17 @@
 |---|---|---|---|
 | `bgBody` | `#F2F4F8` | `#0E0F13` | 화면 바탕 |
 | `bgCard` | `#FFFFFF` | `#1A1B21` | 카드 |
-| `bgSurface` | `#EBEEF4` | `#24262E` | 카드 안 칸(세트 칸·타일·빈 날) |
+| `bgSurface` | `#EBEEF4` | `#26282F` | 카드 안의 누르지 않는 칸(타일·빈 날·다음 세트 줄)과 막대·점·고리의 바탕. 시안 HTML의 `sunken`이 이것이다 |
+| `fillNeutral` | `#EBEEF4` | `#2E3039` | 누르는 것의 면: 보조·작은 버튼, 입력칸, **세트 숫자 칸**(지금 `SetInputs.tsx:41`), `Segmented`, 중립 칩. 다크는 카드에서 더 떨어지게 `bgSurface`보다 밝다 |
 | `border` | `#E3E6ED` | `#2C2E37` | 구분선(드물게) |
+| `borderEmphasized` | `#767C88` | `#7C818E` | 입력칸·선택 줄 테두리, 차트 보조선 |
 | `cardEdge` | 없음 | `#FFFFFF0F` | 다크 카드 1px 테두리 |
 | `textPrimary` | `#14161B` | `#F4F5F8` | 본문 |
-| `textSecondary` | `#5A5F6B` | `#A3A7B3` | 보조 |
-| `textDisabled` | `#8A8F9B` | `#6E7380` | 꺼진 것(대비 검사 대상 아님 — 글자 대신 상태로도 알린다) |
+| `textSecondary` | `#5A5F6B` | `#A3A7B3` | 보조. **흐린 숫자·글자도 이것**(미리 채운 값·다음 세트 줄·지난 요일 숫자 — 보통 굵기로 흐림을 낸다) |
+| `textDisabled` | `#646975` | `#979BA8` | 꺼진 것: 비활성 버튼 글자, 꺼진 불꽃 외곽선. 비활성 버튼 글자도 읽혀야 해서 `fillNeutral` 위 4.5(지금 테스트 유지) |
+| `overlayPressed`·`scrim` | 지금 값 | 지금 값 | 누름 겹침·시트 뒤 어둡게(`palette.ios.ts` 값 그대로) |
+
+**글자 색은 `textPrimary`·`textSecondary`·역할 `text`·`onAccent`·`textDisabled`(비활성 버튼만) 다섯뿐이다.** "흐린 글자"용 색을 따로 두지 않는다 — 흐림은 `textSecondary` + 보통 굵기로 낸다. 그래서 어떤 글자도 아래 대비 표의 면 다섯 위에서 4.5를 넘는다.
 
 **강조·의미색** (라이트 fill / text / soft — 다크 fill / text / soft)
 
@@ -276,21 +282,27 @@
 **메달 리본**(`ribbon`, DS11) — 고정 4색을 역할 참조로 바꾼다: 운동 횟수 `accent.fill` · 주 연속 `streak.fill` · 새 기록 지금 보라(`#8A4FD8`/`#9B66E6`) · 부위 = 그 부위의 `part.*.fill` · 누적 무게 `warning.fill` · 꾸준한 주 `success.fill` · 다시 시작 `part.cardio.fill` · 유산소 `danger.fill` · 식단 `macro.fat.fill`. 금속·잠금·각인 색(`medal`)은 v2.8 값 그대로.
 
 **그대로 두는 것**: `heat`(볼륨 열 색 4단계), `recovery`(회복 3단계), `medal`·`ribbon`(v2.8 GR6), `muscleBase`. 값도 지금 그대로다(`palette.ios.ts:34~42`).
-**지우는 것**: `info`(쓰는 곳은 `accent`로), `accessoryTint`·`borderAccent`(DS1에서 부품이 `accent.soft`를 쓴다), Astryx 생성 값 전부.
+**지우는 것**: Astryx 생성 값 전부(PR ①). `info`(쓰는 곳은 `accent`로)·`accessoryTint`·`borderAccent`(부품이 `accent.soft`를 쓴다)는 그것을 쓰는 부품(`Banner`·`Badge`·`Text`의 `info` 톤, `WorkoutAccessory.tsx:34`, `Button.tsx:35` outline)을 DS1에서 바꿀 때 **PR ②에서** 지운다 — ①에서 지우면 타입 검사가 깨진다.
 
 **차트 색**: 이번 것 = `accent.fill`, 지난 것 = `accent.fill`을 카드 위에 42% 섞은 값(`chart.past`, 토큰에 미리 계산해 둔다), 목표선 = `border` + 글자. 부위별 차트는 부위 색.
 
-**대비 기준** (`src/ui/palette.test.ts`가 두 테마 모두 잰다. 위 값은 설계 때 계산으로 모두 통과했다 — `.drafts/design-research/mock/tune.mjs`)
+**대비 기준** (`src/ui/palette.test.ts`가 두 테마 모두 잰다. **지금 테스트의 검사는 하나도 빼지 않는다** — 키 이름이 바뀌면 새 이름으로 옮긴다. 검토 반영 때 이 표 전부를 다시 계산했고 모두 통과한다. 가장 낮은 값: 글자 4.54(라이트 `part.arms.text` on `accent.soft`), 막대 채움 2.61(라이트 `macro.carb.fill` on `bgSurface`), 다크 `bgSurface`/`bgCard` 1.17)
 
 | 검사 | 하한 | 근거 |
 |---|---|---|
 | `textPrimary` vs `bgCard`·`bgBody` | 7 | 지금 테스트 유지 |
-| `textSecondary` vs `bgCard`·`bgBody` | 4.5 | WCAG 1.4.3 |
-| 모든 역할의 `text` vs `bgCard`·`bgBody`·자기 `soft`(카드 위에 얹은 색) | 4.5 | 칩·작은 글자 |
-| 모든 역할의 `fill` vs `bgCard` | 3 | WCAG 1.4.11 그래픽 |
+| **모든 글자 역할**(`textPrimary`·`textSecondary`·모든 역할의 `text`) vs **`bgCard`·`bgBody`·`bgSurface`·`fillNeutral`·`accent.soft`**(카드 위에 얹은 색) | 4.5 | WCAG 1.4.3. 면 다섯은 지금 iOS 테스트(`palette.test.ts:60~64`)와 같다. 세트 칸의 미리 채운 값(`textSecondary` on `fillNeutral`)도 여기서 걸린다 |
+| 모든 역할의 `text` vs 자기 `soft`(카드 위에 얹은 색) | 4.5 | 칩·작은 글자 |
 | `onAccent` vs `accent.fill` | 4.5 | 주 버튼 글자 |
-| 다크 `bgCard` vs `bgBody` ≥ 1.1, `bgSurface` vs `bgCard` ≥ 1.15 | — | 지금 테스트(면 구분) 유지 |
+| `textDisabled` vs `fillNeutral`·`bgCard` | 4.5 | 비활성 버튼 글자 — 지금 테스트 유지(`palette.test.ts:70~73`) |
+| `borderEmphasized` vs `bgSurface`·`fillNeutral` | 3 | 입력칸 테두리(1.4.11) — 지금 테스트 유지 |
+| 모든 역할의 `fill` vs `bgCard` | 3 | WCAG 1.4.11 그래픽 |
+| 막대·점·고리의 채움(`fill`) vs 막대 바탕(`bgSurface`) | 2.5 | 아래 "막대 하한" |
+| 다크 `bgCard` vs `bgBody` ≥ 1.1, `bgSurface` vs `bgCard` ≥ 1.15, `fillNeutral`·`border` vs `bgCard` ≥ 1.25, `border` ≠ `fillNeutral` | — | 면 구분(R12). 지금 VV6 면 테스트(`palette.test.ts:29~35`)는 Astryx 생성값(`palette.generated.ts`)을 재는데, 화면은 `palette.ios.ts`가 덮어쓴 값(fillNeutral 1.28·border 1.31)을 쓴다. **화면에 나오는 값**을 재도록 옮기고 하한을 그 값에 맞춘다(1.5 → 1.25) |
+| 회복·메달·열 색 | 지금 테스트 그대로 | v2.8 GR2·GR6(값도 그대로) |
 | 부위 6색끼리 | 색상환 거리 ≥ 30° | 색약 대비가 아니라 **이름을 같이 쓰는 것**으로 지킨다(원칙 3) |
+
+**막대 하한이 3이 아니라 2.5인 이유.** 라이트의 `fill` 아홉(성공·연속·주의·어깨·팔·하체·유산소·탄수·지방)은 `bgSurface` 위에서 2.61~2.96이고, 다크 `accent.fill`은 2.88이다. 3으로 올리려면 사람이 정한 강조 값(결정 7)과 부위 색(결정 8)을 바꿔야 한다. 대신 **막대·점·고리는 늘 같은 값을 글자로 같이 둔다**(원칙 3 — "4세트 끝 · 18세트 중", "640 / 2,200kcal", "운동 4번 더 하면 레벨 8", 종목 목록의 "3/4"). 그래서 채움 길이를 몰라도 내용은 글자로 읽힌다(WCAG 1.4.11은 이해에 필요한 그래픽에만 3을 요구한다). 2.5는 지금 값이 모두 넘는 하한이라, 값이 더 흐려지는 것을 막는다. 글자 없이 막대만 두는 자리를 새로 만들면 그 자리는 3을 지켜야 한다.
 
 ### 3.2 모양
 
@@ -343,7 +355,7 @@
 | `ListRow` | 최소 52 | 52 | 꽉 | 목록 | — |
 | 요일 원(이번 주) | 44 원 | 44 | 44 | 오늘 탭 이번 주 | 7 |
 
-`Button`의 `variant`(primary·secondary·outline·plain·destructive)와 `size`는 따로다. 지금의 "primary면 52, 아니면 44"(`Button.tsx:48`)는 `size`로 바뀐다. `size`를 생략하면 `medium`.
+`Button`의 `variant`(primary·secondary·outline·plain·destructive)와 `size`는 따로다. 지금의 "primary면 52, 아니면 44"(`Button.tsx:47`)는 `size`로 바뀐다. `size`를 생략하면 `medium`.
 
 ### 3.5 움직임 토큰
 
@@ -376,10 +388,11 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 | `scripts/boundary.test.mjs:16` `['@astryxdesign/core', 1]` | 경계 허용 목록 | 줄을 지운다 |
 | `scripts/app-scans.test.mjs:48` 예외 `palette\.(?:generated\|ios)\.ts` | 값 허용 파일 | `tokens\.ts`로 |
 | `src/ui/palette.test.ts` | 두 파일을 읽는다 | `tokens.ts`를 읽고 3.1 대비 표 전부를 잰다 |
-| `README.md:262` | "값은 Astryx에서 생성한다 … 생성물은 손으로 고치지 않는다" | 10절 DS0 "README 반영" |
+| `README.md:264` | "값은 Astryx에서 생성한다 … 생성물은 손으로 고치지 않는다" | 10절 DS0 "README 반영" |
 | `CLAUDE.md:70`, `agents/DESIGNER.md:27`, `agents/IMPLEMENTER.md:35` | "(웹·Astryx는 `WEB_FINAL`에만 있다)" | "(웹 화면은 `WEB_FINAL`에만 있다)" + "값은 `src/ui/tokens.ts`" — 규칙 문서라 지휘자가 규칙 정비자에게 넘길지 정한다 |
+| `docs/RELIABILITY.md` R12 방아쇠 | `scripts/theme-tokens.mjs`, `src/ui/palette.generated.ts` | `src/ui/tokens.ts` — 지우는 두 파일이 방아쇠라 그대로 두면 이후 토큰 변경에서 R12가 걸리지 않는다. 규칙 문서라 위 줄과 함께 규칙 정비자에게 넘긴다 |
 | `docs/UI-STANDARD.md` | Astryx 언급 없음 | 12절대로 새로 쓴다 |
-| `README.md:250`, 옛 PLAN·DEV-RECORD·`docs/DESIGN.md` | 웹 시절 기록 | **그대로 둔다**(역사 기록) |
+| `README.md:252`, 옛 PLAN·DEV-RECORD·`docs/DESIGN.md` | 웹 시절 기록 | **그대로 둔다**(역사 기록) |
 
 ## 4. 아이콘·그림·연출
 
@@ -418,7 +431,7 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 | 기본 | 없음(원본) | 빈 상태(`EmptyState`)·첫 실행(`GettingStarted`)·오늘 탭 말풍선(64pt) | `mascot.png` |
 | 환호 | 팔 = 어깨에서 바깥 위로, 눈 = 웃는 반달, 입 = 벌린 입(분홍 혀) | 운동 완료 화면(`FinishReport`) | `mascot-best.png`(이름 유지) |
 | 힘자랑(판이의 "핀 들기" 자리) | 오른팔 = 알통(위팔 가로 + 아래팔 위로), 눈 = 오른쪽 윙크, 입 = 벌린 입 | 레벨이 오른 날 완료 화면의 레벨 카드 옆(DS10). 레벨 그림 셋 중 무엇을 골라도 같은 포즈 | `mascot-level.png`(새) |
-| — | — | 휴식 끝 알림: **쓰지 않는다.** 알림에서 마스코트를 빼는 것은 별도 작업(사람) — `RestMascot.png`는 이 PLAN에서 건드리지 않는다 | — |
+| — | — | 휴식 끝 알림: **쓰지 않는다.** 알림에서 마스코트를 빼는 일은 main #121(`74eb759`)에서 이미 끝났다(`RestMascot.png` 삭제) | — |
 
 **마스코트 그림은 한 곳에서만 바꾼다.** 화면은 `src/ui/Mascot.tsx`의 `<Mascot pose>`만 쓰고 PNG를 직접 `require`하지 않는다(지금도 `assets/mascot*`을 읽는 파일은 `Mascot.tsx` 하나 — 새 `Bubble`·레벨 카드도 같게). 나중에 판이나 다른 그림으로 바꿀 때 `Mascot.tsx`와 `assets/mascot*.png`만 고친다.
 **마스코트와 레벨 기본 그림이 다르다** — 마스코트는 케틀벨, 레벨 기본은 머신 웨이트 스택이다. 둘 다 헬스장 기구라 이야기는 이어지고, 케틀벨로 맞추고 싶은 사람은 레벨 그림 옵션(DS10, 케틀벨 그림은 번쩍이와 같은 몸 모양)을 고른다.
@@ -485,7 +498,7 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 | 무게×횟수 | 가장 잘한 세트 | `analysis.tsx:25` |
 | 분석할 루틴 / 분석할 운동 | 볼 루틴 / 볼 운동 | `analysis.tsx:76` |
 | 주간 요약 · 종목 추이 · 체중 · 업적 | 한 주 요약 · 운동별 · 몸무게 · 메달 | `analysis.tsx:42` |
-| 끼니별 기록 | 오늘 먹은 것 | `diet.tsx:90` |
+| 끼니별 기록 | 오늘 먹은 것 | `src/diet/FoodLog.tsx:71` |
 | 전체 종목 / 한 종목씩 | 전체 보기 / 하나씩 보기 | `workout.tsx:593` |
 | 운동 공백 | 쉰 날 | `HabitRemindersPanel.tsx:67` |
 | n종목 | n가지 운동 | 여러 곳 |
@@ -507,7 +520,7 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 | 목표선에 글자 | 점선 + 아래 "점선 · 주 3회 기준" | 점선 왼쪽 위 칩 "목표 3번" |
 | 축 눈금 줄이기 | 404.4 · 345 · 285.6 같은 계산된 눈금(`07-analysis-trend`) | 세로축 없음. 처음·마지막·가장 높은 점에만 값 글자 |
 | 비유 | 완료 화면에만 | "들어 올린 무게" 타일 아래 `volumeAnalogy` 문장 |
-| 부위 균형 | (없음 — 근육 지도만) | "등 운동을 가장 많이 했어요" + 부위 색 가로 누적 막대 + 부위 칩(%). 이미 있는 주간 부위 세트(`muscleSets`)에서 파생 |
+| 부위 균형 | (없음 — 근육 지도만) | "등 운동을 가장 많이 했어요" + 부위 색 가로 누적 막대 + 부위 칩(%). 이번 주 실제로 끝낸 부위 세트(`weeklyVolume(sessions, routine, 오늘).sets`, `derive.ts:226` — 오늘 탭 `muscleBars`가 쓰는 값)에서 파생. 루틴 Day의 `muscleSets`는 **계획**이라 쓰지 않는다 |
 | 처음 보는 지표 | 설명 없음 | 카드 제목 옆 ⓘ → "~가 뭔가요?" 시트(공식 칩 `세트 × 횟수 × 무게` + 안심 문장 "줄어드는 주도 있어요. 쉬어 가는 주예요") |
 | 운동별 추이 | `Segmented` 무게×횟수·운동량·추정 1RM | 제목 문장("벤치프레스 가장 잘한 세트가 2.5kg 늘었어요"), 선은 하나(가장 잘한 세트), 나머지 둘은 ⓘ 안에서 |
 
@@ -515,7 +528,7 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 
 | 순간 | 지금 | 바꾼 뒤 | 파생/저장 |
 |---|---|---|---|
-| 첫 실행 | "오늘 운동부터 시작해요" + 버튼 4개(`GettingStarted.tsx:59~65`) | 마스코트 + 한 문장("기록만 해도 반은 했어요") + **카드 3장**(그림 + 한 줄): "처음이에요 — 나에게 맞는 플랜 찾기"(주 버튼), "내 루틴 있어요 — 직접 만들기", "글로 적어 둔 게 있어요 — 붙여 넣기". 로그인은 아래 글자 버튼 | 파생(루틴 없음) |
+| 첫 실행 | "오늘 운동부터 시작해요" + 버튼 4개(`src/onboarding/GettingStarted.tsx:59~65`) | 마스코트 + 한 문장("기록만 해도 반은 했어요") + **카드 3장**(그림 + 한 줄): "처음이에요 — 나에게 맞는 플랜 찾기"(주 버튼), "내 루틴 있어요 — 직접 만들기", "글로 적어 둔 게 있어요 — 붙여 넣기". 로그인은 아래 글자 버튼 | 파생(루틴 없음) |
 | 플랜 고르기 | 플랜 목록(`plans.tsx`) | 플랜 카드에 칩 "주 3번 · 약 45분 · 처음이라면 좋아요". 아래 자주 묻는 질문 3개(못 지킨 날이 있어도 돼요 / 플랜과 루틴은 뭐가 달라요 / 무게는 어떻게 정해요) | 파생(플랜 데이터) |
 | 첫 운동 | 운동 화면 그대로 | **첫 운동 동안만** 말풍선 팁 3개가 차례로(현재 세트 위): ① "무게와 횟수를 맞추고" ② "동그라미를 누르면 세트 끝, 쉬는 시간이 시작돼요" ③ "다 하면 오른쪽 위 '마치기'". 말풍선을 누르면 다음, ✕로 모두 닫기 | **파생**: 끝낸 운동이 0개일 때만. 저장 없음 |
 | 첫 완료 | 마스코트·"첫 운동을 완료했어요!" | + 팡파레(9절, 첫 운동은 이정표라 색종이) + "다음 운동은 오늘 탭에 있어요" | 파생(`isMilestone`) |
@@ -526,8 +539,8 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 
 | 화면 | 바꾼 뒤 (위에서 아래로) | 부품 | 지우는 것 |
 |---|---|---|---|
-| **오늘** (DS3) | ① 제목 "오늘" + 오른쪽 불꽃 칩 "3주 연속", 아래 날짜 ② **hero 카드**: "오늘 할 운동" + 루틴 이름 칩(누르면 루틴 화면), Day 이름(`largeTitle` 둥근), 부위 칩 3개, "6가지 운동 · 18세트 · 약 50분", `large` 흰 버튼 "운동 시작", `medium` 반투명 두 개 "다른 Day"·"가볍게 하기" ③ 마스코트 말풍선(복귀·공백·첫 주 안내가 있을 때만) ④ 이번 주 카드: 큰 불꽃 + "이번 주 3번 했어요" + "목표 4번까지 1번 남았어요" + 요일 원 7개(4절) ⑤ 타일 두 개: 근육 회복(부위 미니 그림 + "등이 거의 다 풀렸어요") · 오늘 식단(kcal + 탄단지 막대 + 추가) ⑥ 근육 지도(지금 그대로, 아래) ⑦ "왜 이 운동이에요?" 글자 버튼 → 시트(추천 근거 한 문장 + 루틴 진행 상황) | `Screen`, 새 `Hero`(=`Section tone="hero"`), `Badge`, `Button size`, 새 `Bubble`, `Flame`, `PartIcon`, `MuscleMap` | `Collapsible` "운동 주기"·"추천 근거"(시트로), 복귀 `Banner`+`Segmented`(말풍선 + `medium` 버튼 둘 "평소대로"/"가볍게"로 — R11: 라벨은 동작, 고른 것은 버튼 선택 상태로 남김) |
-| **운동 중** (DS4) | ① 헤더: 뒤로(`IconButton`) · Day 이름 + 경과 시간 · 보기 전환(`IconButton` 목록) · "마치기"(`small` primary) ② **종목별 진행 막대**(종목 수만큼, 부위 색으로 채움) + "4세트 끝 · 18세트 중 / 6가지 중 2번째" ③ 현재 종목 카드: 부위 미니 그림 + 이름(`title2`) + 부위 칩 + 방식 칩, 목표 줄("목표 6~8회 · 힘 2회 남기기 · 쉬기 1:30") ④ 세트 줄: 끝낸 세트 = `success.soft` 줄 + 초록 ✓ + (늘었으면) "↑ 지난번보다 1회 더" / **현재 세트 = 강조 테두리, 큰 숫자 칸 두 개 + 64 완료 버튼**, 아래 "힘이 2회 더 남았어요"(여유 횟수 작은 증감) / 다음 세트 = 흐린 `bgSurface` ⑤ `small` 버튼 줄(세트 추가·워밍업·건너뛰기) ⑥ 다음 운동 카드 ⑦ 쉬는 중: 아래 떠 있는 어두운 막대(남은 시간 고리 · +15초 · 그만 쉬기), 끝나면 "+0:12 더 쉬는 중"(DS4) | `PageSheet` 헤더, 새 `ProgressSegments`(= `ProgressBar` 여러 칸), `PartIcon`, `Badge`, `NumberField`(새 모양), `Button size` | 상단 `Segmented` "전체 종목/한 종목씩"(→ 헤더 아이콘), "종목 목록 1/2" 큰 버튼(→ 진행 막대 누르면 목록 시트), `statusLine`의 "본세트" 글자 |
+| **오늘** (DS3) | ① 제목 "오늘" + 오른쪽 불꽃 칩 "3주 연속", 아래 날짜 ② **hero 카드**: "오늘 할 운동" + 루틴 이름 칩(누르면 루틴 화면), Day 이름(`largeTitle` 둥근), 부위 칩 3개, "6가지 운동 · 18세트 · 약 50분"(복귀 조정이 걸리면 조정된 세트 수 — DS3 `dayPlanSummary`), `large` 흰 버튼 "운동 시작", `medium` 반투명 두 개 "다른 Day"·"가볍게 하기" ③ 마스코트 말풍선(복귀·공백·첫 주 안내가 있을 때만) ④ 이번 주 카드: 큰 불꽃 + "이번 주 3번 했어요" + "목표 4번까지 1번 남았어요" + 요일 원 7개(4절) ⑤ 타일 두 개: 근육 회복(부위 미니 그림 + "등이 거의 다 풀렸어요") · 오늘 식단(kcal + 탄단지 막대 + 추가) ⑥ 근육 지도(지금 그대로, 아래) ⑦ "왜 이 운동이에요?" 글자 버튼 → 시트(추천 근거 한 문장 + 루틴 진행 상황) | `Screen`, 새 `Hero`(=`Section tone="hero"`), `Badge`, `Button size`, 새 `Bubble`, `Flame`, `PartIcon`, `MuscleMap` | `Collapsible` "운동 주기"·"추천 근거"(시트로), 복귀 `Banner`+`Segmented`(말풍선 + `medium` 버튼 둘 "평소대로"/"가볍게"로 — R11: 라벨은 동작, 고른 것은 버튼 선택 상태로 남김) |
+| **운동 중** (DS4) | ① 헤더: 뒤로(`IconButton`) · Day 이름 + 경과 시간 · 보기 전환(`IconButton` 목록) · "마치기"(`small` primary) ② **종목별 진행 막대**(종목 수만큼, 부위 색으로 채움) + "4세트 끝 · 18세트 중 / 6가지 중 2번째" ③ 현재 종목 카드: 부위 미니 그림 + 이름(`title2`) + 부위 칩 + 방식 칩, 목표 줄("목표 6~8회 · 힘 2회 남기기 · 쉬기 1:30") ④ 세트 줄: 끝낸 세트 = `success.soft` 줄 + 초록 ✓ + (늘었으면) "↑ 지난번보다 1회 더" / **현재 세트 = 강조 테두리, 큰 숫자 칸 두 개 + 64 완료 버튼**, 아래 "힘이 2회 더 남았어요"(여유 횟수 작은 증감) / 다음 세트 = `bgSurface` 줄 + `textSecondary` 숫자 ⑤ `small` 버튼 줄(세트 추가·워밍업·건너뛰기) ⑥ 다음 운동 카드 ⑦ 쉬는 중: 아래 떠 있는 어두운 막대(남은 시간 고리 — 누르면 지금 휴식 시간 시트 · −10초 · +10초 · 그만 쉬기 — 지금 `RestDock` 버튼 그대로, 모양만 바꾼다. 시안의 "+15초" 하나는 그림이고 따르지 않는다), 끝나면 "+0:12 더 쉬는 중"(DS4) | `PageSheet` 헤더, 새 `ProgressSegments`(= `ProgressBar` 여러 칸), `PartIcon`, `Badge`, `NumberField`(새 모양), `Button size` | 상단 `Segmented` "전체 종목/한 종목씩"(→ 헤더 아이콘), "종목 목록 1/2" 큰 버튼(→ 진행 막대 누르면 목록 시트), `statusLine`의 "본세트" 글자 |
 | **완료** (DS5) | 9절 | `FinishReport` + `Confetti`·`CountUp`·`Flame` | — |
 | **기록** (DS6) | 달력 날마다 **부위 색 점**(그날 한 부위 최대 3개, 유산소 하늘·식단 초록 점은 지금처럼), 오늘 강조 고리. 달력 아래 한 문장 "12월엔 3번 운동했어요 · 64세트". 날 카드: 부위 칩 + 시간 + 세트 + 들어 올린 무게, 빈 날은 "쉬는 날도 운동의 일부예요"(지금 문구 유지) | `DateStrip`/달력, `Badge`, `PartIcon` | 범례 "근력·유산소·식단" 글자 줄(점 옆 이름으로) |
 | **분석** (DS7) | 6절. 탭 `Segmented`(시스템) 아래 카드: ① 한 주 요약 카드(문장 + 막대 + 기간 칩) ② 타일 둘(끝낸 세트·들어 올린 무게) ③ 부위 균형 카드 ④ 발자취(지금 그대로, 연속 주 칸에 작은 불꽃) | `Segmented`, `Section`, 새 `StatTile`, `Badge` | 기간·지표 `Segmented` 두 줄 |
@@ -549,7 +562,10 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 | 판 채우기·레벨 오름(DS10) | 완료 화면 숫자 카드 아래 한 줄: 7칸 점 중 오늘 칸이 채워진다. 레벨이 오른 날은 고른 그림의 카드로 커진다 — 웨이트 스택은 **주황 핀이 한 칸 아래 판으로 미끄러지고**, 케틀벨은 한 단계 커지고, 바벨은 새 원판이 제자리에서 커진다. "레벨 8이 됐어요" + 마스코트 힘자랑 | 칸 채우기 200ms(`motion.quick`), 그림 420ms(`motion.settle`) | 없음(완료 진동에 포함) | 처음부터 꽂힌 장면 | 꽂힌 장면 |
 | 새 메달(GR4 그대로) | 메달이 톡 튀어나옴(`PopIn`) — 새 종류(DS11)도 같은 자리 | 400ms | 없음 | 바로 보임 | 바로 보임 |
 
-- **색종이는 특별한 순간만**: 새 기록·이정표(첫 운동, 10·50·100…번째 — `isMilestone`)·이번 주 목표 달성(`reachedWeekGoal`)·연속 주 2주 이상·새 메달(GR4 `finishMedals`, DS11 새 종류 포함)·레벨 오름(DS10). 이 판정은 지금 `FinishReport.tsx:92` `cheer` 하나다(판정은 한 곳에서). 평범한 날은 불꽃·제목·숫자 세기만.
+- **색종이·성공 진동은 특별한 순간만**: 새 기록·이정표(첫 운동, 10·50·100…번째 — `isMilestone`)·이번 주 목표 달성(`reachedWeekGoal`)·새 메달(GR4 `finishMedals`, DS11 새 종류 포함)·레벨 오름(DS10).
+  - 판정은 지금 `FinishReport.tsx:92` `cheer`(`hasPr || milestone || weekDone || medals.length > 0`) 하나이고, 여기에 레벨 오름만 더한다(판정은 한 곳에서). `cheer`는 색종이와 `celebrate()` 진동(`:94`)을 같이 정한다.
+  - **연속 주는 조건이 아니다.** `weekStreak`(`consistency.ts:17`)은 운동한 주가 이어진 수라 주 1번 이상 하는 사람은 둘째 주부터 모든 운동이 2 이상이다 — 넣으면 매번 색종이·진동이 나와 결정 4와 어긋난다. 연속 주 단계(2·4·8·12·26·52주)를 막 넘은 날은 새 메달로 이미 색종이 대상이다. 연속 주는 지금처럼 제목·칩·마스코트 포즈(`:140`)에만 쓴다.
+  - 평범한 날(연속 주가 이어지는 날 포함)은 불꽃·제목·숫자 세기만.
 - **운동 집중 방해 안 함**: 큰 연출은 완료 화면(운동이 끝난 뒤)에만. 운동 화면에는 전체 화면 움직임이 없다. 색종이 층은 `pointerEvents="none"` — 누르는 것을 막지 않는다. 화면 어디를 눌러도 즉시 마지막 장면으로 넘긴다. 기록 탭에서 지난 운동의 완료 보고를 다시 열면(`onDone` 없음) 연출하지 않는다(지금 `finish` 조건 그대로).
 - 소리는 내지 않는다.
 
@@ -566,7 +582,7 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 | `src/ui/CountUp.tsx` | `Animated.Value` 리스너로 글자를 바꾼다(700ms, 약 42번 갱신). 끝에 반드시 정확한 값으로 맞춘다. 보이스오버에는 처음부터 최종 값을 읽힌다(`accessibilityLabel`) | ~30 |
 | `src/ui/Flame.tsx` | `SymbolView name="flame.fill"` + `animationSpec={{ effect: { type: 'bounce' } }}`(`expo-symbols` 58의 타입에 있다 — `node_modules/expo-symbols/build/SymbolModule.types.d.ts:61·133`). 꺼진 불꽃은 `flame` 외곽선 `textDisabled` | ~25 |
 | 진동 | 지금 `celebrate()`(`WorkoutDeviceModule.swift:202`)·`tick()` 그대로 | 0 |
-| 동작 줄이기 | 지금 `useReduceMotion()` | 0 |
+| 동작 줄이기 | `AccessibilityInfo.isReduceMotionEnabled()`의 **결과가 온 뒤에** 연출을 시작한다(지금 `FinishReport.tsx:95` 방식). 값이 오기 전에는 연출 층(색종이·숫자 세기)을 그리지 않는다(한두 프레임). `useReduceMotion()`을 그대로 쓰지 않는 이유: 첫 값이 `true`이고 비동기로 바뀌어(`useReduceMotion.ts:5~8`) 연출이 켜진 기기에서 첫 프레임에 마지막 장면·최종 숫자가 비쳤다가 0부터 다시 세거나 연출이 시작되지 않는다 | ~5 |
 
 ### 9.4 새 라이브러리를 쓰지 않는 이유
 
@@ -585,14 +601,28 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 ### DS0 — 토큰 체계와 Astryx 걷어내기 (화면 변화 거의 없음)
 
 **진단.** 값이 Astryx 생성물(`palette.generated.ts`) + 덮어쓰기(`palette.ios.ts`) 두 겹이다. 의미색이 부족하고 크기가 고정돼 있지 않다(1.5절).
-**설계.** 3.1~3.7절. `src/ui/tokens.ts` 하나에 라이트·다크 값과 `radius`·`space`·`type`·`weight`·`size`·`motion`을 둔다. `theme.ts`의 `Theme` 타입에 `font`·`size`·`motion`을 더한다(게임 모드 대비 `skin`·`art`는 넣지 않는다 — 사람 결정 12). **지금 쓰는 키 이름(`bgBody`·`textPrimary`·`accent`·`accentMuted`·`textAccent`·`success.text`·`success.muted` …)은 유지**하고 새 역할(`part`·`macro`·`streak`·`chart`, 각 상태의 `fill`)을 더한다 — 화면 파일 diff를 0에 가깝게. 강조 값만 `#1E66E0`→`#2763EE`(사람 결정 7). `docs/UI-STANDARD.md`를 12절대로 새로 쓴다.
+**설계.** 3.1~3.7절. `src/ui/tokens.ts` 하나에 라이트·다크 값과 `radius`·`space`·`type`·`weight`·`size`·`motion`을 둔다. `theme.ts`의 `Theme` 타입에 `font`·`size`·`motion`을 더한다(게임 모드 대비 `skin`·`art`는 넣지 않는다 — 사람 결정 12). **지금 쓰는 키 이름은 유지**하고 새 역할(`part`·`macro`·`streak`·`chart`, 각 상태의 `fill`)과 새 이름을 더한다 — 화면 파일 diff를 0에 가깝게. 옛 이름은 아래 표대로 **새 값의 별칭**(같은 값을 두 이름으로)이 되고, 화면은 그 화면을 고치는 PR(②~⑧)에서 새 이름으로 옮긴다. ⑨에서 쓰는 곳이 0인 별칭을 지운다. 강조 값은 `#1E66E0`→`#2763EE`(사람 결정 7). `docs/UI-STANDARD.md`를 12절대로 새로 쓴다.
+
+| 묶음 | 지금 키 (쓰는 곳) | ①에서 |
+|---|---|---|
+| 면·글자 | `bgBody`·`bgCard`·`bgSurface`·`fillNeutral`·`border`·`borderEmphasized`·`textPrimary`·`textSecondary`·`textDisabled`·`overlayPressed`·`scrim`·`cardEdge` | 이름 그대로, 값은 3.1 |
+| 강조 | `accent`·`textAccent`·`accentMuted`·`onAccent` | `accent.fill`·`accent.text`·`accent.soft`·`onAccent`의 별칭 |
+| 상태 | `success`·`warning`·`error` 의 `{ text, muted, onMuted }` | `success`·`warning`·`danger`의 `{ text, soft, text }` 별칭(`error` = `danger`, `muted` = `soft`, `onMuted` = `text`). 새 키 `fill`은 더한다 |
+| 상태 `info` · `borderAccent` · `accessoryTint` | `Banner`·`Badge`·`Text` 톤, `Button` outline, `WorkoutAccessory` | 값 그대로 남기고 ②에서 지운다(3.1 "지우는 것") |
+| 그림 색 | `heat`·`recovery`·`muscleBase`·`medal`·`ribbon` | 그대로(`ribbon`은 DS11에서 역할 참조로) |
+| `space` | `space[0~12]`·`0.5`·`1.5`(357곳) | 키·값 그대로 + 3.2 이름 키(`screen`·`gap`·`section`·`card`)를 더한다 |
+| `radius` | `inner` 6·`element` 14·`container` 20·`page` 28 | 그대로 + `hero`·`card`·`tile`·`control`·`pill`을 더한다. 부품은 DS1에서 새 이름으로 |
+| `type` | `largeTitle`·`title1~3`·`body`·`footnote`·`caption1` 12·`caption2` 11(26곳) | 그대로 + `display` 44·`subhead` 15·`caption` 12를 더한다. 3.3과 값이 다른 `title3`(20 → 19)은 DS1에서 `Text`가 새 표를 쓸 때 바뀐다 |
+| `weight`·`duration` | 그대로 | 그대로 + `motion`(3.5)·`size`(3.4)를 더한다 |
+
 **검증.**
-- `palette.test.ts`: 3.1 대비 표의 모든 줄이 라이트·다크에서 통과한다(역할을 반복문으로 돌아 새 역할이 빠지지 않는다).
+- `palette.test.ts`: 3.1 대비 표의 모든 줄이 라이트·다크에서 통과한다(역할을 반복문으로 돌아 새 역할이 빠지지 않는다). 지금 테스트의 검사가 모두 남았는지 옛 검사 이름 목록과 대 본다(VV6 면 구분은 화면 값으로 옮긴다 — 3.1).
+- R12 실기기: 값이 바뀌는 화면(강조 `#2763EE`, 다크 `cardEdge` `1F`→`0F`, 면·글자 값)을 오늘·운동·분석·식단·설정 첫 화면 **라이트·다크**로 찍어 면·경계·입력칸이 읽히는지 본다.
 - 속성: `tokens.ts`의 두 테마는 **키 모양이 같다**(라이트에 있는 경로는 다크에도 있다) — 재귀로 비교.
 - `npm run check`(knip이 지운 의존성·파일을 확인), `scripts/app-scans`가 `tokens.ts`만 예외로 둔다.
 - 기기: `fontFamily: 'ui-rounded'`가 숫자를 둥글게 그리는지 스크린샷 한 장(안 되면 DEV-RECORD에 적고 기본 글꼴 800).
 **범위 제외.** 화면 모양 바꾸기(DS1~).
-**README 반영.** `README.md:262`를 이렇게 바꾼다: "- **테마는 라이트·다크 두 벌을 같이 만들고, 값은 `src/ui/tokens.ts`에 손으로 적는다(v2.9에서 Astryx 생성물을 걷어냈다).** 색은 역할(면·글자·강조·상태·연속·부위·식단)로 나누고 역할마다 그래픽·글자·옅은 바탕 세 값을 둔다. 대비 하한(글자 4.5, 그래픽 3, 본문 7)을 `palette.test.ts`가 잰다. 버튼·칩·입력칸의 크기는 종류별로 고정한다(PLAN v2.9 3.4)."
+**README 반영.** `README.md:264`를 이렇게 바꾼다: "- **테마는 라이트·다크 두 벌을 같이 만들고, 값은 `src/ui/tokens.ts`에 손으로 적는다(v2.9에서 Astryx 생성물을 걷어냈다).** 색은 역할(면·글자·강조·상태·연속·부위·식단)로 나누고 역할마다 그래픽·글자·옅은 바탕 세 값을 둔다. 대비 하한(글자 4.5, 그래픽 3, 본문 7)을 `palette.test.ts`가 잰다. 버튼·칩·입력칸의 크기는 종류별로 고정한다(PLAN v2.9 3.4)."
 
 ### DS1 — 부품을 새 모양으로
 
@@ -612,6 +642,7 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 | `Bubble`(새) | 마스코트(작게) + 말풍선 카드. 누르면 `onPress`(선택) |
 | `ProgressBar` | `segments` 속성(칸 여러 개, 칸마다 색) |
 | `NumberField` | 숫자 `title1` 둥근, 증감 40 원 |
+| `HelpSheet`(새) | ⓘ "~가 뭔가요?" 시트: 제목, 공식 칩 줄, 문장 둘, 닫기 — `PageSheet` 위에. ⑧(DS7 카드 ⓘ)·⑨(DS9 글 6개)·⑪(DS10 "어떻게 오르나요?")이 쓰므로 여기서 만든다 |
 
 **검증.** 부품 스냅숏이 아니라 **화면 검증**: 오늘·운동·분석·식단·설정 첫 화면, 버튼 높이를 UI 트리(`mobile_list_elements_on_screen`)로 재서 3.4 표와 같다(56/48/44).
 **범위 제외.** 화면 배치(DS3~).
@@ -628,11 +659,18 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 
 ### DS3 — 오늘 화면
 
-**진단.** 1.5절, `index.tsx:56~160`. **설계.** 8절 "오늘". 부위 칩은 순수 함수 **`partOf(muscle: MuscleKey): PartKey | undefined`**(`src/home/bodyRegions.ts`, `bodyRegion` 옆 — 부위 이름 판정을 한 곳에)로 Day의 종목 부위를 모아 많은 순 3개. "약 n분"은 루틴 세트 수 × (세트 시간 45초 + 휴식 `restSec`)의 합을 5분 단위로 반올림(새 함수 `estimateMinutes(day)`, `src/core`). 마스코트 말풍선 문장은 `homeModel`의 `gapNotice`·복귀 배너·첫 주 안내 중 하나(우선순위: 복귀 선택 > 공백 > 첫 주).
+**진단.** 1.5절, `index.tsx:56~160`. **설계.** 8절 "오늘". 부위 칩은 순수 함수 **`partOf(muscle: MuscleKey): PartKey | undefined`**(`src/home/bodyRegions.ts`, `bodyRegion` 옆 — 부위 이름 판정을 한 곳에)로 Day의 종목 부위를 모아 많은 순 3개. **세트 수와 "약 n분"은 "운동 시작"이 만들 세션과 같은 조정으로 센다**(화면이 말한 것 = 시작되는 세션, REVIEW 1-3·R7).
+- 새 순수 함수 `dayPlanSummary(day, setPct)` → `{ exercises, sets, minutes }`(`src/core/setPlan.ts`, `adjustedSetCount` 옆).
+  - `sets` = 근력 종목마다 `adjustedSetCount(ex.sets, setPct)`의 합. `buildSession`이 종목마다 세트 줄을 만드는 식(`sessionFactory.ts:96`)과 같다.
+  - `minutes` = 근력 종목마다 (조정된 세트 수 × (세트 시간 45초 + `restSec`)) + 유산소 종목의 계획 `cardio.minutes`, 합을 5분 단위로 반올림.
+- `setPct`는 `homeModel`이 `modeAdjustFor(applyReturn && returnStep ? 'return' : 'normal', returnStep)?.setPct ?? 0`으로 정한다. `startWorkout`(`src/session/startWorkout.ts:20~27`)과 같은 입력이다 — 같은 `applyReturnPreference(suggestNextDay(…).returnStep, …)`와 사용자의 "평소대로/가볍게" 선택(`applyReturn`).
+- "다른 Day"로 고른 Day도 같은 `setPct`다(복귀 조정은 시작하는 Day에 걸린다). "가볍게 하기"(디로드)는 누르면 바로 시작하는 버튼이라 hero 숫자를 바꾸지 않는다.
+- 진행 중 운동이 있으면(`card.resuming`) 계획 줄 대신 지금 `sessionProgress`(완료 n/m세트)를 쓴다. 마스코트 말풍선 문장은 `homeModel`의 `gapNotice`·복귀 배너·첫 주 안내 중 하나(우선순위: 복귀 선택 > 공백 > 첫 주).
 **검증.**
 - `partOf`: 속성 — `MUSCLE_SUGGESTIONS`(`routineEdit.ts:292`)의 모든 이름이 부위 하나로 간다(빈 값 없음), 같은 입력은 같은 부위(결정적), 근육 지도 `bodyRegion`이 같은 영역으로 보내는 이름은 같은 부위.
-- `estimateMinutes`: 속성 — 세트를 하나 더하면 줄지 않는다(단조), 결과는 5의 배수, 세트 0이면 0.
-- R9: 보이는 Day(hero 제목)와 "운동 시작"이 시작하는 Day가 같다 — `homeCardState` 그대로 쓰는지 확인.
+- `dayPlanSummary`: 복귀 적용(`setPct` −30)에서 `sets` = 같은 Day·`returnStep`으로 `buildSession(mode 'return')`이 만든 세션의 근력 세트 줄 수 합. `setPct` 0이면 루틴 세트 합. 속성 — 종목에 세트를 하나 더하면 `sets`·`minutes`가 줄지 않는다, `minutes`는 5의 배수, 종목 0개면 0, `setPct`가 낮아지면 `sets`가 늘지 않는다.
+- `homeModel`(기존 `homeModel.test.ts`에 더한다): 복귀 대상 기록에서 `applyReturn` true → hero 세트 수 = `startWorkout`과 같은 입력으로 시작한 세션의 계획 세트 수, false("평소대로") → 루틴 원래 세트 합. 디로드 마감 상태여도 hero 숫자는 normal/return 기준이다.
+- R9(테스트로): 같은 `homeModel` 테스트에서 hero가 보여 주는 Day(`card.day.id`) = "운동 시작"이 `startWorkout`에 넘기는 `card.dayId`, `pickedDayId`를 주면 둘 다 그 Day(지금 `homeModel.test.ts:109·196·205`와 같은 식으로 한 줄씩).
 - R11: 복귀 말풍선의 두 버튼은 동작 라벨("평소대로 할게요"/"가볍게 할게요"), 고른 쪽이 선택 상태로 남는다.
 - 화면 검증: 첫 실행(루틴 없음), 진행 중 운동 있음, 복귀 대상(공백 21일), 이번 주 0번/목표 달성, 식단 미설정, 긴 루틴 이름·긴 Day 이름, 글자 최대.
 **범위 제외.** 근육 지도 그림(그대로). **README 반영.** 없음.
@@ -654,8 +692,8 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
   - 자리는 지금처럼 그 세트 줄 안(`PopIn`)이다. 위에서 내려오는 토스트로 바꾸지 않는다.
 - **종목 목록 시트에 끝난 종목 ✓.** 진행 막대를 누르면 여는 목록에서 끝난 종목은 초록 ✓ + "끝", 하는 중은 부위 색 고리(끝낸 본세트/계획 본세트), 아직은 빈 고리로 보인다. 세트 수는 진행 막대·헤더와 같은 함수로 센다.
 - **손대지 않은 미리 채운 값은 흐리게.**
-  - 운동을 시작할 때 미리 채운 값(계획·지난번에서 온 값)을 아직 만지지 않았으면, 숫자를 `textTertiary`·보통 굵기로 보여 준다.
-  - 사용자가 ±·입력·"지난번" 채우기로 바꿨으면 `textPrimary`·굵게 보여 준다. 그 값이 뒤 세트로 따라간 경우도 진하게 보인다.
+  - 운동을 시작할 때 미리 채운 값(계획·지난번에서 온 값)을 아직 만지지 않았으면, 숫자를 `textSecondary`·보통 굵기(400)로 보여 준다. 칸 바탕은 `fillNeutral`이고 대비 4.5 이상이 3.1 표에서 걸린다(라이트 5.50·다크 5.47) — 밝은 헬스장에서도 ✓ 한 번이면 저장될 무게가 읽힌다.
+  - 사용자가 ±·입력·"지난번" 채우기로 바꿨으면 `textPrimary`·굵게(700) 보여 준다. 그 값이 뒤 세트로 따라간 경우도 진하게 보인다.
   - 끝낸 세트는 늘 진하다.
   - 색만으로 가르지 않는다 — 접근성 라벨 끝에 "미리 채운 값"을 붙인다.
   - "만졌는가"는 화면 상태로만 들고 저장하지 않는다. 앱을 다시 열면 다시 흐려지지만 기록 값은 같다.
@@ -672,7 +710,7 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 - 휴식 초과: 0초가 되면 "+0:01"부터 오르고, 다음 세트 완료·그만 쉬기·5분 경과 때 사라진다. 앱을 껐다 켜도 초과 시간이 같다(종료 시각에서 파생).
 - `prValue`: 지난 기록이 있으면 "71.5 → 74kg +2.5", 없으면 "74kg", 횟수 기록은 지금 글 그대로. 운동 중 칩과 완료 화면의 글이 같다.
 - 목록 시트: 끝난 종목 수 = 진행 막대에서 가득 찬 칸 수. 끝낸 세트 합 = 헤더 "n세트 끝".
-- 미리 채운 값: 운동 시작 직후 현재 세트 숫자가 흐리고, 보이스오버가 "미리 채운 값"을 읽는다. ±를 한 번 누르면 진해지고, 그 값이 뒤 세트로 따라가면 뒤 세트도 진하다. 끝낸 세트는 진하다.
+- 미리 채운 값: 운동 시작 직후 현재 세트 숫자가 `textSecondary`·보통 굵기이고(밝은 곳 스크린샷에서 읽힌다), 보이스오버가 "미리 채운 값"을 읽는다. ±를 한 번 누르면 진해지고, 그 값이 뒤 세트로 따라가면 뒤 세트도 진하다. 끝낸 세트는 진하다.
 - 도구 줄(결정 19): [세트 완료]의 결과가 ○와 같다(진동·휴식 시작·새 기록 칩). [다음 칸]은 횟수 칸으로 초점을 옮기고, 쉬는 중이면 왼쪽에 남은 시간이 보인다. 글자 최대에서 버튼 글자가 잘리지 않는다. 보이스오버로 두 버튼이 읽힌다.
 **범위 제외.** 앱 자체 키패드는 만들지 않는다(시스템 키보드 + 도구 줄, 결정 19). 종목 동작 그림, 휴식 시간 휠. **README 반영.** 없음.
 
@@ -691,12 +729,15 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
   - 애슬로직 "총 1,136kg"이 최근 7일 합인데 이번 운동으로 읽힌 것을 피한다.
 - **지키는 것**: "운동 마치기" 확인 시트(남은 종목), 완료는 한 화면 + 닫기 1탭, 색종이는 특별한 순간만(결정 4).
 
+**색종이·진동 판정(9.1)을 테스트할 수 있게** `cheer`를 `src/records/medalText.ts`의 순수 함수 `finishCheer({ hasPr, milestone, weekDone, medals, levelUp })`로 꺼낸다(`finishMedals` 옆, 테스트 파일이 이미 있다). 입력에 연속 주가 없다.
+
 설정 "축하 연출"은 기기 설정 키 `celebrations`(기본 켬, 동기화하지 않음 — `src/core/syncPlan.ts` `deviceSettingKeys`에 더한다, `themePreference`와 같은 경로).
 **검증.**
 - `confettiParticles(seed, n, w, h)` 속성: 같은 씨앗이면 같은 결과, 개수는 n, 시작점은 화면 아래 모서리 안, 마지막 위치는 화면 아래 밖 또는 투명도 0.
-- `CountUp`: 마지막 표시값 = 목표값(반올림 오차 없음), 동작 줄이기면 처음부터 목표값.
-- 화면 검증(실기기): ① 평범한 날 완료(색종이 없음) ② 새 기록 ③ 첫 운동 ④ 주 목표 달성 ⑤ **프레임**: 화면 녹화로 색종이 동안 끊김이 없는지(mobile MCP `mobile_start_screen_recording`) ⑥ 동작 줄이기 켬 → 정지 화면 ⑦ 설정 끔 → 정지 화면 ⑧ 기록 탭에서 지난 완료 보고 열기 → 연출 없음 ⑨ 연출 중 "확인"을 누르면 바로 닫힌다 ⑩ 평범한 날 제목 "n번째 운동을 마쳤어요"와 칩에 "누적 n번째"가 함께 나오지 않는다, 주인공 숫자 이름 "이 운동에서 들어 올린 무게".
-**README 반영.** 더한다: "- **축하 연출은 운동을 마친 직후 완료 화면에서만 크게 나온다**(색종이는 새 기록·이정표·주 목표·연속 주일 때). 운동 화면에는 전체 화면 움직임이 없다. 동작 줄이기나 설정 '축하 연출' 끔이면 마지막 장면만 보인다(PLAN v2.9 DS5)."
+- `CountUp`: 마지막 표시값 = 목표값(반올림 오차 없음), 동작 줄이기면 처음부터 목표값, 동작 줄이기 값이 오기 전에는 숫자를 그리지 않는다(9.3).
+- `finishCheer`: 연속 주 3주이고 새 기록·이정표·주 목표·새 메달·레벨 오름이 없으면 false. 넷 중 하나라도 있으면 true. 레벨 오름만 있어도 true.
+- 화면 검증(실기기): ① 평범한 날 완료(색종이 없음) ② 새 기록 ③ 첫 운동 ④ 주 목표 달성 ⑤ **프레임**: 화면 녹화로 색종이 동안 끊김이 없는지(mobile MCP `mobile_start_screen_recording`) ⑥ 동작 줄이기 켬 → 정지 화면 ⑦ 설정 끔 → 정지 화면 ⑧ 기록 탭에서 지난 완료 보고 열기 → 연출 없음 ⑨ 연출 중 "확인"을 누르면 바로 닫힌다 ⑩ 평범한 날 제목 "n번째 운동을 마쳤어요"와 칩에 "누적 n번째"가 함께 나오지 않는다, 주인공 숫자 이름 "이 운동에서 들어 올린 무게" ⑪ **연속 3주인 평범한 날**(새 기록·이정표·주 목표·새 메달·레벨 오름 없음): 색종이·성공 진동 없음, 불꽃·제목·숫자 세기만 ⑫ 연출이 켜진 기기에서 화면 녹화 첫 프레임에 최종 숫자·마지막 장면이 비치지 않는다(9.3 동작 줄이기 첫 값).
+**README 반영.** 더한다: "- **축하 연출은 운동을 마친 직후 완료 화면에서만 크게 나온다**(색종이·성공 진동은 새 기록·이정표·주 목표·새 메달·레벨 오름일 때 — 연속 주만으로는 나오지 않는다). 운동 화면에는 전체 화면 움직임이 없다. 동작 줄이기나 설정 '축하 연출' 끔이면 마지막 장면만 보인다(PLAN v2.9 DS5)."
 
 ### DS6 — 기록 화면
 
@@ -706,7 +747,7 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 
 ### DS7 — 분석 화면
 
-**설계.** 6절. 부위 균형 = 이번 주 `muscleSets`를 `partOf`로 묶은 비율(반올림 합 100 맞춤 — 가장 큰 칸이 나머지를 가진다).
+**설계.** 6절. 부위 균형 = 이번 주 끝낸 부위 세트(`weeklyVolume(...).sets`, `derive.ts:226`)를 `partOf`로 묶은 비율(루틴의 계획 `muscleSets`가 아니다)(반올림 합 100 맞춤 — 가장 큰 칸이 나머지를 가진다).
 **검증.** 속성: 부위 비율의 합은 언제나 100(빈 주는 카드 숨김), 순서를 바꿔 넣어도 같다. "지난주보다" 칩: 늘면 초록 ↑, 같으면 회색 "같아요", 줄면 칩 없음. 화면 검증: 기록 1주뿐, 12주 모두 0, 목표선 위·아래, 다크, 글자 최대(막대 위 숫자가 겹치지 않는가).
 **README 반영.** 없음.
 
@@ -716,7 +757,7 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 
 ### DS9 — 첫 사용·도움말 + UI-STANDARD 마무리
 
-**설계.** 7절. ⓘ 시트 부품 `HelpSheet`(제목 "~가 뭔가요?", 공식 칩 줄, 문장 둘, 닫기) — `PageSheet` 위에. 끝나면 `docs/UI-STANDARD.md`를 실제 구현과 맞게 한 번 더 고친다(12절).
+**설계.** 7절. ⓘ 시트 6개의 글을 `HelpSheet`(DS1에서 만든 부품)에 넣는다. 끝나면 `docs/UI-STANDARD.md`를 실제 구현과 맞게 한 번 더 고친다(12절).
 **검증.** 첫 운동 팁: 끝낸 운동 0개일 때만, 두 번째 운동에서는 안 나온다(파생 확인), ✕로 닫으면 그 운동 동안 다시 안 나온다(화면 상태). 화면 검증: 새로 설치한 상태(백업 없이) 첫 실행 → 플랜 → 첫 운동 → 완료까지 한 번에.
 **README 반영.** 없음.
 
@@ -757,7 +798,7 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 | 석 달 | 39 | 6 |
 | 일 년 | 156 | 23 |
 
-- **그림**: 판 10장이 보인다. 위가 1번 판. 레벨 7 이하면 1~10번, 그 위로는 (레벨−6)~(레벨+3)번 — 핀은 늘 위에서 7번째 칸쯤에 있고 아래로 판이 3장 더 남아 "앞으로"가 보인다. 1~레벨 판 = `accent`(맨 위 흰 줄 35%), 다음 판 = `accent` 42%로 왼쪽부터 (n/7) 너비, 나머지 = `sunken`. 판 오른쪽 끝에 번호(둥근 숫자 8pt 굵게, 켠 판 흰색). 양옆 가이드 봉과 윗판 = `textSecondary` 계열 회색. 핀 = `streak` 주황 원(지름 15) + 손잡이 막대 — 앱에서 "지금"을 뜻하는 강조색이라 다크에서도 판과 구분된다.
+- **그림**: 판 10장이 보인다. 위가 1번 판. 레벨 7 이하면 1~10번, 그 위로는 (레벨−6)~(레벨+3)번 — 핀은 늘 위에서 7번째 칸쯤에 있고 아래로 판이 3장 더 남아 "앞으로"가 보인다. 1~레벨 판 = `accent`(맨 위 흰 줄 35%), 다음 판 = `accent` 42%로 왼쪽부터 (n/7) 너비, 나머지 = `bgSurface`. 판 오른쪽 끝에 번호(둥근 숫자 8pt 굵게, 켠 판 흰색). 양옆 가이드 봉과 윗판 = `textSecondary` 계열 회색. 핀 = `streak` 주황 원(지름 15) + 손잡이 막대 — 앱에서 "지금"을 뜻하는 강조색이라 다크에서도 판과 구분된다.
 - **카드 글자**: "내 레벨" + ⓘ "어떻게 오르나요?" / 큰 숫자 "레벨 7"(`display`, 둥근) / "운동 45번 · " + 그림별 부제(웨이트 스택은 "핀을 7번 판에 꽂았어요") / "레벨 8까지" + 7칸 점(찬 칸 `accent`) / "운동 **4번** 더 하면 레벨 8". `HelpSheet`는 아래 "레벨 그림 옵션".
 - 기록 0: 레벨 1, 핀은 1번 판, 2번 판 빈칸 + "첫 운동을 마치면 판이 차기 시작해요".
 - 칭호·영어 티어(SILVER 등)·판 색 바꾸기(등급색)는 두지 않는다 — 쉬운 말 원칙(5절)과 맞지 않고 순위 느낌이다.
@@ -782,7 +823,7 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 
 - **저장**: 기기 설정 키 `levelArt`(기본 `'stack'`, 모르는 값이면 `'stack'`). `celebrations`와 같은 기기 전용 설정이라 `src/core/syncPlan.ts`의 `deviceSettingKeys`에 더한다(`themePreference`와 같은 처리 — 보기 취향이라 기기마다 달라도 된다). 저장 구조·백업 형식은 그대로다.
 - **셋이 같은 것**: 레벨 숫자·규칙, 카드의 큰 숫자 "레벨 7", "레벨 8까지" + 7칸 점, "운동 **4번** 더 하면 레벨 8", 완료 화면 한 줄, 색종이 판정, 보이스오버("내 레벨 7, 운동 45번, 다음 레벨까지 운동 4번"), 마스코트 힘자랑.
-- **작은 자리**(완료 화면 한 줄·목록·32pt 미만): 셋 모두 그림 없이 **"레벨 7 · 다음 레벨까지 운동 4번" + 7칸 점**(찬 칸 `accent`, 빈 칸 `sunken`, 칸 14×7pt). 그림은 분석 › 메달 레벨 카드(132×168pt 안)와 레벨이 오른 날의 완료 화면 카드에만.
+- **작은 자리**(완료 화면 한 줄·목록·32pt 미만): 셋 모두 그림 없이 **"레벨 7 · 다음 레벨까지 운동 4번" + 7칸 점**(찬 칸 `accent`, 빈 칸 `bgSurface`, 칸 14×7pt). 그림은 분석 › 메달 레벨 카드(132×168pt 안)와 레벨이 오른 날의 완료 화면 카드에만.
 - **ⓘ "어떻게 오르나요?"** `HelpSheet`: "운동을 마칠 때마다 7칸 중 한 칸이 차요. 7칸이 다 차면 레벨이 1 올라요. 쉬어도 줄지 않아요." + 그림별 한 문장(아래 표 "오름 문구"와 같은 뜻) + "그림은 설정 › 화면 › 레벨 그림에서 바꿀 수 있어요."
 
 | | 웨이트 스택(기본) | 케틀벨 | 바벨 |
@@ -847,7 +888,7 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 
 **진단.** 지금 메달(v2.8 GR4, `src/records/Medal.tsx`·`Achievements.tsx`·`medalText.ts`):
 - 모양이 하나(원, `assets/medal/face.png`)라 종류는 리본 색과 가운데 그림으로만 갈린다. 진열장이 비슷한 동전의 줄이 된다.
-- 잠금 메달은 가운데 그림이 자물쇠로 바뀌어 **무엇을 받을지 안 보인다**(`Medal.tsx:27`).
+- 잠금 메달은 가운데 그림이 자물쇠로 바뀌어 **무엇을 받을지 안 보인다**(`Medal.tsx:29`).
 - 이름이 조건 그대로("30번째 운동").
 - 종류 넷(운동 횟수·주 연속·새 기록·부위)이 모두 근력 운동만 센다. 유산소·식단 노력과 쉬었다 돌아온 것은 메달이 없다.
 - 애슬로직(1.7)은 모양·숫자·흐린 잠금·이름이 좋고, 진행도·받은 날이 없다. 이왜들은 뒤쪽이 이미 낫다 — 받은 날, 남은 수, 상세 시트는 그대로 둔다.
@@ -870,15 +911,19 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 | 종류(`kind`) | 묶음 | 세는 것 | 단계 | 받은 날 | 이름(제안) | 가운데 그림 | 왜 |
 |---|---|---|---|---|---|---|---|
 | `volume` 누적 무게 | 힘 | 완료 세션 `totalVolume`(어시스트 제외 — 완료 보고와 같은 셈) 누적 | 1·10·100·500·1000톤 | 누적이 단계를 넘은 세션 날 | 누적 n톤 + 아래 줄 `volumeAnalogy`("경차 1대를 들어 올린 셈이에요") | `scalemass.fill` | 애슬로직 누적 톤. 비유 함수가 이미 있다 |
-| `steadyWeeks` 꾸준한 주 | 꾸준함 | 월~일 한 주에 운동을 2번 이상 마친 주 수(누적) | 1·4·12·26·52·104 | 그 주의 두 번째 운동 날 | 꾸준한 주 n번 | `calendar.badge.checkmark` | 주 연속은 끊기면 0이다. 끊겨도 쌓이는 짝이 있어야 덜 잃는다 |
-| `comeback` 다시 시작 | 꾸준함 | 직전 완료 운동에서 `RETURN_GAP_DAYS`(14일, `suggestNextDay.ts:14`) 이상 지나 마친 운동 수. 첫 운동은 세지 않는다 | 1·3·5 | 그 운동 날 | 다시 시작 / 또 돌아왔어요 / 오뚝이 | `arrow.counterclockwise` | 앱의 복귀 기준을 그대로 쓴다(판정 한 곳). 쉬고 돌아온 것을 상으로 |
+| `steadyWeeks` 꾸준한 주 | 꾸준함 | 월~일 한 주에 운동을 2번 이상 마친 주 수(누적). 완료 운동 수로 센다 — 같은 날 두 번도 2번이다(운동 횟수 메달·레벨과 같은 셈) | 1·4·12·26·52·104 | 그 주의 두 번째 운동 날 | 꾸준한 주 n번 | `calendar.badge.checkmark` | 주 연속은 끊기면 0이다. 끊겨도 쌓이는 짝이 있어야 덜 잃는다 |
+| `comeback` 다시 시작 | 꾸준함 | **근력 세션**(`strengthSessions` — 완료 + 작업 세트 1개 이상, X3) 중, 앞선 근력 세션과의 공백이 `RETURN_GAP_DAYS`(14일, `suggestNextDay.ts:14`) 이상인 것의 수. 첫 근력 세션은 세지 않는다. 유산소만 한 세션은 공백을 끊지도, 세지도 않는다 | 1·3·5 | 그 운동 날 | 다시 시작 / 또 돌아왔어요 / 오뚝이 | `arrow.counterclockwise` | 앱이 복귀라고 보는 공백(근력 세션 기준 14일)과 같은 함수를 쓴다(판정 한 곳, 아래). 쉬고 돌아온 것을 상으로 |
 | `cardio` 유산소 시간 | 몸 | 완료 세션 `completedCardio(session)`(`cardio.ts:63`)의 분 누적 | 1·10·50·100·300시간 | 넘은 세션 날 | 유산소 n시간 | `heart.fill` | 지금 메달은 근력만 센다 |
-| `diet` 식단 기록한 날 | 식단 | 먹은 것(`log`)이나 끼니 기록(`slots`)이 하나라도 있는 `DietDay` 수. 빈 날(키 없음)은 세지 않는다 | 1·7·30·100·365일 | 그날 | 식단 첫 기록 / 식단 일주일 / 식단 한 달 / 식단 백 일 / 식단 일 년 | `leaf.fill` | 운동·식단 앱인데 식단 노력은 메달이 없다 |
+| `diet` 식단 기록한 날 | 식단 | "이 날 기록이 있는가"의 유일한 판정 `hasDietRecord(summarizeDietDay(plan, day))`(`diet.ts:541`)가 참인 날 수. 식단 읽기 경로 `buildDietData(...).days`의 날을 센다 | 1·7·30·100·365일 | 그날 | 식단 첫 기록 / 식단 일주일 / 식단 한 달 / 식단 백 일 / 식단 일 년 | `leaf.fill` | 운동·식단 앱인데 식단 노력은 메달이 없다 |
 
-- `AchievementKind`에 다섯을 더하고 `achievementTiers`·`ACHIEVEMENT_UNIT`·`achievementLabel`·`MEDAL_GROUP`에 줄을 더한다. `achievements(sessions, catalog, today, isInverse)`에 `dietDays`를 더한다(이미 메모리에 있는 `tables.dietDays` — R17 새 조회 없음).
+- `AchievementKind`에 다섯을 더하고 `achievementTiers`·`ACHIEVEMENT_UNIT`·`achievementLabel`·`MEDAL_GROUP`에 줄을 더한다. `achievements(sessions, catalog, today, isInverse, diet)`에 `diet: { plans: DietPlan[]; days: DietDay[] }`를 더한다(필수 인자). `days`는 `buildDietData({ plans: tables.dietPlans, rawDays: tables.dietDays, settings, sessions }).days` — 캘린더·내보내기와 같은 정규화된 날이고, 이미 메모리에 있는 `tables`에서 만든다(R17 새 조회 없음).
+- **다시 시작 — 앱 복귀 판정과 한 함수.** 지금 "마지막 근력 세션과 오늘 사이 일수"를 세 곳이 각자 적는다: `dayGap.ts:74` `daysSinceLastStrength`(파일 안 함수), `suggestNextDay.ts:128`(`daysBetween(last.date, today)`, `last = strengthSessions(...)[0]`), `nextWeeklyDay`(`suggestNextDay.ts:245~246`). `daysSinceLastStrength(sessions, today)`를 `derive.ts`(`strengthSessions` 옆)로 옮겨 내보내고 세 곳이 이것을 부른다(식 그대로 — 기존 테스트가 그대로 통과한다). 메달은 근력 세션 `s`마다 `daysSinceLastStrength(s.date보다 앞 날짜의 세션들, s.date) >= RETURN_GAP_DAYS`를 센다. 같은 날의 앞 세션은 공백 0이라 `startedAt`이 필요 없다.
+  - 그래서 일반 루틴·주차형 모두 "앱이 그날 복귀 공백이라고 본 근력 운동" = 메달이다. 유산소만 3주 하다 근력 → 둘 다 복귀. 3주 쉬고 유산소만 → 둘 다 아님. 유산소만 하는 루틴(`cardioCycle`)은 근력 세션이 없어 둘 다 없다.
+  - 루틴의 `returnProtocol`(복귀 단계표)과 "평소대로/가볍게" 선택은 보지 않는다 — 루틴·선택을 바꾸면 지난 메달이 바뀌기 때문이다(R18). 메달은 "오래 쉬고 돌아왔다"는 사실이고, 조정을 실제로 적용했는지와는 무관하다.
+- **식단 기록한 날 — `hasDietRecord` 한 판정.** `diet.ts`에 `dietDayRecorded(day, plans)` = `hasDietRecord(summarizeDietDay(plans.find((p) => p.id === day.planId) ?? PERSONAL_DIET_PLAN, day))`를 둔다(`diet.ts:825~827`의 식을 꺼낸 것 — 그 자리도 이것을 부른다). 메달·식단 저장 토스트·홈 "이번 주 n일 기록"(`homeModel.ts:250` `weekDietDays` — 지금은 `log`만 세서 끼니 슬롯만 기록한 날이 빠진다)이 모두 이것으로 센다.
 - 단위 표시: `volume`의 값은 kg, 글자는 톤(소수 한 자리). `cardio`의 값은 분, 글자는 시간. 글자는 `tierText(kind, tier)` 하나가 만든다(지금 `medalCaption`·`nextText`가 부른다).
-- `medalMetal`은 그대로(단계 목록 안 위치로 동·은·금). `newlyEarned`는 세션 종류(`volume`·`steadyWeeks`·`comeback`·`cardio`)를 자동으로 포함한다 — `achievements` 두 번의 차이라 새 종류도 같은 규칙.
-- **식단 메달 알림**: 식단은 완료 화면이 없다. 식단 화면에서 기록을 저장하는 동작 직후, 그날 기록이 처음 생겨 `diet` 단계를 새로 넘었으면 토스트 "새 메달 · 식단 일주일" 1.5초. 저장 동작에서만 낸다(화면 상태가 아니다 — 다시 열면 안 나온다).
+- `medalMetal`은 그대로(단계 목록 안 위치로 동·은·금). `newlyEarned`는 세션 종류(`volume`·`steadyWeeks`·`comeback`·`cardio`)를 자동으로 포함한다 — `achievements` 두 번의 차이라 새 종류도 같은 규칙. **`diet`는 돌려주지 않는다**(식단은 빈 값으로 넘긴다) — 식단 메달은 완료 화면이 아니라 저장 토스트가 알린다.
+- **식단 메달 알림**: 식단은 완료 화면이 없다. 식단 화면에서 기록을 저장하는 동작 직후, 그날 `dietDayRecorded`가 거짓 → 참으로 바뀌어 `diet` 단계를 새로 넘었으면 토스트 "새 메달 · 식단 일주일" 1.5초. 저장 동작에서만 낸다(화면 상태가 아니다 — 다시 열면 안 나온다).
 
 **설계 C — 지금 종류의 이름(제안, 판정·단계 그대로).**
 
@@ -911,17 +956,18 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 - 기존 네 종류의 판정·단계·받은 날이 그대로다(기존 `achievements.test.ts`·`medalText.test.ts` 그대로 통과, 이름 문구 테스트만 새 이름으로).
 - `volume`: 600kg + 500kg 두 운동 → 둘째 날 1톤. 어시스트 종목은 세지 않는다.
 - `steadyWeeks`: 한 주에 두 번 → 그 둘째 날 1. 다른 주 한 번씩 두 번 → 0.
-- `comeback`: 14일 공백 뒤 → 1, 13일 → 0, 첫 운동 → 0.
+- `comeback`: 근력 14일 공백 뒤 → 1, 13일 → 0, 첫 근력 운동 → 0. **유산소만 3주 한 뒤 근력 → 1이고, 같은 기록으로 그날 부른 `suggestNextDay`의 `gapDays` ≥ 14(복귀)**. **3주 쉬고 유산소만 → 0이고, 앱도 복귀가 아니다**(근력 기준 공백). 주차형 루틴(`nextWeeklyDay`)도 같은 결과.
+- 속성(`comeback`): 임의의 기록에서 메달 수 = 근력 세션 `s` 중 "`s`를 뺀 앞선 기록으로 `s.date`에 부른 `suggestNextDay`(일반 루틴)의 `gapDays` ≥ `RETURN_GAP_DAYS`"인 수.
 - `cardio`: 30분씩 두 번 → 둘째 날 1시간. 건너뛴 유산소 줄은 세지 않는다(`completedCardio` 규칙).
-- `diet`: 키 없는 빈 날은 세지 않는다. 7일 기록 → 일곱째 날 "식단 일주일".
+- `diet`: 메달 식단 일수 = `dietDayRecorded`가 참인 날 수. 끼니 슬롯만 기록한 날도 센다, 키는 있지만 `log`·`slots`가 빈 날은 세지 않는다, 7일 기록 → 일곱째 날 "식단 일주일". 홈 `weekDietDays`도 슬롯만 기록한 날을 센다.
 - 속성: 새 종류 모두 완료 세션(식단은 기록한 날)을 더해도 `earned`가 줄지 않는다. `newlyEarned` 속성(GR4)이 새 종류에도 성립한다.
-- 과거 판정: 새 판정 함수는 설정(주 목표)과 `startedAt`을 받지 않는다 — 시간대를 바꿔 같은 기록으로 계산해도 결과가 같다(테스트에서 `TZ`를 바꿔 한 번).
+- 과거 판정: 새 판정 함수는 설정(주 목표·복귀 선택·루틴)을 받지 않고, `startedAt`은 세션 순서에만 쓴다(지금 `achievements.ts:69` 정렬). 속성 테스트: 날짜(`date`)는 그대로 두고 모든 세션의 `startedAt`을 같은 시간만큼 밀어도(순서는 그대로) 결과가 같다. 시간대(`TZ`)는 mock하지 않는다(R6).
 - `MEDAL_GROUP`·`achievementTiers`·`medalName`이 모든 `AchievementKind`를 덮는다(타입 `Record<AchievementKind, …>`로 빠짐을 막는다).
 - 주 연속 줄: `weekStreak` 0·1 → 줄 없음, 2 → "2주 연속 운동 중이에요". 오늘 탭 불꽃 칩과 숫자가 같다.
 - 화면 검증: 묶음 4개, 주 연속 줄, 곧 받을 메달(기록 0이면 각 종류 첫 단계), 잠금 메달 흑백 스크린샷, 다크(금속·잠금·모양), 완료 화면 새 메달(새 종류 포함), 식단 저장 토스트, 글자 크게, 보이스오버.
 **범위 제외.** 메달 공유 이미지, 3D 회전, 시즌·기념일 메달, 친구 비교, 시각 조건 메달.
 **과거 판정.** 기존 종류는 판정·단계가 그대로이고 이름 글자만 바뀐다. 새 종류는 이미 저장된 기록에서 계산하므로, 업데이트하면 지난 기록으로 받은 날이 바로 채워진다(예: 2년 전에 넘은 누적 10톤). 이것은 판정이 바뀌는 것이 아니라 새 판정이 생기는 것이다. R18.
-**README 반영.** GR4가 넣은 "업적·메달은 저장하지 않고 기록에서 계산한다" 줄 뒤에: "메달 종류는 운동 횟수·주 연속·꾸준한 주(한 주 2번, 고정)·다시 시작(14일 공백)·새 기록·누적 무게·부위·유산소 시간·식단 기록한 날이다. **시작 시각과 설정값은 메달 판정에 쓰지 않는다**(시간대·목표를 바꿔도 지난 메달이 그대로)(PLAN v2.9 DS11)."
+**README 반영.** GR4가 넣은 "업적·메달은 저장하지 않고 기록에서 계산한다" 줄 뒤에: "메달 종류는 운동 횟수·주 연속·꾸준한 주(한 주 2번, 고정)·다시 시작(근력 운동 14일 공백 — 앱의 복귀 공백과 같은 함수)·새 기록·누적 무게·부위·유산소 시간·식단 기록한 날(`hasDietRecord`)이다. **설정값은 메달 판정에 쓰지 않고, 시작 시각은 지역 시각(시·요일)으로 바꿔 판정하지 않는다(순서에만 쓴다)** — 시간대·목표를 바꿔도 지난 메달이 그대로다(PLAN v2.9 DS11)."
 
 ## 11. 구현 순서와 검증
 
@@ -937,14 +983,14 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 | ⑧ | DS7 분석 | 중간 | ② |
 | ⑨ | DS9 첫 사용·도움말 + UI-STANDARD 마무리 | 중간 | ③④⑤ |
 | ⑩ | DS11 메달 다듬기·새 종류(판정 + 블렌더 모양 9장 + 진열장) | 중간 — 커지면 ⑩a 판정·이름 / ⑩b 모양·진열장 | ②⑧ |
-| ⑪ | DS10 내 레벨 — 웨이트 스택 기본(`level.ts`·`LevelArt` 스택·분석 카드·완료 화면 한 줄과 핀 연출) | 중간 | ⑥(완료 화면 연출)·⑩(메달 보기 자리) |
+| ⑪ | DS10 내 레벨 — 웨이트 스택 기본(`level.ts`·`LevelArt` 스택·분석 카드·완료 화면 한 줄과 핀 연출) | 중간 | ⑥(완료 화면 연출)·⑩(메달 보기 자리)·⑫(힘자랑 포즈 `mascot-level.png`) |
 | ⑪b | DS10 **레벨 그림 옵션**(사람 결정 11) — 케틀벨·바벨 그림과 오름 연출, `kettlebellStage`·`barbellPlates`·`readLevelArt`, 설정 › 화면 › "레벨 그림" 행과 고르는 화면, `levelArt` 기기 설정 키(`deviceSettingKeys`) | 중간 | ⑪ |
-| ⑫ | 4.1 앱 아이콘·마스코트 그림 — 번쩍이(A안 그대로) 포즈 3장, 아이콘(크림→하늘 그라데이션, 결정 18-1)과 **별도 그림인 다크·틴트 판**, 29pt 실기기 확인(4.1 "PR ⑫ 할 일"), 블렌더 스크립트 2개, `Mascot` 포즈 하나 추가 | 작음 | ①(강조 값). 힘자랑 포즈는 ⑪이 쓴다 |
+| ⑫ | 4.1 앱 아이콘·마스코트 그림 — 번쩍이(A안 그대로) 포즈 3장, 아이콘(크림→하늘 그라데이션, 결정 18-1)과 **별도 그림인 다크·틴트 판**, 29pt 실기기 확인(4.1 "PR ⑫ 할 일"), 블렌더 스크립트 2개, `Mascot` 포즈 하나 추가 | 작음 | ①(강조 값). 힘자랑 포즈를 ⑪이 쓰므로 **⑪보다 먼저** 한다 |
 
 관례:
 - 각 PR: `npm run check` 출력 끝부분, 바뀐 화면의 실기기 스크린샷(라이트·다크·글자 최대·동작 줄이기), 화면 검증 목록 결과.
-- 바뀐 `src/core`(`dayGap.ts` 문장, `estimateMinutes`, `confettiParticles`가 core에 있으면)의 변이 테스트 표(`npm run mutation`).
-- **과거 판정 불변**: 판정 함수는 건드리지 않는다. 내보내기 골든 테스트가 PR ①~⑨ 내내 그대로 통과한다.
+- 바뀐 `src/core`(`dayGap.ts` 문장, `dayPlanSummary`, `daysSinceLastStrength` 옮김, `dietDayRecorded`, `achievements`, `level.ts`, `confettiParticles`가 core에 있으면)의 변이 테스트 표(`npm run mutation`).
+- **과거 판정 불변**: 판정 함수는 건드리지 않는다. 같은 식을 한 함수로 꺼내는 것(DS11의 `daysSinceLastStrength`·`dietDayRecorded`)만 하고, 기존 테스트가 그대로 통과하는 것으로 보인다. 내보내기 골든 테스트가 PR ①~⑨ 내내 그대로 통과한다.
 - 커밋 개수 실행 출력 복사, 완료 후 `docs/DEV-RECORD-v2.9.md`.
 - `package.json` 버전: 이 PLAN은 올리지 않는다(지금 2.1.0 — v2.x 버전 올림은 지휘자가 정한 시점에).
 - 새 스캔 결함 복원 확인: DS0에서 `app-scans` 예외를 `tokens.ts`로 옮긴 뒤, 화면 파일에 `'#2763EE'`를 일부러 넣어 검사가 빨갛게 되는지 한 번 보고 되돌린다.
@@ -972,11 +1018,13 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 
 | # | 걸리는 작업 | 확인 |
 |---|---|---|
-| R9 | DS3 | 보이는 Day = 시작되는 Day(`homeCardState`) |
+| R6 | DS11 | 시간대를 mock하지 않는다 — `startedAt`을 같은 만큼 미는 속성 테스트로 보인다 |
+| R7 | DS3 | hero의 세트 수는 "운동 시작"이 만들 세션의 세트(조정 후)다. 세션 쪽 계획 세트(`plannedSets`)와 깎은 세트의 구분은 그대로(`sessionFactory`를 건드리지 않는다) |
+| R9 | DS3 | 보이는 Day = 시작되는 Day(`homeCardState`), hero의 세트 수·분 = 시작되는 세션(`dayPlanSummary`) — 둘 다 `homeModel` 테스트로 |
 | R11 | DS3(복귀 선택), DS5(설정 스위치), DS10(레벨 그림 고르기) | 라벨은 동작, 결과가 화면에 남는다(고른 그림 이름이 설정 행 값에 남는다) |
 | R12 | DS0·DS1·모든 화면 | 다크에서도 면·경계가 읽힌다. 토큰 사본에 hex를 적지 않는다 |
 | R17 | DS6·DS7·DS11 | 새 전체 세션 조회를 늘리지 않는다(메달은 이미 읽은 `tables`에서) |
-| R18 | DS10·DS11 | 기존 메달의 판정·단계가 그대로다. 새 판정(레벨·새 메달)은 설정값·시작 시각을 쓰지 않는다 — `levelArt`는 그림만 고르고 레벨 숫자에 들어가지 않는다. 바뀌는 것은 이름 글자뿐임을 PR에 적는다 |
+| R18 | DS10·DS11 | 기존 메달의 판정·단계가 그대로다. 새 판정(레벨·새 메달)은 설정값(목표·복귀 선택·루틴 단계표)을 쓰지 않고, 시작 시각은 순서에만 쓴다 — `levelArt`는 그림만 고르고 레벨 숫자에 들어가지 않는다. 다시 시작·식단 메달은 앱의 기존 판정(`daysSinceLastStrength`·`hasDietRecord`)을 공유한다. 바뀌는 것은 이름 글자뿐임을 PR에 적는다 |
 
 ## 14. 위험
 
@@ -1053,6 +1101,8 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 | `docs/screenshots/v2.9/compare-icon.png` | 앱 아이콘 = 번쩍이, 배경색 후보 다섯, 60·29pt, 라이트·다크 배경화면, iOS 다크·틴트. 그림 속 "추천" 표시는 결정 전 설계자 추천(밝은 크림)이고, 사람은 크림→하늘 그라데이션으로 정했다(결정 18-1) |
 | `docs/screenshots/v2.9/backup-pani-base.png` · `-cheer.png` · `-pin.png` · `backup-pani-poses.png` | **백업** — 판이 초안(본안 아님, 결정 17) |
 
+**검토 반영으로 다시 찍은 그림(2026-12-11)**: `compare-today`·`compare-workout`·`compare-workout-flow`·`compare-keyboard`·`compare-analysis`·`compare-medals`. 바뀐 것은 흐린 글자(미리 채운 값·다음 세트 줄·지난 요일 숫자)를 `textSecondary`로(미리 채운 값은 보통 굵기), 다크 `bgSurface`를 `#26282F`로 — 3.1. 다시 찍지 않은 그림(레벨·레벨 옵션·축하 프레임·GIF·마스코트·아이콘)은 옛 다크 `bgSurface`(`#24262E`, 2단계 어둡다)로 그렸고 흐린 글자가 없거나 라이트뿐이다. 시안의 작은 아이콘 회색(ⓘ·›·더보기)은 옛 `textDisabled` 값이다 — 구현은 3.1 값. 휴식 막대의 "+15초" 하나도 그림이다 — 구현은 8절(−10초·+10초).
+
 시안은 HTML을 헤드리스 Chrome으로 찍었다(SF Pro Rounded는 macOS 시스템 글꼴 파일, 근육 그림은 `assets/muscle-map` 레이어를 마스크로 칠함). 원본 HTML·대비 계산 스크립트는 `.drafts/design-research/mock/`. 화면 시안의 마스코트는 지금 그림(`assets/mascot.png`)이고, 새 마스코트·아이콘은 `mascot.html`의 SVG다.
 
 ## 18. 참고한 것
@@ -1064,3 +1114,21 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 - [Mobbin — Streaks are about losing: 859 streak designs](https://mobbin.com/blog/streaks-are-about-losing-a-study-of-859-streak-designs) · [Smashing Magazine — Designing a Streak System (2026-02)](https://smashingmagazine.com/2026/02/designing-streak-system-ux-psychology/)
 - [Muzli — Mobile App Design Trends 2026](https://muz.li/blog/whats-changing-in-mobile-app-design-ui-patterns-that-matter-in-2026/) · [Fitness app trends 2026 (Affective)](https://weareaffective.com/learning-centre/fitness-app-trends-2026-what-users-really-want-from-their-workout-apps) · [Fitness app onboarding guide (DEV)](https://dev.to/paywallpro/fitness-app-onboarding-guide-data-motivation-completion-an0)
 - WCAG 2.2 1.4.3(글자 대비 4.5), 1.4.11(그래픽 대비 3)
+
+## 19. 검토 반영 기록 (2026-12-11, 검토 커밋 `d2afe72`)
+
+판정은 반려(Important 4·Nit 3·Pre-existing 0)였다. 지적마다 코드를 직접 확인했고 모두 맞았다. 사람 결정(16절)은 바꾸지 않았다.
+
+| 지적 | 처리 | 고친 곳 |
+|---|---|---|
+| **I1** 색종이 조건 "연속 주 2주 이상"이 결정 4와 모순 | 반영. `FinishReport.tsx:92` `cheer`에 연속 주가 없는 것, `weekStreak`이 꾸준한 사람에게 늘 2 이상인 것을 확인했다. 조건에서 빼고 레벨 오름만 더한다. 판정을 `finishCheer`로 꺼내 테스트한다 | 9.1, DS5(설계·검증 ⑪·README 문장) |
+| **I2** 오늘 hero 세트·분이 복귀 조정 전 값 | 반영. `startWorkout`이 `applyReturnPreference`·`modeAdjustFor`로 `adjustedSetCount`를 거쳐 세트를 깎는 것을 확인했다. `dayPlanSummary(day, setPct)`가 같은 식·같은 입력으로 센다. "확인"으로 끝나던 R9를 `homeModel` 테스트로 바꿨다 | 8절 오늘, DS3(설계·검증), 11절 변이 목록, 13절 R7·R9 |
+| **I3** 다시 시작·식단 메달이 기존 판정과 다른 기준 | 반영. 복귀는 근력 세션만 본다(`suggestNextDay`·`nextWeeklyDay`·`dayGap` 세 곳이 같은 식을 각자 적음). `daysSinceLastStrength`를 `derive.ts`로 꺼내 세 곳과 메달이 함께 쓴다. 식단은 `hasDietRecord` 판정을 `dietDayRecorded`로 꺼내 메달·토스트·홈 주간 일수·월 통계가 함께 쓴다. 주차형도 같은 기준임을 적었다. README 문구 "시작 시각은 메달 판정에 쓰지 않는다"는 순서에는 쓰므로 정확히 고쳤다 | DS11(표·설계·검증·README), 13절 R6·R18 |
+| **I4** 미리 채운 값 토큰 미정의·대비 하한 없음, 검사 감소, 다크 면 1.14 | 반영. `textTertiary`를 두지 않고 흐린 글자는 `textSecondary` + 보통 굵기(바탕 `fillNeutral` 위 5.50/5.47). 시안 `sunken` = `bgSurface`. 3.1에 `fillNeutral`·`borderEmphasized`·`overlayPressed`·`scrim`을 정의하고, 대비 표에 글자 × 면 다섯·`textDisabled`·입력칸 테두리·막대를 더했다(지금 테스트 검사는 하나도 빠지지 않음). 다크 `bgSurface` `#24262E` → `#26282F`(1.17). **막대 하한은 3이 아니라 2.5(부분 반영)** — 3으로 올리려면 사람 결정 7·8의 색 값을 바꿔야 하고, 막대는 늘 같은 값을 글자로 같이 둔다(3.1 "막대 하한") | 3.1(표·글자 규칙·대비 표), DS4, DS10, 시안 6장 다시 찍음(17절) |
+| **N1** PR 의존 빈틈·DS0 별칭 | 반영. `HelpSheet`를 DS1(②)로, ⑪이 ⑫(힘자랑 포즈)에 의존, `info`·`borderAccent`·`accessoryTint`는 ②에서 지움, DS0에 키 별칭 표(색·`space`·`radius`·`type`), DS0 검증에 R12 다크 스크린샷 | 3.1 "지우는 것", DS0, DS1, DS9, 11절 |
+| **N2** 부위 균형 = `muscleSets`(계획) | 반영. `weeklyVolume(...).sets`(이번 주 끝낸 세트)로 바로잡았다 | 6절, DS7 |
+| **N3** 동작 줄이기 첫 값 | 반영. `isReduceMotionEnabled()` 결과가 온 뒤 시작, 검증에 "첫 프레임에 최종 숫자가 비치지 않는다" | 9.3, DS5 검증 ⑫ |
+| (관찰) `steadyWeeks`는 세션을 센다 | 의도라고 적었다(완료 운동 수 기준, 운동 횟수 메달·레벨과 같은 셈) | DS11 표 |
+| (검증) DS11 `TZ` 바꾸기 테스트가 R6과 결이 다름 | 반영. `startedAt`을 같은 만큼 미는 속성 테스트로 | DS11 검증, 13절 R6 |
+| (지휘자 참고) R12 방아쇠, 휴식 버튼 +15초 vs ±10초, 알림 마스코트 | R12 방아쇠를 `tokens.ts`로 바꾸는 일을 규칙 정비자 넘김 목록에 더했다. 휴식 막대는 지금 `RestDock`대로 −10초·+10초로 맞췄다(시안 "+15초"는 그림). 알림 마스코트는 #121로 끝났다고 고쳤다 | 3.7, 8절 운동 중 ⑦, 4.1 |
+| (줄 번호) accent·Button·Medal·WeekDots·README·FoodLog 위치 | 반영(지금 main 기준으로 고침). 단 `GettingStarted.tsx`는 있다 — `src/onboarding/GettingStarted.tsx:59`(검토서의 "없고 index.tsx 안"은 틀림, `index.tsx`는 그것을 import한다). 경로를 적어 두었다 | 1.5, 3.4, 3.7, 5, 7, DS0, DS11 |
