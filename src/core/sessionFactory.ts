@@ -45,6 +45,8 @@ export function buildSession(args: {
   hints?: boolean
   /** 표시 무게가 클수록 쉬운 종목 (T8 어시스티드) — 프리필 기준 기록 비교 방향이 반대다 */
   isInverse?: (recordKey: string) => boolean
+  /** 복합 운동인가(카탈로그 mechanic, v2.9 ⓪d) — 없으면 고립. 카탈로그를 이 모듈이 알 필요가 없다 */
+  isCompound?: (exerciseId: string) => boolean
   /**
    * 종목별 무게 단위 (T9). **없으면 증량 프리필이 루틴 전역값을 쓴다** —
    * 5kg 머신에서 세션 화면 칩은 "40 → 45kg"인데 실제 세트에는 42.5가 들어가
@@ -82,6 +84,7 @@ export function buildSession(args: {
         routineExercise,
         scales: args.scales,
         inverse: args.isInverse?.(recordKey) ?? false,
+        compound: args.isCompound?.(routineExercise.exerciseId),
         // 첫 기록 시작 무게 추정 (CC13). 세션 생성 시점의 프리필이 카드와 같아야 한다
         bodyWeightKg: args.bodyWeightKg,
         startWeightPctBW: args.startWeightPctBW?.(routineExercise.exerciseId),

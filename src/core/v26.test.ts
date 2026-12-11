@@ -7,12 +7,13 @@ import { resolveMuscleTargets, takenDayIds } from './routineEdit'
 import { BUNDLED_EXERCISES } from './seed'
 import { strengthRecordKeys } from './analysis'
 import { suggestNextDay } from './suggestNextDay'
-import { ROUTINE } from './testFixtures'
+import { ROUTINE_BEFORE_V29D } from './testFixtures'
 import { makeRecordKey, recordDayIdOf } from './types'
 import type { Exercise, RoutineTemplate } from './types'
 import { goldenHistory, planRoutine } from './v26Fixtures'
 import golden from './v26.golden.json'
 import golden29c from './v29c-v26.golden.json'
+import golden29d from './v29d-v26.golden.json'
 
 /**
  * v2.6 WK0 — 일반 루틴 판정 골든 (WK1보다 먼저 커밋).
@@ -82,12 +83,19 @@ function check(name: string, actual: Record<string, string>) {
   expect(Object.keys(actual)).toEqual(Object.keys(want))
   // v2.9 ⓪c(사람 결정 2026-12-11): 증량·감량 규칙을 바꿔 판정·프리필 칸은 v29c-v26 골든과 비교한다(⓪c가 만든 표, 이후 커밋에서 고치지 않는다)
   const judged = (golden29c as Record<string, Record<string, string>>)[name]
-  for (const key of Object.keys(want)) expect(actual[key], `${name}/${key}`).toBe(judged[key] ?? want[key])
+  // v2.9 ⓪d: 볼륨 예산 공급량을 저장된 muscleSets 대신 종목(보조 0.5)에서 센다. 골든 입력 planToRoutine은 finalize 전(muscleSets {})이라
+  // 옛 제안은 공급 0으로 '목표 충족'이었다 — 앱은 finalize한 루틴을 쓰므로 실제 제안은 같다.
+  // 또 ⓪d-6이 기본 플랜 전신 B에 RDL을 넣어 planToRoutine 입력이 바뀌었다(plan 칸 다수). 바뀐 칸만 v29d-v26 골든과 비교한다
+  const shares = (golden29d as Record<string, Record<string, string>>)[name] ?? {}
+  // v2.9 ⓪d: 빈도 미달 판정을 지워 muscleBars에서 underFrequency 칸만 빠진다
+  const noFrequency = (v: string) => v.replace(/,"underFrequency":(true|false)/g, '')
+  for (const key of Object.keys(want)) expect(actual[key], `${name}/${key}`).toBe(shares[key] ?? judged[key] ?? noFrequency(want[key]))
 }
 
 describe('WK0 일반 루틴 판정 골든 (WK1 이후에도 그대로)', () => {
   it('피지크 픽스처 루틴의 제안·볼륨·키·판정·프리필이 고정돼 있다', () => {
-    check('physique', goldenSnapshot(ROUTINE, BUNDLED_EXERCISES))
+    // v2.9 ⓪d: 골든 입력은 펙덱을 가슴으로 고치기 전 픽스처다(testFixtures.ROUTINE_BEFORE_V29D)
+    check('physique', goldenSnapshot(ROUTINE_BEFORE_V29D, BUNDLED_EXERCISES))
   })
 
   it('기본 답의 planToRoutine 결과(recordDayId·week 없음)도 고정돼 있다', () => {

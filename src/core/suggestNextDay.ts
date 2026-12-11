@@ -3,6 +3,7 @@ import type { MuscleKey, ReturnProtocolStep, RoutineDay, RoutineTemplate, Sessio
 import { daysBetween, hoursBetweenIso } from './dates'
 import { completedSessions, daysSinceDay, hasStrengthWork, strengthSessions, weeklyVolume } from './derive'
 import { dayTitle, firstDayOfWeek, isWeeklyRoutine } from './weekly'
+import { deriveMuscleShares, resolveMuscleTargets } from './routineEdit'
 
 /**
  * Day 자동 제안 — DESIGN.md §4 볼륨 예산.
@@ -163,6 +164,7 @@ export function suggestNextDay(args: {
 
   // 규칙 3~4 — 이번 주 부족분 충족 점수 (§4)
   const week = weeklyVolume(sessions, routine, today)
+  const targets = resolveMuscleTargets(routine)
   const lastMajor = (() => {
     const day = candidates.find((d) => d.id === last.dayId)
     return day ? majorMuscles(day) : new Set<MuscleKey>()
@@ -174,8 +176,9 @@ export function suggestNextDay(args: {
     const contributions: DayScore['contributions'] = []
     let raw = 0
 
-    for (const [muscle, provided] of Object.entries(day.muscleSets)) {
-      const target = routine.muscleTargets[muscle]
+    // 공급량·목표·실적 모두 보조 부위 0.5로 센다 (v2.9 ⓪d) — 저장된 muscleSets는 세트 수 합이라 쓰지 않는다
+    for (const [muscle, provided] of Object.entries(deriveMuscleShares(day.exercises))) {
+      const target = routine.muscleTargets[muscle] && targets[muscle]
       if (!target) continue // 루틴이 목표 없는 부위를 제공하면 집계만 하고 점수엔 안 넣는다 (§3)
       const deficit = target.target - (week.sets[muscle] ?? 0)
       // 목표 초과는 문제로 표시하지 않는다 → 음수는 0으로 클램프 (§5.1)

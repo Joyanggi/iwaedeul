@@ -40,7 +40,7 @@ export function roundToHalf(n: number): number {
 
 /** e1RM에서 목표 반복수의 무게로 되돌린다 (Epley 역산 — 검증된 관계) */
 export function weightForReps(estimated1rm: number, reps: number): number {
-  return (estimated1rm * 30) / (30 + reps)
+  return reps <= 1 ? estimated1rm : (estimated1rm * 30) / (30 + reps) // e1rm의 역 — 1회는 그대로 (v2.9 ⓪d)
 }
 
 /**

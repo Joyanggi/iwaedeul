@@ -3,7 +3,7 @@ import type { BackupTables } from './backup'
 import { holdReasonText, judgesByRir, progressionVerdicts } from './progression'
 import { DEFAULT_ROUTINE_RULES } from './routineEdit'
 import { buildSession } from './sessionFactory'
-import { makeRecordKey } from './types'
+import { isCompound, makeRecordKey } from './types'
 import { buildScaleMap, isInverseKey } from './weightScale'
 import type { Exercise, RoutineDay, RoutineExercise, RoutineTemplate, Session, SessionEntry, SessionMode, SetRecord } from './types'
 
@@ -178,6 +178,7 @@ export function legacySnapshot(routine: RoutineTemplate, exercises: Exercise[], 
       const { session, prefills } = buildSession({
         routine, day, now: new Date(`${today}T12:00:00.000Z`), today, sessions: history, sessionId: 'next', mode: 'normal',
         scales: buildScaleMap([], routine.rules.weightIncrementKg), isInverse: (key) => isInverseKey(catalog, key),
+        isCompound: (id) => isCompound(catalog.get(id)),
         allowsZeroWeight: (id) => catalog.get(id)?.allowZeroWeight === true,
         preventPrefillIncrease: (line) => judgesByRir(routine, line),
       })

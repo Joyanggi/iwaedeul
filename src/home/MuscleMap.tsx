@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Image, Pressable, View, useWindowDimensions } from 'react-native'
 import type { MuscleBar } from '../core/dashboard'
 import { Collapsible, ListRow, Panel, Section, Segmented, Text, useTheme } from '../ui'
-import { RECOVERED_PERCENT, recoveryLevel, type MuscleRecovery } from '../core/recovery'
+import { RECOVERY_STAGE_LABEL, recoveryLevel, type MuscleRecovery } from '../core/recovery'
 import { regionLevels, type Region } from './bodyRegions'
 import { MAP_ASPECT, muscleMap } from './muscleMapAssets'
 
@@ -65,27 +65,27 @@ function Legend({ label, left, right, colors }: { label: string; left: string; r
 
 function RecoveryView({ recovery, everWorked }: { recovery: MuscleRecovery[]; everWorked: boolean }) {
   const t = useTheme()
-  const level = regionLevels(recovery.map(({ muscle, percent }) => ({ muscle, level: recoveryLevel(percent) })))
+  const level = regionLevels(recovery.map(({ muscle, stage }) => ({ muscle, level: recoveryLevel(stage) })))
   const [selected, setSelected] = useState<string | null>(null)
   const active = recovery.find((r) => r.muscle === selected)
   return <>
     <FigurePair level={level} colors={t.colors.recovery}
-      label={recovery.length ? recovery.map(({ muscle, percent }) => `${muscle} 회복 ${percent}%`).join(', ') : '모든 부위가 회복됐습니다'} />
+      label={recovery.length ? recovery.map(({ muscle, stage }) => `${muscle} ${RECOVERY_STAGE_LABEL[stage]}(추정)`).join(', ') : '모든 부위가 회복됐습니다'} />
     {recovery.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
-      {recovery.map(({ muscle, percent }) => <Chip key={muscle} text={`${muscle} ${percent}%`} label={`${muscle} 회복 ${percent}%, 남은 시간 보기`}
+      {recovery.map(({ muscle, stage }) => <Chip key={muscle} text={`${muscle} ${RECOVERY_STAGE_LABEL[stage]}`} label={`${muscle} ${RECOVERY_STAGE_LABEL[stage]}(추정), 설명 보기`}
         selected={muscle === active?.muscle} onPress={() => setSelected(muscle === selected ? null : muscle)} />)}
-      {active && <Text accessibilityLiveRegion="polite" variant="footnote" tone="secondary" numeric style={{ width: '100%' }}>
-        {active.muscle} · 회복 {active.percent}% · 약 {active.hoursLeft}시간 뒤 {RECOVERED_PERCENT}%
+      {active && <Text accessibilityLiveRegion="polite" variant="footnote" tone="secondary" style={{ width: '100%' }}>
+        {active.muscle} · {RECOVERY_STAGE_LABEL[active.stage]}(추정) · 세트 수와 지난 시간으로 어림했어요
       </Text>}
     </View> : <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>
       {everWorked ? '모든 부위가 회복됐어요.' : '운동을 마치면 부위별 회복이 여기에 보여요.'}
     </Text>}
     <Legend label="옅은 색은 회복됨, 진한 색은 지침" left="회복됨" right="지침" colors={t.colors.recovery} />
-    <Text variant="footnote" tone="secondary">세트 수와 지난 시간으로 어림한 값이에요. 90%를 넘으면 다시 해도 괜찮아요.</Text>
+    <Text variant="footnote" tone="secondary">세트 수와 지난 시간으로 어림한 추정이에요. 실제 회복은 사람마다 달라요.</Text>
   </>
 }
 
-function VolumeView({ bars, sessionCount, minSessionsToJudge }: { bars: MuscleBar[]; sessionCount: number; minSessionsToJudge: number }) {
+function VolumeView({ bars }: { bars: MuscleBar[] }) {
   const t = useTheme()
   const max = Math.max(1, ...bars.map(({ performed }) => performed))
   const level = regionLevels(bars.map(({ muscle, performed }) => ({ muscle, level: Math.min(4, Math.ceil(4 * performed / max)) })))
@@ -104,22 +104,21 @@ function VolumeView({ bars, sessionCount, minSessionsToJudge }: { bars: MuscleBa
     </View> : <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>이번 주 완료한 근력 세트가 없어요.</Text>}
     <Legend label="밝은 색은 세트가 적고 진한 색은 세트가 많음" left="0세트" right={max > 1 ? `${max}세트` : '많음'} colors={t.colors.heat} />
     <Collapsible title="부위별 세트와 목표">
-      {bars.length ? bars.map(({ muscle, performed, target, exposures, underFrequency }) => <ListRow key={muscle}
-        title={muscle} value={`${performed}/${target}세트`} description={`${exposures}회 자극${underFrequency ? ' · 빈도 미달' : ''}`} />)
+      {bars.length ? bars.map(({ muscle, performed, target, exposures }) => <ListRow key={muscle}
+        title={muscle} value={`${performed}/${target}세트`} description={`이번 주 ${exposures}회`} />)
         : <Text variant="footnote" tone="secondary">루틴에 등록된 목표 부위가 없습니다.</Text>}
-      {sessionCount < minSessionsToJudge && <Text variant="footnote" tone="secondary">주 {minSessionsToJudge}회부터 자극 빈도를 비교합니다.</Text>}
     </Collapsible>
   </>
 }
 
 /** 오늘 탭 근육 지도 — 회복(기본)·이번 주 볼륨 두 보기. 고른 보기는 화면 상태일 뿐 저장하지 않는다(PLAN v2.8 GR2) */
-export function MuscleMap({ bars, sessionCount, minSessionsToJudge, recovery, everWorked }: {
-  bars: MuscleBar[]; sessionCount: number; minSessionsToJudge: number; recovery: MuscleRecovery[]; everWorked: boolean
+export function MuscleMap({ bars, recovery, everWorked }: {
+  bars: MuscleBar[]; recovery: MuscleRecovery[]; everWorked: boolean
 }) {
   const [view, setView] = useState(0)
   return <Section title="근육 지도"><Panel>
     <Segmented label="근육 지도 보기" values={['회복', '이번 주 볼륨']} selectedIndex={view} onChange={setView} />
     {view === 0 ? <RecoveryView recovery={recovery} everWorked={everWorked} />
-      : <VolumeView bars={bars} sessionCount={sessionCount} minSessionsToJudge={minSessionsToJudge} />}
+      : <VolumeView bars={bars} />}
   </Panel></Section>
 }

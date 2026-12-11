@@ -213,7 +213,7 @@ describe('Day 변경 + recordKey 재매핑 (§11)', () => {
     // D1으로 기록했다가 D2로 옮기면, 옮겨진 종목의 부위 집계도 D2 기준으로 바뀐다
     const s = completedSession({ dayId: 'd1', date: '2026-08-03' })
     const before = weeklyVolume([s], ROUTINE, '2026-08-03')
-    expect(before.sets).toEqual({ 상부가슴: 7, 가슴: 3, 측면어깨: 7, 후면어깨: 2, 팔: 3 })
+    expect(before.sets).toEqual({ 상부가슴: 4, 가슴: 6, 측면어깨: 7, 후면어깨: 2, 팔: 3 }) // (v2.9 ⓪d: 펙덱은 상부가슴이 아니라 가슴 — Pinto 외 2025)
 
     const after = weeklyVolume([applyDayChange(s, ROUTINE, 'd2')], ROUTINE, '2026-08-03')
     // 레터럴(4세트)·리어델트(2세트)는 @d2로 옮겨졌지만 부위는 동일하므로 총합은 그대로다.

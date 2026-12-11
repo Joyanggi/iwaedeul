@@ -102,8 +102,7 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
       ))}
       {notices.length > 1 ? <Button title={bannersOpen ? '알림 접기' : `다른 알림 ${notices.length - 1}개`} variant="secondary" onPress={() => setBannersOpen(!bannersOpen)} /> : null}
 
-      <MuscleMap bars={m.volume.bars} sessionCount={m.volume.sessionCount} minSessionsToJudge={m.volume.minSessionsToJudge}
-        recovery={m.recovery} everWorked={m.everWorked} />
+      <MuscleMap bars={m.volume.bars} recovery={m.recovery} everWorked={m.everWorked} />
 
       {(details.length > 0 || m.scores.length > 0) && (
         <Section>

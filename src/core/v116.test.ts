@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { BUNDLED_EXERCISES } from "./seed"
-import { ROUTINE } from "./testFixtures"
+import { ROUTINE, ROUTINE_BEFORE_V29D } from "./testFixtures"
 import { validateRoutine } from "./validateRoutine"
 import { keyARecordKeys, muscleBars } from "./dashboard"
 import { displayDay } from "./dayChoice"
@@ -38,7 +38,8 @@ import type { Exercise, RoutineDay, RoutineTemplate, Session, SessionEntry } fro
  */
 
 // ─── NN0 픽스처 (다른 테스트 파일을 import하지 않는다) ─────────────
-const NN_ROUTINE = ROUTINE
+// v2.9 ⓪d: 픽스처의 펙덱을 가슴으로 고쳤다 — 골든 입력은 그 전 모양(펙덱 = 상부가슴)으로 둔다
+const NN_ROUTINE = ROUTINE_BEFORE_V29D
 const NN_TODAY = "2026-11-07"
 const NN_NOW = new Date("2026-11-07T09:00:00.000Z")
 
@@ -340,6 +341,9 @@ const NN_BARS_BEFORE = {
   "sessionCount": 4
 }
 
+/** v2.9 ⓪d: 빈도 미달 판정을 지워 underFrequency 칸만 빠진다 — 골든(NN_BARS_BEFORE)은 고치지 않는다 */
+const NN_BARS_NOW = { ...NN_BARS_BEFORE, bars: NN_BARS_BEFORE.bars.map((bar) => Object.fromEntries(Object.entries(bar).filter(([key]) => key !== 'underFrequency'))) }
+
 const NN_KEYS_BEFORE = [
   {
     "recordKey": "pec-deck-fly@d1",
@@ -497,7 +501,7 @@ describe("NN0 골든 — v1.15 출력 고정", () => {
   })
 
   it("NN0 muscleBars가 v1.15와 같다", () => {
-    expect(nnOutputs(NN_ROUTINE).bars).toEqual(NN_BARS_BEFORE)
+    expect(nnOutputs(NN_ROUTINE).bars).toEqual(NN_BARS_NOW)
   })
 
   it("NN0 allRecordKeys가 v1.15와 같다", () => {
@@ -554,7 +558,7 @@ describe("NN1 finalizeRoutine·보관·시드·쓰기", () => {
     const out = nnOutputs(fork)
     expect(out.week).toEqual(NN_WEEK_BEFORE)
     expect(out.suggest).toEqual(NN_SUGGEST_BEFORE)
-    expect(out.bars).toEqual(NN_BARS_BEFORE)
+    expect(out.bars).toEqual(NN_BARS_NOW)
     expect(out.keys).toEqual(NN_KEYS_BEFORE)
   })
 
