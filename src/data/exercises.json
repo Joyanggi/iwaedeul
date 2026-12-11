@@ -1,7 +1,7 @@
 [
   {
     "id": "incline-chest-press",
-    "catalog": {"primary": ["가슴"], "mechanic": "compound", "equipment": "머신", "aliases": ["Incline Chest Press Machine"]},
+    "catalog": {"primary": ["가슴"], "mechanic": "compound", "equipment": "머신", "aliases": ["Incline Chest Press Machine","인클라인 체스트프레스","머신 인클라인 프레스","Incline Chest Press","Incline Machine Press"]},
     "name": "인클라인 체스트프레스 머신",
     "shortName": "인클라인 프레스",
     "cueTip": "견갑을 시트에 붙이고 가슴을 편 상태 유지 — 밀 때 팔꿈치를 끝까지 펴지 말고 가슴에 긴장을 남긴다",
@@ -20,7 +20,7 @@
   },
   {
     "id": "pec-deck-fly",
-    "catalog": {"primary": ["가슴"], "mechanic": "isolation", "equipment": "머신", "aliases": ["Pec Deck Fly"]},
+    "catalog": {"primary": ["가슴"], "mechanic": "isolation", "equipment": "머신", "aliases": ["Pec Deck Fly","펙덱","팩덱 플라이","Pec Deck","Pec Fly","Machine Chest Fly","체스트 플라이 머신"]},
     "name": "펙덱 플라이",
     "shortName": "펙덱 플라이",
     "cueTip": "손이 아니라 팔꿈치 안쪽으로 민다는 느낌. 벌릴 때 3초, 가슴 바깥이 늘어나는 지점에서 1초 멈춤 — 자극은 거기서 난다",
@@ -40,7 +40,7 @@
   },
   {
     "id": "flat-chest-press",
-    "catalog": {"primary": ["가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "머신", "difficulty": "초급", "aliases": ["Machine Bench Press", "체스트프레스 머신", "머신 체스트 프레스", "Chest Press Machine"]},
+    "catalog": {"primary": ["가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "머신", "difficulty": "초급", "aliases": ["Machine Bench Press", "체스트프레스 머신", "머신 체스트 프레스", "Chest Press Machine", "머신 벤치프레스", "Chest Press", "Seated Chest Press", "Machine Chest Press"]},
     "name": "체스트프레스 머신 (플랫)",
     "shortName": "체스트프레스",
     "cueTip": "어깨를 아래로 누른 채(으쓱 금지) 가슴 중앙으로 모은다는 느낌으로 민다",
@@ -59,7 +59,7 @@
   },
   {
     "id": "shoulder-press",
-    "catalog": {"primary": ["어깨"], "mechanic": "compound", "equipment": "머신", "aliases": ["Machine Shoulder Press", "머신 숄더 프레스"]},
+    "catalog": {"primary": ["어깨"], "mechanic": "compound", "equipment": "머신", "aliases": ["Machine Shoulder Press", "머신 숄더 프레스", "숄프", "머신 숄프", "숄프 머신", "Shoulder Press Machine", "Seated Shoulder Press Machine"]},
     "name": "숄더프레스 머신",
     "shortName": "숄더프레스",
     "cueTip": "허리를 젖히지 말고 팔꿈치를 살짝 앞에 둔다 — 등받이에서 등이 뜨면 무게가 과한 것",
@@ -74,7 +74,7 @@
   },
   {
     "id": "lateral-raise",
-    "catalog": {"primary": ["측면어깨"], "mechanic": "isolation", "equipment": "덤벨 · 케이블", "aliases": ["Lateral Raise"]},
+    "catalog": {"primary": ["측면어깨"], "mechanic": "isolation", "equipment": "덤벨 · 케이블", "aliases": ["Lateral Raise","래터럴 레이즈","케이블 레터럴 레이즈","Lateral Raises","Cable Lateral Raise","덤벨/케이블 래터럴 레이즈"]},
     "name": "덤벨/케이블 레터럴 레이즈",
     "shortName": "레터럴 레이즈",
     "cueTip": "덤벨을 위가 아니라 멀리 옆으로 던진다는 느낌 — 새끼손가락이 아니라 팔꿈치가 먼저 올라간다. 어깨가 귀 쪽으로 오르면 무게 과함",
@@ -82,7 +82,7 @@
   },
   {
     "id": "lat-pulldown",
-    "catalog": {"primary": ["광배"], "mechanic": "compound", "equipment": "케이블", "aliases": ["Lat Pulldown", "렛풀다운", "광배 풀다운", "Pulldown"]},
+    "catalog": {"primary": ["광배"], "mechanic": "compound", "equipment": "케이블", "aliases": ["Lat Pulldown", "렛풀다운", "광배 풀다운", "Pulldown", "랫풀", "렛풀", "풀다운", "프런트 랫풀다운", "프론트 랫풀다운", "Front Lat Pulldown", "Cable Lat Pulldown", "렛풀다운 (일반 그립)"]},
     "name": "랫풀다운 (일반 그립)",
     "shortName": "랫풀다운",
     "cueTip": "가슴을 들고 견갑을 먼저 아래로 내린 뒤 팔꿈치를 뒤·아래로 — 손은 고리일 뿐, 쥐어짜지 않는다",
@@ -96,7 +96,7 @@
   },
   {
     "id": "neutral-lat-pulldown",
-    "catalog": {"primary": ["광배"], "mechanic": "compound", "equipment": "케이블", "aliases": ["Neutral Grip Lat Pulldown"]},
+    "catalog": {"primary": ["광배"], "mechanic": "compound", "equipment": "케이블", "aliases": ["Neutral Grip Lat Pulldown","뉴트럴 풀다운","뉴트럴 랫풀다운","Neutral Pulldown","Neutral Grip Pulldown","뉴트럴그립 렛풀다운"]},
     "name": "뉴트럴그립 랫풀다운",
     "shortName": "뉴트럴 랫풀",
     "cueTip": "팔꿈치를 몸통 옆구리로 끌어내린다는 느낌, 수축 지점에서 1초",
@@ -104,7 +104,7 @@
   },
   {
     "id": "seated-cable-row",
-    "catalog": {"primary": ["등"], "secondary": ["이두", "광배", "어깨"], "mechanic": "compound", "equipment": "케이블", "difficulty": "초급", "aliases": ["Seated Cable Rows", "케이블 로우", "Seated Row"]},
+    "catalog": {"primary": ["등"], "secondary": ["이두", "광배", "어깨"], "mechanic": "compound", "equipment": "케이블", "difficulty": "초급", "aliases": ["Seated Cable Rows", "케이블 로우", "Seated Row", "케이블 시티드 로우", "Seated Cable Row", "Cable Row", "Low Cable Row"]},
     "name": "시티드 케이블 로우",
     "shortName": "시티드 로우",
     "cueTip": "몸통 고정, 팔꿈치로 배꼽 뒤를 찌른다는 느낌 — 어깨가 앞으로 딸려나가지 않게",
@@ -131,7 +131,7 @@
   },
   {
     "id": "rear-delt-fly",
-    "catalog": {"primary": ["후면어깨"], "mechanic": "isolation", "equipment": "머신", "aliases": ["Reverse Pec Deck", "리어델트 머신"]},
+    "catalog": {"primary": ["후면어깨"], "mechanic": "isolation", "equipment": "머신", "aliases": ["Reverse Pec Deck", "리어델트 머신", "리버스 펙덱", "Rear Delt Machine", "Rear Delt Fly Machine", "리어델트 플라이 머신", "머신 리어델트 플라이"]},
     "name": "펙덱 리어델트",
     "shortName": "리어델트",
     "cueTip": "팔꿈치 각도를 고정하고 손이 아니라 팔꿈치를 뒤로 벌린다 — 승모가 먼저 조이면 무게를 내린다",
@@ -146,7 +146,7 @@
   },
   {
     "id": "curl",
-    "catalog": {"primary": ["이두"], "mechanic": "isolation", "equipment": "덤벨 · 케이블", "aliases": ["Biceps Curl", "이두 컬", "바이셉스 컬"]},
+    "catalog": {"primary": ["이두"], "mechanic": "isolation", "equipment": "덤벨 · 케이블", "aliases": ["Biceps Curl", "이두 컬", "바이셉스 컬", "Bicep Curl"]},
     "name": "케이블/덤벨 컬",
     "shortName": "컬",
     "cueTip": "팔꿈치를 옆구리에 고정 — 올릴 때 팔꿈치가 앞으로 나오거나 어깨가 따라 올라가면 이두에서 새는 것",
@@ -154,7 +154,7 @@
   },
   {
     "id": "pushdown",
-    "catalog": {"primary": ["삼두"], "mechanic": "isolation", "equipment": "케이블", "difficulty": "초급", "aliases": ["Triceps Pushdown", "푸시다운", "케이블 푸시다운", "트라이셉스 푸시다운", "Pushdown"]},
+    "catalog": {"primary": ["삼두"], "mechanic": "isolation", "equipment": "케이블", "difficulty": "초급", "aliases": ["Triceps Pushdown", "푸시다운", "케이블 푸시다운", "트라이셉스 푸시다운", "Pushdown", "삼두 푸시다운", "삼두 푸쉬다운", "Tricep Pushdown", "Cable Pushdown", "트라이셉스 푸쉬다운"]},
     "name": "케이블 푸쉬다운",
     "shortName": "푸쉬다운",
     "cueTip": "팔꿈치를 옆구리에 붙여 고정하고 마지막 지점에서 삼두를 1초 짜낸다",
@@ -162,7 +162,7 @@
   },
   {
     "id": "leg-extension",
-    "catalog": {"primary": ["대퇴사두"], "mechanic": "isolation", "equipment": "머신", "difficulty": "초급", "aliases": ["Leg Extensions", "레그 익스텐션 머신"]},
+    "catalog": {"primary": ["대퇴사두"], "mechanic": "isolation", "equipment": "머신", "difficulty": "초급", "aliases": ["Leg Extensions", "레그 익스텐션 머신", "레그익스", "Leg Extension Machine", "Seated Leg Extension"]},
     "name": "레그 익스텐션",
     "shortName": "레그 익스텐션",
     "cueTip": "올릴 때 허벅지 앞이 조이는 걸 확인하고, 내릴 때 무게에 끌려가지 말고 버틴다",
@@ -170,7 +170,7 @@
   },
   {
     "id": "leg-curl",
-    "catalog": {"primary": ["햄스트링"], "mechanic": "isolation", "equipment": "머신 · 케이블", "aliases": ["Leg Curl", "레그컬 머신"]},
+    "catalog": {"primary": ["햄스트링"], "mechanic": "isolation", "equipment": "머신 · 케이블", "aliases": ["Leg Curl", "레그컬 머신", "햄스트링 컬", "Hamstring Curl", "Leg Curl Machine"]},
     "name": "시티드/라잉 레그 컬",
     "shortName": "레그 컬",
     "cueTip": "엉덩이가 들리지 않게 — 수축 지점에서 1초 정지",
@@ -211,56 +211,56 @@
   },
   {
     "id": "smith-incline-press",
-    "catalog": {"primary": ["상부가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "머신", "difficulty": "초급", "aliases": ["Smith Machine Incline Bench Press"]},
+    "catalog": {"primary": ["상부가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "머신", "difficulty": "초급", "aliases": ["Smith Machine Incline Bench Press","스미스 인클라인 벤치프레스","Smith Incline Press"]},
     "name": "스미스머신 인클라인 프레스",
     "shortName": "스미스 인클라인",
     "cueTip": "벤치 각도로 상부가슴을 맞춘다 — 바를 유두 위쪽에 닿게 내리고, 어깨가 앞으로 말리기 전까지만"
   },
   {
     "id": "db-incline-press",
-    "catalog": {"primary": ["상부가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "덤벨", "difficulty": "초급", "aliases": ["Incline Dumbbell Press"]},
+    "catalog": {"primary": ["상부가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "덤벨", "difficulty": "초급", "aliases": ["Incline Dumbbell Press","인클라인 덤벨 프레스","인클라인 덤벨 벤치프레스","Incline Dumbbell Bench Press","DB Incline Press"]},
     "name": "덤벨 인클라인 프레스",
     "shortName": "덤벨 인클라인",
     "cueTip": "팔꿈치를 몸통에서 45도쯤 유지 — 덤벨을 부딪히지 말고 가슴 위에서 멈춘다. 기록은 한쪽 무게"
   },
   {
     "id": "smith-bench-press",
-    "catalog": {"primary": ["가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "머신", "difficulty": "초급", "aliases": ["Smith Machine Bench Press"]},
+    "catalog": {"primary": ["가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "머신", "difficulty": "초급", "aliases": ["Smith Machine Bench Press","Smith Bench Press","Smith Machine Bench"]},
     "name": "스미스머신 벤치프레스",
     "shortName": "스미스 벤치",
     "cueTip": "견갑을 모아 아래로 내린 채 고정 — 가슴 중앙 아래쪽에 닿게 내린다"
   },
   {
     "id": "db-bench-press",
-    "catalog": {"primary": ["가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "덤벨", "difficulty": "초급", "aliases": ["Dumbbell Bench Press"]},
+    "catalog": {"primary": ["가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "덤벨", "difficulty": "초급", "aliases": ["Dumbbell Bench Press","DB Bench Press","Flat Dumbbell Bench Press","덤벨 플랫 벤치프레스"]},
     "name": "덤벨 벤치프레스",
     "shortName": "덤벨 벤치",
     "cueTip": "견갑을 모은 채 가슴을 열고, 내릴 때 가슴 바깥이 늘어나는 지점까지. 기록은 한쪽 무게"
   },
   {
     "id": "cable-fly",
-    "catalog": {"primary": ["가슴"], "mechanic": "isolation", "equipment": "케이블", "aliases": ["Seated Cable Fly"]},
+    "catalog": {"primary": ["가슴"], "mechanic": "isolation", "equipment": "케이블", "aliases": ["Seated Cable Fly","Cable Fly","Cable Flye"]},
     "name": "시티드 케이블 플라이 (크로스오버)",
     "shortName": "케이블 플라이",
     "cueTip": "팔꿈치 각도를 고정하고 팔꿈치 안쪽으로 모은다 — 손으로 당기면 이두가 먼저 지친다. 기록은 한쪽 스택"
   },
   {
     "id": "db-fly",
-    "catalog": {"primary": ["가슴"], "mechanic": "isolation", "equipment": "덤벨", "difficulty": "초급", "aliases": ["Dumbbell Flyes"]},
+    "catalog": {"primary": ["가슴"], "mechanic": "isolation", "equipment": "덤벨", "difficulty": "초급", "aliases": ["Dumbbell Flyes","Dumbbell Fly","Flat Dumbbell Fly","DB Fly"]},
     "name": "덤벨 플라이 (플랫벤치)",
     "shortName": "덤벨 플라이",
     "cueTip": "팔꿈치를 살짝 굽힌 채 고정 — 벌릴 때 3초, 가슴 바깥이 늘어나는 지점에서 1초. 기록은 한쪽 무게"
   },
   {
     "id": "db-shoulder-press",
-    "catalog": {"primary": ["어깨"], "secondary": ["삼두"], "mechanic": "compound", "equipment": "덤벨", "difficulty": "중급", "aliases": ["Dumbbell Shoulder Press"]},
+    "catalog": {"primary": ["어깨"], "secondary": ["삼두"], "mechanic": "compound", "equipment": "덤벨", "difficulty": "중급", "aliases": ["Dumbbell Shoulder Press","덤벨 숄프","DB Shoulder Press","Dumbbell Overhead Press","덤벨 오버헤드 프레스"]},
     "name": "덤벨 숄더프레스",
     "shortName": "덤벨 숄더프레스",
     "cueTip": "허리를 젖히지 말고 갈비뼈를 닫은 채 — 팔꿈치를 살짝 앞에 두고 귀 옆으로 밀어 올린다. 기록은 한쪽 무게"
   },
   {
     "id": "assisted-pullup",
-    "catalog": {"primary": ["광배"], "mechanic": "compound", "equipment": "머신", "aliases": ["Assisted Pull-Up Machine"]},
+    "catalog": {"primary": ["광배"], "mechanic": "compound", "equipment": "머신", "aliases": ["Assisted Pull-Up Machine","어시스트 풀업 머신","어시스티드 턱걸이","머신 풀업"]},
     "name": "어시스티드 풀업 머신",
     "shortName": "어시스티드 풀업",
     "cueTip": "견갑을 먼저 아래로 내리고 팔꿈치를 옆구리로 당긴다 — 보조 무게가 클수록 쉬우므로 숫자가 줄어드는 것이 진전이다",
@@ -275,14 +275,14 @@
   },
   {
     "id": "one-arm-db-row",
-    "catalog": {"primary": ["등"], "secondary": ["이두", "광배", "어깨"], "mechanic": "compound", "equipment": "덤벨", "difficulty": "초급", "aliases": ["One-Arm Dumbbell Row", "원암 로우", "덤벨 로우"]},
+    "catalog": {"primary": ["등"], "secondary": ["이두", "광배", "어깨"], "mechanic": "compound", "equipment": "덤벨", "difficulty": "초급", "aliases": ["One-Arm Dumbbell Row", "원암 로우", "덤벨 로우", "한팔 덤벨 로우", "싱글암 덤벨 로우", "Single Arm Dumbbell Row", "Dumbbell Row", "DB Row"]},
     "name": "원암 덤벨 로우",
     "shortName": "원암 덤벨 로우",
     "cueTip": "몸통이 돌아가지 않게 고정하고 팔꿈치를 골반 쪽으로 당긴다 — 어깨가 먼저 올라가면 무게가 과하다. 기록은 한쪽 무게"
   },
   {
     "id": "cable-rear-delt-fly",
-    "catalog": {"primary": ["후면어깨"], "mechanic": "isolation", "equipment": "케이블", "aliases": ["Cable Reverse Fly"]},
+    "catalog": {"primary": ["후면어깨"], "mechanic": "isolation", "equipment": "케이블", "aliases": ["Cable Reverse Fly","케이블 리버스 플라이"]},
     "name": "케이블 리어델트 플라이",
     "shortName": "케이블 리어델트",
     "cueTip": "팔꿈치 각도를 고정하고 손이 아니라 팔꿈치를 뒤로 벌린다 — 승모가 먼저 조이면 무게를 내린다. 기록은 한쪽 스택"

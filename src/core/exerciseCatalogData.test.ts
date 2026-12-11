@@ -103,6 +103,52 @@ describe('새 종목 검색 — 한국어·영어·줄임말', () => {
     expect(exact(query)).toEqual([id])
   })
 
+  // v2.9 별칭 보강: 헬스장에서 실제로 쓰는 다른 이름·줄임말·흔한 표기 차이·영어 다른 이름. 근거는 sources.md "별칭"
+  it.each([
+    ['렛풀다운', 'lat-pulldown'],
+    ['랫풀', 'lat-pulldown'],
+    ['광배 풀다운', 'lat-pulldown'],
+    ['Lat Pulldown', 'lat-pulldown'],
+    ['Pulldown', 'lat-pulldown'],
+    ['숄프', 'shoulder-press'],
+    ['벤프', 'library-barbell-bench-press-medium-grip'],
+    ['RDL', 'library-romanian-deadlift'],
+    ['사레레', 'library-side-lateral-raise'],
+    ['사이드 레이즈', 'library-side-lateral-raise'],
+    ['래터럴 레이즈', 'lateral-raise'],
+    ['프론트 레이즈', 'library-front-dumbbell-raise'],
+    ['레그익스', 'leg-extension'],
+    ['Overhead Press', 'library-standing-military-press'],
+    ['Hex Bar Deadlift', 'library-trap-bar-deadlift'],
+    ['Barbell Row', 'library-bent-over-barbell-row'],
+    ['와이드 푸쉬업', 'library-push-up-wide'],
+    ['디클라인 푸쉬업', 'library-decline-push-up'],
+    ['프리쳐 컬', 'library-preacher-curl'],
+    ['Skull Crusher', 'library-lying-triceps-press'],
+    ['삼두 푸시다운', 'pushdown'],
+    ['GHR', 'library-glute-ham-raise'],
+    ['파나타 슈퍼 로잉', 'iwaedeul-panatta-super-rowing'],
+    ['Hammer Strength ISO-Lateral Row', 'iwaedeul-hs-iso-lateral-row'],
+  ])('별칭 "%s"은 %s 하나와 정확히 맞는다', (query, id) => {
+    expect(exact(query)).toEqual([id])
+  })
+
+  it('별칭은 같은 종목의 이름·짧은 이름·다른 별칭과 검색 정규화 뒤 같지 않다 — 띄어쓰기·대소문자만 다른 중복 금지', () => {
+    for (const e of strength) {
+      const seen = new Set([e.name, e.shortName].map(exerciseSearchTerms).map((t) => t.full))
+      for (const alias of e.catalog?.aliases ?? []) {
+        const full = exerciseSearchTerms(alias).full
+        expect(seen.has(full), `${e.id} "${alias}"`).toBe(false)
+        seen.add(full)
+      }
+    }
+  })
+
+  it('영어 대표 이름 뒤에 다른 이름이 하나 이상 붙은 종목이 200개 이상이다', () => {
+    const withOthers = strength.filter((e) => (e.catalog?.aliases?.length ?? 0) >= 2)
+    expect(withOthers.length).toBeGreaterThanOrEqual(200)
+  })
+
   it('예전 영어 원문 이름으로도 찾는다', () => {
     expect(exact('Kettlebell Pistol Squat')).toEqual(['library-kettlebell-pistol-squat'])
   })
