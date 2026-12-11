@@ -546,7 +546,8 @@ PLAN v2.9 10절 DS0, 3.1~3.7, 12절. 기준: `main`(#131·#132 머지 뒤). **�
 |---|---|---|
 | `c8836f4` | `src/ui/tokens.ts`(새), `theme.ts`·`motion.ts`, Astryx 삭제(`palette.generated.ts`·`palette.ios.ts`·`scripts/theme-tokens.mjs`·`.test.mjs`·의존성 2), `app-scans` 예외 → `tokens.ts`, `boundary.test` Astryx 줄 삭제, `palette.test.ts` 새로, `t.colors.accent` → `.accent.fill` 25곳(15파일) | 28 |
 | `c8f4f2f` | `docs/UI-STANDARD.md` 12절대로 새로, README 테마 줄(DS0 "README 반영" 문장 그대로) | 2 |
-| (이 커밋) | 이 기록 | 1 |
+| `82cc2e4` | 이 기록 | 1 |
+| (리뷰 반영 커밋) | `/code-review high` 반영 — 아래 "리뷰 반영" | 3 |
 
 **PLAN 표와 다르게 한 것(지휘자 결정 A, 2026-12-11).** 10절 표는 옛 `accent`(문자열)를 이름 그대로 두고 `accent.fill`의 별칭으로 하라고 했지만 같은 `colors.accent`에 문자열과 `{ fill, text, soft }`를 함께 둘 수 없다. `colors.accent`를 역할 객체로 만들고 `t.colors.accent` 25곳을 `t.colors.accent.fill`로 기계적으로 옮겼다(값 같음, 화면 diff는 이름뿐). `textAccent`·`accentMuted`는 별칭으로 남겼다.
 **PLAN에 이름이 없어 정한 키.** `size`(`button.large/medium/small`·`iconButton`·`setField.height/radius`·`stepGlyph.field/small`·`badge`·`textField`·`listRow`·`weekDay`), `motion`(`press.duration/scale`·`quick.duration`·`settle.duration/friction/tension`·`celebrate.maxDuration`), `font.rounded`. 값은 3.4·3.5·3.3 그대로. `usePressScale`은 `motion.press`를 읽는다(값 같음). `shadow.float`·`weight` 800은 3.2·3.3에 있지만 DS0 표에 없어 넣지 않았다(DS1에서 쓰는 부품과 같이).
@@ -599,7 +600,19 @@ PLAN v2.9 10절 DS0, 3.1~3.7, 12절. 기준: `main`(#131·#132 머지 뒤). **�
 1. R12: 오늘·운동·분석·식단·설정 첫 화면을 **라이트·다크**로 — 면(카드/바탕/칸)·경계·입력칸 테두리가 읽히는지, 다크 카드 테두리(`0F`)가 너무 흐리지 않은지.
 2. 강조 `#2763EE`: 주 버튼 흰 글자, 기록 달력 선택 날, 세트 완료 칸.
 3. 상태 칩·배너(복귀·증량 제안·경고)의 새 글자·옅은 면 색.
-4. `fontFamily: 'ui-rounded'`: 아직 화면에서 쓰는 곳이 없다(DS1 `Text`가 쓴다). 확인하려면 숫자 하나에 임시로 걸어 찍고 되돌린다 — 안 되면 기본 글꼴 800으로 하고 여기 적는다.
+4. 루틴 순서 시트(다크): 끌어 올린 줄 밑으로 아래 줄이 비치지 않는지(리뷰 반영 1).
+5. 잠금 화면·다이나믹 아일랜드 휴식 위젯(네이티브 — 다시 빌드해야 보인다): 파랑·카드·글자 색이 앱 휴식 막대와 같은지(리뷰 반영 2).
+6. 라이트 운동 중 세트 줄: 끝내지 않은 세트의 완료 칸(`fillNeutral`)이 줄 면(`bgSurface`)과 같은 `#EBEEF4`라 원 아이콘만 보인다 — 3.1 값 그대로이고 세트 줄은 DS4(⑤b)에서 바뀐다. 실기기에서 누를 자리가 읽히는지 본다.
+7. `fontFamily: 'ui-rounded'`: 아직 화면에서 쓰는 곳이 없다(DS1 `Text`가 쓴다). 확인하려면 숫자 하나에 임시로 걸어 찍고 되돌린다 — 안 되면 기본 글꼴 800으로 하고 여기 적는다.
+
+### 리뷰 반영(`/code-review high`, Important 1 · Nit 3)
+
+| 지적 | 처리 |
+|---|---|
+| Important: 다크 `accentMuted`(`#2763EE38`)가 반투명이 되어 루틴 순서 시트의 떠 있는 줄 밑으로 아래 줄이 비친다 | `RoutineOrderSheet.tsx` 떠 있는 줄 아래 `bgCard` 층을 깔았다. 다른 `accentMuted` 자리(배너·칩·섹션·휴식 막대 등)는 떠 있지 않아 카드·바탕 위에 얹힌다(대비 테스트는 카드 위 합성으로 잰다) |
+| Nit: 휴식 위젯(Swift)이 지운 `palette.ios.ts`를 가리키고 옛 값을 쓴다 | 주석을 `tokens.ts`로, 값을 `accent.text`·`bgCard`·`textPrimary` 새 값으로 |
+| Nit: 라이트 세트 완료 칸 = 줄 면 같은 색 | 3.1 값 그대로 두고 실기기 확인 6에 넣었다(DS4에서 세트 줄이 바뀐다) |
+| Nit: `borderAccent`·`accessoryTint`가 옛 파랑 기반 | 3.1 "②에서 지운다 — 값 그대로"라 두었다. 외곽선 버튼·탭 바 위 운동 줄의 파랑이 조금 다르다 |
 
 ### 규칙 정비자에게 넘길 문장(3.7)
 

@@ -143,13 +143,18 @@ export function RoutineOrderSheet({ exercises, label, save, close }: {
         </ScrollView>
         {lifted && marker && <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
           style={{
-            position: 'absolute', start: t.space[5], end: t.space[5], top: 0, minHeight: MIN_TOUCH,
-            transform: [{ translateY: overlayY }], backgroundColor: t.colors.accentMuted,
+            position: 'absolute', start: t.space[5], end: t.space[5], top: 0,
+            transform: [{ translateY: overlayY }], backgroundColor: t.colors.bgCard, borderRadius: t.radius.element,
+          }}>
+          {/* 다크 accentMuted는 반투명이라(v2.9 3.1) 떠 있는 줄 아래 bgCard를 깔아 밑의 줄이 비치지 않게 한다 */}
+          <View style={{
+            minHeight: MIN_TOUCH, backgroundColor: t.colors.accentMuted,
             borderRadius: t.radius.element, borderWidth: StyleSheet.hairlineWidth, borderColor: t.colors.accent.fill,
             paddingHorizontal: t.space[3], paddingVertical: t.space[2], flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[3],
           }}>
-          <Text strong tone="accent" style={{ flex: 1 }}>{label(lifted)}</Text>
-          <Icon name="grip" color={t.colors.textAccent} />
+            <Text strong tone="accent" style={{ flex: 1 }}>{label(lifted)}</Text>
+            <Icon name="grip" color={t.colors.textAccent} />
+          </View>
         </Animated.View>}
       </View>
     </SafeAreaView>
