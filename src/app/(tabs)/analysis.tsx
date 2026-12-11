@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { sensoryTrend, strengthRecordKeys, strengthTrend, substituteUses, weeklyWorkload } from '../../core/analysis'
+import { sensoryTrend, strengthRecordKeys, strengthTrend, weeklyWorkload } from '../../core/analysis'
 import { findDayForRecord } from '../../core/derive'
 import { judgesByRir } from '../../core/progression'
 import { todayLocal } from '../../core/dates'
 import { exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
 import { parseRecordKey, type Phase } from '../../core/types'
-import { BarChart, RankedBars, ScoreCells, TrendChart } from '../../records/Charts'
+import { BarChart, ScoreCells, TrendChart } from '../../records/Charts'
 import { Achievements } from '../../records/Achievements'
 import { BodyWeight } from '../../records/BodyWeight'
 import { Footprint } from '../../records/Footprint'
@@ -60,7 +60,6 @@ export default function AnalysisScreen() {
   const weekly = weeklyWorkload(sessions, today, weeks[period], routine.rules.deloadMinSessionsPerWeek, (key) => isInverseKey(catalog, key))
   const workoutsInPeriod = weekly.reduce((count, row) => count + row.count, 0)
   const sensory = sensoryTrend(sessions, routine, today)
-  const substitutions = substituteUses(sessions)
   const label = (key: string) => {
     const { exerciseId, dayId } = parseRecordKey(key)
     return `${exerciseLabel(catalog, exerciseId)} · ${findDayForRecord(routine, dayId)?.name ?? dayId}`
@@ -114,14 +113,6 @@ export default function AnalysisScreen() {
       </View>)}
       {sensory.weak.map((row) => <Text key={row.recordKey} tone="secondary">{label(row.recordKey)} · 평균 {row.average}점 ({row.count}회)</Text>)}
     </Panel></Collapsible></Section>}
-    {substitutions.length > 0 && <Section><Collapsible title="대체 운동">
-      <Panel><RankedBars rows={substitutions.map((item) => ({
-          id: `${item.recordKey}/${item.originRecordKey}`,
-          label: label(item.recordKey),
-          description: `원 종목 ${label(item.originRecordKey)}`,
-          value: item.count,
-        }))} /></Panel>
-    </Collapsible></Section>}
     </>}
     {choosing && <PageSheet title={choosing === 'routine' ? '루틴 선택' : '운동 종목 선택'} close={() => setChoosing(null)}>
       {choosing === 'exercise' && <TextField accessibilityLabel="분석할 종목 검색" placeholder="운동 이름 검색"
