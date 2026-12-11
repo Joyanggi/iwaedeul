@@ -7,7 +7,7 @@ import { isInverseKey } from '../core/weightScale'
 
 const METAL_LABEL: Record<MedalMetal, string> = { bronze: '동', silver: '은', gold: '금' }
 
-/** 메달 아래 글자 — 등급도 글자로: 받음 "100번 · 금", 잠금 "100번" */
+/** 메달 아래 글자 — 등급도 글자로: 받음 "100번 · 은"(등급은 단계 위치, medalMetal), 잠금 "100번" */
 export const medalCaption = (kind: AchievementKind, tier: number, earned: boolean) =>
   `${tier.toLocaleString()}${ACHIEVEMENT_UNIT[kind]}${earned ? ` · ${METAL_LABEL[medalMetal(kind, tier)]}` : ''}`
 

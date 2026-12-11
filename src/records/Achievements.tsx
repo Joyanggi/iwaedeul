@@ -34,7 +34,7 @@ function Cell({ a, tier, date, onPress }: { a: Achievement; tier: number; date: 
 }
 
 /** 받은 메달 전부(받은 날과 함께) + 다음 단계 하나(잠금). 그다음 단계들은 "+n개" */
-function Shelf({ a, open }: { a: Achievement; open: (pick: Chosen) => void }) {
+function Shelf({ a, open, value }: { a: Achievement; open: (pick: Chosen) => void; value?: boolean }) {
   const t = useTheme()
   const rest = shelfRest(a)
   return <>
@@ -43,7 +43,11 @@ function Shelf({ a, open }: { a: Achievement; open: (pick: Chosen) => void }) {
       {a.next !== null && <Cell a={a} tier={a.next} date={null} onPress={() => open({ a, tier: a.next! })} />}
       {rest > 0 && <Text variant="footnote" tone="secondary" numeric accessibilityLabel={`그다음 메달 ${rest}개`}>+{rest}개</Text>}
     </View>
-    <Text variant="footnote" tone="secondary" numeric>{nextText(a)}</Text>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.space[2] }}>
+      <Text variant="footnote" tone="secondary" numeric style={{ flexShrink: 1 }}>{nextText(a)}</Text>
+      {/* 지금 값(주 연속은 지금 이어지는 주) — 모든 단계를 받아도 누적이 보이게. 부위는 줄 머리에 있다 */}
+      {value && <Text numeric strong>{a.value.toLocaleString()}{ACHIEVEMENT_UNIT[a.kind]}</Text>}
+    </View>
   </>
 }
 
@@ -76,7 +80,7 @@ export function Achievements({ tables }: { tables: Tables }) {
   const muscles = list.filter((a) => a.kind === 'muscle')
   return <>
     {main.map((a) => <Section key={a.kind} title={TITLE[a.kind as keyof typeof TITLE]}><Panel>
-      <Shelf a={a} open={setPick} />
+      <Shelf a={a} open={setPick} value />
     </Panel></Section>)}
     {muscles.length > 0 && <Section><Collapsible title={`부위별 누적 세트 ${muscles.length}곳`}><Panel>
       {muscles.map((a) => <View key={a.muscle} style={{ gap: t.space[1] }}>
