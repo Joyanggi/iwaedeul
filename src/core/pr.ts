@@ -37,6 +37,7 @@ export function isPrEligible(session: Session): boolean {
 /**
  * v2.9 ⓪d e1RM 신기록 셈(사람 결정 2026-12-11): 1회는 무게 그대로, 12회 넘는 세트는 빼고 본다.
  * 이날 전에 한 세션은 옛 셈(모든 세트 Epley)으로 판정한다 — 이미 띄운 신기록과 그것을 센 업적을 빼앗지 않는다 (R18)
+ * shortcut: 날짜는 코드에 박혀 있어 이날부터 새 빌드 설치 전까지 한 세션은 다시 판정된다 — 머지·배포가 늦어지면 배포 날로 옮긴다
  */
 export const E1RM_PR_RULE_SINCE = '2026-12-12'
 
