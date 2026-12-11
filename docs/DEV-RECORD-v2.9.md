@@ -144,7 +144,8 @@
 | `src/core/managedCatalog.ts` | 서버 관리 카탈로그 행이 `mechanic`을 잃지 않는다(없으면 번들 값, 범위 밖 값은 버림) |
 | `src/core/seed.ts` | JSON 타입 좁히기만 |
 | `src/db/records.ts` | `installExerciseLibrary`: 카탈로그 없는 행만 채우던 것을 **이름·짧은 이름·카탈로그가 번들과 다른 번들 행을 새 판으로 맞추기**로. 내 종목(`custom`)은 그대로 |
-| 테스트 | `src/core/exerciseCatalogData.test.ts`(새, 21개), `src/db/records.test.ts`(+3), `src/core/routineText.test.ts`(1개 고침) |
+| `src/core/exerciseSearch.ts` | 정확 일치 이름 목록을 `exerciseSearchNames`로 뺌(동작 같음, 충돌 검사 테스트가 쓴다) |
+| 테스트 | `src/core/exerciseCatalogData.test.ts`(새, 22개), `src/db/records.test.ts`(+3), `src/core/routineText.test.ts`(1개 고침) |
 
 | 수치 | 전 | 후 |
 |---|---|---|
@@ -158,6 +159,7 @@
 - **영어 대표 이름 칸:** 새 칸 대신 `aliases` 첫 항목으로 정했다(라이브러리는 이미 원문 이름이 첫 항목이었다).
 - **회사별 머신 ↔ 일반 종목 연결(`variantOf`):** 만들지 않았다. 읽는 기능이 없고, 일반 동작 이름은 별칭으로 검색된다. 대체 후보(`substitutes`)는 시작 무게 계수가 필요해 근거 없이 채우지 않았다.
 - **기존 기기 갱신:** 번들 행은 사용자가 고칠 수 없으므로(`writeCustomExercise`가 `custom`만 받는다) 번들과 다르면 새 판으로 덮는다. 서버 관리 카탈로그 행은 읽을 때 위에 얹히므로(`mergeExerciseCatalog`) 그대로 이긴다.
+- **데드리프트 주동근:** `['허리','둔근','햄스트링']`. 부위 메달(`achievements.ts`)이 지난 세트를 `primary[0]`으로 세므로 첫 칸을 바꾸면 이미 받은 메달이 바뀐다 — 첫 칸은 허리로 지키고 엉덩관절 신전근을 더했다. 옛 데이터와 비교해 `primary[0]`이 바뀐 종목은 0개다.
 - **보이는 중복(손대지 않음):** `library-bodyweight-squat`↔`iwaedeul-bodyweight-squat`, `library-inverted-row`↔`iwaedeul-inverted-row`, `library-cable-rear-delt-fly`↔`cable-rear-delt-fly`, `library-straight-arm-pulldown`↔`arm-pulldown`, `library-butterfly`↔`pec-deck-fly`. 숨기면 목록 동작이 바뀌어 사람 결정으로 넘긴다.
 
 ### 테스트 ↔ 요구
@@ -183,3 +185,21 @@
 | 갱신에서 `!current.custom` 뺌 | 번들 id를 가진 내 종목(custom)은… | `cmp` 같음 |
 | `managedExercise`의 mechanic 줄 뺌 | 서버 행에 없으면 번들 값을 이어받고… | `cmp` 같음 |
 | 바벨 스쿼트 보조근에 햄스트링 되살림 | 스쿼트·레그프레스 계열에 햄스트링 보조를 두지 않고… | `cmp` 같음 |
+| 뉴트럴 랫풀다운 별칭에 "Lat Pulldown" 더함 | 보이는 종목의 이름·별칭이 다른 종목과 정확히 맞지 않는다… | `cmp` 같음 |
+
+변이 테스트: `npm run mutation`이 Stryker dry-run에서 죽는다(위 제약 1). 결함 복원 표로 대신했다.
+
+### `/code-review high` 지적과 처리
+
+| 지적 | 등급 | 처리 |
+|---|---|---|
+| 데드리프트 `primary[0]`이 허리→둔근으로 바뀌어 기존 부위 메달이 바뀐다 | Important | 고침. 첫 칸 허리 유지, 둔근·햄스트링을 주동근에 더함(테스트로 잠금) |
+| 맨몸 스쿼트·인버티드 로우가 번들·라이브러리에 둘 다 있어 영어 이름이 두 종목에 정확히 맞는다 | Important | v2.9 전부터 있던 겹침(라이브러리 영어 이름 = 이왜들 종목 별칭). 새 겹침이 없음을 테스트로 잠그고 알려진 넷은 목록에 적음. 숨길지는 사람 결정 |
+| 서버 관리 카탈로그 행이 있는 종목은 새 카탈로그를 못 받는다 | Important | 설계대로(운영자가 고친 행이 번들을 이긴다). 기본 스냅샷은 리비전 0이라 기기로 안 간다. **운영 조치 필요:** 서버 `catalog.items`의 운동 행은 옛 판 데이터라, 운영자가 번들 id 행을 고치면(숨김 포함) 옛 이름·부위가 기기로 간다. 이 버전 배포 뒤 기본 스냅샷을 새 판으로 맞추는 방법을 사람이 정해야 한다 |
+| `src/db/**`·부위(판정 입력) 변경은 사람 확인 | Nit | 사람 확인 목록에 올림 |
+| 새 한국어 이름이 사용자가 만든 내 종목 이름과 같을 수 있다 | Nit | 남김. 목록에 같은 이름이 둘 보일 수 있다(기록은 id로 묶여 섞이지 않음) |
+| "암 풀다운"이 두 종목에 맞는다 | Pre-existing | 남김(위 겹침 목록) |
+
+### 실행 결과
+
+- `npm run check`: 흔적·경계·린트·knip·타입·테스트·번들 전부 통과. 테스트 105파일 / 1699개(PR ⓪b 뒤 104 / 1674).

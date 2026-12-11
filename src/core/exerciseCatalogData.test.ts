@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exerciseSearchRank, exerciseSearchTerms } from './exerciseSearch'
+import { exerciseSearchNames, exerciseSearchRank, exerciseSearchTerms } from './exerciseSearch'
 import { managedExercise } from './managedCatalog'
 import { BUNDLED_EXERCISES } from './seed'
 
@@ -68,14 +68,24 @@ describe('부위 수정 (근거: sources.md 부위 수정 표)', () => {
     }
   })
 
-  it('데드리프트 주동근은 엉덩관절 신전근(둔근·햄스트링)이고 허리는 보조다', () => {
-    expect(byId('library-barbell-deadlift').catalog?.primary).toEqual(['둔근', '햄스트링'])
-    expect(byId('library-barbell-deadlift').catalog?.secondary).toContain('허리')
+  it('데드리프트 주동근에 엉덩관절 신전근(둔근·햄스트링)을 더하고, 첫 칸 허리는 지킨다 — 부위 메달이 primary[0]으로 지난 세트를 센다(achievements.ts)', () => {
+    expect(byId('library-barbell-deadlift').catalog?.primary).toEqual(['허리', '둔근', '햄스트링'])
   })
 })
 
 describe('새 종목 검색 — 한국어·영어·줄임말', () => {
   const exact = (query: string) => BUNDLED_EXERCISES.filter((e) => !e.catalogHidden && exerciseSearchRank(e, exerciseSearchTerms(query)) === 0).map((e) => e.id)
+
+  it('보이는 종목의 이름·별칭이 다른 종목과 정확히 맞지 않는다 — 가져오기 이름 연결(matchExerciseName)이 엉뚱한 종목을 고르지 않게', () => {
+    // v2.9 전부터 있던 겹침 네 개(같은 동작이 번들·라이브러리에 둘 다 있거나, exerciseSearch 별칭 표가 겹친다). 숨길지는 사람이 정한다
+    const known = new Set(['bodyweightsquat', 'invertedrow', '암풀다운', '어시스트풀업'])
+    const owners = new Map<string, Set<string>>()
+    for (const e of BUNDLED_EXERCISES.filter((row) => !row.catalogHidden)) {
+      for (const label of exerciseSearchNames(e)) owners.set(label, (owners.get(label) ?? new Set()).add(e.id))
+    }
+    expect([...owners].filter(([label, ids]) => ids.size > 1 && !known.has(label)).map(([label, ids]) => `${label}: ${[...ids].join(' ')}`)).toEqual([])
+    expect(exact('Inverted Row')).toHaveLength(2)
+  })
 
   it.each([
     ['렛풀다운', 'lat-pulldown'],

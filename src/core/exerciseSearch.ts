@@ -98,10 +98,15 @@ export function exerciseSearchTerms(query: string) {
   return { full: compact(query), words: query.trim().split(/\s+/).map(compact).filter(Boolean) }
 }
 
+/** 정확히 맞으면(rank 0) 찾히는 이름들 — 검색어처럼 정규화했다 */
+export function exerciseSearchNames(exercise: Exercise) {
+  return [exercise.name, exercise.shortName, ...(names[exercise.id] ?? []),
+    ...(otherNames[exercise.id] ?? []), ...(exercise.catalog?.aliases ?? [])].map(compact)
+}
+
 export function exerciseSearchRank(exercise: Exercise, terms: ReturnType<typeof exerciseSearchTerms>) {
   if (!terms.full) return 3
-  const searchableNames = [exercise.name, exercise.shortName, ...(names[exercise.id] ?? []),
-    ...(otherNames[exercise.id] ?? []), ...(exercise.catalog?.aliases ?? [])].map(compact)
+  const searchableNames = exerciseSearchNames(exercise)
   if (searchableNames.includes(terms.full)) return 0
   // 초성 검색(짐워크 "ㅅㅋㅌ" → 스쿼트): 이름의 첫소리끼리만 비교한다
   if (isInitialsQuery(terms.full)) {
