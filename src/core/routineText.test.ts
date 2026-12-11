@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import exerciseLibraryJson from '../data/exercise-library.json'
 import { localizeExercise } from './exerciseSearch'
 import { BUNDLED_EXERCISES } from './seed'
 import { ROUTINE } from './testFixtures'
@@ -272,10 +271,12 @@ describe('WK4 샘플 33종목 전부 exact', () => {
     expect(results.filter(([, kind]) => kind !== 'exact')).toEqual([])
   })
   it('저장된 영어 이름을 읽을 때 한국어로 바꾼 카탈로그(기기)에서도 33개 모두 exact다', () => {
-    const english = new Map(exerciseLibraryJson.map((row) => [row.id, row]))
+    // v2.9: 번들 JSON 이름이 한국어가 됐고, 옛 판 기기 행은 installExerciseLibrary가 새 판으로 맞춘다.
+    // 읽을 때 한국어로 바꾸는 종목(exerciseSearch names)만 영어 원문 이름(aliases 첫 항목) 행으로 남겨 흉내 낸다
     const device = BUNDLED_EXERCISES.map((e) => {
-      const row = english.get(e.id)
-      return localizeExercise(row ? { ...e, name: row.name, shortName: row.name, catalog: row.catalog, catalogHidden: undefined } : e)
+      const english = e.id.startsWith('library-') ? e.catalog?.aliases?.[0] : undefined
+      const read = english ? localizeExercise({ ...e, name: english, shortName: english, catalogHidden: undefined }) : e
+      return read.name === e.name ? read : e
     })
     expect(NAMES.filter((name) => matchExerciseName(name, device).kind !== 'exact')).toEqual([])
   })

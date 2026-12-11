@@ -3,52 +3,28 @@
     "id": "iwaedeul-pendulum-squat",
     "name": "펜듈럼 스쿼트 머신",
     "shortName": "펜듈럼 스쿼트",
-    "catalog": {
-      "primary": ["대퇴사두"],
-      "secondary": ["둔근"],
-      "equipment": "머신",
-      "difficulty": "중급",
-      "aliases": ["Pendulum Squat", "펜들럼 스쿼트"]
-    },
+    "catalog": {"primary": ["대퇴사두"], "secondary": ["둔근"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Pendulum Squat", "펜들럼 스쿼트"]},
     "cueTip": "어깨와 등을 패드에 대고, 발바닥 전체로 발판을 누르며 일어난다."
   },
   {
     "id": "iwaedeul-belt-squat",
     "name": "벨트 스쿼트 머신",
     "shortName": "벨트 스쿼트",
-    "catalog": {
-      "primary": ["대퇴사두"],
-      "secondary": ["둔근"],
-      "equipment": "머신",
-      "difficulty": "중급",
-      "aliases": ["Belt Squat", "힙 벨트 스쿼트"]
-    },
+    "catalog": {"primary": ["대퇴사두"], "secondary": ["둔근"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Belt Squat", "힙 벨트 스쿼트"]},
     "cueTip": "벨트를 골반에 채우고, 손잡이를 가볍게 잡은 채 엉덩이와 무릎을 굽혔다 편다."
   },
   {
     "id": "iwaedeul-v-squat",
     "name": "브이 스쿼트 머신",
     "shortName": "브이 스쿼트",
-    "catalog": {
-      "primary": ["대퇴사두"],
-      "secondary": ["둔근"],
-      "equipment": "머신",
-      "difficulty": "중급",
-      "aliases": ["V Squat", "V스쿼트", "해머 브이 스쿼트"]
-    },
+    "catalog": {"primary": ["대퇴사두"], "secondary": ["둔근"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["V Squat", "V스쿼트", "해머 브이 스쿼트"]},
     "cueTip": "어깨 패드를 받친 채 발 전체로 발판을 누르고, 무릎을 발끝 방향으로 움직인다."
   },
   {
     "id": "iwaedeul-assisted-dip",
     "name": "어시스티드 딥스 머신",
     "shortName": "어시스티드 딥스",
-    "catalog": {
-      "primary": ["삼두"],
-      "secondary": ["가슴", "전면어깨"],
-      "equipment": "머신",
-      "difficulty": "초급",
-      "aliases": ["Assisted Dip", "어시스트 딥스", "보조 딥스"]
-    },
+    "catalog": {"primary": ["삼두"], "secondary": ["가슴", "전면어깨"], "mechanic": "compound", "equipment": "머신", "difficulty": "초급", "aliases": ["Assisted Dip", "어시스트 딥스", "보조 딥스"]},
     "cueTip": "보조 패드에 무릎을 얹고, 팔꿈치를 굽혔다 펴서 몸을 들어 올린다. 보조 중량이 클수록 동작이 쉬워진다.",
     "inverseWeight": true
   },
@@ -56,13 +32,7 @@
     "id": "iwaedeul-bodyweight-squat",
     "name": "맨몸 스쿼트",
     "shortName": "맨몸 스쿼트",
-    "catalog": {
-      "primary": ["대퇴사두"],
-      "secondary": ["둔근", "햄스트링"],
-      "equipment": "맨몸",
-      "difficulty": "초급",
-      "aliases": ["Bodyweight Squat", "에어 스쿼트"]
-    },
+    "catalog": {"primary": ["대퇴사두"], "secondary": ["둔근"], "mechanic": "compound", "equipment": "맨몸", "difficulty": "초급", "aliases": ["Bodyweight Squat", "에어 스쿼트"]},
     "cueTip": "발을 어깨너비로 두고 엉덩이를 뒤로 빼며 앉았다가, 발바닥 전체로 밀며 일어난다.",
     "allowZeroWeight": true
   },
@@ -70,13 +40,7 @@
     "id": "iwaedeul-reverse-lunge",
     "name": "맨몸 리버스 런지",
     "shortName": "리버스 런지",
-    "catalog": {
-      "primary": ["대퇴사두"],
-      "secondary": ["둔근"],
-      "equipment": "맨몸",
-      "difficulty": "초급",
-      "aliases": ["Reverse Lunge", "뒤로 런지"]
-    },
+    "catalog": {"primary": ["대퇴사두"], "secondary": ["둔근"], "mechanic": "compound", "equipment": "맨몸", "difficulty": "초급", "aliases": ["Reverse Lunge", "뒤로 런지"]},
     "cueTip": "한 발을 뒤로 크게 딛고 뒷무릎이 바닥에 닿기 직전까지 내려갔다가, 앞발 뒤꿈치로 밀어 돌아온다.",
     "allowZeroWeight": true
   },
@@ -84,13 +48,7 @@
     "id": "iwaedeul-glute-bridge",
     "name": "글루트 브릿지",
     "shortName": "글루트 브릿지",
-    "catalog": {
-      "primary": ["둔근"],
-      "secondary": ["햄스트링"],
-      "equipment": "맨몸",
-      "difficulty": "초급",
-      "aliases": ["Glute Bridge", "힙 브릿지"]
-    },
+    "catalog": {"primary": ["둔근"], "secondary": ["햄스트링"], "mechanic": "isolation", "equipment": "맨몸", "difficulty": "초급", "aliases": ["Glute Bridge", "힙 브릿지"]},
     "cueTip": "누워서 무릎을 세우고, 뒤꿈치로 바닥을 밀며 엉덩이를 들어 1초 멈춘다. 허리를 꺾지 않는다.",
     "allowZeroWeight": true
   },
@@ -98,13 +56,7 @@
     "id": "iwaedeul-inverted-row",
     "name": "인버티드 로우",
     "shortName": "인버티드 로우",
-    "catalog": {
-      "primary": ["등 두께"],
-      "secondary": ["이두", "후면어깨"],
-      "equipment": "맨몸",
-      "difficulty": "초급",
-      "aliases": ["Inverted Row", "오스트레일리안 풀업"]
-    },
+    "catalog": {"primary": ["등 두께"], "secondary": ["이두", "후면어깨"], "mechanic": "compound", "equipment": "맨몸", "difficulty": "초급", "aliases": ["Inverted Row", "오스트레일리안 풀업"]},
     "cueTip": "낮은 철봉이나 튼튼한 테이블 아래에 누워 몸을 일자로 두고, 가슴을 봉 쪽으로 당긴다. 발을 앞으로 뺄수록 어렵다.",
     "allowZeroWeight": true
   },
@@ -112,13 +64,7 @@
     "id": "iwaedeul-knee-pushup",
     "name": "무릎 푸시업",
     "shortName": "무릎 푸시업",
-    "catalog": {
-      "primary": ["가슴"],
-      "secondary": ["삼두", "어깨"],
-      "equipment": "맨몸",
-      "difficulty": "초급",
-      "aliases": ["Knee Push-up", "니 푸시업"]
-    },
+    "catalog": {"primary": ["가슴"], "secondary": ["삼두", "어깨"], "mechanic": "compound", "equipment": "맨몸", "difficulty": "초급", "aliases": ["Knee Push-Up", "Knee Push-up", "니 푸시업"]},
     "cueTip": "무릎을 대고 머리부터 무릎까지 일자를 유지한 채 가슴이 바닥에 가까워질 때까지 내려간다.",
     "allowZeroWeight": true
   },
@@ -126,13 +72,7 @@
     "id": "iwaedeul-pike-pushup",
     "name": "파이크 푸시업",
     "shortName": "파이크 푸시업",
-    "catalog": {
-      "primary": ["어깨"],
-      "secondary": ["삼두"],
-      "equipment": "맨몸",
-      "difficulty": "중급",
-      "aliases": ["Pike Push-up"]
-    },
+    "catalog": {"primary": ["어깨"], "secondary": ["삼두"], "mechanic": "compound", "equipment": "맨몸", "difficulty": "중급", "aliases": ["Pike Push-Up", "Pike Push-up"]},
     "cueTip": "엉덩이를 높이 들어 몸을 ㅅ자로 만들고, 정수리가 손 사이 바닥으로 향하게 내려갔다 민다.",
     "allowZeroWeight": true
   },
@@ -140,39 +80,364 @@
     "id": "iwaedeul-db-rdl",
     "name": "덤벨 루마니안 데드리프트",
     "shortName": "덤벨 RDL",
-    "catalog": {
-      "primary": ["햄스트링"],
-      "secondary": ["둔근", "허리"],
-      "equipment": "덤벨",
-      "difficulty": "초급",
-      "aliases": ["Dumbbell Romanian Deadlift", "덤벨 RDL"]
-    },
+    "catalog": {"primary": ["햄스트링"], "secondary": ["둔근", "허리"], "mechanic": "compound", "equipment": "덤벨", "difficulty": "초급", "aliases": ["Dumbbell Romanian Deadlift", "덤벨 RDL"]},
     "cueTip": "무릎을 살짝 굽힌 채 엉덩이를 뒤로 밀며 덤벨을 허벅지를 따라 내린다. 등은 끝까지 곧게."
   },
   {
     "id": "iwaedeul-bulgarian-split-squat",
     "name": "불가리안 스플릿 스쿼트",
     "shortName": "불가리안 스플릿 스쿼트",
-    "catalog": {
-      "primary": ["대퇴사두"],
-      "secondary": ["둔근"],
-      "equipment": "덤벨",
-      "difficulty": "중급",
-      "aliases": ["Bulgarian Split Squat"]
-    },
+    "catalog": {"primary": ["대퇴사두"], "secondary": ["둔근"], "mechanic": "compound", "equipment": "덤벨", "difficulty": "중급", "aliases": ["Bulgarian Split Squat"]},
     "cueTip": ""
   },
   {
     "id": "iwaedeul-underhand-seated-row",
     "name": "언더그립 시티드 케이블 로우",
     "shortName": "언더그립 시티드 로우",
-    "catalog": {
-      "primary": ["등"],
-      "secondary": ["광배", "이두"],
-      "equipment": "케이블",
-      "difficulty": "초급",
-      "aliases": ["Underhand Seated Cable Row", "리버스 그립 시티드 로우"]
-    },
+    "catalog": {"primary": ["등"], "secondary": ["광배", "이두"], "mechanic": "compound", "equipment": "케이블", "difficulty": "초급", "aliases": ["Underhand Seated Cable Row", "리버스 그립 시티드 로우"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-kettlebell-swing",
+    "name": "케틀벨 스윙",
+    "shortName": "케틀벨 스윙",
+    "catalog": {"primary": ["둔근"], "secondary": ["햄스트링", "허리"], "mechanic": "compound", "equipment": "케틀벨", "difficulty": "중급", "aliases": ["Kettlebell Swing", "러시안 스윙", "투핸드 케틀벨 스윙"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-landmine-press",
+    "name": "랜드마인 프레스",
+    "shortName": "랜드마인 프레스",
+    "catalog": {"primary": ["어깨"], "secondary": ["가슴", "삼두"], "mechanic": "compound", "equipment": "바벨", "difficulty": "중급", "aliases": ["Landmine Press"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-smith-shrug",
+    "name": "스미스머신 슈러그",
+    "shortName": "스미스 슈러그",
+    "catalog": {"primary": ["승모근"], "mechanic": "isolation", "equipment": "머신", "difficulty": "초급", "aliases": ["Smith Machine Shrug", "스미스 슈러그"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-hip-thrust-machine",
+    "name": "힙 쓰러스트 머신",
+    "shortName": "힙 쓰러스트 머신",
+    "catalog": {"primary": ["둔근"], "secondary": ["햄스트링"], "mechanic": "compound", "equipment": "머신", "difficulty": "초급", "aliases": ["Hip Thrust Machine", "글루트 드라이브", "머신 힙쓰러스트"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-smith-hip-thrust",
+    "name": "스미스머신 힙 쓰러스트",
+    "shortName": "스미스 힙 쓰러스트",
+    "catalog": {"primary": ["둔근"], "secondary": ["햄스트링"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Smith Machine Hip Thrust", "스미스 힙쓰러스트"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-db-walking-lunge",
+    "name": "덤벨 워킹 런지",
+    "shortName": "덤벨 워킹 런지",
+    "catalog": {"primary": ["대퇴사두"], "secondary": ["둔근", "내전근"], "mechanic": "compound", "equipment": "덤벨", "difficulty": "중급", "aliases": ["Dumbbell Walking Lunge", "워킹 런지"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-machine-lateral-raise",
+    "name": "레터럴 레이즈 머신",
+    "shortName": "머신 레터럴 레이즈",
+    "catalog": {"primary": ["어깨"], "mechanic": "isolation", "equipment": "머신", "difficulty": "초급", "aliases": ["Machine Lateral Raise", "머신 사레레"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-rotary-torso",
+    "name": "로터리 토르소 머신",
+    "shortName": "로터리 토르소",
+    "catalog": {"primary": ["코어"], "mechanic": "isolation", "equipment": "머신", "difficulty": "초급", "aliases": ["Rotary Torso", "토르소 로테이션 머신"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-seated-leg-press",
+    "name": "시티드 레그프레스 머신",
+    "shortName": "시티드 레그프레스",
+    "catalog": {"primary": ["대퇴사두"], "secondary": ["둔근", "내전근"], "mechanic": "compound", "equipment": "머신", "difficulty": "초급", "aliases": ["Seated Leg Press", "수평 레그프레스", "호리존탈 레그프레스"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-reverse-hack-squat",
+    "name": "리버스 핵 스쿼트",
+    "shortName": "리버스 핵 스쿼트",
+    "catalog": {"primary": ["대퇴사두"], "secondary": ["둔근", "내전근"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Reverse Hack Squat", "리버스 핵"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-back-extension-machine",
+    "name": "백 익스텐션 머신",
+    "shortName": "백 익스텐션 머신",
+    "catalog": {"primary": ["허리"], "mechanic": "isolation", "equipment": "머신", "difficulty": "초급", "aliases": ["Back Extension Machine", "로워백 머신"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-cable-y-raise",
+    "name": "케이블 Y 레이즈",
+    "shortName": "케이블 Y 레이즈",
+    "catalog": {"primary": ["어깨"], "secondary": ["승모근"], "mechanic": "isolation", "equipment": "케이블", "difficulty": "중급", "aliases": ["Cable Y Raise", "케이블 와이 레이즈"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-bayesian-cable-curl",
+    "name": "베이지안 케이블 컬",
+    "shortName": "베이지안 컬",
+    "catalog": {"primary": ["이두"], "mechanic": "isolation", "equipment": "케이블", "difficulty": "중급", "aliases": ["Bayesian Cable Curl", "베이지안 컬", "베이시안 컬"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-cable-triceps-kickback",
+    "name": "케이블 트라이셉스 킥백",
+    "shortName": "케이블 킥백",
+    "catalog": {"primary": ["삼두"], "mechanic": "isolation", "equipment": "케이블", "difficulty": "초급", "aliases": ["Cable Triceps Kickback", "케이블 킥백"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-cable-hip-abduction",
+    "name": "케이블 힙 어브덕션",
+    "shortName": "케이블 힙 어브덕션",
+    "catalog": {"primary": ["외전근"], "secondary": ["둔근"], "mechanic": "isolation", "equipment": "케이블", "difficulty": "초급", "aliases": ["Cable Hip Abduction", "케이블 아웃타이"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-hs-iso-lateral-bench-press",
+    "name": "해머스트렝스 아이소 래터럴 벤치프레스",
+    "shortName": "해머 벤치프레스",
+    "catalog": {"primary": ["가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Hammer Strength Plate-Loaded ISO-Lateral Bench Press", "해머 벤치", "해머 아이소 벤치"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-hs-iso-lateral-incline-press",
+    "name": "해머스트렝스 아이소 래터럴 인클라인 프레스",
+    "shortName": "해머 인클라인 프레스",
+    "catalog": {"primary": ["가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Hammer Strength Plate-Loaded ISO-Lateral Incline Press", "해머 인클라인"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-hs-iso-lateral-decline-press",
+    "name": "해머스트렝스 아이소 래터럴 디클라인 프레스",
+    "shortName": "해머 디클라인 프레스",
+    "catalog": {"primary": ["가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Hammer Strength Plate-Loaded ISO-Lateral Decline Press", "해머 디클라인"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-hs-iso-lateral-wide-chest",
+    "name": "해머스트렝스 아이소 래터럴 와이드 체스트",
+    "shortName": "해머 와이드 체스트",
+    "catalog": {"primary": ["가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Hammer Strength Plate-Loaded ISO-Lateral Wide Chest", "해머 와이드 체스트 프레스"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-hs-iso-lateral-super-incline-press",
+    "name": "해머스트렝스 아이소 래터럴 슈퍼 인클라인 프레스",
+    "shortName": "해머 슈퍼 인클라인",
+    "catalog": {"primary": ["가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Hammer Strength Plate-Loaded ISO-Lateral Super Incline Press"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-hs-iso-lateral-shoulder-press",
+    "name": "해머스트렝스 아이소 래터럴 숄더프레스",
+    "shortName": "해머 숄더프레스",
+    "catalog": {"primary": ["어깨"], "secondary": ["삼두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Hammer Strength Plate-Loaded ISO-Lateral Shoulder Press", "해머 숄더"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-hs-iso-lateral-front-lat-pulldown",
+    "name": "해머스트렝스 아이소 래터럴 프런트 랫풀다운",
+    "shortName": "해머 랫풀다운",
+    "catalog": {"primary": ["광배"], "secondary": ["이두", "등"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Hammer Strength Plate-Loaded ISO-Lateral Front Lat Pulldown", "해머 풀다운"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-hs-iso-lateral-row",
+    "name": "해머스트렝스 아이소 래터럴 로우",
+    "shortName": "해머 로우",
+    "catalog": {"primary": ["등"], "secondary": ["광배", "이두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Hammer Strength Plate-Loaded ISO-Lateral Row", "해머 아이소 로우"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-hs-iso-lateral-low-row",
+    "name": "해머스트렝스 아이소 래터럴 로우 로우",
+    "shortName": "해머 로우 로우",
+    "catalog": {"primary": ["광배"], "secondary": ["등", "이두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Hammer Strength Plate-Loaded ISO-Lateral Low Row", "해머 로우로우"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-hs-iso-lateral-high-row",
+    "name": "해머스트렝스 아이소 래터럴 하이 로우",
+    "shortName": "해머 하이 로우",
+    "catalog": {"primary": ["광배"], "secondary": ["등", "이두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Hammer Strength Plate-Loaded ISO-Lateral High Row", "해머 하이로우"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-hs-iso-lateral-dy-row",
+    "name": "해머스트렝스 아이소 래터럴 DY 로우",
+    "shortName": "해머 DY 로우",
+    "catalog": {"primary": ["광배"], "secondary": ["등", "이두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Hammer Strength Plate-Loaded ISO-Lateral D.Y. Row", "해머 디와이 로우"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-hs-iso-lateral-leg-extension",
+    "name": "해머스트렝스 아이소 래터럴 레그 익스텐션",
+    "shortName": "해머 레그 익스텐션",
+    "catalog": {"primary": ["대퇴사두"], "mechanic": "isolation", "equipment": "머신", "difficulty": "중급", "aliases": ["Hammer Strength Plate-Loaded ISO-Lateral Leg Extension"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-hs-iso-lateral-kneeling-leg-curl",
+    "name": "해머스트렝스 아이소 래터럴 닐링 레그컬",
+    "shortName": "해머 닐링 레그컬",
+    "catalog": {"primary": ["햄스트링"], "mechanic": "isolation", "equipment": "머신", "difficulty": "중급", "aliases": ["Hammer Strength Plate-Loaded ISO-Lateral Kneeling Leg Curl"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-hs-hack-squat",
+    "name": "해머스트렝스 핵 스쿼트",
+    "shortName": "해머 핵 스쿼트",
+    "catalog": {"primary": ["대퇴사두"], "secondary": ["둔근", "내전근"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Hammer Strength Plate-Loaded Hack Squat"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-hs-linear-leg-press",
+    "name": "해머스트렝스 리니어 레그프레스",
+    "shortName": "해머 레그프레스",
+    "catalog": {"primary": ["대퇴사두"], "secondary": ["둔근", "내전근"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Hammer Strength Plate-Loaded Linear Leg Press"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-panatta-super-lat-pulldown-circular",
+    "name": "판타 슈퍼 랫풀다운 서큘러",
+    "shortName": "판타 랫풀다운",
+    "catalog": {"primary": ["광배"], "secondary": ["이두", "등"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Panatta Super Lat Pulldown Circular"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-panatta-super-rowing",
+    "name": "판타 슈퍼 로잉",
+    "shortName": "판타 슈퍼 로잉",
+    "catalog": {"primary": ["등"], "secondary": ["승모근", "광배", "이두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Panatta Super Rowing"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-panatta-super-low-row",
+    "name": "판타 슈퍼 로우 로우",
+    "shortName": "판타 로우 로우",
+    "catalog": {"primary": ["광배"], "secondary": ["등", "이두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Panatta Super Low Row"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-panatta-super-high-row",
+    "name": "판타 슈퍼 하이 로우",
+    "shortName": "판타 하이 로우",
+    "catalog": {"primary": ["광배"], "secondary": ["등", "이두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Panatta Super High Row"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-panatta-super-pullover",
+    "name": "판타 슈퍼 풀오버 머신",
+    "shortName": "판타 풀오버",
+    "catalog": {"primary": ["광배"], "mechanic": "isolation", "equipment": "머신", "difficulty": "중급", "aliases": ["Panatta Super Pullover Machine", "풀오버 머신"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-tg-pure-chest-press",
+    "name": "테크노짐 퓨어 스트렝스 체스트프레스",
+    "shortName": "테크노짐 체스트프레스",
+    "catalog": {"primary": ["가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Technogym Pure Strength Chest Press"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-tg-pure-incline-chest-press",
+    "name": "테크노짐 퓨어 스트렝스 인클라인 체스트프레스",
+    "shortName": "테크노짐 인클라인 프레스",
+    "catalog": {"primary": ["가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Technogym Pure Strength Incline Chest Press"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-tg-pure-row",
+    "name": "테크노짐 퓨어 스트렝스 로우",
+    "shortName": "테크노짐 로우",
+    "catalog": {"primary": ["등"], "secondary": ["광배", "이두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Technogym Pure Strength Row"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-tg-pure-shoulder-press",
+    "name": "테크노짐 퓨어 스트렝스 숄더프레스",
+    "shortName": "테크노짐 숄더프레스",
+    "catalog": {"primary": ["어깨"], "secondary": ["삼두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Technogym Pure Strength Shoulder Press"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-gym80-pendulum-squat",
+    "name": "짐80 퓨어 크래프트 펜듈럼 스쿼트",
+    "shortName": "짐80 펜듈럼 스쿼트",
+    "catalog": {"primary": ["대퇴사두"], "secondary": ["둔근"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["gym80 Pure Kraft Pendulum Squat"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-gym80-45-linear-leg-press",
+    "name": "짐80 퓨어 크래프트 45도 리니어 레그프레스",
+    "shortName": "짐80 레그프레스",
+    "catalog": {"primary": ["대퇴사두"], "secondary": ["둔근", "내전근"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["gym80 Pure Kraft 45 Degrees Linear Leg Press"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-gym80-leg-extension",
+    "name": "짐80 퓨어 크래프트 레그 익스텐션",
+    "shortName": "짐80 레그 익스텐션",
+    "catalog": {"primary": ["대퇴사두"], "mechanic": "isolation", "equipment": "머신", "difficulty": "중급", "aliases": ["gym80 Pure Kraft Leg Extension"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-nautilus-leverage-incline-press",
+    "name": "너틸러스 레버리지 인클라인 프레스",
+    "shortName": "너틸러스 인클라인 프레스",
+    "catalog": {"primary": ["가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Nautilus Leverage Incline Press"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-nautilus-incline-lever-row",
+    "name": "너틸러스 레버리지 인클라인 레버 로우",
+    "shortName": "너틸러스 인클라인 로우",
+    "catalog": {"primary": ["등"], "secondary": ["광배", "이두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Nautilus Leverage Incline Lever Row"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-nautilus-leverage-low-row",
+    "name": "너틸러스 레버리지 로우 로우",
+    "shortName": "너틸러스 로우 로우",
+    "catalog": {"primary": ["광배"], "secondary": ["등", "이두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Nautilus Leverage Low Row"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-precor-incline-lever-row",
+    "name": "프리코어 디스커버리 인클라인 레버 로우",
+    "shortName": "프리코어 인클라인 로우",
+    "catalog": {"primary": ["등"], "secondary": ["광배", "이두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Precor Discovery Plate Loaded Incline Lever Row"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-precor-low-row",
+    "name": "프리코어 디스커버리 로우 로우",
+    "shortName": "프리코어 로우 로우",
+    "catalog": {"primary": ["광배"], "secondary": ["등", "이두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Precor Discovery Plate Loaded Low Row"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-matrix-magnum-hack-squat",
+    "name": "매트릭스 매그넘 핵 스쿼트",
+    "shortName": "매트릭스 핵 스쿼트",
+    "catalog": {"primary": ["대퇴사두"], "secondary": ["둔근", "내전근"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Matrix Magnum Hack Squat"]},
+    "cueTip": ""
+  },
+  {
+    "id": "iwaedeul-matrix-magnum-incline-bench-press",
+    "name": "매트릭스 매그넘 인클라인 벤치프레스",
+    "shortName": "매트릭스 인클라인 프레스",
+    "catalog": {"primary": ["가슴"], "secondary": ["어깨", "삼두"], "mechanic": "compound", "equipment": "머신", "difficulty": "중급", "aliases": ["Matrix Magnum Incline Bench Press"]},
     "cueTip": ""
   }
 ]

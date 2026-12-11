@@ -129,3 +129,57 @@
 6. 운동 중 카드: 보상작용 칩·직접 입력·반복 경고, 감각 0~3 버튼, '감각 저하로 이전 무게 권장'·'다음 무게 회복 검토' 줄이 없다. 컨디션 › 통증 표시·통증 메모가 정상. 운동 종료 요약에 보상작용 구역이 없다.
 7. 홈: 보상작용 배너가 없고, Phase 1에서 Phase 전환 배너가 뜨지 않는다.
 8. **옛 기록이 있는 기기에서 업데이트 후:** 보상작용·감각 점수가 적힌 지난 세션이 기록 상세에서 열리고, 로그인 동기화가 정상이다(옛 값은 무시).
+
+## 운동 목록 데이터 보강 (2026-12-11 사람 요청)
+
+복합·고립 표시, 부위 정확도, 빠진 종목, 회사별 머신, 모든 종목의 한국어·영어 대표 이름과 별칭. 출처·근거 표는 `src/data/exercise-library.sources.md` "v2.9 보강".
+
+### 범위 표
+
+| 파일 | 바뀐 것 |
+|---|---|
+| `src/data/exercise-library.json` | 727종목: 한국어 이름(671개 새로), `aliases` 첫 항목 = 영어 원문 이름, 별칭 추가, `mechanic`, 부위 수정 |
+| `src/data/exercises.json` · `exercise-library-additions.json` | 기존 42종목에 영어 대표 이름·`mechanic`·별칭. 새 일반 종목 15 + 회사별 머신 34 |
+| `src/core/types.ts` | `ExerciseCatalogDetails.mechanic?: 'compound' \| 'isolation'` |
+| `src/core/managedCatalog.ts` | 서버 관리 카탈로그 행이 `mechanic`을 잃지 않는다(없으면 번들 값, 범위 밖 값은 버림) |
+| `src/core/seed.ts` | JSON 타입 좁히기만 |
+| `src/db/records.ts` | `installExerciseLibrary`: 카탈로그 없는 행만 채우던 것을 **이름·짧은 이름·카탈로그가 번들과 다른 번들 행을 새 판으로 맞추기**로. 내 종목(`custom`)은 그대로 |
+| 테스트 | `src/core/exerciseCatalogData.test.ts`(새, 21개), `src/db/records.test.ts`(+3), `src/core/routineText.test.ts`(1개 고침) |
+
+| 수치 | 전 | 후 |
+|---|---|---|
+| 번들 근력 종목(유산소 제외) | 769 | 818 (새 일반 15 · 회사별 34) |
+| `mechanic` 채움 | 0 | 816 (비움 2: 정적 버티기·팔 드릴) |
+| 원본 `mechanic`을 고친 종목 | — | 25 |
+| 부위 수정 | — | 32종목 |
+
+### 판단
+
+- **영어 대표 이름 칸:** 새 칸 대신 `aliases` 첫 항목으로 정했다(라이브러리는 이미 원문 이름이 첫 항목이었다).
+- **회사별 머신 ↔ 일반 종목 연결(`variantOf`):** 만들지 않았다. 읽는 기능이 없고, 일반 동작 이름은 별칭으로 검색된다. 대체 후보(`substitutes`)는 시작 무게 계수가 필요해 근거 없이 채우지 않았다.
+- **기존 기기 갱신:** 번들 행은 사용자가 고칠 수 없으므로(`writeCustomExercise`가 `custom`만 받는다) 번들과 다르면 새 판으로 덮는다. 서버 관리 카탈로그 행은 읽을 때 위에 얹히므로(`mergeExerciseCatalog`) 그대로 이긴다.
+- **보이는 중복(손대지 않음):** `library-bodyweight-squat`↔`iwaedeul-bodyweight-squat`, `library-inverted-row`↔`iwaedeul-inverted-row`, `library-cable-rear-delt-fly`↔`cable-rear-delt-fly`, `library-straight-arm-pulldown`↔`arm-pulldown`, `library-butterfly`↔`pec-deck-fly`. 숨기면 목록 동작이 바뀌어 사람 결정으로 넘긴다.
+
+### 테스트 ↔ 요구
+
+| 요구 | 테스트 |
+|---|---|
+| 모든 종목에 primary·부위 이름이 앱 목록 안·id 중복 없음 | `exerciseCatalogData.test.ts` "번들 카탈로그 데이터" |
+| mechanic 값 범위 | 같은 묶음 "mechanic은 compound·isolation 둘뿐…" |
+| 한국어·영어 대표 이름 | "모든 근력 종목은 한국어 대표 이름과 영어 대표 이름…" |
+| 회사별 머신은 별개 종목 | "회사별 머신은 일반 종목과 다른 id의 머신 종목…" |
+| 부위 수정 | "부위 수정" 묶음 3개 |
+| 검색(한국어·영어·줄임말) | "새 종목 검색" 12개 |
+| 기존 기기에 새 목록이 들어감 · 내 종목을 덮지 않음 | `records.test.ts` "v2.9 운동 목록 보강 — 기존 기기 갱신" 3개 |
+| 서버 관리 행의 mechanic | "서버 관리 카탈로그 행의 mechanic" |
+
+수정표 밖: `routineText.test.ts` "저장된 영어 이름을 읽을 때 한국어로 바꾼 카탈로그(기기)에서도 33개 모두 exact다" — 번들 JSON 이름이 한국어가 돼 옛 기기 행을 JSON에서 꺼낼 수 없다. 영어 원문(`aliases` 첫 항목)으로 흉내 내고, 읽을 때 한국어로 바꾸는 종목만 그 행으로 둔다(나머지는 `installExerciseLibrary`가 새 판으로 맞춘다).
+
+### 결함 복원
+
+| 되살린 결함 | 실패한 테스트 | 원상복구 |
+|---|---|---|
+| 갱신 조건을 옛 "카탈로그 없을 때만"으로 | 옛 판 번들 행을 새 판으로 맞추고… | `cmp` 같음 |
+| 갱신에서 `!current.custom` 뺌 | 번들 id를 가진 내 종목(custom)은… | `cmp` 같음 |
+| `managedExercise`의 mechanic 줄 뺌 | 서버 행에 없으면 번들 값을 이어받고… | `cmp` 같음 |
+| 바벨 스쿼트 보조근에 햄스트링 되살림 | 스쿼트·레그프레스 계열에 햄스트링 보조를 두지 않고… | `cmp` 같음 |
