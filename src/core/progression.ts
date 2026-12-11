@@ -60,6 +60,8 @@ const MIN_REP_SPAN = 2
 // 근거 있는 값: 한 번에 올리는 폭은 지금 무게의 2~10%(ACSM 2009) — 위쪽 끝을 쓴다. 감량 폭도 같은 크기
 const MAX_STEP_RATIO = 0.1
 const DOWN_RATIO = 0.1
+// 사람 결정(2026-12-11), 근거 Schoenfeld 2016(세트 사이 3분이 1분보다 근비대·근력이 컸다): 세트 사이 쉰 시간의 중앙값이 이보다 짧으면 휴식 안내를 붙인다
+const SHORT_REST_SEC = 120
 
 export interface ProgressionSuggestion {
   recordKey: string
@@ -93,7 +95,8 @@ export type HoldReason =
   | { kind: 'finding'; record: number } // 무게 찾기 구간 (그 종목 n회째)
   | { kind: 'confirm'; reps: number[] } // 고립 종목, 초보 구간 뒤 — 한 번 더 채우면 제안
   | { kind: 'reps-first'; reps: number[]; to: number } // 1단위가 지금 무게의 10% 초과 — 횟수 먼저
-  | { kind: 'short'; reps: number[]; repMin: number } // 작업 세트 절반 이상이 repMin 미만 (1회)
+  /** 작업 세트 절반 이상이 repMin 미만 (1회) — 같은 무게로 회차별 목표 min(지난 횟수 + 1, repMax). 쉰 시간이 짧았으면 shortRest */
+  | { kind: 'short'; reps: number[]; repMin: number; targets: number[]; shortRest?: true }
 
 /** 증량 근거 — 문구가 고른다 */
 export type UpBasis = 'finding' | 'novice' | 'compound' | 'isolation'
@@ -120,6 +123,19 @@ export function entryJudgesByRir(routine: RoutineTemplate, session: Session, rec
 
 const topWeight = (sets: SetRef[]) => Math.max(...sets.map((s) => s.weight))
 const allReach = (sets: SetRef[], reps: number) => sets.length > 0 && sets.every((s) => s.reps >= reps)
+
+/** 세트 사이 쉰 시간(doneAt 간격)의 중앙값이 SHORT_REST_SEC 미만인가. 간격을 하나도 못 재면 false */
+export function restWasShort(sets: { doneAt?: string }[]): boolean {
+  const gaps = sets.slice(1).flatMap((s, i) => {
+    const prev = sets[i].doneAt
+    const gap = s.doneAt && prev ? (Date.parse(s.doneAt) - Date.parse(prev)) / 1000 : NaN
+    return Number.isFinite(gap) && gap >= 0 ? [gap] : []
+  }).sort((a, b) => a - b)
+  if (gaps.length === 0) return false
+  const mid = gaps.length >> 1
+  const median = gaps.length % 2 ? gaps[mid] : (gaps[mid - 1] + gaps[mid]) / 2
+  return median < SHORT_REST_SEC
+}
 
 /** 작업 세트 절반 이상이 repMin 미만인가. 마지막 세트 하나가 repMin보다 1회 모자란 것은 세지 않는다 */
 export function missedRepMin(sets: SetRef[], repMin: number): boolean {
@@ -158,7 +174,7 @@ function downWeight(from: number, previous: PastRecord[], repMin: number, scale:
 export function judgeProgression(args: {
   routine: RoutineTemplate
   routineExercise: RoutineExercise
-  sets: SetRef[] // doneSets 결과 (워밍업 제외)
+  sets: (SetRef & { doneAt?: string })[] // doneSets 결과 (워밍업 제외). doneAt은 쉰 시간 안내에만 쓴다
   /** 이 종목의 지난 기록, 판정 세션 바로 앞 것부터. 길이 + 1이 판정 세션의 회차다 */
   previous: PastRecord[]
   /** 복합 운동인가 — 없으면 줄의 종목으로 `isCompoundExercise` */
@@ -192,7 +208,8 @@ export function judgeProgression(args: {
       const twice = !args.rxChanged && last !== undefined && last.mode === 'normal' && missedRepMin(last.sets, repMin)
       const to = twice ? downWeight(from, previous, repMin, scale) : undefined
       if (to !== undefined) return { kind: 'down', from, to, repMin }
-      return { kind: 'hold', from, reason: { kind: 'short', reps, repMin } }
+      const targets = reps.map((r) => Math.min(r + 1, repMax))
+      return { kind: 'hold', from, reason: { kind: 'short', reps, repMin, targets, ...(restWasShort(sets) ? { shortRest: true as const } : {}) } }
     }
     const reached = sets.filter((s) => s.reps >= repMax).length
     return { kind: 'hold', from, reason: { kind: 'reps', reached, total: sets.length, repMax } }
@@ -264,7 +281,7 @@ export function holdReasonText(reason: HoldReason, inverse = false): string {
     case 'reps-first':
       return `지난번 모든 세트 ${repsText(reason.reps)} 했어요. 한 단계(${kgText(reason.to, inverse)})는 지금 무게의 10%가 넘어서, 횟수를 1~2회 더 쌓아 보세요`
     case 'short':
-      return `지난번 ${reason.reps.join('·')}회로 ${reason.repMin}회에 못 미쳤어요. 같은 무게로 횟수를 쌓아볼까요?`
+      return `지난번 ${reason.reps.join('·')}회 → 다음엔 ${reason.targets.join('·')}회 목표. 같은 무게로 해볼까요?${reason.shortRest ? ' 쉬는 시간을 2~3분으로 늘리면 횟수가 더 나와요' : ''}`
     case 'mode':
       return '보통 세션에서 증량 검토'
     case 'rir':

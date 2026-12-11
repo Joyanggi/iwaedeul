@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   holdReasonText,
   judgeProgression,
+  progressionVerdicts,
+  restWasShort,
   missedRepMin,
   NOVICE_RECORDS,
   pastRecords,
@@ -13,7 +15,9 @@ import {
   type ProgressionVerdict,
 } from './progression'
 import { isCompoundExercise } from './plans'
-import { completedSession, ROUTINE } from './testFixtures'
+import { routineExerciseOfEntry } from './derive'
+import { buildPrefill } from './prefill'
+import { completedSession, maturedHistory, ROUTINE } from './testFixtures'
 import type { RoutineExercise, SessionMode } from './types'
 import type { WeightScale } from './weightScale'
 
@@ -138,7 +142,7 @@ describe('공통 — 미달·감량', () => {
     expect(missedRepMin([], 8)).toBe(false)
   })
   it('1회 미달은 감량 없이 유지', () => {
-    expect(judge(S(60, [8, 7, 6]), MATURE)).toEqual({ kind: 'hold', from: 60, reason: { kind: 'short', reps: [8, 7, 6], repMin: 8 } })
+    expect(judge(S(60, [8, 7, 6]), MATURE)).toEqual({ kind: 'hold', from: 60, reason: { kind: 'short', reps: [8, 7, 6], repMin: 8, targets: [9, 8, 7] } })
   })
   it('미달이 아니면 지금 문구(반복 상단 미달)', () => {
     expect(judge(S(60, [10, 9, 7]), [{ sets: S(60, [6, 6, 6]), mode: 'normal' }, ...MATURE])).toMatchObject({ kind: 'hold', reason: { kind: 'reps', reached: 0 } })
@@ -226,11 +230,57 @@ describe('문구 — 근거 + 제안 + 선택권, "실패"·"~해야" 없음', (
   it('새 문구 어디에도 "실패"·"해야"가 없다', () => {
     const verdicts: ProgressionVerdict[] = [
       ...(['finding', 'confirm', 'reps-first', 'short'] as const).map((kind): ProgressionVerdict => ({
-        kind: 'hold', from: 60, reason: { kind, record: 1, reps: [8, 7, 6], to: 62.5, repMin: 8 } as unknown as HoldReason,
+        kind: 'hold', from: 60, reason: { kind, record: 1, reps: [8, 7, 6], to: 62.5, repMin: 8, targets: [8, 8, 7], shortRest: true } as unknown as HoldReason,
       })),
       { kind: 'down', from: 60, to: 55, repMin: 8 },
       ...(['finding', 'novice', 'compound', 'isolation'] as const).map((basis): ProgressionVerdict => ({ kind: 'up', from: 60, to: 62.5, basis, steps: 1, reps: [12] })),
     ]
     for (const v of verdicts) for (const inverse of [false, true]) expect(verdictText(v, inverse)).not.toMatch(/실패|해야/)
+  })
+})
+
+describe('재제안 — 새 무게에서 1회 미달이면 같은 무게로 회차별 목표 (v2.9 ⓪c)', () => {
+  it('회차별 목표는 min(지난 횟수 + 1, repMax), 프리필 무게·횟수는 그대로다', () => {
+    const prev = [{ sets: S(57.5, [12, 12, 12]), mode: 'normal' as const }, ...MATURE]
+    expect(judge(S(60, [8, 7, 6]), prev)).toMatchObject({ kind: 'hold', reason: { kind: 'short', targets: [9, 8, 7] } })
+    expect(judgeProgression({ routine: ROUTINE, routineExercise: line({ repMin: 8, repMax: 10 }), sets: S(60, [10, 7, 6, 6]), previous: prev, scale: STEP }))
+      .toMatchObject({ reason: { kind: 'short', targets: [10, 8, 7, 7] } })
+  })
+  it('문구: 지난 회차 → 목표, 같은 무게 선택권. 쉰 시간이 짧았으면 휴식 안내를 붙인다(줄이라는 말은 없다)', () => {
+    expect(holdReasonText({ kind: 'short', reps: [8, 7, 6], repMin: 8, targets: [8, 8, 7] })).toBe('지난번 8·7·6회 → 다음엔 8·8·7회 목표. 같은 무게로 해볼까요?')
+    expect(holdReasonText({ kind: 'short', reps: [8, 7, 6], repMin: 8, targets: [9, 8, 7], shortRest: true }))
+      .toBe('지난번 8·7·6회 → 다음엔 9·8·7회 목표. 같은 무게로 해볼까요? 쉬는 시간을 2~3분으로 늘리면 횟수가 더 나와요')
+  })
+  const at = (secs: number[]) => {
+    let t = Date.parse('2026-11-05T18:00:00.000Z')
+    return [{ doneAt: new Date(t).toISOString() }, ...secs.map((g) => ({ doneAt: new Date((t += g * 1000)).toISOString() }))]
+  }
+  it('쉰 시간은 세트 사이 doneAt 간격의 중앙값 — 120초 미만이면 짧다(경계 120은 짧지 않다)', () => {
+    expect(restWasShort(at([60, 90]))).toBe(true) // 중앙값 75
+    expect(restWasShort(at([60, 180, 200]))).toBe(false) // 중앙값 180
+    expect(restWasShort(at([100, 300, 90]))).toBe(true) // 중앙값 100
+    expect(restWasShort(at([119, 121]))).toBe(false) // 짝수 개는 가운데 둘의 평균 = 120
+    expect(restWasShort(at([118, 121]))).toBe(true) // 119.5
+    expect(restWasShort(at([]))).toBe(false)
+    expect(restWasShort([{}, {}, {}])).toBe(false) // doneAt이 없으면 재지 않는다
+    expect(restWasShort([{ doneAt: 'x' }, { doneAt: '2026-11-05T18:00:00.000Z' }])).toBe(false)
+  })
+  it('세션 요약(progressionVerdicts)과 프리필(lastVerdict)이 같은 기록에서 같은 재제안을 낸다', () => {
+    const base = completedSession({ dayId: 'd1', date: '2026-11-25', fullReps: true, weight: 40 })
+    const key = base.entries[0].recordKey
+    const routineExercise = routineExerciseOfEntry(ROUTINE, base.entries[0], 'd1')!
+    const m = routineExercise.repMin
+    let t = Date.parse('2026-11-25T18:00:00.000Z')
+    const last = {
+      ...base, id: 'short',
+      entries: base.entries.map((e) => e.recordKey !== key ? e : {
+        ...e, sets: e.sets.map((x, i) => ({ ...x, weight: 42.5, reps: [m, m - 1, m - 2, m - 2][i] ?? m - 2, doneAt: new Date((t += 60_000)).toISOString() })),
+      }),
+    }
+    const sessions = [last, ...maturedHistory(base).slice(1)]
+    const fromSummary = progressionVerdicts(last, ROUTINE, sessions).get(key)
+    const fromPrefill = buildPrefill({ sessions, routine: ROUTINE, recordKey: key, routineExercise }).lastVerdict
+    expect(fromSummary).toMatchObject({ kind: 'hold', from: 42.5, reason: { kind: 'short', shortRest: true } })
+    expect(fromPrefill).toEqual(fromSummary)
   })
 })

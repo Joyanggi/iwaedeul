@@ -216,7 +216,8 @@ export function buildPrefill(args: {
   const lastVerdict = judgeProgression({
     routine,
     routineExercise,
-    sets: lastSets,
+    // doneAt까지 넘긴다 — 미달 안내의 쉰 시간을 잰다(판정은 무게·반복·RIR만 본다)
+    sets: lastEntry ? doneSets(lastEntry) : [],
     // 회차는 이 종목(recordKey)의 완료 기록 수다 — 직전 세션 앞의 것들
     previous: history[0] ? pastRecords(sessions, history[0], recordKey) : [],
     compound: isCompoundExercise(parseRecordKey(recordKey).exerciseId),
