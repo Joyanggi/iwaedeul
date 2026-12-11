@@ -1,7 +1,7 @@
 import type { BackupTables } from '../core/backup'
 import { todayLocal } from '../core/dates'
 import { findDay } from '../core/derive'
-import { judgesByRir } from '../core/progression'
+import { judgesByRir, progressionHintsOn } from '../core/progression'
 import { buildRoutineBundle, pickActiveRoutine, settingValue } from '../core/readModel'
 import { applyReturnPreference, readReturnPreference } from '../core/returnPreference'
 import { buildSession } from '../core/sessionFactory'
@@ -31,6 +31,7 @@ export function startWorkout(tables: BackupTables, dayId: string, deload: boolea
     startWeightPctBW: (id) => catalog.get(id)?.startWeightPctBW,
     allowsZeroWeight: (id) => catalog.get(id)?.allowZeroWeight === true,
     preventPrefillIncrease: (line) => judgesByRir(routine, line),
+    hints: progressionHintsOn(tables.settings),
   })
   return startSession(session)
 }

@@ -16,7 +16,7 @@ import { hasDietRecord, summarizeDietDay } from '../core/diet'
 import { PERSONAL_DIET_PLAN } from '../core/dietMeals'
 import { completedEntryCardio } from '../core/cardio'
 import { completedSessions, doneSetsAll, findDayForRecord } from '../core/derive'
-import { entryJudgesByRir, progressionSuggestions } from '../core/progression'
+import { entryJudgesByRir, progressionHintsOn, progressionSuggestions } from '../core/progression'
 import { buildDietData, buildRoutineBundle, exerciseLabel, pickActiveRoutine, pickOpenSession, settingValue } from '../core/readModel'
 import { applyReturnPreference, readReturnPreference } from '../core/returnPreference'
 import { returnStepText } from '../core/setPlan'
@@ -108,7 +108,8 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const lastDone = dayLastDone(sessions, routine, today)
   const weekly = isWeeklyRoutine(routine)
   // 주차형은 다음 주에 같은 종목의 목표 반복이 달라 지난 세션 기준의 증량 제안이 맞지 않는다 — 배너를 숨긴다 (WK5가 무게를 제안한다)
-  const progressions = last && !weekly
+  // 설정 "증량·감량 제안"을 끄면 배너도 없다 (v2.9 ⓪c)
+  const progressions = last && !weekly && progressionHintsOn(settings)
     ? progressionSuggestions(last, routine, sessions, buildScaleMap(exerciseSettings, routine.rules.weightIncrementKg), bundle.catalog)
     : []
   const volume = muscleBars(sessions, routine, today)

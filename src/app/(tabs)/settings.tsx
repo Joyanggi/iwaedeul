@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router'
 import { Alert, Switch, View } from 'react-native'
 import { BAR_OPTIONS_KG, PLATE_BAR_KEY, PLATE_KINDS_KEY, PLATES_KG, readPlateSetup } from '../../core/plates'
+import { PROGRESSION_HINTS_KEY, progressionHintsOn } from '../../core/progression'
 import { pickActiveRoutine, settingValue } from '../../core/readModel'
 import { readReturnPreference, RETURN_PROFILE_KEY, RETURN_RECOMMENDATIONS_KEY, returnProfiles } from '../../core/returnPreference'
 import { HealthPanel } from '../../settings/HealthPanel'
@@ -38,7 +39,8 @@ export default function SettingsScreen() {
   return <Screen title="설정">
     <AccountPanel />
     <Section title="운동">
-      <ListRow title="루틴 관리" description={routine?.name} icon="routine" divider={false} onPress={() => router.push('/routines')} />
+      <ListRow title="루틴 관리" description={routine?.name} icon="routine" onPress={() => router.push('/routines')} />
+      {toggle('증량·감량 제안', progressionHintsOn(settings), (v) => set(PROGRESSION_HINTS_KEY, v), false)}
     </Section>
     <HabitRemindersPanel />
     <Section title="화면 테마">

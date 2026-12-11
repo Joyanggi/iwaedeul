@@ -41,6 +41,8 @@ export function buildSession(args: {
   /** 이 줄은 프리필이 무게를 올리지 않는다 — RIR 줄은 사람이 기구 단위로 올린다(PLAN v2.7 5.3) */
   preventPrefillIncrease?: (exercise: RoutineExercise) => boolean
   returnStep?: ReturnProtocolStep
+  /** 설정 "증량·감량 제안"(v2.9 ⓪c). false면 프리필이 지난 기록을 그대로 채운다 */
+  hints?: boolean
   /** 표시 무게가 클수록 쉬운 종목 (T8 어시스티드) — 프리필 기준 기록 비교 방향이 반대다 */
   isInverse?: (recordKey: string) => boolean
   /**
@@ -86,6 +88,7 @@ export function buildSession(args: {
         // WK5. 세션 생성 경로만 Day를 넘겨 e1RM 제안을 켠다
         day,
         allowZeroWeight: args.allowsZeroWeight?.(routineExercise.exerciseId),
+        hints: args.hints,
       })
       prefills.set(recordKey, prefill)
 

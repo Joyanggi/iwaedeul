@@ -14,7 +14,7 @@ import { exerciseHistory } from '../core/history'
 import { lastNote } from '../core/noteHistory'
 import { hasPain, lastPainChipText } from '../core/pain'
 import { buildPrefill } from '../core/prefill'
-import { verdictText } from '../core/progression'
+import { progressionHintsOn, verdictText } from '../core/progression'
 import { buildRoutineBundle, exerciseLabel, pickOpenSession, settingValue } from '../core/readModel'
 import { applyAddExercise, applyAddSet, applyCardio, applyEditSet, applyPain, applyPatchSet, applyRemoveSet, applySensoryNote, applySkipped, applySubstitute, applyToggleDone } from '../core/sessionOps'
 import { partialEntries, resolveSessionAdjust, returnRepsFor, returnWeightFor, sessionAdjustText, sessionReturnRirText, sessionSetPlan } from '../core/setPlan'
@@ -331,6 +331,7 @@ export default function WorkoutScreen() {
     const scale = scaleFor(scales, key, defaultStep)
     const prefill = line && shownRoutine ? buildPrefill({
       sessions: tables?.sessions ?? [], routine: shownRoutine, recordKey: key, routineExercise: line, scales, inverse,
+      hints: progressionHintsOn(tables?.settings ?? []),
     }) : undefined
     const pain = lastPainChipText(prefill?.lastPain, prefill?.lastVerdict, workout.mode)
     const bodyWeightKg = settingValue<number | undefined>(tables?.settings ?? [], 'bodyWeightKg', undefined)
@@ -541,7 +542,7 @@ export default function WorkoutScreen() {
       <Section><Panel>{sessionDetails}</Panel></Section>
       <Button title="운동 버리기" variant="destructive" onPress={discard} />
     </PageSheet>}
-    {editing && shownRoutine && workSetCount > 0 && <WorkoutSummary session={workout} sessions={tables.sessions} routine={shownRoutine} catalog={catalog} scales={scales} />}
+    {editing && shownRoutine && workSetCount > 0 && <WorkoutSummary session={workout} sessions={tables.sessions} routine={shownRoutine} catalog={catalog} scales={scales} hints={progressionHintsOn(tables.settings)} />}
     {editing && <Section><Collapsible title={workout.cardio ? '운동 메모와 이전 유산소 기록' : '운동 메모'}><Panel>
       {adjustment && <Text variant="footnote" tone="secondary">{adjustment}</Text>}
       {sessionDetails}

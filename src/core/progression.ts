@@ -7,6 +7,7 @@ import type {
   Session,
   SessionEntry,
   SessionMode,
+  SettingRow,
 } from './types'
 import { completedSessions, doneSets, routineExerciseOfEntry } from './derive'
 import { isWeeklyRoutine } from './weekly'
@@ -62,6 +63,10 @@ const MAX_STEP_RATIO = 0.1
 const DOWN_RATIO = 0.1
 // 사람 결정(2026-12-11), 근거 Schoenfeld 2016(세트 사이 3분이 1분보다 근비대·근력이 컸다): 세트 사이 쉰 시간의 중앙값이 이보다 짧으면 휴식 안내를 붙인다
 const SHORT_REST_SEC = 120
+
+/** 설정 "증량·감량 제안" (v2.9 ⓪c, 기본 켬). 끄면 제안 문구·프리필 증감이 없고 지난 기록을 그대로 채운다 */
+export const PROGRESSION_HINTS_KEY = 'progressionHints'
+export const progressionHintsOn = (settings: SettingRow[]) => settings.find((row) => row.key === PROGRESSION_HINTS_KEY)?.value !== false
 
 export interface ProgressionSuggestion {
   recordKey: string

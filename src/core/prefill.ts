@@ -172,6 +172,8 @@ export function buildPrefill(args: {
   day?: RoutineDay
   /** WK5. 맨몸 종목(기록 무게가 더한 무게라 e1RM이 맞지 않는다) */
   allowZeroWeight?: boolean
+  /** 설정 "증량·감량 제안"(v2.9 ⓪c). false면 판정·증감 없이 지난 기록만 채운다 */
+  hints?: boolean
 }): RecordPrefill {
   const {
     sessions,
@@ -184,6 +186,7 @@ export function buildPrefill(args: {
     startWeightPctBW,
     day,
     allowZeroWeight = false,
+    hints = true,
   } = args
   const history = sessionsForRecord(sessions, recordKey)
   const recent = history.slice(0, RECENT_SESSIONS_FOR_PREFILL)
@@ -213,7 +216,7 @@ export function buildPrefill(args: {
 
   const trail = painTrail(sessions, recordKey)
   const lastLine = history[0] && lastEntry && isWeeklyRoutine(routine) ? routineExerciseOfEntry(routine, lastEntry, history[0].dayId) : undefined
-  const lastVerdict = judgeProgression({
+  const lastVerdict = !hints ? undefined : judgeProgression({
     routine,
     routineExercise,
     // doneAt까지 넘긴다 — 미달 안내의 쉰 시간을 잰다(판정은 무게·반복·RIR만 본다)

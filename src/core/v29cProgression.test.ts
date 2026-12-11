@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   holdReasonText,
   judgeProgression,
+  progressionHintsOn,
   progressionVerdicts,
+  PROGRESSION_HINTS_KEY,
   restWasShort,
   missedRepMin,
   NOVICE_RECORDS,
@@ -17,6 +19,8 @@ import {
 import { isCompoundExercise } from './plans'
 import { routineExerciseOfEntry } from './derive'
 import { buildPrefill } from './prefill'
+import { buildSession } from './sessionFactory'
+import { stripComments } from './sourceScan'
 import { completedSession, maturedHistory, ROUTINE } from './testFixtures'
 import type { RoutineExercise, SessionMode } from './types'
 import type { WeightScale } from './weightScale'
@@ -282,5 +286,48 @@ describe('재제안 — 새 무게에서 1회 미달이면 같은 무게로 회�
     const fromPrefill = buildPrefill({ sessions, routine: ROUTINE, recordKey: key, routineExercise }).lastVerdict
     expect(fromSummary).toMatchObject({ kind: 'hold', from: 42.5, reason: { kind: 'short', shortRest: true } })
     expect(fromPrefill).toEqual(fromSummary)
+  })
+})
+
+describe('설정 "증량·감량 제안" (v2.9 ⓪c)', () => {
+  it('기본은 켬 — false로 저장했을 때만 끈다', () => {
+    expect(PROGRESSION_HINTS_KEY).toBe('progressionHints')
+    expect(progressionHintsOn([])).toBe(true)
+    expect(progressionHintsOn([{ key: PROGRESSION_HINTS_KEY, value: true }])).toBe(true)
+    expect(progressionHintsOn([{ key: PROGRESSION_HINTS_KEY, value: false }])).toBe(false)
+  })
+  const day = ROUTINE.days.find((d) => d.id === 'd1')!
+  const start = (sessions: ReturnType<typeof maturedHistory>, hints?: boolean) =>
+    buildSession({ routine: ROUTINE, day, mode: 'normal', sessions, today: '2026-11-27', sessionId: 'n', ...(hints === undefined ? {} : { hints }) })
+  it('끄면 증량 프리필·판정 문구가 없고 지난 기록을 그대로 채운다', () => {
+    const sessions = maturedHistory(completedSession({ dayId: 'd1', date: '2026-11-25', fullReps: true, weight: 40 }))
+    const on = start(sessions)
+    const off = start(sessions, false)
+    const key = sessions[0].entries[0].recordKey
+    expect(on.prefills.get(key)?.progression).toEqual({ from: 40, to: 42.5 })
+    expect(on.session.entries[0].sets[0].weight).toBe(42.5)
+    expect(off.prefills.get(key)?.progression).toBeUndefined()
+    expect(off.prefills.get(key)?.lastVerdict).toBeUndefined()
+    expect(off.session.entries[0].sets.map((x) => [x.weight, x.reps])).toEqual(sessions[0].entries[0].sets.map((x) => [x.weight, x.reps]))
+  })
+  it('끄면 감량 프리필도 없다', () => {
+    const short = completedSession({ dayId: 'd1', date: '2026-11-25', weight: 40, repsOverride: 1 })
+    const sessions = maturedHistory(short)
+    const key = short.entries[0].recordKey
+    expect(start(sessions).prefills.get(key)?.progression).toMatchObject({ from: 40 })
+    expect(start(sessions).session.entries[0].sets[0].weight).toBeLessThan(40)
+    expect(start(sessions, false).prefills.get(key)?.progression).toBeUndefined()
+    expect(start(sessions, false).session.entries[0].sets[0].weight).toBe(40)
+  })
+})
+
+describe('설정 스위치 배선 — 화면은 단위 테스트가 없어 소스로 잠근다', () => {
+  const files = import.meta.glob(['/src/session/startWorkout.ts', '/src/app/workout.tsx', '/src/session/WorkoutSummary.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+  it('세션 시작·운동 화면 프리필·세션 요약이 설정값을 넘긴다', () => {
+    expect(stripComments(files['/src/session/startWorkout.ts'])).toContain('hints: progressionHintsOn(tables.settings)')
+    const workout = stripComments(files['/src/app/workout.tsx'])
+    expect(workout).toContain('hints: progressionHintsOn(tables?.settings ?? [])')
+    expect(workout).toContain('hints={progressionHintsOn(tables.settings)}')
+    expect(stripComments(files['/src/session/WorkoutSummary.tsx'])).toContain('const verdicts = hints ? progressionVerdicts(')
   })
 })

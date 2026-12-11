@@ -259,6 +259,13 @@ describe('VV8 배너 글 — 다섯 종류의 제목·설명', () => {
     expect(banners.map((x) => x.id)).not.toContain('compensation')
     expect(banners.some((x) => /보상작용/.test(`${x.title} ${x.message}`))).toBe(false)
   })
+  it('설정 "증량·감량 제안"을 끄면 증량 배너가 없다 (v2.9 ⓪c) — 켬(true)·값 없음은 보인다', () => {
+    const sessions = maturedHistory(done('d1', '2026-11-25', { fullReps: true, weight: 40 }))
+    const ids = (settings: SettingRow[]) => model(tables({ sessions, settings })).banners.map((x) => x.id)
+    expect(ids([{ key: 'progressionHints', value: false }])).not.toContain('progression')
+    expect(ids([{ key: 'progressionHints', value: true }])).toContain('progression')
+    expect(ids([])).toContain('progression')
+  })
   it('증량 제안은 단추가 없다', () => {
     // v2.9 ⓪c: 기록 1~2회째는 무게 찾기라 제안이 없다 → 기록이 쌓인 이력
     const sessions = maturedHistory(done('d1', '2026-11-25', { fullReps: true, weight: 40 }))
