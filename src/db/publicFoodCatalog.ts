@@ -1,11 +1,11 @@
 import { importDatabaseFromAssetAsync, openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite'
-import catalogAsset from '../../assets/public-foods-2026-12-packaged.db'
+import catalogAsset from '../../assets/public-foods-2026-12-brands.db'
 import { normalizeCatalogSearch } from '../core/catalogSearch'
 import { searchDeliveryFoods } from '../core/deliveryCatalog'
 import { managedFood, type CatalogChange, type ManagedFood } from '../core/managedCatalog'
 import { publicFoodQuery, type PublicFood } from '../core/publicFood'
 
-const databaseName = 'public-foods-2026-12-packaged.db'
+const databaseName = 'public-foods-2026-12-brands.db'
 let catalog: Promise<SQLiteDatabase> | undefined
 
 function openCatalog() {

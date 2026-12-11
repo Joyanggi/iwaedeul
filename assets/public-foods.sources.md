@@ -6,4 +6,17 @@
 
 영양 정보의 기준량, 식품중량, 1회 섭취참고량을 구분한다. 같은 단위로 해석할 수 있는 수치만 분량에 쓴다. 500g 또는 500mL를 넘거나 참고량이 두 번 이상 들어 있는 포장은 참고량이나 원래 기준량을 제안한다. 제품명·용량이 일치하는 소수 항목에는 [확인한 제품 표시사항](public-food-labels.json)을 적용한다. 더단백 더블초코는 빙그레 포장 전면에서 열량과 단백질만 확인해 넣었다. 중복 표시 항목은 통합하고 빈 영양값은 미입력으로 둔다.
 
-공개 JSON 배열들을 `python3 scripts/import-food-catalog.py --output assets/public-foods-2026-12-packaged.db 음식.json 원재료.json 가공식품-검색.json 가공식품.json`으로 묶는다. 가공식품 검색 자료는 동일한 표준데이터의 ‘식품명’ 조회 결과를 식품코드로 중복 제거한 배열이다. 데이터 갱신 시에는 새 버전의 파일명으로 내보내고 앱과 번들 테스트의 파일 참조도 바꾼다.
+`public-foods-2026-12-packaged.db`는 공개 JSON 배열들을 `python3 scripts/import-food-catalog.py --output assets/public-foods-2026-12-packaged.db 음식.json 원재료.json 가공식품-검색.json 가공식품.json`으로 묶은 것이다. 가공식품 검색 자료는 동일한 표준데이터의 ‘식품명’ 조회 결과를 식품코드로 중복 제거한 배열이다. 데이터 갱신 시에는 새 버전의 파일명으로 내보내고 앱과 번들 테스트의 파일 참조도 바꾼다.
+
+## 2026-12-11 브랜드 보강 (`public-foods-2026-12-brands.db`)
+
+앞의 DB 행을 그대로 두고(`--base`, 기존 음식 id 불변) 두 가지를 더했다.
+
+1. **공공데이터 전체 파일.** 공공데이터포털 [통합식품영양성분정보(가공식품)](https://www.data.go.kr/data/15100066/standard.do)의 파일데이터 CSV(식품의약품안전처, 2026-11-24판, 335,162행, 이용허락범위 제한 없음, 인증키 없이 내려받음)에서 대형 식품사·유통사 PB·프랜차이즈 납품사·단백질 브랜드 행만 골랐다(`scripts/select-brand-foods.py`가 제조·수입·유통업체명 또는 식품명으로 고르고, 열량이 4·단백질+4·탄수+9·지방과 ±15%(10kcal 이내는 통과)로 맞지 않는 행은 뺀다). 이미 있는 식품코드와 같은 표시값은 중복으로 건너뛴다. 새 정리 회사 별칭: SPC삼립, 신세계푸드, 이마트, 코스트코, 홈플러스, GS리테일(GS25), CU(BGF리테일), 쿠팡.
+2. **제조사 공식 영양성분표** (`public-foods-official.json`, id는 `O-`로 시작, 항목마다 출처 URL과 확인 날짜 `checkedAt`). 쇼핑몰·후기·블로그·다른 앱 데이터베이스는 쓰지 않았다.
+   - 마이프로틴 코리아(myprotein.co.kr) 제품 페이지의 한글 영양정보 표. 맛마다 `?variation=`으로 열어 그 맛의 100g 기준 값을 옮겼고, 1회 제공량은 `serving`에 둔다. 영문 표만 있거나 다른 맛 기준이라는 안내가 붙은 페이지, 열량이 1회분 칸으로 읽혀 검산이 맞지 않은 행은 넣지 않았다.
+   - 써브웨이 코리아(subway.co.kr) 메뉴 페이지의 영양성분표. 열량·단백질만 공개하므로 탄수화물·지방은 미입력이고 기준량은 표시된 중량(g) 한 개분이다. 하프/레귤러 수프는 나눠 넣었고 (F)/(S) 표기가 모호한 두 메뉴는 뺐다.
+
+`python3 scripts/select-brand-foods.py --output 브랜드.json 가공식품.csv` 다음에 `python3 scripts/import-food-catalog.py --base assets/public-foods-2026-12-packaged.db --official assets/public-foods-official.json --output assets/public-foods-2026-12-brands.db 브랜드.json`으로 만든다. 기준 DB `public-foods-2026-12-packaged.db`는 이 커밋에서 레포에서 지웠으므로 직전 커밋(`git show <직전 커밋>:assets/public-foods-2026-12-packaged.db`)에서 꺼낸다.
+
+**못 구한 곳.** 옵티멈 뉴트리션 코리아는 공식몰이 자동 접속을 막고(HTTP 429, 봇 차단) 제품 JSON에 영양표가 없다. 신타·다이마타이즈·머슬팜·퀘스트 등 다른 수입 보충제는 국내 정식 수입사의 공식 한글 표시사항 페이지가 없어 해외 판본만 있었다(해외판은 국내 표시와 다를 수 있어 넣지 않음). 아임닭·칼로바이·랩노쉬 공식몰은 영양표가 이미지이거나 스크립트로만 열린다. 한솥·샐러디·쉐이크쉑은 공식 표에 중량이 없거나 접속이 막혀 넣지 못했다.
