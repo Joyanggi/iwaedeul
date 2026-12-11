@@ -9,9 +9,11 @@ import { detectPrs, E1RM_PR_RULE_SINCE } from './pr'
 import { weightForReps } from './substitute'
 import { muscleRecovery } from './recovery'
 import { deriveMuscleShares, resolveMuscleTargets } from './routineEdit'
+import { buildSession } from './sessionFactory'
 import { suggestNextDay } from './suggestNextDay'
-import { completedSession, ROUTINE } from './testFixtures'
-import { muscleShares, SECONDARY_SET_SHARE, type RoutineExercise, type RoutineTemplate, type Session } from './types'
+import { completedSession, maturedHistory, ROUTINE } from './testFixtures'
+import { findDay } from './derive'
+import { isCompound, makeRecordKey, muscleShares, SECONDARY_SET_SHARE, type RoutineExercise, type RoutineTemplate, type Session } from './types'
 
 /**
  * v2.9 ⓪d 운동학 보정 (사람 결정 2026-12-11). 근거 표는 DEV-RECORD-v2.9 "PR ⓪d 운동학 보정".
@@ -148,5 +150,28 @@ describe('⓪d-4 감량 목표 처방은 근비대와 같고, 문구는 근육 �
     expect(reasons).not.toContain('쉬는 시간을 짧게')
     expect(reasons).toContain('감량은 식단으로 하고, 운동은 근육을 지키도록 근비대와 같이 큰 동작 8~12회로 해요.')
     expect(reasons).toContain('걷기를 포함해 주 150분')
+  })
+})
+
+describe('⓪d-8 복합·고립은 카탈로그 mechanic을 읽어 세션 프리필까지 간다', () => {
+  // 지난번만 상단을 채웠다(그 전 12번은 하단) — 복합은 1회로 증량, 고립은 2회 연속을 기다린다
+  const incline = ['incline-chest-press']
+  const sessions = [
+    completedSession({ dayId: 'd1', date: '2026-12-10', fullReps: true, onlyExercises: incline }),
+    ...maturedHistory(completedSession({ dayId: 'd1', date: '2026-12-08', onlyExercises: incline })),
+  ]
+  const progression = (compound?: (id: string) => boolean) => buildSession({
+    routine: ROUTINE, day: findDay(ROUTINE, 'd1')!, mode: 'normal', sessions, today: '2026-12-12', now: new Date('2026-12-12T09:00:00.000Z'), isCompound: compound,
+  }).prefills.get(makeRecordKey('incline-chest-press', 'd1'))?.progression
+
+  it('isCompound가 참이면 한 번 채운 것으로 증량, 넘기지 않으면 고립(2회 연속)이라 그대로', () => {
+    expect(progression(() => true)).toEqual({ from: 40, to: 42.5 })
+    expect(progression()).toBeUndefined()
+  })
+
+  it('isCompound는 mechanic 값만 본다 — 값이 없으면 고립', () => {
+    const base = { id: 'x', name: 'x', shortName: 'x', cueTip: '' }
+    expect([isCompound({ ...base, catalog: { primary: ['가슴'], mechanic: 'compound' } }), isCompound({ ...base, catalog: { primary: ['가슴'] } }), isCompound(undefined)])
+      .toEqual([true, false, false])
   })
 })

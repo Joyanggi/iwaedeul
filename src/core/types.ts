@@ -168,6 +168,11 @@ export interface ExerciseCatalogDetails {
   aliases?: string[]
 }
 
+/** 복합(다관절) 운동인가 — 카탈로그 `mechanic` 값. 없으면(내 종목 등) 고립으로 본다 — 증량에 2회 연속을 보는 보수적 쪽 (v2.9 ⓪d) */
+export function isCompound(exercise: Exercise | undefined): boolean {
+  return exercise?.catalog?.mechanic === 'compound'
+}
+
 export interface Exercise {
   id: string // "incline-chest-press"
   cardioType?: string

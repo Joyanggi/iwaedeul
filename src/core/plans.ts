@@ -120,17 +120,6 @@ const registries: Record<PlanPlace, Map<string, Slot>> = {
   bodyweight: new Map([...Object.values(bw), s('iwaedeul-knee-pushup', '가슴', 'compound')].map((x) => [x.id, x])),
 }
 
-const COMPOUND_IDS = new Set(Object.values(registries).flatMap((m) => [...m.values()]).filter((x) => x.kind === 'compound').map((x) => x.id))
-
-/**
- * 복합 운동인가 (v2.9 ⓪c 증량 규칙 — 초보 구간 뒤 복합은 1회, 고립은 2회 연속을 본다).
- * 플랜 칸의 분류를 읽는다. 장소마다 다르게 적힌 종목(덤벨 런지)은 한 곳이라도 복합이면 복합이다.
- * shortcut: 칸에 없는 종목(라이브러리·직접 만든 종목)은 고립으로 본다(2회 연속을 보는 보수적 쪽), PR ⓪d에서 원본 mechanic 값을 붙이면 이 함수만 바꾼다
- */
-export function isCompoundExercise(exerciseId: string): boolean {
-  return COMPOUND_IDS.has(exerciseId)
-}
-
 // ─── 템플릿 ─────────────────────────────────────────────
 export const PLAN_TEMPLATES: Template[] = [
   { id: 'fullbody-ab', name: '전신 A/B', place: 'gym', why: '매번 전신을 해요. 같은 동작을 자주 반복해서 자세를 빨리 익혀요.', days: [

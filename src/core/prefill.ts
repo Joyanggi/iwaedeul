@@ -1,4 +1,3 @@
-import { parseRecordKey } from './types'
 import type {
   RecordKey,
   RoutineDay,
@@ -14,7 +13,6 @@ import { weightForReps } from './substitute'
 import { isWeeklyRoutine } from './weekly'
 import { hasPain, painTrail, type PainTrail } from './pain'
 import { judgeProgression, judgesByRir, pastRecords, sameRx, type PastRecord, type ProgressionVerdict } from './progression'
-import { isCompoundExercise } from './plans'
 import {
   scaleFor,
   snapDownToScale,
@@ -168,6 +166,8 @@ export function buildPrefill(args: {
   allowZeroWeight?: boolean
   /** 설정 "증량·감량 제안"(v2.9 ⓪c). false면 판정·증감 없이 지난 기록만 채운다 */
   hints?: boolean
+  /** 복합 운동인가 — 호출부가 카탈로그 `isCompound`로 정한다. 없으면 고립 (v2.9 ⓪d) */
+  compound?: boolean
 }): RecordPrefill {
   const {
     sessions,
@@ -187,7 +187,7 @@ export function buildPrefill(args: {
     ...scaleFor(scales, recordKey, routine.rules.weightIncrementKg),
     inverse,
   }
-  const compound = isCompoundExercise(parseRecordKey(recordKey).exerciseId)
+  const compound = args.compound === true
   const entryAt = (i: number) => history[i].entries.find((e) => e.recordKey === recordKey)
   /** 더 지난 세션(history[i], i ≥ 1)의 판정 — 그 세션이 한 줄로 본다 */
   const verdictAt = (i: number) => {

@@ -1,4 +1,4 @@
-import { parseRecordKey } from './types'
+import { isCompound, parseRecordKey } from './types'
 import { hasPain } from './pain'
 import type {
   Exercise,
@@ -12,7 +12,6 @@ import type {
 import { completedSessions, doneSets, e1rm, routineExerciseOfEntry } from './derive'
 import { isWeeklyRoutine } from './weekly'
 import type { SetRef } from './prefill' // 타입 전용 — prefill이 이 파일을 값으로 import하므로 순환 방지
-import { isCompoundExercise } from './plans'
 import {
   formatWeight,
   isInverseKey,
@@ -184,7 +183,7 @@ export function judgeProgression(args: {
   sets: (SetRef & { doneAt?: string })[] // doneSets 결과 (워밍업 제외). doneAt은 쉰 시간 안내에만 쓴다
   /** 이 종목의 지난 기록, 판정 세션 바로 앞 것부터. 길이 + 1이 판정 세션의 회차다 */
   previous: PastRecord[]
-  /** 복합 운동인가 — 없으면 줄의 종목으로 `isCompoundExercise` */
+  /** 복합 운동인가 — 호출부가 카탈로그 `isCompound`로 정한다. 없으면 고립 (v2.9 ⓪d) */
   compound?: boolean
   pain?: boolean
   mode?: SessionMode
@@ -252,7 +251,7 @@ export function judgeProgression(args: {
   } else if (record <= NOVICE_RECORDS) {
     basis = 'novice'
     if (allReach(sets, repMax + NOVICE_DOUBLE_EXTRA_REPS)) steps = 2
-  } else if (args.compound ?? isCompoundExercise(routineExercise.exerciseId)) {
+  } else if (args.compound === true) {
     basis = 'compound'
   } else {
     const last = previous[0]
@@ -397,7 +396,7 @@ export function progressionVerdicts(
       routineExercise,
       sets: doneSets(entry),
       previous: pastRecords(sessions, session, entry.recordKey, routine),
-      compound: isCompoundExercise(parseRecordKey(entry.recordKey).exerciseId),
+      compound: isCompound(catalog?.get(parseRecordKey(entry.recordKey).exerciseId)),
       pain: hasPain(entry),
       mode: session.mode,
       plannedSets: judgesByRir(routine, routineExercise) ? entry.plannedSets : undefined,
