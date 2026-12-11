@@ -84,7 +84,8 @@ function check(name: string, actual: Record<string, string>) {
   // v2.9 ⓪c(사람 결정 2026-12-11): 증량·감량 규칙을 바꿔 판정·프리필 칸은 v29c-v26 골든과 비교한다(⓪c가 만든 표, 이후 커밋에서 고치지 않는다)
   const judged = (golden29c as Record<string, Record<string, string>>)[name]
   // v2.9 ⓪d: 볼륨 예산 공급량을 저장된 muscleSets 대신 종목(보조 0.5)에서 센다. 골든 입력 planToRoutine은 finalize 전(muscleSets {})이라
-  // 옛 제안은 공급 0으로 '목표 충족'이었다 — 앱은 finalize한 루틴을 쓰므로 실제 제안은 같다. 바뀐 칸만 v29d-v26 골든과 비교한다
+  // 옛 제안은 공급 0으로 '목표 충족'이었다 — 앱은 finalize한 루틴을 쓰므로 실제 제안은 같다.
+  // 또 ⓪d-6이 기본 플랜 전신 B에 RDL을 넣어 planToRoutine 입력이 바뀌었다(plan 칸 다수). 바뀐 칸만 v29d-v26 골든과 비교한다
   const shares = (golden29d as Record<string, Record<string, string>>)[name] ?? {}
   // v2.9 ⓪d: 빈도 미달 판정을 지워 muscleBars에서 underFrequency 칸만 빠진다
   const noFrequency = (v: string) => v.replace(/,"underFrequency":(true|false)/g, '')

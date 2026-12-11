@@ -67,7 +67,8 @@ const gym = {
   rdl: s('library-romanian-deadlift', '햄스트링', 'compound', { swap: { back: 'leg-curl' }, note: '등을 곧게, 햄스트링이 당기는 데까지만' }),
   deadlift: s('library-barbell-deadlift', '햄스트링', 'compound', { swap: { back: 'library-barbell-hip-thrust' }, note: '한 세트만 무겁게, 등은 끝까지 곧게' }),
   hipThrust: s('library-barbell-hip-thrust', '둔근', 'compound'),
-  lunge: s('library-dumbbell-lunges', '대퇴사두', 'isolation', { swap: { knee: 'library-barbell-hip-thrust' } }),
+  // 런지·딥스는 다관절이라 복합 처방 (v2.9 ⓪d — 카탈로그 mechanic과 같게)
+  lunge: s('library-dumbbell-lunges', '대퇴사두', 'compound', { swap: { knee: 'library-barbell-hip-thrust' } }),
   legCurl: s('leg-curl', '햄스트링', 'isolation'),
   legExt: s('leg-extension', '대퇴사두', 'isolation', { swap: { knee: null } }),
   calf: s('library-standing-calf-raises', '종아리', 'isolation'),
@@ -107,7 +108,7 @@ const bw = {
   row: s('iwaedeul-inverted-row', '등 두께', 'compound'),
   lunge: s('iwaedeul-reverse-lunge', '대퇴사두', 'compound', { swap: { knee: 'iwaedeul-glute-bridge' } }),
   pike: s('iwaedeul-pike-pushup', '어깨', 'compound', { swap: { shoulder: null, wrist: null } }),
-  dip: s('library-dips-triceps-version', '삼두', 'isolation', { swap: { shoulder: null, wrist: null }, note: '의자나 벤치 끝에 손을 짚고' }),
+  dip: s('library-dips-triceps-version', '삼두', 'compound', { swap: { shoulder: null, wrist: null }, note: '의자나 벤치 끝에 손을 짚고' }),
   bridge: s('iwaedeul-glute-bridge', '둔근', 'isolation'),
   crunch: s('library-crunches', '코어', 'core'),
   reverseCrunch: s('library-reverse-crunch', '코어', 'core'),
@@ -124,7 +125,8 @@ const registries: Record<PlanPlace, Map<string, Slot>> = {
 export const PLAN_TEMPLATES: Template[] = [
   { id: 'fullbody-ab', name: '전신 A/B', place: 'gym', why: '매번 전신을 해요. 같은 동작을 자주 반복해서 자세를 빨리 익혀요.', days: [
     { name: '전신 A', subtitle: '하체 앞 · 밀기 중심', slots: [gym.legPress, gym.chestPress, gym.lat, gym.shoulderPress, gym.legCurl, gym.crunch] },
-    { name: '전신 B', subtitle: '엉덩이 · 당기기 중심', slots: [gym.hipThrust, gym.incline, gym.row, gym.lateral, gym.legExt, gym.curl, gym.pushdown] },
+    // 햄스트링이 전신 A 레그 컬뿐이라 주간 세트가 가장 적다 — 볼륨 용량-반응(Schoenfeld 외 2017)으로 B에 RDL (v2.9 ⓪d)
+    { name: '전신 B', subtitle: '엉덩이 · 당기기 중심', slots: [gym.hipThrust, gym.incline, gym.row, gym.rdl, gym.lateral, gym.legExt, gym.curl, gym.pushdown] },
   ] },
   { id: 'upper-lower', name: '상체·하체 분할', place: 'gym', why: '상체와 하체를 번갈아 해서 부위마다 주 2번 자극이 가요.', days: [
     { name: '상체 A', subtitle: '가슴 · 등 · 어깨 · 팔', slots: [gym.bench, gym.bbRow, gym.ohp, gym.lat, gym.lateral, gym.curl, gym.pushdown] },

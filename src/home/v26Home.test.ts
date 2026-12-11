@@ -29,7 +29,7 @@ describe('WK0 홈 조립 골든 (WK1 이후에도 일반 루틴은 그대로)', 
     expect(goldenHome(ROUTINE, BUNDLED_EXERCISES)).toBe(withoutDeload(want.physique))
   })
   it('기본 답의 planToRoutine 결과의 홈이 고정돼 있다', () => {
-    // v2.9 ⓪d: 공급량을 종목에서 센다 — finalize 전 골든 입력(muscleSets {})의 '목표 충족'이 실제 제안으로 바뀐다(v26.test.ts check 주석)
+    // v2.9 ⓪d: 공급량을 종목에서 센다 — finalize 전 골든 입력(muscleSets {})의 '목표 충족'이 실제 제안으로 바뀐다. 전신 B에 RDL도 들어갔다(v26.test.ts check 주석)
     expect(goldenHome(planRoutine(), BUNDLED_EXERCISES)).toBe(golden29d.home.plan)
   })
 })

@@ -1,4 +1,5 @@
-import { exerciseMuscles, muscleShares } from './types'
+import { equipmentTags } from './exerciseFilters'
+import { exerciseMuscles, isCompound, muscleShares } from './types'
 import type { Exercise, MuscleKey, MuscleTarget, RoutineDay, RoutineExercise, RoutineRules, RoutineTemplate, Session } from './types'
 import { parseRecordKey, recordDayIdOf } from './types'
 import { isWeeklyRoutine, weekNumbers } from './weekly'
@@ -306,6 +307,7 @@ export const MUSCLE_SUGGESTIONS: MuscleKey[] = [
 export type LineDefaults = Pick<RoutineExercise, 'muscle' | 'group' | 'sets' | 'repMin' | 'repMax' | 'restSec'>
 
 const LINE_FALLBACK: LineDefaults = { muscle: '', group: 'A', sets: 3, repMin: 8, repMax: 12, restSec: 90 }
+const BARBELL_COMPOUND_REST_SEC = 120
 
 /**
  * 새 줄의 기본값은 기존 루틴과 대체 관계를 우선으로 보고, 없으면 카탈로그의 주 부위를 쓴다.
@@ -336,8 +338,11 @@ export function defaultLineFor(
     const line = firstLine(origin.id)
     if (line) return { ...LINE_FALLBACK, muscle: line.muscle, group: line.group }
   }
-  const muscle = catalog.find((exercise) => exercise.id === exerciseId)?.catalog?.primary[0] ?? ''
-  return { ...LINE_FALLBACK, muscle, group: muscle === '코어' ? 'core' : 'A' }
+  const exercise = catalog.find((e) => e.id === exerciseId)
+  const muscle = exercise?.catalog?.primary[0] ?? ''
+  // 바벨 복합은 무거워 2분 쉰다(ACSM 2009 근비대 1~2분, Schoenfeld 외 2016 — 긴 휴식이 근력·근비대에 낫다) (v2.9 ⓪d)
+  const heavy = isCompound(exercise) && equipmentTags(exercise?.catalog?.equipment).includes('바벨')
+  return { ...LINE_FALLBACK, muscle, group: muscle === '코어' ? 'core' : 'A', ...(heavy ? { restSec: BARBELL_COMPOUND_REST_SEC } : {}) }
 }
 
 /** 종목 하나로 새 루틴 줄을 만드는 유일한 자리 — 편집 화면과 텍스트 가져오기가 같이 쓴다 (WK1) */

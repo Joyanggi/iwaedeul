@@ -8,7 +8,8 @@ import { e1rm, weeklyVolume } from './derive'
 import { detectPrs, E1RM_PR_RULE_SINCE } from './pr'
 import { weightForReps } from './substitute'
 import { muscleRecovery } from './recovery'
-import { deriveMuscleShares, resolveMuscleTargets } from './routineEdit'
+import { blankRoutine, DEFAULT_ROUTINE_RULES, defaultLineFor, deriveMuscleShares, resolveMuscleTargets } from './routineEdit'
+import { BUNDLED_EXERCISES } from './seed'
 import { buildSession } from './sessionFactory'
 import { suggestNextDay } from './suggestNextDay'
 import { completedSession, maturedHistory, ROUTINE } from './testFixtures'
@@ -173,5 +174,29 @@ describe('⓪d-8 복합·고립은 카탈로그 mechanic을 읽어 세션 프리
     const base = { id: 'x', name: 'x', shortName: 'x', cueTip: '' }
     expect([isCompound({ ...base, catalog: { primary: ['가슴'], mechanic: 'compound' } }), isCompound({ ...base, catalog: { primary: ['가슴'] } }), isCompound(undefined)])
       .toEqual([true, false, false])
+  })
+})
+
+describe('⓪d-6 런지·딥스는 복합, 전신 B에 RDL, 새 바벨 복합 줄은 2분 휴식', () => {
+  const lineOf = (answers: Partial<typeof DEFAULT_PLAN_ANSWERS>, id: string) =>
+    buildPlan({ ...DEFAULT_PLAN_ANSWERS, ...answers }).days.flatMap((d) => d.lines).find((l) => l.exerciseId === id)
+
+  it('헬스장 런지(상체·하체 분할 하체 B)·맨몸 딥스는 복합 처방이다', () => {
+    expect(lineOf({ daysPerWeek: 4 }, 'library-dumbbell-lunges')).toMatchObject({ kind: 'compound', repMin: 8, repMax: 12, restSec: 120 })
+    expect(lineOf({ place: 'bodyweight' }, 'library-dips-triceps-version')).toMatchObject({ kind: 'compound', restSec: 90 })
+  })
+
+  it('기본 플랜 전신 B에 RDL이 들어가 햄스트링 주간 세트가 A의 레그 컬뿐이던 때보다 는다', () => {
+    const plan = buildPlan(DEFAULT_PLAN_ANSWERS)
+    expect(plan.days[1].lines.map((l) => l.exerciseId)).toContain('library-romanian-deadlift')
+    const hamstring = plan.days.flatMap((d) => d.lines).filter((l) => l.muscle === '햄스트링').reduce((n, l) => n + l.sets, 0)
+    expect(hamstring).toBe(4) // 레그 컬 2 + RDL 2 (한 바퀴)
+    // 허리를 조심하면 RDL은 레그 컬로 바뀐다
+    expect(buildPlan({ ...DEFAULT_PLAN_ANSWERS, cautions: ['back'] }).days[1].lines.map((l) => l.exerciseId)).toContain('leg-curl')
+  })
+
+  it('새 줄 기본 휴식: 바벨 복합 120초, 덤벨 복합·바벨 고립은 90초', () => {
+    const rest = (id: string) => defaultLineFor(id, blankRoutine('r', '2026-12-11T00:00:00.000Z', DEFAULT_ROUTINE_RULES), undefined, BUNDLED_EXERCISES).restSec
+    expect([rest('library-barbell-squat'), rest('library-dumbbell-lunges'), rest('library-barbell-shrug')]).toEqual([120, 90, 90])
   })
 })
