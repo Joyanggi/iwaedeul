@@ -2,12 +2,10 @@ import type { BackupTables } from '../core/backup'
 import { muscleRecovery, RECOVERED_PERCENT, type MuscleRecovery } from '../core/recovery'
 import { bannerQueue, type BannerId } from '../core/bannerQueue'
 import {
-  deloadState,
   lastSessionOf,
   muscleBars,
   strengthCountThisWeek,
   weekDots,
-  type DeloadState,
   type MuscleBar,
   type WeekDot,
 } from '../core/dashboard'
@@ -78,7 +76,6 @@ export interface HomeModel {
   recovery: MuscleRecovery[]
   /** 완료한 운동이 하나라도 있는가 — 회복 보기의 빈 문구를 가른다 */
   everWorked: boolean
-  cycle: { deload: DeloadState; minSessionsPerWeek: number }
   scores: { dayId: string; name: string; penalized: boolean; detail: string; scoreText: string }[]
 }
 
@@ -109,7 +106,6 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const suggestion = suggestNextDay({ sessions, routine, today, now })
   const returnStep = applyReturnPreference(suggestion.returnStep, readReturnPreference(settings))
   const lastDone = dayLastDone(sessions, routine, today)
-  const deload = deloadState(sessions, routine, today)
   const weekly = isWeeklyRoutine(routine)
   // 주차형은 다음 주에 같은 종목의 목표 반복이 달라 지난 세션 기준의 증량 제안이 맞지 않는다 — 배너를 숨긴다 (WK5가 무게를 제안한다)
   const progressions = last && !weekly
@@ -155,7 +151,6 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const queue = bannerQueue(
     {
       hasReturn: !!returnStep && !card.resuming,
-      deloadDue: deload.due || deload.earlySignal,
       backupStale: backupStale || Boolean(accountUnset),
       hasProgressions: progressions.length > 0,
     },
@@ -168,13 +163,6 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       title: `${suggestion.gapDays}일 공백 — ${returnStep ? `${returnStepText(returnStep)}로` : '조정 없이'} 복귀할까요?`,
       message: '복귀 조정은 이번 세션에만 적용',
       actions: ['returnChoice'],
-    },
-    deload: {
-      id: 'deload',
-      tone: 'warning',
-      title: '디로드 권장 — 세트 50%, 무게 유지',
-      message: deload.due ? `수행 ${deload.performedWeeks}주 도달` : `조기 신호: ${deload.earlyDetail}`,
-      actions: ['dismiss'],
     },
     backup: {
       id: 'backup', tone: 'accent',
@@ -226,7 +214,6 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     volume: { bars: volume.bars, sessionCount: volume.sessionCount, minSessionsToJudge: routine.rules.deloadMinSessionsPerWeek },
     recovery: muscleRecovery(sessions, routine, now).filter((r) => r.percent < RECOVERED_PERCENT),
     everWorked: done.length > 0,
-    cycle: { deload, minSessionsPerWeek: routine.rules.deloadMinSessionsPerWeek },
     scores: suggestion.scores.map((s) => ({
       dayId: s.dayId,
       name: findDayForRecord(routine, s.dayId)?.name ?? s.dayId,

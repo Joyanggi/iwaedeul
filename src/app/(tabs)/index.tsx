@@ -16,7 +16,7 @@ import { MuscleMap } from '../../home/MuscleMap'
 import { FirstRunStart } from '../../onboarding/GettingStarted'
 import { SyncNotice } from '../../home/SyncNotice'
 import { WeekDots } from '../../home/WeekDots'
-import { Banner, Button, Collapsible, Icon, ListRow, PageSheet, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../../ui'
+import { Banner, Button, Collapsible, Icon, ListRow, PageSheet, Panel, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 import { WorkoutDayPicker } from '../../home/WorkoutDayPicker'
 
 function BannerCard({ banner, dismiss, openAccount }: {
@@ -48,7 +48,7 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
 }) {
   const t = useTheme()
   const [bannersOpen, setBannersOpen] = useState(false)
-  const { header, card, banners, cycle } = m
+  const { header, card, banners } = m
   const returnChoice = banners.find((banner) => banner.actions.includes('returnChoice'))
   const notices = banners.filter((banner) => banner !== returnChoice)
   const shown = bannersOpen ? notices : notices.slice(0, 1)
@@ -104,27 +104,6 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
 
       <MuscleMap bars={m.volume.bars} sessionCount={m.volume.sessionCount} minSessionsToJudge={m.volume.minSessionsToJudge}
         recovery={m.recovery} everWorked={m.everWorked} />
-
-      <Section>
-        <Collapsible title="운동 주기">
-          <View style={{ padding: t.space[4], gap: t.space[3] }}>
-            <View style={{ gap: t.space[2] }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text variant="footnote" tone="secondary">
-                  다음 디로드까지
-                </Text>
-                <Text strong numeric>
-                  {cycle.deload.performedWeeks}/{cycle.deload.target}주
-                </Text>
-              </View>
-              <ProgressBar value={Math.min(cycle.deload.performedWeeks, cycle.deload.target) / cycle.deload.target} tone={cycle.deload.due ? 'warning' : 'accent'} />
-              <Text variant="footnote" tone="secondary">
-                주 {cycle.minSessionsPerWeek}회 이상 운동한 주를 세어요.
-              </Text>
-            </View>
-          </View>
-        </Collapsible>
-      </Section>
 
       {(details.length > 0 || m.scores.length > 0) && (
         <Section>

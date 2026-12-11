@@ -20,12 +20,14 @@ export function goldenHome(routine: RoutineTemplate, exercises: Exercise[]): str
 }
 
 const want = (golden as unknown as { home: Record<string, string> }).home
+/** v2.9 ⓪c: 디로드 권장 배너를 지워(사람 결정 2026-12-11) 큐에서 'deload'만 빠진다. 골든 파일은 고치지 않는다 */
+const withoutDeload = (home: string) => home.replace(/"deload",?/g, '').replace(',]', ']')
 
 describe('WK0 홈 조립 골든 (WK1 이후에도 일반 루틴은 그대로)', () => {
   it('피지크 픽스처 루틴의 홈 카드·주·점수·큐가 고정돼 있다', () => {
-    expect(goldenHome(ROUTINE, BUNDLED_EXERCISES)).toBe(want.physique)
+    expect(goldenHome(ROUTINE, BUNDLED_EXERCISES)).toBe(withoutDeload(want.physique))
   })
   it('기본 답의 planToRoutine 결과의 홈이 고정돼 있다', () => {
-    expect(goldenHome(planRoutine(), BUNDLED_EXERCISES)).toBe(want.plan)
+    expect(goldenHome(planRoutine(), BUNDLED_EXERCISES)).toBe(withoutDeload(want.plan))
   })
 })

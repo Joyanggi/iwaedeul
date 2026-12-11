@@ -3,7 +3,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { BackupTables } from '../core/backup'
 import { bannerQueue } from '../core/bannerQueue'
-import { deloadState, lastSessionOf, muscleBars, strengthCountThisWeek, weekDots } from '../core/dashboard'
+import { lastSessionOf, muscleBars, strengthCountThisWeek, weekDots } from '../core/dashboard'
 import { formatDateTimeLocal } from '../core/dates'
 import { nextUnloggedSlot, summarizeDietDay } from '../core/diet'
 import { buildDietData, findPlan } from '../core/readModel'
@@ -62,7 +62,6 @@ function webAnswer(t: BackupTables, applyReturn: boolean, dismissed: Record<stri
   const catalog = new Map(t.exercises.map((e) => [e.id, e]))
   const last = lastSessionOf(sessions)
   const suggestion = suggestNextDay({ sessions, routine, today: TODAY, now: NOW })
-  const deload = deloadState(sessions, routine, TODAY)
   const progressions = last ? progressionSuggestions(last, routine, buildScaleMap(exerciseSettings, routine.rules.weightIncrementKg), catalog) : []
   const lastDone = dayLastDone(sessions, routine, TODAY)
   const open = sessions.filter((s) => !s.endedAt).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0]
@@ -82,11 +81,9 @@ function webAnswer(t: BackupTables, applyReturn: boolean, dismissed: Record<stri
     dots: weekDots(sessions, TODAY),
     strengthWeek: strengthCountThisWeek(sessions, TODAY),
     volume: muscleBars(sessions, routine, TODAY),
-    deload,
     queue: bannerQueue(
       {
         hasReturn: Boolean(suggestion.returnStep),
-        deloadDue: deload.due || deload.earlySignal,
         backupStale: false,
         hasProgressions: progressions.length > 0,
       },
@@ -105,7 +102,6 @@ function expectSameAsWeb(t: BackupTables, applyReturn = true) {
   expect(m.week.dots).toEqual(w.dots)
   expect(m.week.strengthCount).toBe(w.strengthWeek)
   expect(m.volume.bars).toEqual(w.volume.bars)
-  expect(m.cycle.deload).toEqual(w.deload)
   expect(m.queue).toEqual(w.queue)
   return m
 }
@@ -125,10 +121,10 @@ describe('VV8 웹과 같은 답 — 코어 함수를 같은 인자로 직접 부
   it('14일+ 공백 — applyReturn false', () => {
     expectSameAsWeb(tables({ sessions: [done('d1', '2026-10-20')] }), false)
   })
-  it('디로드 도달', () => {
+  it('옛 디로드 도달(8주+ 꾸준히)이어도 디로드 배너가 없다 (v2.9 ⓪c, 사람 결정 2026-12-11)', () => {
     const m = expectSameAsWeb(tables({ sessions: weeklyHistory(9) }))
-    expect(m.cycle.deload.due).toBe(true)
-    expect(m.queue).toContain('deload')
+    expect(m.queue).not.toContain('deload')
+    expect(m).not.toHaveProperty('cycle')
   })
   it('옛 보상작용 값이 연속으로 저장돼 있어도 같은 답이다 (v2.9 ⓪b — 읽고 무시)', () => {
     const sessions = ['2026-11-18', '2026-11-20', '2026-11-22'].map((d) => withComp(done('d1', d), '허리 반동'))
@@ -245,15 +241,15 @@ describe('VV8 배너 글 — 다섯 종류의 제목·설명', () => {
       actions: ['returnChoice'],
     })
   })
-  it('디로드(도달)', () => {
-    const b = model(tables({ sessions: weeklyHistory(9) })).banners.find((x) => x.id === 'deload')
-    expect(b).toMatchObject({ tone: 'warning', title: '디로드 권장 — 세트 50%, 무게 유지', message: '수행 9주 도달', actions: ['dismiss'] })
+  it('디로드 권장 배너는 없다 (v2.9 ⓪c)', () => {
+    const banners = model(tables({ sessions: weeklyHistory(9) })).banners
+    expect(banners.some((x) => /디로드/.test(`${x.title} ${x.message}`))).toBe(false)
   })
   it('옛 운동 단계 값이 저장돼 있어도 단계 배너는 없다 — 읽고 무시한다 (v2.9 ⓪c, 사람 결정 2026-12-11)', () => {
     for (const value of [0, 1, 2, 3]) {
       const t = tables({ sessions: weeklyHistory(9), settings: [{ key: 'currentPhase', value } as SettingRow, { key: 'phaseChangedAt', value: { 1: '2026-10-01T00:00:00.000Z' } } as SettingRow] })
-      const m = model(t, { dismissed: { deload: true } })
-      expect(m.banners.map((x) => x.id)).toEqual(model(tables({ sessions: weeklyHistory(9) }), { dismissed: { deload: true } }).banners.map((x) => x.id))
+      const m = model(t)
+      expect(m.banners.map((x) => x.id)).toEqual(model(tables({ sessions: weeklyHistory(9) })).banners.map((x) => x.id))
       expect(m.banners.some((x) => /Phase|단계/.test(`${x.title} ${x.message}`))).toBe(false)
     }
   })
@@ -291,9 +287,12 @@ describe('VV8 머리 시각·큐 규칙', () => {
     expect(model(tables()).header.importedLabel).toBeNull()
   })
   it('dismissed에 든 배너는 큐에 없다', () => {
-    const t = tables({ sessions: weeklyHistory(9) })
-    expect(model(t).queue).toContain('deload')
-    expect(model(t, { dismissed: { deload: true } }).queue).not.toContain('deload')
+    // 디로드 배너를 지워(v2.9 ⓪c) 닫을 수 있는 배너는 백업뿐이다 — 계정 동기화가 7일 넘은 상태로 본다
+    const at = (dismissed: Record<string, true>) => homeModel({ tables: tables(), today: TODAY, now: NOW, applyReturn: true, dismissed,
+      cloudBackup: { available: true, signedIn: true, lastSyncAt: '2026-11-01T00:00:00.000Z' } })
+    const open = at({}); const closed = at({ backup: true })
+    expect(!open.empty && open.queue).toContain('backup')
+    expect(!closed.empty && closed.queue).not.toContain('backup')
   })
   it('자동 백업을 설정하지 않으면 백업 배너가 없다', () => {
     for (const s of [[], weeklyHistory(9), [done('d1', '2026-10-20')]]) expect(model(tables({ sessions: s })).queue).not.toContain('backup')

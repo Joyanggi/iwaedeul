@@ -138,7 +138,7 @@ export interface RoutineRules {
   progressionNote: string // 더블 프로그레션 요약
   weightIncrementKg: number // 2.5
   // (옛 `allowProgressionInPhase0`는 운동 단계와 함께 v2.9 ⓪c에서 지웠다 — 저장된 값은 읽지 않는다)
-  deloadEveryPerformedWeeks: number // 8
+  // (옛 `deloadEveryPerformedWeeks` 디로드 주기는 디로드 권장과 함께 v2.9 ⓪c에서 지웠다 — 저장된 값은 읽지 않는다)
   deloadMinSessionsPerWeek: number // 3 (이 미만 주는 디로드 카운트 제외)
   lowerBodyMaxGapDays: number // 10 (§4 하체 최소 보장)
   /** 하체 최소 보장 규칙이 감시하는 Day (v2.4에서는 d3) */

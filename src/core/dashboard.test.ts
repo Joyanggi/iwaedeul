@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DELOAD_RESET_GAP_DAYS,
-  deloadState,
-  earlyDeloadSignal,
   expectedExposures,
   keyARecordKeys,
   muscleBars,
@@ -123,122 +120,13 @@ describe('부위별 기대 빈도 — 부위 이름을 하드코딩하지 않는
   })
 })
 
-describe('디로드 카운터 (§7)', () => {
-  it('주 3회 이상인 주만 센다', () => {
-    const sessions = [
-      ...weekOf(0, ['d1', 'd2', 'd4']), // 3회 → 카운트
-      ...weekOf(1, ['d1', 'd2']), // 2회 → 카운트 안 함
-      ...weekOf(2, ['d1', 'd2', 'd3', 'd4']), // 4회 → 카운트
-    ]
-    expect(deloadState(sessions, ROUTINE, week(2)).performedWeeks).toBe(2)
-  })
-
-  it('8주 도달 시 due', () => {
-    const sessions = Array.from({ length: 8 }, (_, i) => weekOf(i, ['d1', 'd2', 'd4'])).flat()
-    const state = deloadState(sessions, ROUTINE, week(7))
-    expect(state.performedWeeks).toBe(8)
-    expect(state.due).toBe(true)
-  })
-
-  it('4주+ 공백이 생기면 리셋된다', () => {
-    const sessions = [
-      ...weekOf(0, ['d1', 'd2', 'd4']),
-      ...weekOf(1, ['d1', 'd2', 'd4']),
-      // 5주 공백 후 재개
-      ...weekOf(7, ['d1', 'd2', 'd4']),
-      ...weekOf(8, ['d1', 'd2', 'd4']),
-    ]
-    expect(deloadState(sessions, ROUTINE, week(8)).performedWeeks).toBe(2)
-  })
-
-  it('진행 중인 공백(마지막 세션 이후 4주+)도 리셋한다', () => {
-    const sessions = [...weekOf(0, ['d1', 'd2', 'd4']), ...weekOf(1, ['d1', 'd2', 'd4'])]
-    const later = addDays(week(1), DELOAD_RESET_GAP_DAYS + 7)
-    expect(deloadState(sessions, ROUTINE, later).performedWeeks).toBe(0)
-  })
-
-  it('디로드를 수행하면 카운터가 리셋된다 (§7에 없지만 없으면 배너가 영구히 남는다)', () => {
-    const eight = Array.from({ length: 8 }, (_, i) => weekOf(i, ['d1', 'd2', 'd4'])).flat()
-    expect(deloadState(eight, ROUTINE, week(7)).due).toBe(true)
-
-    // 9주차에 디로드 수행 → 10주차에는 카운터가 다시 0부터
-    const withDeload = [...eight, ...weekOf(8, ['d1', 'd2', 'd4'], { mode: 'deload' })]
-    const after = deloadState(withDeload, ROUTINE, week(9))
-    expect(after.performedWeeks).toBe(0)
-    expect(after.due).toBe(false)
-  })
-
-  it('기록이 없으면 0/8', () => {
-    expect(deloadState([], ROUTINE, MON)).toMatchObject({ performedWeeks: 0, due: false })
-  })
-})
-
-describe('조기 디로드 신호 (§7)', () => {
+describe('주요 3종목 (§7, 옛 조기 디로드 신호는 v2.9 ⓪c에서 지웠다)', () => {
   it('주요 3종목은 A그룹 중 세트 수 최다 3개다', () => {
     expect(keyARecordKeys(ROUTINE)).toEqual([
       'incline-chest-press@d1', // 4세트, 상부가슴 0.90
       'lat-pulldown@d2', // 4세트, 광배 0.85
       'seated-cable-row@d2', // 4세트, 광배 0.85
     ])
-  })
-
-  it('2주 연속 하락하면 신호가 뜬다', () => {
-    const sessions = [0, 1, 2].flatMap((i) =>
-      ['d1', 'd2'].map((dayId) =>
-        completedSession({
-          dayId,
-          date: addDays(week(i), dayId === 'd1' ? 0 : 2),
-          // 주차마다 반복수를 낮춘다: repMax → repMin
-          fullReps: i === 0,
-          repsOverride: i === 0 ? undefined : i === 1 ? 9 : 8,
-        }),
-      ),
-    )
-    const result = earlyDeloadSignal(sessions, ROUTINE, week(2))
-    expect(result.signal).toBe(true)
-    expect(result.detail).toContain('→')
-  })
-
-  it('반복수가 유지되면 신호가 없다', () => {
-    const sessions = [0, 1, 2].flatMap((i) =>
-      ['d1', 'd2'].map((dayId) =>
-        completedSession({ dayId, date: addDays(week(i), dayId === 'd1' ? 0 : 2), repsOverride: 10 }),
-      ),
-    )
-    expect(earlyDeloadSignal(sessions, ROUTINE, week(2)).signal).toBe(false)
-  })
-
-  it('출석이 줄어든 것만으로는 신호가 뜨지 않는다', () => {
-    // §7의 "총 반복수"를 주간 합으로 계산하면 이 케이스가 오탐이 된다.
-    // 주 4회 → 3회 → 2회로 줄지만 세션당 수행은 동일하다 = 수행 저하가 아니다.
-    const plan: string[][] = [
-      ['d1', 'd2', 'd1', 'd2'],
-      ['d1', 'd2', 'd1'],
-      ['d1', 'd2'],
-    ]
-    const sessions = plan.flatMap((days, i) =>
-      days.map((dayId, j) =>
-        completedSession({ dayId, date: addDays(week(i), j), repsOverride: 10 }),
-      ),
-    )
-    expect(earlyDeloadSignal(sessions, ROUTINE, week(2)).signal).toBe(false)
-  })
-
-  it('종목이 빠진 주는 비교 대상에서 제외한다', () => {
-    // 2주차에 D2를 안 하면 랫풀다운·시티드 로우 데이터가 없다.
-    // 그 주를 0으로 취급하면 "하락"이 되지만 실제로는 비교 불가다.
-    const sessions = [
-      ...['d1', 'd2'].map((d) => completedSession({ dayId: d, date: addDays(week(0), d === 'd1' ? 0 : 2), repsOverride: 10 })),
-      completedSession({ dayId: 'd1', date: week(1), repsOverride: 10 }),
-      ...['d1', 'd2'].map((d) => completedSession({ dayId: d, date: addDays(week(2), d === 'd1' ? 0 : 2), repsOverride: 10 })),
-    ]
-    // 비교 가능한 주가 2개(0주, 2주)뿐이라 3주 연속 판정이 불가능 → 신호 없음
-    expect(earlyDeloadSignal(sessions, ROUTINE, week(2)).signal).toBe(false)
-  })
-
-  it('데이터가 3주 미만이면 판정하지 않는다', () => {
-    const sessions = weekOf(0, ['d1', 'd2'])
-    expect(earlyDeloadSignal(sessions, ROUTINE, week(0)).signal).toBe(false)
   })
 })
 
