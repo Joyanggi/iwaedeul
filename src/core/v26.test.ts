@@ -7,7 +7,7 @@ import { resolveMuscleTargets, takenDayIds } from './routineEdit'
 import { BUNDLED_EXERCISES } from './seed'
 import { strengthRecordKeys } from './analysis'
 import { suggestNextDay } from './suggestNextDay'
-import { ROUTINE } from './testFixtures'
+import { ROUTINE_BEFORE_V29D } from './testFixtures'
 import { makeRecordKey, recordDayIdOf } from './types'
 import type { Exercise, RoutineTemplate } from './types'
 import { goldenHistory, planRoutine } from './v26Fixtures'
@@ -94,7 +94,8 @@ function check(name: string, actual: Record<string, string>) {
 
 describe('WK0 일반 루틴 판정 골든 (WK1 이후에도 그대로)', () => {
   it('피지크 픽스처 루틴의 제안·볼륨·키·판정·프리필이 고정돼 있다', () => {
-    check('physique', goldenSnapshot(ROUTINE, BUNDLED_EXERCISES))
+    // v2.9 ⓪d: 골든 입력은 펙덱을 가슴으로 고치기 전 픽스처다(testFixtures.ROUTINE_BEFORE_V29D)
+    check('physique', goldenSnapshot(ROUTINE_BEFORE_V29D, BUNDLED_EXERCISES))
   })
 
   it('기본 답의 planToRoutine 결과(recordDayId·week 없음)도 고정돼 있다', () => {

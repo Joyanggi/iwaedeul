@@ -11,8 +11,9 @@ import { muscleRecovery } from './recovery'
 import { blankRoutine, DEFAULT_ROUTINE_RULES, defaultLineFor, deriveMuscleShares, resolveMuscleTargets } from './routineEdit'
 import { BUNDLED_EXERCISES } from './seed'
 import { buildSession } from './sessionFactory'
+import { validateRoutine } from './validateRoutine'
 import { suggestNextDay } from './suggestNextDay'
-import { completedSession, maturedHistory, ROUTINE } from './testFixtures'
+import { completedSession, maturedHistory, ROUTINE, ROUTINE_BEFORE_V29D } from './testFixtures'
 import { findDay } from './derive'
 import { isCompound, makeRecordKey, muscleShares, SECONDARY_SET_SHARE, type RoutineExercise, type RoutineTemplate, type Session } from './types'
 
@@ -198,5 +199,22 @@ describe('⓪d-6 런지·딥스는 복합, 전신 B에 RDL, 새 바벨 복합 �
   it('새 줄 기본 휴식: 바벨 복합 120초, 덤벨 복합·바벨 고립은 90초', () => {
     const rest = (id: string) => defaultLineFor(id, blankRoutine('r', '2026-12-11T00:00:00.000Z', DEFAULT_ROUTINE_RULES), undefined, BUNDLED_EXERCISES).restSec
     expect([rest('library-barbell-squat'), rest('library-dumbbell-lunges'), rest('library-barbell-shrug')]).toEqual([120, 90, 90])
+  })
+})
+
+describe('⓪d-7 개인 루틴 픽스처: 펙덱은 가슴 (Pinto 외 2025 — 상부·하부 가슴이 비슷하게 큰다)', () => {
+  const lines = (r: RoutineTemplate, id: string) => [...r.days, ...r.fallbackDays].flatMap((d) => d.exercises).filter((e) => e.exerciseId === id)
+
+  it('펙덱 줄은 모두 가슴, 머신 숄더프레스는 그대로 측면어깨(전면 삼각근 근거는 보류)', () => {
+    expect(lines(ROUTINE, 'pec-deck-fly').map((e) => e.muscle)).toEqual(['가슴', '가슴'])
+    expect(lines(ROUTINE, 'shoulder-press').map((e) => e.muscle)).toEqual(['측면어깨'])
+  })
+
+  it('Day 합계·목표가 같이 옮겨 가고(상부가슴 10→7, 가슴 3→6) 검증을 통과한다. 골든 입력용 옛 모양도 검증을 통과한다', () => {
+    expect(ROUTINE.days.find((d) => d.id === 'd1')!.muscleSets).toMatchObject({ 상부가슴: 4, 가슴: 6 })
+    expect([ROUTINE.muscleTargets['상부가슴'].target, ROUTINE.muscleTargets['가슴'].target]).toEqual([7, 6])
+    expect(validateRoutine(ROUTINE, BUNDLED_EXERCISES)).toEqual([])
+    expect(validateRoutine(ROUTINE_BEFORE_V29D, BUNDLED_EXERCISES)).toEqual([])
+    expect(lines(ROUTINE_BEFORE_V29D, 'pec-deck-fly').map((e) => e.muscle)).toEqual(['상부가슴', '상부가슴'])
   })
 })
