@@ -23,8 +23,6 @@ export interface StrengthPoint {
   volume: number
   e1rm: number
   mode: Session['mode']
-  /** 그 세션의 감각 점수 (B그룹 차트 툴팁용, T12). 미입력이면 undefined */
-  sensoryScore?: 0 | 1 | 2 | 3
 }
 
 /**
@@ -51,7 +49,6 @@ export function strengthTrend(sessions: Session[], recordKey: RecordKey): Streng
       volume: sets.reduce((n, s) => n + s.weight * s.reps, 0),
       e1rm: Math.round(e1rm(best.weight, best.reps) * 10) / 10,
       mode: session.mode,
-      sensoryScore: entry.sensoryScore,
     })
   }
   return out
@@ -131,101 +128,6 @@ export function strengthRecordKeys(
       group: groups.get(recordKey) ?? 'A',
     }))
     .sort((a, b) => rank(a.recordKey) - rank(b.recordKey))
-}
-
-// ─── B그룹 감각 점수 추이 (§5.4) ─────────────────────────
-
-/** §5.4: "B그룹 감각 점수 추이 (종목 × 4주 단위 평균)" */
-export const SENSORY_BUCKET_WEEKS = 4
-
-export interface SensoryBucket {
-  /** 구간 시작(월요일) */
-  from: string
-  to: string
-  label: string
-  /** recordKey → 평균 점수 (기록 없으면 키가 없다) */
-  scores: Record<RecordKey, number>
-  /** recordKey → 입력된 세션 수 */
-  counts: Record<RecordKey, number>
-}
-
-export interface SensoryTrend {
-  buckets: SensoryBucket[]
-  /** 감각 점수가 입력된 B그룹 recordKey */
-  recordKeys: RecordKey[]
-  /** 전 구간 평균이 1 이하인 종목 — §5.4 "계속 0인 종목" 탐지 */
-  weak: { recordKey: RecordKey; average: number; count: number }[]
-}
-
-export function sensoryTrend(
-  sessions: Session[],
-  routine: RoutineTemplate,
-  today: string,
-): SensoryTrend {
-  const done = completedSessions(sessions)
-  const keys = new Set<RecordKey>()
-
-  // 감각 점수가 실제로 입력된 B그룹만 대상 (미입력 종목으로 차트를 채우지 않는다)
-  for (const session of done) {
-    for (const entry of session.entries) {
-      if (entry.sensoryScore === undefined) continue
-      // 대체 수행도 원 종목의 그룹을 따른다 — 안 그러면 B그룹 대체의 감각 기록이
-      // 추이와 "계속 약한 종목" 탐지에서 누락된다. inverse는 무관하다(감각에 방향이 없다)
-      if (routineExerciseOfEntry(routine, entry, session.dayId)?.group !== 'B') continue
-      keys.add(entry.recordKey)
-    }
-  }
-
-  if (done.length === 0 || keys.size === 0) {
-    return { buckets: [], recordKeys: [], weak: [] }
-  }
-
-  const oldest = done[done.length - 1].date
-  const allWeeks = weekStartsBetween(oldest, today)
-
-  const buckets: SensoryBucket[] = []
-  for (let i = 0; i < allWeeks.length; i += SENSORY_BUCKET_WEEKS) {
-    const from = allWeeks[i]
-    const lastWeek = allWeeks[Math.min(i + SENSORY_BUCKET_WEEKS - 1, allWeeks.length - 1)]
-    const to = addDays(lastWeek, 6)
-
-    const sums: Record<RecordKey, number> = {}
-    const counts: Record<RecordKey, number> = {}
-    for (const session of done) {
-      if (session.date < from || session.date > to) continue
-      for (const entry of session.entries) {
-        if (entry.sensoryScore === undefined || !keys.has(entry.recordKey)) continue
-        sums[entry.recordKey] = (sums[entry.recordKey] ?? 0) + entry.sensoryScore
-        counts[entry.recordKey] = (counts[entry.recordKey] ?? 0) + 1
-      }
-    }
-    const scores: Record<RecordKey, number> = {}
-    for (const [key, sum] of Object.entries(sums)) {
-      scores[key] = Math.round((sum / counts[key]) * 100) / 100
-    }
-    buckets.push({ from, to, label: `${from.slice(5)}~`, scores, counts })
-  }
-
-  // 전 기간 평균으로 약한 종목을 뽑는다 (구간별로 보면 표본이 1~2개라 흔들린다)
-  const totalSum: Record<RecordKey, number> = {}
-  const totalCount: Record<RecordKey, number> = {}
-  for (const b of buckets) {
-    for (const [key, count] of Object.entries(b.counts)) {
-      totalSum[key] = (totalSum[key] ?? 0) + b.scores[key] * count
-      totalCount[key] = (totalCount[key] ?? 0) + count
-    }
-  }
-  const weak = Object.keys(totalCount)
-    .map((key) => ({
-      recordKey: key,
-      average: Math.round((totalSum[key] / totalCount[key]) * 100) / 100,
-      count: totalCount[key],
-    }))
-    // 표본이 1개면 우연일 수 있다. 2회 이상 입력된 것만 신호로 본다
-    .filter((x) => x.average <= 1 && x.count >= 2)
-    .sort((a, b) => a.average - b.average)
-
-  return { buckets, recordKeys: [...keys], weak }
 }
 
 // ─── 주간 수행 횟수 (§5.4) ───────────────────────────────

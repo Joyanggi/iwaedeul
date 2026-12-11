@@ -16,7 +16,7 @@ import { hasPain, lastPainChipText } from '../core/pain'
 import { buildPrefill } from '../core/prefill'
 import { holdReasonText, judgesByRir } from '../core/progression'
 import { buildRoutineBundle, exerciseLabel, pickOpenSession, settingValue } from '../core/readModel'
-import { applyAddExercise, applyAddSet, applyCardio, applyEditSet, applyPain, applyPatchSet, applyRemoveSet, applySensoryNote, applySensoryScore, applySkipped, applySubstitute, applyToggleDone } from '../core/sessionOps'
+import { applyAddExercise, applyAddSet, applyCardio, applyEditSet, applyPain, applyPatchSet, applyRemoveSet, applySensoryNote, applySkipped, applySubstitute, applyToggleDone } from '../core/sessionOps'
 import { partialEntries, resolveSessionAdjust, returnRepsFor, returnWeightFor, sessionAdjustText, sessionReturnRirText, sessionSetPlan } from '../core/setPlan'
 import { zeroWeightHint } from '../core/setRowState'
 import { availableSubstituteKeys, previewSubstitutes, routineSubstitutes } from '../core/substitute'
@@ -399,7 +399,6 @@ export default function WorkoutScreen() {
         {entry.substituteFor && origin ? <Badge label={`${origin.shortName} 대체`} /> : null}
         {entry.extra ? <Badge label="추가 종목" /> : null}
         {!editing && pain && <Text variant="footnote" tone="error">{pain}</Text>}
-        {!editing && prefill?.bGroup?.kind === 'revert' && <Text variant="footnote" tone="error">감각 저하로 이전 무게 {prefill.bGroup.to}kg 권장</Text>}
         {entry.sets.map((set, i) => {
           const ordinal = setOrdinal(entry.sets, i)
           const patch = (p: Partial<SetRecord>) => save((s) => applyPatchSet(s, key, i, p))
@@ -435,7 +434,6 @@ export default function WorkoutScreen() {
           {!editing && prefill?.lastVerdict?.kind === 'up' && shownRoutine && line && judgesByRir(shownRoutine, line) && <Text variant="footnote" tone="accent">
             반복수·RIR 조건 충족 · 기구 최소 단위로 증량 검토
           </Text>}
-          {!editing && prefill?.bGroup?.kind === 'recover' && <Text variant="footnote" tone="accent">감각 유지 · 다음 무게 회복 검토</Text>}
           {previousNote && <Text variant="footnote" tone="secondary">{previousNote}</Text>}
           {entry.performedOrder !== null && <Text variant="footnote" tone="secondary">수행 순서 {entry.performedOrder}</Text>}
         </Panel></Collapsible>}
@@ -444,13 +442,9 @@ export default function WorkoutScreen() {
             <ListRow title="통증" description={entry.pain ? '있음 · 아래에 부위와 느낌을 적어요' : '없음 · 아프면 눌러서 표시해요'} checked={hasPain(entry)} divider={false}
               onPress={() => save((s) => applyPain(s, key, entry.pain ? undefined : { note: '' }))} />
           </Panel>
-          <Panel>
-            {entry.pain && <LabeledField label="통증 메모" placeholder="예: 왼쪽 어깨 앞쪽, 찌릿함" maxLength={100} value={entry.pain.note} onChange={(note) => save((s) => applyPain(s, key, { note }))} />}
-            {line?.group === 'B' && <ButtonRow items={([0, 1, 2, 3] as const).map((score) => ({
-              title: `감각 ${score}`, selected: entry.sensoryScore === score,
-              onPress: () => save((s) => applySensoryScore(s, key, score)),
-            }))} />}
-          </Panel>
+          {entry.pain && <Panel>
+            <LabeledField label="통증 메모" placeholder="예: 왼쪽 어깨 앞쪽, 찌릿함" maxLength={100} value={entry.pain.note} onChange={(note) => save((s) => applyPain(s, key, { note }))} />
+          </Panel>}
         </Collapsible>
         <Collapsible title="지난 기록">
           <ExerciseHistoryRows records={exerciseHistory(past, key).filter((point) => point.sessionId !== workout.id)} />

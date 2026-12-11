@@ -272,11 +272,11 @@ describe('CC14 — 종목별 메모 이력 (파생, 새 저장소 없음)', () =
     const sessions = [
       withNote('2026-08-01', KEY, { note: '목에 긴장' }),
       withNote('2026-08-03', KEY, {}),
-      withNote('2026-08-05', KEY, { note: '오늘은 괜찮음', score: 3 }),
+      withNote('2026-08-05', KEY, { note: '오늘은 괜찮음', score: 3 }), // 옛 자극 점수는 읽지 않는다
     ]
     const out = noteHistory(sessions, KEY)
     expect(out.map((n) => n.date)).toEqual(['2026-08-05', '2026-08-01'])
-    expect(out[0].sensoryScore).toBe(3)
+    expect(out[0]).toEqual({ sessionId: expect.any(String), date: '2026-08-05', note: '오늘은 괜찮음' })
   })
 
   it('옛 보상작용 값만 있는 세션은 이력이 아니다 (v2.9 ⓪b — 읽고 무시)', () => {

@@ -92,7 +92,7 @@ function webAnswer(t: BackupTables, applyReturn: boolean, dismissed: Record<stri
         hasReturn: Boolean(suggestion.returnStep),
         deloadDue: deload.due || deload.earlySignal,
         backupStale: false,
-        phaseReady: phase.allMet && phase.to !== null,
+        phaseReady: phase.allMet && phase.to !== null && phase.from !== 1, // v2.9 ⓪b: 1→2는 조건이 없어 알리지 않는다
         hasProgressions: progressions.length > 0,
       },
       dismissed,
@@ -266,6 +266,10 @@ describe('VV8 배너 글 — 다섯 종류의 제목·설명', () => {
     expect(phase?.title).toBe('Phase 0 조건을 모두 충족했어요')
     expect(phase?.actions).toEqual(['dismiss'])
     expect(phase?.message).toBe('8/8주')
+  })
+  it('Phase 1에서는 전환 배너가 없다 — 1→2는 조건이 없다 (v2.9 ⓪b)', () => {
+    const t = tables({ sessions: weeklyHistory(9), settings: [{ key: 'currentPhase', value: 1 } as SettingRow] })
+    expect(model(t, { dismissed: { deload: true } }).banners.map((x) => x.id)).not.toContain('phase')
   })
   it('옛 보상작용 값이 연속으로 저장돼 있어도 보상작용 배너는 없다 (v2.9 ⓪b)', () => {
     const sessions = ['2026-11-18', '2026-11-20', '2026-11-22'].map((d) => withComp(done('d1', d), '허리 반동'))

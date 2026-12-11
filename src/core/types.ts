@@ -262,7 +262,7 @@ export interface SessionEntry {
   firstSetAt?: string // 순서 분석용 타임스탬프
   sets: SetRecord[]
   cardio?: CardioRecord & { done: boolean }
-  sensoryScore?: 0 | 1 | 2 | 3 // B그룹
+  // 옛 `sensoryScore`(B그룹 자극 점수 0~3)는 v2.9 ⓪b에서 지웠다(사람 결정 2026-12-11) — 저장된 세션에 남아 있어도 읽지 않는다
   sensoryNote?: string // "가슴 바깥쪽 — 벌릴 때 느낌 옴"
   // 옛 `compensation`(보상작용, 기본값 "없음")은 v2.9 ⓪b에서 지웠다(사람 결정 2026-12-11) — 저장된 세션에 남아 있어도 읽지 않는다
   /** 통증 (LL2). **있으면 통증 있음**이다 — note가 비어도. 없으면(v1.14 이전 기록 전부) 통증 기록 없음 */

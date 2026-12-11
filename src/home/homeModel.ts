@@ -164,7 +164,8 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       hasReturn: !!returnStep && !card.resuming,
       deloadDue: deload.due || deload.earlySignal,
       backupStale: backupStale || Boolean(accountUnset),
-      phaseReady: phase.allMet && phase.to !== null,
+      // 1→2는 조건이 없어(v2.9 ⓪b) '충족' 알림을 띄우지 않는다 — 전환은 설정에서 원할 때 한다
+      phaseReady: phase.allMet && phase.to !== null && phase.from !== 1,
       hasProgressions: progressions.length > 0,
     },
     dismissed,

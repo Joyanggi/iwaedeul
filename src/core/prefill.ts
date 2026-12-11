@@ -14,7 +14,6 @@ import { weightForReps } from './substitute'
 import { isWeeklyRoutine } from './weekly'
 import { painTrail, type PainTrail } from './pain'
 import { judgeProgression, judgesByRir, type ProgressionVerdict } from './progression'
-import { bGroupGuide, type BGroupGuide } from './bGroupGuide'
 import {
   scaleFor,
   snapDownToScale,
@@ -60,13 +59,6 @@ export interface RecordPrefill {
    * 작업 세트 없이 통증만 적은 세션도 닿은 것으로 센다 — `history`와 기준이 다르다.
    */
   lastPain?: PainTrail
-  /**
-   * B그룹 무게 회복/복귀 신호 (T10, Phase 2+).
-   *
-   * 카드가 아니라 여기서 계산한다 — 프리필은 이미 "카드에 무엇을 넣을지"의 단일 출구이고,
-   * 복귀는 프리필 무게 자체를 바꿔야 하는 규칙이라 두 곳에서 판단하면 어긋난다.
-   */
-  bGroup?: BGroupGuide
   /**
    * 첫 기록 종목의 **추정 시작 무게** (CC13).
    *
@@ -261,7 +253,6 @@ export function buildPrefill(args: {
       startWeightPctBW,
       scale,
     }),
-    bGroup: judgesByRir(routine, routineExercise) ? undefined : bGroupGuide({ history, recordKey, routineExercise, phase }),
     lastVerdict,
     lastPain: trail,
     weekShift,
@@ -356,19 +347,7 @@ export function defaultSetFor(
   const shift = prefill.weekShift
   // 기록이 없을 때만 추정이 base가 된다 (CC13) — ref가 있으면 실측이 이긴다
   const base = shift?.weight ?? ref?.weight ?? prefill.startEstimate ?? 0
-  /*
-    B그룹 복귀(T10)는 루틴 문서 9장이 "절대 기준"이라고 못 박은 규칙이므로 프리필을
-    자동으로 이전 무게로 내린다. 회복 힌트('recover')는 제안이라 프리필을 바꾸지 않는다 —
-    B그룹 성공 기준은 기록이 아니라 감각이고, 올릴지는 사용자가 결정한다.
-    디로드·복귀 모드에서는 그 모드의 무게 규칙이 우선이므로 적용하지 않는다.
-  */
-  if (mode === 'normal' && prefill.bGroup?.kind === 'revert' && prefill.bGroup.to !== undefined) {
-    return {
-      weight: prefill.bGroup.to,
-      reps: ref?.reps ?? routineExercise.repMin,
-      done: false,
-    }
-  }
+  // (B그룹 감각 저하 자동 복귀·회복 힌트는 자극 점수와 함께 v2.9 ⓪b에서 지웠다 — 사람 결정 2026-12-11)
   const weight = mode === 'normal' && !shift ? (prefill.progression?.to ?? base) : base
   return {
     weight,

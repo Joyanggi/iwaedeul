@@ -2,7 +2,7 @@ import type { Phase, RecordKey, RoutineTemplate, Session } from './types'
 import { parseRecordKey } from './types'
 import { keyARecordKeys, phase0Progress } from './dashboard'
 import { addDays, daysBetween, todayLocal } from './dates'
-import { doneSets, routineExerciseOfEntry, strengthSessions } from './derive'
+import { doneSets, strengthSessions } from './derive'
 
 /**
  * Phase 전환 조건 감지 (PLAN-v1.1 T3).
@@ -15,12 +15,8 @@ import { doneSets, routineExerciseOfEntry, strengthSessions } from './derive'
  * 임의로 느슨하게/엄하게 바꾸면 제안 시점이 달라진다.
  */
 
-/** 최근성 판단 창 */
-export const RECENT_WEEKS = 4
 /** 2→3의 "무게 증가 이벤트" 최소 횟수 */
 export const MIN_WEIGHT_INCREASES = 3
-/** 감각 "안정적" 기준점 */
-export const SENSORY_STABLE = 2
 /** 2→3의 공백 없음 판정 기간 */
 export const NO_GAP_MONTHS = 6
 /** 공백으로 간주하는 일수 */
@@ -43,12 +39,6 @@ export interface PhaseReadiness {
   allMet: boolean
 }
 
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b)
-  const mid = Math.floor(sorted.length / 2)
-  return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid]
-}
-
 /*
  * **이 파일은 근력 기록만 본다** (Y1 — 리뷰 후속).
  *
@@ -63,37 +53,6 @@ function median(values: number[]): number {
  * 어차피 `doneSets > 0` 엔트리만 보므로 결과가 같고, 규칙이 하나면 새 조건을 추가할 때
  * 판단할 것이 없다. `phaseGate.test.ts`가 `completedSessions` 재유입을 막는다.
  */
-
-/** B그룹이면서 최근 창 안에 기록이 있는 recordKey */
-function recentBKeys(
-  sessions: Session[],
-  routine: RoutineTemplate,
-  from: string,
-): RecordKey[] {
-  const keys = new Set<RecordKey>()
-  for (const session of strengthSessions(sessions)) {
-    if (session.date < from) continue
-    for (const entry of session.entries) {
-      if (doneSets(entry).length === 0) continue
-      // 대체 수행이 빠지면 Phase 1→2·2→3 조건이 과소평가된다 (분모에서 사라짐)
-      if (routineExerciseOfEntry(routine, entry, session.dayId)?.group !== 'B') continue
-      keys.add(entry.recordKey)
-    }
-  }
-  return [...keys]
-}
-
-/** 그 recordKey의 최근 n개 감각 점수 (최신순) */
-function recentSensory(sessions: Session[], recordKey: RecordKey, n: number): number[] {
-  const out: number[] = []
-  for (const session of strengthSessions(sessions)) {
-    const entry = session.entries.find((e) => e.recordKey === recordKey)
-    if (!entry || entry.sensoryScore === undefined) continue
-    out.push(entry.sensoryScore)
-    if (out.length >= n) break
-  }
-  return out
-}
 
 /**
  * 무게 증가 이벤트 횟수.
@@ -144,8 +103,6 @@ export function phaseReadiness(
   currentPhase: Phase,
   today: string = todayLocal(),
 ): PhaseReadiness {
-  const recentFrom = addDays(today, -7 * RECENT_WEEKS + 1)
-
   if (currentPhase === 0) {
     const p0 = phase0Progress(sessions, routine, today)
     return {
@@ -162,28 +119,10 @@ export function phaseReadiness(
     }
   }
 
-  // B그룹 감각 안정화 — 1→2와 2→3이 기준선만 다르게 공유한다
-  const bKeys = recentBKeys(sessions, routine, recentFrom)
-  const stable = bKeys.filter((key) => {
-    const scores = recentSensory(sessions, key, 3)
-    return scores.length > 0 && median(scores) >= SENSORY_STABLE
-  })
-  const sensoryCheck = (ratio: number, ratioLabel: string): ReadinessCheck => {
-    const need = Math.ceil(bKeys.length * ratio)
-    return {
-      label: `B그룹 ${ratioLabel} 이상 감각 ${SENSORY_STABLE}점 이상 안정`,
-      met: bKeys.length > 0 && stable.length >= need,
-      detail:
-        bKeys.length === 0
-          ? '최근 4주 B그룹 기록 없음'
-          : `${stable.length}/${bKeys.length}종목 (필요 ${need})`,
-      insufficient: bKeys.length === 0,
-    }
-  }
-
+  // 1→2는 조건이 없다 — 원할 때 전환한다. 옛 "B그룹 절반 이상 감각 2점 이상 안정"은
+  // 자극 점수와 함께 v2.9 ⓪b에서 지웠다(사람 결정 2026-12-11)
   if (currentPhase === 1) {
-    const check = sensoryCheck(0.5, '절반')
-    return { from: 1, to: 2, checks: [check], allMet: check.met && !check.insufficient }
+    return { from: 1, to: 2, checks: [{ label: '조건 없음', met: true, detail: '원할 때 전환' }], allMet: true }
   }
 
   if (currentPhase === 2) {
@@ -197,8 +136,7 @@ export function phaseReadiness(
       insufficient: counts.length === 0,
     }
 
-    // ② B그룹 2/3 이상 감각 안정
-    const sensory = sensoryCheck(2 / 3, '2/3')
+    // (옛 ② "B그룹 2/3 이상 감각 안정"은 v2.9 ⓪b에서 지웠다 — 사람 결정 2026-12-11)
 
     // ④ 최근 6개월 내 4주+ 공백 없음
     const gapFrom = addDays(today, -30 * NO_GAP_MONTHS)
@@ -209,7 +147,7 @@ export function phaseReadiness(
       detail: hasGap ? '공백 있음' : '공백 없음',
     }
 
-    const checks = [weightCheck, sensory, gapCheck]
+    const checks = [weightCheck, gapCheck]
     return {
       from: 2,
       to: 3,

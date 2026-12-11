@@ -336,11 +336,11 @@ describe('applySubstitute', () => {
     expect(entry.substituteFor).toBe(ORIGIN_KEY)
   })
 
-  it('감각·보상작용을 원 종목에서 물려받지 않는다', () => {
+  it('종목 메모를 원 종목에서 물려받지 않는다', () => {
     const withNotes: Session = {
       ...fresh,
       entries: fresh.entries.map((e) =>
-        e.recordKey === ORIGIN_KEY ? { ...e, sensoryScore: 3 as const, compensation: '승모 개입' } : e,
+        e.recordKey === ORIGIN_KEY ? { ...e, sensoryNote: '승모 개입' } : e,
       ),
     }
     const entry = applySubstitute(withNotes, ORIGIN_KEY, {
@@ -349,7 +349,7 @@ describe('applySubstitute', () => {
       weight: 28,
       reps: 6,
     }).entries.find((e) => e.recordKey === SUB_KEY)!
-    expect(entry.sensoryScore).toBeUndefined()
+    expect(entry.sensoryNote).toBeUndefined()
   })
 })
 

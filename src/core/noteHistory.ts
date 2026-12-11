@@ -13,7 +13,7 @@ import { completedSessions } from './derive'
  * 머신 세팅 메모(`exerciseNotes`)는 성격이 다르다: "시트 3칸"은 이력이 아니라 **현재 상태**
  * 하나이고, 그래서 이력에 섞지 않는다.
  *
- * 보상작용은 v2.9 ⓪b에서 지웠다(사람 결정 2026-12-11) — 저장된 entry.compensation은 읽지 않는다.
+ * 보상작용·자극 점수는 v2.9 ⓪b에서 지웠다(사람 결정 2026-12-11) — 저장된 entry.compensation·sensoryScore는 읽지 않는다.
  */
 
 export interface NoteEntry {
@@ -21,8 +21,6 @@ export interface NoteEntry {
   date: string
   /** 종목 메모 */
   note: string
-  /** 감각 점수 0~3 (B그룹만 입력된다) */
-  sensoryScore?: 0 | 1 | 2 | 3
 }
 
 /**
@@ -42,7 +40,6 @@ export function noteHistory(sessions: Session[], recordKey: RecordKey): NoteEntr
       sessionId: session.id,
       date: session.date,
       note,
-      ...(entry.sensoryScore !== undefined ? { sensoryScore: entry.sensoryScore } : {}),
     })
   }
   // 완료 세션 목록이 최신순이라는 것에 기대지 않고 날짜로 정렬한다

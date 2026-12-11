@@ -218,10 +218,9 @@ export function applySubstitute(
       reps: next.reps,
       done: false,
     })),
-    // 교체 시점에는 아직 수행하지 않았다. 감각도 원 종목 것을 물려받지 않는다
+    // 교체 시점에는 아직 수행하지 않았다. 메모도 원 종목 것을 물려받지 않는다
     performedOrder: null,
     firstSetAt: undefined,
-    sensoryScore: undefined,
     sensoryNote: undefined,
     // 새 행의 무게는 앱의 복귀 무게가 아니다 (KK1)
     returnWeight: undefined,
@@ -229,18 +228,6 @@ export function applySubstitute(
     // 통증도 원 종목 라인의 사실이다 (LL2)
     pain: undefined,
     skipped: false,
-  }))
-}
-
-/** B그룹 감각 점수 (§5.2). 같은 점수를 다시 누르면 해제한다 */
-export function applySensoryScore(
-  session: Session,
-  recordKey: RecordKey,
-  score: 0 | 1 | 2 | 3,
-): Session {
-  return mapEntry(session, recordKey, (entry) => ({
-    ...entry,
-    sensoryScore: entry.sensoryScore === score ? undefined : score,
   }))
 }
 
