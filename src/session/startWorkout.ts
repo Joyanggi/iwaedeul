@@ -6,6 +6,7 @@ import { buildRoutineBundle, pickActiveRoutine, settingValue } from '../core/rea
 import { applyReturnPreference, readReturnPreference } from '../core/returnPreference'
 import { buildSession } from '../core/sessionFactory'
 import { suggestNextDay } from '../core/suggestNextDay'
+import { isCompound } from '../core/types'
 import { buildScaleMap, isInverseKey } from '../core/weightScale'
 import { newId } from '../platform/id'
 import { startSession } from '../state/store'
@@ -27,6 +28,7 @@ export function startWorkout(tables: BackupTables, dayId: string, deload: boolea
     returnStep,
     scales: buildScaleMap(tables.exerciseNotes, routine.rules.weightIncrementKg),
     isInverse: (key) => isInverseKey(catalog, key),
+    isCompound: (id) => isCompound(catalog.get(id)),
     bodyWeightKg: settingValue<number | undefined>(tables.settings, 'bodyWeightKg', undefined),
     startWeightPctBW: (id) => catalog.get(id)?.startWeightPctBW,
     allowsZeroWeight: (id) => catalog.get(id)?.allowZeroWeight === true,

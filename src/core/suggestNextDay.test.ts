@@ -193,11 +193,11 @@ describe('회복 감쇠', () => {
 
 describe('주요 부위 판정', () => {
   it('총 세트의 25% 이상을 차지하는 부위만 주요 부위다', () => {
-    // D1 총 22세트: 상부가슴 7(31.8%), 측면어깨 7(31.8%)만 통과.
+    // D1 총 22세트: 가슴 6(27.3%), 측면어깨 7(31.8%)만 통과. 상부가슴 4(18.2%) (v2.9 ⓪d: 펙덱은 상부가슴이 아니라 가슴 — Pinto 외 2025)
     // 팔 3세트(13.6%)가 주요 부위로 잡히면 D2도 D1과 겹쳐서 같이 감쇠되고,
     // 회복 제약이 사실상 모든 Day를 균일하게 깎아 무의미해진다.
     const d1 = ROUTINE.days.find((d) => d.id === 'd1')!
-    expect([...majorMuscles(d1)].sort()).toEqual(['상부가슴', '측면어깨'])
+    expect([...majorMuscles(d1)].sort()).toEqual(['가슴', '측면어깨'])
     const d2 = ROUTINE.days.find((d) => d.id === 'd2')!
     expect([...majorMuscles(d2)]).toEqual(['광배'])
   })
@@ -237,11 +237,11 @@ describe('주간 집계', () => {
   })
 
   it('fallback 세션은 정규 Day 부위로 집계된다', () => {
-    // fallback-push의 recordKey는 @d1 → 상부가슴 5, 측면어깨 3
+    // fallback-push의 recordKey는 @d1 → 상부가슴 3, 가슴 2, 측면어깨 3 (v2.9 ⓪d: 펙덱은 상부가슴이 아니라 가슴 — Pinto 외 2025)
     const fb = completedSession({ dayId: 'fallback-push', date: '2026-08-03' })
     const week = weeklyVolume([fb], ROUTINE, '2026-08-03')
-    expect(week.sets).toEqual({ 상부가슴: 5, 측면어깨: 3 })
-    expect(week.exposures).toEqual({ 상부가슴: 1, 측면어깨: 1 })
+    expect(week.sets).toEqual({ 상부가슴: 3, 가슴: 2, 측면어깨: 3 })
+    expect(week.exposures).toEqual({ 상부가슴: 1, 가슴: 1, 측면어깨: 1 })
   })
 
   it('부분 수행은 실제 체크한 세트만 잡는다 (Day 단위 집계와의 차이)', () => {

@@ -20,7 +20,7 @@ import { applyAddExercise, applyAddSet, applyCardio, applyEditSet, applyPain, ap
 import { partialEntries, resolveSessionAdjust, returnRepsFor, returnWeightFor, sessionAdjustText, sessionReturnRirText, sessionSetPlan } from '../core/setPlan'
 import { zeroWeightHint } from '../core/setRowState'
 import { availableSubstituteKeys, previewSubstitutes, routineSubstitutes } from '../core/substitute'
-import { makeRecordKey, parseRecordKey, recordDayIdOf, type Session, type SessionEntry, type SetRecord } from '../core/types'
+import { isCompound, makeRecordKey, parseRecordKey, recordDayIdOf, type Session, type SessionEntry, type SetRecord } from '../core/types'
 import { buildScaleMap, describeScale, isInverseKey, scaleFor } from '../core/weightScale'
 import { celebrate, healthWorkoutStatus, tick, writeHealthWorkout } from '../platform/workoutDevice'
 import { changeSession, finishSession, removeSession, saveExerciseNote, useRecords } from '../state/store'
@@ -330,7 +330,7 @@ export default function WorkoutScreen() {
     const barbell = equipmentTags(exercise?.catalog?.equipment).includes('바벨') && !/ez-bar|landmine|jammer|smith|one-arm/.test(exercise?.id ?? '')
     const scale = scaleFor(scales, key, defaultStep)
     const prefill = line && shownRoutine ? buildPrefill({
-      sessions: tables?.sessions ?? [], routine: shownRoutine, recordKey: key, routineExercise: line, scales, inverse,
+      sessions: tables?.sessions ?? [], routine: shownRoutine, recordKey: key, routineExercise: line, scales, inverse, compound: isCompound(exercise),
       hints: progressionHintsOn(tables?.settings ?? []),
     }) : undefined
     const pain = lastPainChipText(prefill?.lastPain, prefill?.lastVerdict, workout.mode)
@@ -593,7 +593,7 @@ export default function WorkoutScreen() {
             const cardio = line.cardio
             const result = save((s) => {
               if (cardio) return applyAddExercise(s, { recordKey: key, cardio })
-              const prefill = buildPrefill({ sessions: tables.sessions, routine: shownRoutine, recordKey: key, routineExercise: line, scales, inverse: isInverseKey(catalog, key) })
+              const prefill = buildPrefill({ sessions: tables.sessions, routine: shownRoutine, recordKey: key, routineExercise: line, scales, inverse: isInverseKey(catalog, key), compound: isCompound(catalog.get(line.exerciseId)) })
               return applyAddExercise(s, { recordKey: key, setCount: line.sets, reps: prefill.best?.reps ?? line.repMin, weight: prefill.best?.weight ?? 0 })
             })
             if (result) { setFocusIndex(result.entries.length - 1); setAddKind(null) }

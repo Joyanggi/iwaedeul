@@ -8,6 +8,22 @@ import { formatPlanLabel } from './diet'
 
 export const ROUTINE = routineJson as unknown as RoutineTemplate
 
+/**
+ * v2.9 ⓪d 전 픽스처 — 펙덱이 상부가슴이던 때(지금은 가슴, Pinto 외 2025). 그 전 출력을 고정한 골든(NN0·WK0)의 입력으로만 쓴다.
+ * 골든은 "이후 고치지 않는다"라 입력을 그때 모양으로 둔다
+ */
+export const ROUTINE_BEFORE_V29D: RoutineTemplate = (() => {
+  const r = structuredClone(ROUTINE)
+  r.muscleTargets['상부가슴'] = { ...r.muscleTargets['상부가슴'], target: 10 }
+  r.muscleTargets['가슴'] = { ...r.muscleTargets['가슴'], target: 3 }
+  for (const day of [...r.days, ...r.fallbackDays]) {
+    for (const ex of day.exercises) if (ex.exerciseId === 'pec-deck-fly') ex.muscle = '상부가슴'
+  }
+  r.days.find((d) => d.id === 'd1')!.muscleSets = { 상부가슴: 7, 가슴: 3, 측면어깨: 7, 후면어깨: 2, 팔: 3 }
+  r.fallbackDays.find((d) => d.id === 'fallback-push')!.muscleSets = { 상부가슴: 5, 측면어깨: 3 }
+  return r
+})()
+
 const dietSeed = dietPlansJson as unknown as { seedRevision: number; plans: DietPlan[] }
 /** 옛 번들 식단을 설치하던 모양 그대로: `kcalLabel`은 항목 합계에서 다시 만든다(손으로 적은 라벨이 합계와 어긋났었다) */
 export const DIET_PLANS: DietPlan[] = dietSeed.plans.map((plan) => ({

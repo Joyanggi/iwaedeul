@@ -389,8 +389,8 @@ describe('CC15 — 세션에 종목 얹기', () => {
       ),
     }
     const after = weeklyVolume([done], routine, '2026-08-05')
-    // pec-deck-fly는 D1에서 상부가슴이다 — 그 부위가 3세트 늘어야 한다
-    expect((after.sets['상부가슴'] ?? 0) - (before.sets['상부가슴'] ?? 0)).toBe(3)
+    // pec-deck-fly는 D1에서 가슴이다 (v2.9 ⓪d: 펙덱은 상부가슴이 아니라 가슴 — Pinto 외 2025) — 그 부위가 3세트 늘어야 한다
+    expect((after.sets['가슴'] ?? 0) - (before.sets['가슴'] ?? 0)).toBe(3)
   })
 
   it('워밍업으로 표시한 세트는 볼륨에서 빠진다 (기존 초크포인트가 처리한다)', async () => {

@@ -11,7 +11,7 @@
       "weight": 1.0
     },
     "상부가슴": {
-      "target": 10,
+      "target": 7,
       "weight": 0.9
     },
     "광배": {
@@ -31,7 +31,7 @@
       "weight": 0.45
     },
     "가슴": {
-      "target": 3,
+      "target": 6,
       "weight": 0.4
     },
     "코어": {
@@ -50,8 +50,8 @@
       "subtitle": "상부가슴 / 측면어깨 / 삼두",
       "isBuffer": false,
       "muscleSets": {
-        "상부가슴": 7,
-        "가슴": 3,
+        "상부가슴": 4,
+        "가슴": 6,
         "측면어깨": 7,
         "후면어깨": 2,
         "팔": 3
@@ -72,7 +72,7 @@
         {
           "exerciseId": "pec-deck-fly",
           "group": "B",
-          "muscle": "상부가슴",
+          "muscle": "가슴",
           "sets": 3,
           "repMin": 12,
           "repMax": 15,
@@ -423,7 +423,8 @@
       "subtitle": "하한 모드 · 30분",
       "isBuffer": false,
       "muscleSets": {
-        "상부가슴": 5,
+        "상부가슴": 3,
+        "가슴": 2,
         "측면어깨": 3
       },
       "exercises": [
@@ -454,7 +455,7 @@
         {
           "exerciseId": "pec-deck-fly",
           "group": "B",
-          "muscle": "상부가슴",
+          "muscle": "가슴",
           "sets": 2,
           "repMin": 12,
           "repMax": 15,

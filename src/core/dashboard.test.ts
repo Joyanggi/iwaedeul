@@ -91,24 +91,13 @@ describe('부위별 기대 빈도 — 부위 이름을 하드코딩하지 않는
     expect(bars.slice(0, 3).map((b) => b.muscle)).toEqual(['측면어깨', '상부가슴', '광배'])
   })
 
-  it('주 3회 미만인 주에는 빈도 미달을 경고하지 않는다', () => {
-    // 월요일에 D1만 한 상태에서 모든 부위가 "0x 주의"로 뜨면 소음이다
-    const sessions = weekOf(0, ['d1'])
-    const { bars, sessionCount } = muscleBars(sessions, ROUTINE, MON)
-    expect(sessionCount).toBe(1)
-    expect(bars.every((b) => !b.underFrequency)).toBe(true)
-  })
-
-  it('주 3회를 채운 뒤에는 2회 노출 기대 부위의 미달을 경고한다', () => {
-    // D1·D2·D3 = 3회. 상부가슴은 D1에서만 노출(1x)인데 기대는 2x
+  it('빈도 미달 판정을 내지 않는다 — 볼륨이 같으면 빈도는 근비대를 바꾸지 않는다 (v2.9 ⓪d, Schoenfeld 외 2019)', () => {
+    // D1·D2·D3 = 3회. 상부가슴은 D1에서만 노출(1x), 루틴은 2개 Day에서 제공 — 사실만 낸다
     const sessions = weekOf(0, ['d1', 'd2', 'd3'])
     const { bars } = muscleBars(sessions, ROUTINE, week(0))
     const byMuscle = new Map(bars.map((b) => [b.muscle, b]))
-    expect(byMuscle.get('상부가슴')).toMatchObject({ exposures: 1, underFrequency: true })
-    // 측면어깨는 D1·D2 둘 다 있으므로 2x — 경고 없음
-    expect(byMuscle.get('측면어깨')).toMatchObject({ exposures: 2, underFrequency: false })
-    // 하체는 기대가 1x이므로 1회로 충분
-    expect(byMuscle.get('하체')).toMatchObject({ exposures: 1, underFrequency: false })
+    expect(byMuscle.get('상부가슴')).toEqual(expect.objectContaining({ exposures: 1, expectedExposures: 2 }))
+    expect(bars.every((b) => !('underFrequency' in b))).toBe(true)
   })
 
   it('실제 수행 세트만 집계한다 (목표 초과도 그대로 표시)', () => {

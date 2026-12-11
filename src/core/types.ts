@@ -114,6 +114,14 @@ export function exerciseMuscles(exercise: RoutineExercise): MuscleKey[] {
   return [...new Set([exercise.muscle, ...(exercise.secondaryMuscles ?? [])])]
 }
 
+/** 보조 부위가 받는 세트 몫. 주 부위는 1 (Pelland 외 2026 Sports Med 56:481 — 간접 세트 0.5 'fractional'이 근거가 가장 강했다) */
+export const SECONDARY_SET_SHARE = 0.5
+
+/** 종목이 부위마다 세는 세트 몫 — 주 부위 1, 보조 부위 0.5 (v2.9 ⓪d). 주 부위가 보조에도 적혀 있으면 1 */
+export function muscleShares(exercise: RoutineExercise): [MuscleKey, number][] {
+  return exerciseMuscles(exercise).map((muscle, i) => [muscle, i === 0 ? 1 : SECONDARY_SET_SHARE])
+}
+
 export type ReturnWeightRule = 'keep' | 'oneStep' | 'pctSnapDown'
 
 export interface ReturnProtocolStep {
@@ -158,6 +166,11 @@ export interface ExerciseCatalogDetails {
   difficulty?: string
   /** 첫 항목이 영어 대표 이름이다(번들 종목). 나머지는 같은 운동의 다른 이름 */
   aliases?: string[]
+}
+
+/** 복합(다관절) 운동인가 — 카탈로그 `mechanic` 값. 없으면(내 종목 등) 고립으로 본다 — 증량에 2회 연속을 보는 보수적 쪽 (v2.9 ⓪d) */
+export function isCompound(exercise: Exercise | undefined): boolean {
+  return exercise?.catalog?.mechanic === 'compound'
 }
 
 export interface Exercise {

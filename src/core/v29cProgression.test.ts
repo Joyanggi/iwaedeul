@@ -16,7 +16,8 @@ import {
   type PastRecord,
   type ProgressionVerdict,
 } from './progression'
-import { isCompoundExercise } from './plans'
+import { BUNDLED_EXERCISES } from './seed'
+import { isCompound } from './types'
 import { routineExerciseOfEntry } from './derive'
 import { buildPrefill, defaultSetFor } from './prefill'
 import { buildSession } from './sessionFactory'
@@ -104,11 +105,15 @@ describe('초보 이후', () => {
         .toMatchObject({ kind: 'hold', reason: { kind: 'confirm' } })
     }
   })
-  it('복합·고립 분류는 plans.ts 칸의 표시를 읽고, 모르는 종목은 고립이다', () => {
-    expect(isCompoundExercise('library-barbell-squat')).toBe(true)
-    expect(isCompoundExercise('v29c-unknown')).toBe(false)
+  // v2.9 ⓪d: 분류는 plans.ts 칸 대신 카탈로그 mechanic 값을 읽고, 호출부가 판정에 넘긴다(넘기지 않으면 고립)
+  it('복합·고립 분류는 카탈로그 mechanic 값을 읽고, 값이 없거나 모르는 종목은 고립이다', () => {
+    const exercise = (id: string) => BUNDLED_EXERCISES.find((e) => e.id === id)
+    expect(isCompound(exercise('library-barbell-squat'))).toBe(true)
+    expect(isCompound(exercise('lateral-raise'))).toBe(false)
+    expect(isCompound(exercise('v29c-unknown'))).toBe(false)
+    expect(isCompound({ ...exercise('library-barbell-squat')!, catalog: { primary: ['대퇴사두'] } })).toBe(false)
     const squat = (sets: ReturnType<typeof S>) =>
-      judgeProgression({ routine: ROUTINE, routineExercise: line({ exerciseId: 'library-barbell-squat' }), sets, previous: MATURE, scale: STEP })
+      judgeProgression({ routine: ROUTINE, routineExercise: line({ exerciseId: 'library-barbell-squat' }), sets, previous: MATURE, scale: STEP, compound: isCompound(exercise('library-barbell-squat')) })
     expect(squat(S(60, [12, 12, 12]))).toMatchObject({ kind: 'up', basis: 'compound' })
     const unknown = judgeProgression({ routine: ROUTINE, routineExercise: line(), sets: S(60, [12, 12, 12]), previous: [{ sets: S(55, [12, 12, 12]), mode: 'normal' }, ...MATURE], scale: STEP })
     expect(unknown).toMatchObject({ kind: 'hold', reason: { kind: 'confirm' } })

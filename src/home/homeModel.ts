@@ -1,5 +1,5 @@
 import type { BackupTables } from '../core/backup'
-import { muscleRecovery, RECOVERED_PERCENT, type MuscleRecovery } from '../core/recovery'
+import { muscleRecovery, type MuscleRecovery } from '../core/recovery'
 import { bannerQueue, type BannerId } from '../core/bannerQueue'
 import {
   lastSessionOf,
@@ -71,7 +71,7 @@ export interface HomeModel {
   diet: { label: string; value: string } | null
   weekDietDays: number
   week: { dots: WeekDot[]; target: number; strengthCount: number; streak: number }
-  volume: { bars: MuscleBar[]; sessionCount: number; minSessionsToJudge: number }
+  volume: { bars: MuscleBar[] }
   /** 아직 덜 회복된 부위(덜 된 것부터). 다 회복됐으면 빈 배열 */
   recovery: MuscleRecovery[]
   /** 완료한 운동이 하나라도 있는가 — 회복 보기의 빈 문구를 가른다 */
@@ -214,8 +214,8 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     diet: dietChip,
     weekDietDays: tables.dietDays.filter((day) => day.date >= startOfWeek && day.date <= today && Boolean(day.log?.length)).length,
     week: { dots: weekDots(sessions, today), target: routine.weeklySessions ?? routine.days.length, strengthCount: strengthCountThisWeek(sessions, today), streak: weekStreak(sessions, today) },
-    volume: { bars: volume.bars, sessionCount: volume.sessionCount, minSessionsToJudge: routine.rules.deloadMinSessionsPerWeek },
-    recovery: muscleRecovery(sessions, routine, now).filter((r) => r.percent < RECOVERED_PERCENT),
+    volume: { bars: volume.bars },
+    recovery: muscleRecovery(sessions, routine, now).filter((r) => r.stage !== 'recovered'),
     everWorked: done.length > 0,
     scores: suggestion.scores.map((s) => ({
       dayId: s.dayId,

@@ -450,7 +450,8 @@ describe('GG1 — prefill', () => {
   })
   // v2.9 ⓪c: 회차를 보는 규칙이라 가장 오래된 세션 앞에 같은 기록 12회를 깐다(초보 구간 뒤에서 판정)
   const prefillOf = (sessions: Session[]) =>
-    buildPrefill({ sessions: [...sessions, ...maturedHistory(sessions[0]).slice(1)], routine: ROUTINE, recordKey: NORMAL_KEY, routineExercise: NORMAL_RE })
+    // v2.9 ⓪d: 복합 여부는 호출부가 카탈로그로 넘긴다 — 인클라인 체스트프레스 머신은 mechanic compound
+    buildPrefill({ sessions: [...sessions, ...maturedHistory(sessions[0]).slice(1)], routine: ROUTINE, recordKey: NORMAL_KEY, routineExercise: NORMAL_RE, compound: true })
 
   it('복귀 세션(3/4, 전부 상단) 다음 날: lastVerdict = hold sets/return, progression 없음, 칩 문구', () => {
     const p = prefillOf([done('2026-08-26', 'return', [10, 10, 10])])

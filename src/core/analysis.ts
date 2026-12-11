@@ -1,7 +1,7 @@
 import type { RecordKey, RoutineTemplate, Session } from './types'
 import { parseRecordKey, recordDayIdOf } from './types'
 import { addDays, weekStart, weekStartsBetween } from './dates'
-import { completedSessions, doneSets, e1rm, routineExerciseOfEntry, totalVolume } from './derive'
+import { completedSessions, doneSets, E1RM_MAX_REPS, e1rm, routineExerciseOfEntry, totalVolume } from './derive'
 
 /**
  * 분석 탭 파생 계산 (DESIGN.md §5.4 — v1 최소).
@@ -39,8 +39,10 @@ export function strengthTrend(sessions: Session[], recordKey: RecordKey): Streng
     if (sets.length === 0) continue
 
     // "최고 세트" = e1RM이 가장 높은 세트. 무게만 보면 3회짜리 무거운 세트가
-    // 12회짜리 가벼운 세트보다 항상 이겨서 반복수 진전이 안 보인다
-    const best = sets.reduce((a, b) => (e1rm(b.weight, b.reps) > e1rm(a.weight, a.reps) ? b : a))
+    // 12회짜리 가벼운 세트보다 항상 이겨서 반복수 진전이 안 보인다.
+    // 12회 넘는 세트는 e1RM이 어긋나 고르지 않는다(v2.9 ⓪d) — 그날 세트가 전부 12회를 넘으면 그 세트들에서 고른다(점이 사라지지 않게)
+    const judged = sets.filter((s) => s.reps <= E1RM_MAX_REPS)
+    const best = (judged.length ? judged : sets).reduce((a, b) => (e1rm(b.weight, b.reps) > e1rm(a.weight, a.reps) ? b : a))
     out.push({
       date: session.date,
       topWeight: best.weight,

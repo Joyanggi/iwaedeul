@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { BackupTables } from '../core/backup'
 import { BUNDLED_EXERCISES } from '../core/seed'
-import { DIET_PLANS, ROUTINE } from '../core/testFixtures'
+import { DIET_PLANS, ROUTINE_BEFORE_V29D } from '../core/testFixtures'
 import type { Exercise, RoutineTemplate } from '../core/types'
 import golden from '../core/v26.golden.json'
+import golden29d from '../core/v29d-v26.golden.json'
 import { GOLDEN_TODAY, goldenHistory, planRoutine } from '../core/v26Fixtures'
 import { homeModel } from './homeModel'
 
@@ -25,9 +26,10 @@ const withoutDeload = (home: string) => home.replace(/"deload",?/g, '').replace(
 
 describe('WK0 홈 조립 골든 (WK1 이후에도 일반 루틴은 그대로)', () => {
   it('피지크 픽스처 루틴의 홈 카드·주·점수·큐가 고정돼 있다', () => {
-    expect(goldenHome(ROUTINE, BUNDLED_EXERCISES)).toBe(withoutDeload(want.physique))
+    expect(goldenHome(ROUTINE_BEFORE_V29D, BUNDLED_EXERCISES)).toBe(withoutDeload(want.physique)) // 펙덱 = 상부가슴이던 입력(v2.9 ⓪d)
   })
   it('기본 답의 planToRoutine 결과의 홈이 고정돼 있다', () => {
-    expect(goldenHome(planRoutine(), BUNDLED_EXERCISES)).toBe(withoutDeload(want.plan))
+    // v2.9 ⓪d: 공급량을 종목에서 센다 — finalize 전 골든 입력(muscleSets {})의 '목표 충족'이 실제 제안으로 바뀐다. 전신 B에 RDL도 들어갔다(v26.test.ts check 주석)
+    expect(goldenHome(planRoutine(), BUNDLED_EXERCISES)).toBe(golden29d.home.plan)
   })
 })

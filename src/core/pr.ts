@@ -1,5 +1,5 @@
-import type { RecordKey, Session } from './types'
-import { completedSessions, doneSets, e1rm } from './derive'
+import type { RecordKey, Session, SetRecord } from './types'
+import { completedSessions, doneSets, E1RM_MAX_REPS, e1rm } from './derive'
 
 /**
  * 개인 기록(PR) 감지 (PLAN-v1.1 T5).
@@ -34,6 +34,18 @@ export function isPrEligible(session: Session): boolean {
   return session.mode === 'normal'
 }
 
+/**
+ * v2.9 ⓪d e1RM 신기록 셈(사람 결정 2026-12-11): 1회는 무게 그대로, 12회 넘는 세트는 빼고 본다.
+ * 이날 전에 한 세션은 옛 셈(모든 세트 Epley)으로 판정한다 — 이미 띄운 신기록과 그것을 센 업적을 빼앗지 않는다 (R18)
+ * shortcut: 날짜는 코드에 박혀 있어 이날부터 새 빌드 설치 전까지 한 세션은 다시 판정된다 — 머지·배포가 늦어지면 배포 날로 옮긴다
+ */
+export const E1RM_PR_RULE_SINCE = '2026-12-12'
+
+function prE1rm(set: Pick<SetRecord, 'weight' | 'reps'>, newRule: boolean): number {
+  if (!newRule) return set.weight * (1 + set.reps / 30) // 옛 셈 그대로 — 과거 세션의 판정 불변용
+  return set.reps > E1RM_MAX_REPS ? -Infinity : e1rm(set.weight, set.reps)
+}
+
 interface Best {
   weight: number
   e1rm: number
@@ -46,6 +58,7 @@ function bestBefore(
   sessions: Session[],
   recordKey: RecordKey,
   target: Session,
+  newRule: boolean,
 ): Best | null {
   let best: Best | null = null
   for (const session of completedSessions(sessions)) {
@@ -61,7 +74,7 @@ function bestBefore(
     best ??= { weight: -Infinity, e1rm: -Infinity, repsAt: new Map() }
     for (const set of sets) {
       best.weight = Math.max(best.weight, set.weight)
-      best.e1rm = Math.max(best.e1rm, e1rm(set.weight, set.reps))
+      best.e1rm = Math.max(best.e1rm, prE1rm(set, newRule))
       best.repsAt.set(set.weight, Math.max(best.repsAt.get(set.weight) ?? 0, set.reps))
     }
   }
@@ -88,23 +101,25 @@ export function detectPrs(
   isInverse?: (recordKey: RecordKey) => boolean,
 ): PrHit[] {
   if (!isPrEligible(target)) return []
+  const newRule = target.date >= E1RM_PR_RULE_SINCE
 
   const hits: PrHit[] = []
   for (const entry of target.entries) {
     const sets = doneSets(entry)
     if (sets.length === 0) continue
 
-    const prev = bestBefore(sessions, entry.recordKey, target)
+    const prev = bestBefore(sessions, entry.recordKey, target, newRule)
     if (prev === null) continue // 첫 기록
 
     const topWeight = Math.max(...sets.map((s) => s.weight))
-    const topE1rm = Math.max(...sets.map((s) => e1rm(s.weight, s.reps)))
+    const topE1rm = Math.max(...sets.map((s) => prE1rm(s, newRule)))
     const inverse = isInverse?.(entry.recordKey) ?? false
 
     if (!inverse && topWeight > prev.weight + EPS) {
       hits.push({ recordKey: entry.recordKey, kind: 'weight', value: topWeight, previous: prev.weight })
     }
-    if (!inverse && topE1rm > prev.e1rm + EPS) {
+    // 앞선 기록이 전부 12회를 넘었으면 e1RM 기준선이 없다 — 첫 기록처럼 신기록으로 보지 않는다
+    if (!inverse && Number.isFinite(prev.e1rm) && topE1rm > prev.e1rm + EPS) {
       hits.push({
         recordKey: entry.recordKey,
         kind: 'e1rm',

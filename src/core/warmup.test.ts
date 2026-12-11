@@ -91,8 +91,8 @@ describe('doneSets는 워밍업을 제외한다 (분석 관문)', () => {
           : e,
       ),
     }
-    // §8 검산표의 상부가슴 7세트가 그대로여야 한다 (워밍업이 8로 만들지 않는다)
-    expect(weeklyVolume([plusWarmup], ROUTINE, '2026-08-03').sets['상부가슴']).toBe(7)
+    // 상부가슴 4세트(인클라인 4)가 그대로여야 한다 (워밍업이 5로 만들지 않는다) (v2.9 ⓪d: 펙덱은 상부가슴이 아니라 가슴 — Pinto 외 2025)
+    expect(weeklyVolume([plusWarmup], ROUTINE, '2026-08-03').sets['상부가슴']).toBe(4)
   })
 })
 

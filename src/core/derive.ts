@@ -1,4 +1,4 @@
-import { exerciseMuscles } from './types'
+import { muscleShares } from './types'
 import type {
   MuscleKey,
   RecordKey,
@@ -119,10 +119,13 @@ export function totalVolume(
   )
 }
 
-/** e1RM 추정 = 무게 × (1 + reps/30). Epley. (§7 진전 지표) */
+/** e1RM 추정 = 무게 × (1 + reps/30). Epley. (§7 진전 지표). 1회는 그 무게가 곧 1RM이다 (v2.9 ⓪d) */
 export function e1rm(weight: number, reps: number): number {
-  return weight * (1 + reps / 30)
+  return reps <= 1 ? weight : weight * (1 + reps / 30)
 }
+
+/** 이보다 많은 반복은 e1RM 근거로 쓰지 않는다 — 반복이 많을수록 추정이 어긋난다(Reynolds 외 2006 JSCR 20:584). 주차 무게·신기록·차트가 같이 쓴다 */
+export const E1RM_MAX_REPS = 12
 
 // ─── 루틴 조회 ───────────────────────────────────────────
 
@@ -215,7 +218,7 @@ export function muscleOfEntry(
 // ─── 주간 집계 (§4 볼륨 예산 · §5.1 대시보드 공용) ──────
 
 export interface WeeklyVolume {
-  /** 부위별 실제 수행 세트 수 (체크된 세트만) */
+  /** 부위별 실제 수행 세트 수 (체크된 세트만). 보조 부위는 세트당 0.5 (v2.9 ⓪d) */
   sets: Record<MuscleKey, number>
   /** 부위별 노출 세션 수 — 빈도(2x/1x) 판정용 */
   exposures: Record<MuscleKey, number>
@@ -243,8 +246,8 @@ export function weeklyVolume(
       // 그 부위를 하지 않은 것이 되면 §4 볼륨 예산이 같은 부위를 또 배정한다
       const planned = routineExerciseOfEntry(routine, entry, session.dayId)
       if (!planned) continue
-      for (const muscle of exerciseMuscles(planned)) {
-        sets[muscle] = (sets[muscle] ?? 0) + n
+      for (const [muscle, share] of muscleShares(planned)) {
+        sets[muscle] = (sets[muscle] ?? 0) + n * share
         touched.add(muscle)
       }
     }

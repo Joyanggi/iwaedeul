@@ -67,7 +67,8 @@ const gym = {
   rdl: s('library-romanian-deadlift', '햄스트링', 'compound', { swap: { back: 'leg-curl' }, note: '등을 곧게, 햄스트링이 당기는 데까지만' }),
   deadlift: s('library-barbell-deadlift', '햄스트링', 'compound', { swap: { back: 'library-barbell-hip-thrust' }, note: '한 세트만 무겁게, 등은 끝까지 곧게' }),
   hipThrust: s('library-barbell-hip-thrust', '둔근', 'compound'),
-  lunge: s('library-dumbbell-lunges', '대퇴사두', 'isolation', { swap: { knee: 'library-barbell-hip-thrust' } }),
+  // 런지·딥스는 다관절이라 복합 처방 (v2.9 ⓪d — 카탈로그 mechanic과 같게)
+  lunge: s('library-dumbbell-lunges', '대퇴사두', 'compound', { swap: { knee: 'library-barbell-hip-thrust' } }),
   legCurl: s('leg-curl', '햄스트링', 'isolation'),
   legExt: s('leg-extension', '대퇴사두', 'isolation', { swap: { knee: null } }),
   calf: s('library-standing-calf-raises', '종아리', 'isolation'),
@@ -107,7 +108,7 @@ const bw = {
   row: s('iwaedeul-inverted-row', '등 두께', 'compound'),
   lunge: s('iwaedeul-reverse-lunge', '대퇴사두', 'compound', { swap: { knee: 'iwaedeul-glute-bridge' } }),
   pike: s('iwaedeul-pike-pushup', '어깨', 'compound', { swap: { shoulder: null, wrist: null } }),
-  dip: s('library-dips-triceps-version', '삼두', 'isolation', { swap: { shoulder: null, wrist: null }, note: '의자나 벤치 끝에 손을 짚고' }),
+  dip: s('library-dips-triceps-version', '삼두', 'compound', { swap: { shoulder: null, wrist: null }, note: '의자나 벤치 끝에 손을 짚고' }),
   bridge: s('iwaedeul-glute-bridge', '둔근', 'isolation'),
   crunch: s('library-crunches', '코어', 'core'),
   reverseCrunch: s('library-reverse-crunch', '코어', 'core'),
@@ -120,22 +121,12 @@ const registries: Record<PlanPlace, Map<string, Slot>> = {
   bodyweight: new Map([...Object.values(bw), s('iwaedeul-knee-pushup', '가슴', 'compound')].map((x) => [x.id, x])),
 }
 
-const COMPOUND_IDS = new Set(Object.values(registries).flatMap((m) => [...m.values()]).filter((x) => x.kind === 'compound').map((x) => x.id))
-
-/**
- * 복합 운동인가 (v2.9 ⓪c 증량 규칙 — 초보 구간 뒤 복합은 1회, 고립은 2회 연속을 본다).
- * 플랜 칸의 분류를 읽는다. 장소마다 다르게 적힌 종목(덤벨 런지)은 한 곳이라도 복합이면 복합이다.
- * shortcut: 칸에 없는 종목(라이브러리·직접 만든 종목)은 고립으로 본다(2회 연속을 보는 보수적 쪽), PR ⓪d에서 원본 mechanic 값을 붙이면 이 함수만 바꾼다
- */
-export function isCompoundExercise(exerciseId: string): boolean {
-  return COMPOUND_IDS.has(exerciseId)
-}
-
 // ─── 템플릿 ─────────────────────────────────────────────
 export const PLAN_TEMPLATES: Template[] = [
   { id: 'fullbody-ab', name: '전신 A/B', place: 'gym', why: '매번 전신을 해요. 같은 동작을 자주 반복해서 자세를 빨리 익혀요.', days: [
     { name: '전신 A', subtitle: '하체 앞 · 밀기 중심', slots: [gym.legPress, gym.chestPress, gym.lat, gym.shoulderPress, gym.legCurl, gym.crunch] },
-    { name: '전신 B', subtitle: '엉덩이 · 당기기 중심', slots: [gym.hipThrust, gym.incline, gym.row, gym.lateral, gym.legExt, gym.curl, gym.pushdown] },
+    // 햄스트링이 전신 A 레그 컬뿐이라 주간 세트가 가장 적다 — 볼륨 용량-반응(Schoenfeld 외 2017)으로 B에 RDL (v2.9 ⓪d)
+    { name: '전신 B', subtitle: '엉덩이 · 당기기 중심', slots: [gym.hipThrust, gym.incline, gym.row, gym.rdl, gym.lateral, gym.legExt, gym.curl, gym.pushdown] },
   ] },
   { id: 'upper-lower', name: '상체·하체 분할', place: 'gym', why: '상체와 하체를 번갈아 해서 부위마다 주 2번 자극이 가요.', days: [
     { name: '상체 A', subtitle: '가슴 · 등 · 어깨 · 팔', slots: [gym.bench, gym.bbRow, gym.ohp, gym.lat, gym.lateral, gym.curl, gym.pushdown] },
@@ -178,10 +169,12 @@ const muscleGroup: Record<MuscleKey, string> = {
 
 // ─── 처방 ───────────────────────────────────────────────
 interface Prescription { reps: [number, number]; rest: number }
+const hypertrophy: Record<Kind, Prescription> = { compound: { reps: [8, 12], rest: 120 }, isolation: { reps: [10, 15], rest: 90 }, core: { reps: [12, 20], rest: 60 } }
 const prescriptions: Record<PlanGoal, Record<Kind, Prescription>> = {
-  hypertrophy: { compound: { reps: [8, 12], rest: 120 }, isolation: { reps: [10, 15], rest: 90 }, core: { reps: [12, 20], rest: 60 } },
+  hypertrophy,
   strength: { compound: { reps: [3, 6], rest: 180 }, isolation: { reps: [8, 12], rest: 90 }, core: { reps: [10, 15], rest: 60 } },
-  fatloss: { compound: { reps: [10, 15], rest: 75 }, isolation: { reps: [12, 15], rest: 60 }, core: { reps: [15, 20], rest: 45 } },
+  // 감량은 근육을 지키는 운동 — 근비대와 같은 처방, 살은 식단으로 (v2.9 ⓪d, Helms 외 2015 J Sports Med Phys Fitness 55:164)
+  fatloss: hypertrophy,
   fitness: { compound: { reps: [12, 15], rest: 60 }, isolation: { reps: [12, 15], rest: 60 }, core: { reps: [15, 20], rest: 45 } },
 }
 const setsByLevel: Record<PlanLevel, Record<Kind, number>> = {
@@ -321,7 +314,7 @@ export function buildPlan(answers: PlanAnswers, names: (id: string) => string = 
   reasons.push({
     hypertrophy: `근비대가 목표라 큰 동작은 ${reps}, 2~3회 더 할 수 있을 만큼 남기고 끝내요.`,
     strength: `근력이 목표라 큰 동작은 ${reps} 무겁게, 쉬는 시간은 ${restIs}.`,
-    fatloss: `감량이 목표라 ${reps}로 쉬는 시간을 짧게(${rest}) 하고, 끝에 유산소 ${cardioMinutes.fatloss}분을 붙였어요.`,
+    fatloss: `감량은 식단으로 하고, 운동은 근육을 지키도록 근비대와 같이 큰 동작 ${reps}로 해요. 끝에 유산소 ${cardioMinutes.fatloss}분을 붙였어요 — 걷기를 포함해 주 150분이 기준이에요.`,
     fitness: `체력이 목표라 가벼운 무게로 ${reps}, 끝에 유산소 ${cardioMinutes.fitness}분을 붙였어요.`,
   }[answers.goal])
   const most = (kind: Kind) => {
