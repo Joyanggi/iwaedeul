@@ -1,14 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import {
-  A_ECCENTRIC_OPTIONS,
-  BREATH_LABEL,
-  DEFAULT_A_ECCENTRIC,
-  PHASE_LABEL,
-  TEMPO,
-  cycleSeconds,
-  tempoFor,
-  tempoPhasesFor,
-} from './tempo'
 import { TAP_SLOP_PX, isTap } from './tapJudge'
 import { homeCardState } from './dayChoice'
 import { lastNote, noteHistory, noteLineText } from './noteHistory'
@@ -23,97 +13,6 @@ import { NO_COMPENSATION, type Session, type SetRecord } from './types'
 
 const routine = ROUTINE
 const catalog = new Map(BUNDLED_EXERCISES.map((e) => [e.id, e]))
-
-// ─── CC4: 호흡 안내 ───────────────────────────────────────
-
-describe('CC4 — 호흡 라벨', () => {
-  it('모든 페이즈에 호흡 라벨이 있다', () => {
-    for (const kind of Object.keys(PHASE_LABEL) as (keyof typeof PHASE_LABEL)[]) {
-      expect(BREATH_LABEL[kind], kind).toBeTruthy()
-    }
-  })
-
-  it('원리는 "힘쓸 때 내쉰다" 하나다 — 문서 3장 표가 원본이다', () => {
-    // 수축·짜내기 = 내쉬기 / 이완·신장 = 들이쉬기 계열
-    expect(BREATH_LABEL.concentric).toBe('내쉬기')
-    expect(BREATH_LABEL.squeeze).toBe('마저 내쉬기')
-    expect(BREATH_LABEL.eccentric).toBe('들이쉬기')
-    expect(BREATH_LABEL.stretch).toBe('들숨 유지')
-  })
-
-  it('대칭 호흡(3초 들숨 3초 날숨)이 아니다', () => {
-    // 피드백의 "3초 들숨 3초 날숨은 생각보다 길다"는 이 규정이 아니었다
-    expect(BREATH_LABEL.concentric).not.toBe(BREATH_LABEL.eccentric)
-  })
-})
-
-// ─── CC5 · CC16: 템포 오버라이드와 A그룹 설정 ──────────────
-
-describe('CC5 — 레그 컬 템포 예외 (문서 3장 예외 행)', () => {
-  const legCurl = catalog.get('leg-curl')!
-
-  it('레그 컬에 종목 템포가 있다', () => {
-    expect(legCurl.tempo).toBeDefined()
-  })
-
-  it('레그 컬 한 사이클은 4초다 (1-1-2 — 수축 정지가 들어간다)', () => {
-    const phases = tempoPhasesFor(legCurl.tempo, 'A')
-    expect(cycleSeconds(phases)).toBe(4)
-    expect(phases.map((p) => [p.kind, p.seconds])).toEqual([
-      ['concentric', 1],
-      ['squeeze', 1],
-      ['eccentric', 2],
-    ])
-  })
-
-  it('cue가 말하는 "수축 지점에서 1초 정지"가 템포에 있다', () => {
-    // 이 불일치가 CC5의 피드백이었다 — cue는 정지를 말하는데 템포에는 없었다
-    expect(legCurl.cueTip).toContain('1초 정지')
-    expect(tempoPhasesFor(legCurl.tempo, 'A').some((p) => p.kind === 'squeeze')).toBe(true)
-  })
-
-  it('오버라이드가 없는 종목은 그룹 템포를 그대로 받는다', () => {
-    const legExt = catalog.get('leg-extension')!
-    expect(legExt.tempo).toBeUndefined()
-    expect(tempoPhasesFor(legExt.tempo, 'A')).toEqual(TEMPO.A)
-  })
-
-  it('**오버라이드는 A그룹 설정을 따르지 않는다** (문서가 고정 수치로 규정했다)', () => {
-    const with15 = tempoPhasesFor(legCurl.tempo, 'A', 1.5)
-    expect(cycleSeconds(with15)).toBe(4)
-    expect(with15.find((p) => p.kind === 'eccentric')?.seconds).toBe(2)
-  })
-})
-
-describe('CC16 — A그룹 이완 초 설정', () => {
-  it('선택지는 문서 범위(1.5~2)뿐이다', () => {
-    expect([...A_ECCENTRIC_OPTIONS]).toEqual([2, 1.5])
-    expect(DEFAULT_A_ECCENTRIC).toBe(2)
-  })
-
-  it('설정이 A그룹 이완에 반영된다', () => {
-    expect(tempoFor('A', 2).find((p) => p.kind === 'eccentric')?.seconds).toBe(2)
-    expect(tempoFor('A', 1.5).find((p) => p.kind === 'eccentric')?.seconds).toBe(1.5)
-  })
-
-  it('사이클 초도 함께 바뀐다 (화면 표기가 자동 반영된다)', () => {
-    expect(cycleSeconds(tempoFor('A', 2))).toBe(3)
-    expect(cycleSeconds(tempoFor('A', 1.5))).toBe(2.5)
-  })
-
-  it('**B그룹·코어는 설정의 영향을 받지 않는다** (감각 점수 체계의 전제)', () => {
-    for (const group of ['B', 'core'] as const) {
-      expect(tempoFor(group, 1.5)).toEqual(TEMPO[group])
-      expect(tempoFor(group, 2)).toEqual(TEMPO[group])
-    }
-  })
-
-  it('기본값을 생략하면 문서 기본(2초)이다', () => {
-    expect(tempoFor('A')).toEqual(TEMPO.A)
-  })
-})
-
-// ─── CC6: −30초 ──────────────────────────────────────────
 
 // ─── CC12: 탭 판정 ────────────────────────────────────────
 

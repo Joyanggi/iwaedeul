@@ -36,6 +36,6 @@ describe('CC7-R — 글라이드 심볼이 소스에 없다', () => {
     expect(/\bglide\b|phaseGlide|GLIDE_[A-Z]/i.test('export function glide() {}')).toBe(true)
     expect(/\bglide\b|phaseGlide|GLIDE_[A-Z]/i.test('const GLIDE_LOW = 392')).toBe(true)
     // 경계음 코드는 걸리지 않는다
-    expect(/\bglide\b|phaseGlide|GLIDE_[A-Z]/i.test('tone(phaseTone(p), \'tempo\')')).toBe(false)
+    expect(/\bglide\b|phaseGlide|GLIDE_[A-Z]/i.test('tone(freq, duration, gain)')).toBe(false)
   })
 })

@@ -183,10 +183,10 @@ describe('app-scans: 운동 방식 표기 (v2.8 GR5)', () => {
     expect(src).toContain("const groups = ['A', 'B', 'core'] as const")
     expect(src).toMatch(/patch\(\{ group: groups\[index\] \}\)/)
   })
-  it('설정: "주력 종목 이완 시간"(제목·Segmented 이름 둘 다)이고 저장 키 aEccentricSec은 그대로다', () => {
-    const src = read('src/app/(tabs)/settings.tsx')
-    expect(src.match(/주력 종목 이완 시간/g)).toHaveLength(2)
-    expect(src).toContain("'aEccentricSec'")
+  it('템포 가이드는 없다 — 설정 키·가이드 버튼이 화면에 다시 붙지 않는다 (v2.9 PR ⓪, 저장된 옛 설정 값이 되살아나지 않게)', () => {
+    for (const file of ['src/app/(tabs)/settings.tsx', 'src/session/SetInputs.tsx', 'src/app/workout.tsx']) {
+      expect(read(file), file).not.toMatch(/tempoGuide|aEccentricSec|tempoCountInSec|icon="tempo"|TempoGuide/)
+    }
   })
   it('운동 화면: 방식 배지는 섞인 운동(hasMixedStyles)에서만 목표 배지 줄 맨 앞에 붙는다', () => {
     const src = read('src/app/workout.tsx')

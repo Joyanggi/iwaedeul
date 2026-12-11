@@ -6,7 +6,6 @@ import { todayLocal } from '../../core/dates'
 import { phaseReadiness } from '../../core/phaseReadiness'
 import { BAR_OPTIONS_KG, PLATE_BAR_KEY, PLATE_KINDS_KEY, PLATES_KG, readPlateSetup } from '../../core/plates'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
-import { A_ECCENTRIC_OPTIONS, COUNT_IN_OPTIONS, DEFAULT_A_ECCENTRIC, DEFAULT_COUNT_IN_SEC } from '../../core/tempo'
 import type { Phase } from '../../core/types'
 import { readReturnPreference, RETURN_PROFILE_KEY, RETURN_RECOMMENDATIONS_KEY, returnProfiles } from '../../core/returnPreference'
 import { GuideSheet } from '../../onboarding/GettingStarted'
@@ -37,7 +36,6 @@ export default function SettingsScreen() {
   const phase = settingValue<Phase>(settings, 'currentPhase', 0)
   const readiness = routine ? phaseReadiness(sessions, routine, phase, todayLocal()) : undefined
   const theme = settingValue<ThemePreference>(settings, 'themePreference', 'system')
-  const usesTempo = settingValue(settings, 'tempoGuide', false)
   const ignoresSilent = settingValue(settings, 'ignoreSilent', false)
   const returnPreference = readReturnPreference(settings)
   const plateSetup = readPlateSetup(settingValue(settings, PLATE_BAR_KEY, null), settingValue(settings, PLATE_KINDS_KEY, null))
@@ -65,19 +63,8 @@ export default function SettingsScreen() {
           onChange={(i) => { if (themeChoices[i]) set('themePreference', themeChoices[i]) }} />
       </Panel>
     </Section>
-    <Section title="운동 중 소리와 템포">
-      {toggle('템포 가이드', usesTempo, (v) => set('tempoGuide', v))}
-      <Collapsible title="소리·템포 조절"><Panel>
-        <View style={{ gap: t.space[1] }}>
-          <Text variant="footnote" tone="secondary" strong>템포 준비 시간</Text>
-          <Segmented label="템포 준비 시간" values={COUNT_IN_OPTIONS.map((s) => `${s}초`)} selectedIndex={COUNT_IN_OPTIONS.findIndex((s) => s === settingValue<number>(settings, 'tempoCountInSec', DEFAULT_COUNT_IN_SEC))}
-            onChange={(i) => { if (COUNT_IN_OPTIONS[i]) set('tempoCountInSec', COUNT_IN_OPTIONS[i]) }} />
-        </View>
-        <View style={{ gap: t.space[1] }}>
-          <Text variant="footnote" tone="secondary" strong>주력 종목 이완 시간</Text>
-          <Segmented label="주력 종목 이완 시간" values={A_ECCENTRIC_OPTIONS.map((s) => `${s}초`)} selectedIndex={A_ECCENTRIC_OPTIONS.findIndex((s) => s === settingValue<number>(settings, 'aEccentricSec', DEFAULT_A_ECCENTRIC))}
-            onChange={(i) => { if (A_ECCENTRIC_OPTIONS[i]) set('aEccentricSec', A_ECCENTRIC_OPTIONS[i]) }} />
-        </View>
+    <Section title="운동 중 소리">
+      <Collapsible title="소리 조절"><Panel>
         <View style={{ gap: t.space[1] }}>
           <Text variant="footnote" tone="secondary" strong>운동 알림 음량</Text>
           <Segmented label="운동 알림 음량" values={['기본', '크게', '최대']} selectedIndex={volumes.findIndex((s) => s === settingValue<string>(settings, 'soundVolume', 'normal'))}

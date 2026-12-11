@@ -10,7 +10,7 @@ const guide: { title: string; items: { icon: IconName; title: string; descriptio
     { icon: 'play', title: '운동 시작', description: '오늘 탭의 이어서 하기·운동 시작을 눌러요. 다른 운동일을 하려면 운동 변경을 눌러요.' },
     { icon: 'done', title: '세트 기록', description: '무게와 횟수를 적고 오른쪽 동그라미를 누르면 세트가 끝나고 휴식이 시작돼요.' },
     { icon: 'timer', title: '휴식', description: '세트를 체크하면 자동으로 시작돼요. 오른쪽 위 타이머로 직접 시작할 수도 있어요.' + (supportsWorkoutActivity ? ' 다른 앱에 가도 다이나믹 아일랜드와 잠금 화면에 운동 시간·남은 휴식·다음 세트가 보여요.' : '') },
-    { icon: 'add', title: '무게·횟수 조절', description: '무게와 횟수 칸 양옆의 −·+로 한 단계씩 바꿔요. 메트로놈 버튼은 템포 가이드예요.' },
+    { icon: 'add', title: '무게·횟수 조절', description: '무게와 횟수 칸 양옆의 −·+로 한 단계씩 바꿔요.' },
     { icon: 'trash', title: '세트 삭제', description: '세트 칸을 오른쪽으로 밀면 왼쪽에 휴지통이 나와요. 누르면 지워져요.' },
     { icon: 'done', title: '마치기·버리기', description: '오른쪽 위 마치기에서 오늘 기록을 확인하고 저장해요. 운동을 버리는 버튼도 거기 있어요.' },
     { icon: 'health', title: '컨디션', description: '종목 카드의 컨디션에서 통증과 보상작용(반동·승모 개입 같은 신호)을 남겨요. 보상작용이 이어지면 빨간 글로 알려요. 종목 메모는 세트 바로 아래에 있어요.' },

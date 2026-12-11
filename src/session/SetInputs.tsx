@@ -1,11 +1,11 @@
 import { Pressable, View } from 'react-native'
 import type { SetRecord } from '../core/types'
 import { formatWeight, stepDown, stepUp, type WeightScale } from '../core/weightScale'
-import { Button, Icon, SwipeToDelete, Text, useTheme } from '../ui'
+import { Icon, SwipeToDelete, Text, useTheme } from '../ui'
 import { NumberField } from '../ui/Fields'
 import { MIN_TOUCH } from '../ui/theme'
 
-export function SetInputs({ set, label, scale, patch, follow, toggle, remove, guide, rir, active, previous }: {
+export function SetInputs({ set, label, scale, patch, follow, toggle, remove, rir, active, previous }: {
   set: SetRecord
   label: string
   scale: WeightScale
@@ -14,7 +14,6 @@ export function SetInputs({ set, label, scale, patch, follow, toggle, remove, gu
   follow?: (field: 'weight' | 'reps', from: number, to: number) => void
   toggle: () => void
   remove?: () => void
-  guide?: () => void
   rir?: boolean
   active?: boolean
   /** 지난 운동의 같은 번째 세트 — 세트 줄에 바로 보여 주고, 누르면 그 값으로 채운다 */
@@ -68,7 +67,6 @@ export function SetInputs({ set, label, scale, patch, follow, toggle, remove, gu
         <View style={{ width: 56 }}><NumberField label={`${label} 남은 반복수`} value={set.rir ?? 0} blank={set.rir === undefined} whole
           style={{ minWidth: 0, paddingHorizontal: 0, borderRadius: t.radius.page }} onChange={(value) => patch({ rir: Math.min(value, 10) })} /></View>
       </>}
-      {guide && <Button title={`${label} 템포 가이드`} icon="tempo" iconOnly variant="plain" onPress={guide} />}
     </View>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
       {stepper('weight')}

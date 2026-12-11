@@ -211,20 +211,6 @@
     "shortName": "레그 컬",
     "cueTip": "엉덩이가 들리지 않게 — 수축 지점에서 1초 정지",
     "compensationSigns": [],
-    "tempo": [
-      {
-        "kind": "concentric",
-        "seconds": 1
-      },
-      {
-        "kind": "squeeze",
-        "seconds": 1
-      },
-      {
-        "kind": "eccentric",
-        "seconds": 2
-      }
-    ],
     "startWeightPctBW": 0.3
   },
   {
