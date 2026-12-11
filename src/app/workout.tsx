@@ -14,13 +14,13 @@ import { exerciseHistory } from '../core/history'
 import { lastNote } from '../core/noteHistory'
 import { hasPain, lastPainChipText } from '../core/pain'
 import { buildPrefill } from '../core/prefill'
-import { holdReasonText, judgesByRir } from '../core/progression'
+import { progressionHintsOn, verdictText } from '../core/progression'
 import { buildRoutineBundle, exerciseLabel, pickOpenSession, settingValue } from '../core/readModel'
 import { applyAddExercise, applyAddSet, applyCardio, applyEditSet, applyPain, applyPatchSet, applyRemoveSet, applySensoryNote, applySkipped, applySubstitute, applyToggleDone } from '../core/sessionOps'
 import { partialEntries, resolveSessionAdjust, returnRepsFor, returnWeightFor, sessionAdjustText, sessionReturnRirText, sessionSetPlan } from '../core/setPlan'
 import { zeroWeightHint } from '../core/setRowState'
 import { availableSubstituteKeys, previewSubstitutes, routineSubstitutes } from '../core/substitute'
-import { makeRecordKey, parseRecordKey, recordDayIdOf, type Phase, type Session, type SessionEntry, type SetRecord } from '../core/types'
+import { makeRecordKey, parseRecordKey, recordDayIdOf, type Session, type SessionEntry, type SetRecord } from '../core/types'
 import { buildScaleMap, describeScale, isInverseKey, scaleFor } from '../core/weightScale'
 import { celebrate, healthWorkoutStatus, tick, writeHealthWorkout } from '../platform/workoutDevice'
 import { changeSession, finishSession, removeSession, saveExerciseNote, useRecords } from '../state/store'
@@ -146,7 +146,6 @@ export default function WorkoutScreen() {
     <Text variant="footnote" tone="secondary">{label}</Text>
     <Text variant="title2" strong numeric>{value}</Text>
   </View>
-  const phase = settingValue<Phase>(tables.settings, 'currentPhase', 0)
   const rest = restFor(tables.settings)
   const activeRest = !editing && rest?.sessionId === workout.id ? rest : null
   const adjust = shownRoutine ? resolveSessionAdjust(workout, shownRoutine, tables.sessions) : null
@@ -331,7 +330,8 @@ export default function WorkoutScreen() {
     const barbell = equipmentTags(exercise?.catalog?.equipment).includes('바벨') && !/ez-bar|landmine|jammer|smith|one-arm/.test(exercise?.id ?? '')
     const scale = scaleFor(scales, key, defaultStep)
     const prefill = line && shownRoutine ? buildPrefill({
-      sessions: tables?.sessions ?? [], routine: shownRoutine, recordKey: key, routineExercise: line, phase, scales, inverse,
+      sessions: tables?.sessions ?? [], routine: shownRoutine, recordKey: key, routineExercise: line, scales, inverse,
+      hints: progressionHintsOn(tables?.settings ?? []),
     }) : undefined
     const pain = lastPainChipText(prefill?.lastPain, prefill?.lastVerdict, workout.mode)
     const bodyWeightKg = settingValue<number | undefined>(tables?.settings ?? [], 'bodyWeightKg', undefined)
@@ -430,10 +430,7 @@ export default function WorkoutScreen() {
           {!focused && exercise?.cueTip && <Text tone="secondary">{exercise.cueTip}</Text>}
           {line?.note && <Text variant="footnote" tone="secondary">{line.note}</Text>}
           {!editing && !!prefill?.lastSets.length && <Text variant="footnote" tone="secondary">직전 {prefill.lastSets.map((set) => `${set.weight}kg×${set.reps}`).join(' · ')}</Text>}
-          {!editing && !entry.weekShift && prefill?.lastVerdict?.kind === 'hold' && <Text variant="footnote" tone="secondary">{holdReasonText(prefill.lastVerdict.reason)}</Text>}
-          {!editing && prefill?.lastVerdict?.kind === 'up' && shownRoutine && line && judgesByRir(shownRoutine, line) && <Text variant="footnote" tone="accent">
-            반복수·RIR 조건 충족 · 기구 최소 단위로 증량 검토
-          </Text>}
+          {!editing && !entry.weekShift && prefill?.lastVerdict && <Text variant="footnote" tone={prefill.lastVerdict.kind === 'hold' ? 'secondary' : 'accent'}>{verdictText(prefill.lastVerdict, inverse)}</Text>}
           {previousNote && <Text variant="footnote" tone="secondary">{previousNote}</Text>}
           {entry.performedOrder !== null && <Text variant="footnote" tone="secondary">수행 순서 {entry.performedOrder}</Text>}
         </Panel></Collapsible>}
@@ -545,7 +542,7 @@ export default function WorkoutScreen() {
       <Section><Panel>{sessionDetails}</Panel></Section>
       <Button title="운동 버리기" variant="destructive" onPress={discard} />
     </PageSheet>}
-    {editing && shownRoutine && workSetCount > 0 && <WorkoutSummary session={workout} sessions={tables.sessions} routine={shownRoutine} catalog={catalog} phase={phase} scales={scales} />}
+    {editing && shownRoutine && workSetCount > 0 && <WorkoutSummary session={workout} sessions={tables.sessions} routine={shownRoutine} catalog={catalog} scales={scales} hints={progressionHintsOn(tables.settings)} />}
     {editing && <Section><Collapsible title={workout.cardio ? '운동 메모와 이전 유산소 기록' : '운동 메모'}><Panel>
       {adjustment && <Text variant="footnote" tone="secondary">{adjustment}</Text>}
       {sessionDetails}
@@ -596,7 +593,7 @@ export default function WorkoutScreen() {
             const cardio = line.cardio
             const result = save((s) => {
               if (cardio) return applyAddExercise(s, { recordKey: key, cardio })
-              const prefill = buildPrefill({ sessions: tables.sessions, routine: shownRoutine, recordKey: key, routineExercise: line, phase, scales, inverse: isInverseKey(catalog, key) })
+              const prefill = buildPrefill({ sessions: tables.sessions, routine: shownRoutine, recordKey: key, routineExercise: line, scales, inverse: isInverseKey(catalog, key) })
               return applyAddExercise(s, { recordKey: key, setCount: line.sets, reps: prefill.best?.reps ?? line.repMin, weight: prefill.best?.weight ?? 0 })
             })
             if (result) { setFocusIndex(result.entries.length - 1); setAddKind(null) }

@@ -7,7 +7,7 @@ import { BUNDLED_EXERCISES } from './seed'
 import { buildSession } from './sessionFactory'
 import { stripComments } from './sourceScan'
 import { isSyncedKey, isSyncedRow } from './syncPlan'
-import { completedSession, ROUTINE } from './testFixtures'
+import { completedSession, matured, maturedHistory, ROUTINE } from './testFixtures'
 import type { RoutineExercise, RoutineTemplate, Session } from './types'
 import { targetRirText } from './weekly'
 
@@ -15,12 +15,12 @@ const line = (over: Partial<RoutineExercise> = {}): RoutineExercise => ({
   exerciseId: 'x', muscle: '가슴', group: 'B', sets: 3, repMin: 8, repMax: 12, restSec: 90, plannedOrder: 1, optional: false, note: '',
   targetRir: { min: 1, max: 2 }, ...over,
 })
-const general: RoutineTemplate = { ...ROUTINE, id: 'mine', rules: { ...ROUTINE.rules, allowProgressionInPhase0: false } }
+const general: RoutineTemplate = { ...ROUTINE, id: 'mine' }
 const weekly: RoutineTemplate = { ...general, days: general.days.map((d) => ({ ...d, week: 1 })) }
 const sets = (rir: (number | undefined)[], weight: number | number[] = 50) =>
   rir.map((r, i) => ({ weight: Array.isArray(weight) ? weight[i] : weight, reps: 12, ...(r === undefined ? {} : { rir: r }) }))
 const judge = (over: Partial<Parameters<typeof judgeProgression>[0]> = {}) =>
-  judgeProgression({ routine: general, routineExercise: line(), phase: 0, sets: sets([2, 2, 1]), date: '2027-01-05', ...over })
+  judgeProgression({ routine: general, routineExercise: line(), sets: sets([2, 2, 1]), previous: matured(sets([2, 2, 1])), ...over })
 
 describe('PD3 judgesByRir', () => {
   it('일반 루틴 + targetRir 줄 → 참, core여도 targetRir이 있으면 참, 주차형 → 거짓, targetRir 없음 → 거짓', () => {
@@ -32,7 +32,7 @@ describe('PD3 judgesByRir', () => {
 })
 
 describe('PD3 일반 루틴의 RIR 줄 판정', () => {
-  it('B그룹도 판정하고 Phase 0 보류가 없다 — 조건을 채우면 증량', () => {
+  it('B그룹도 판정한다 — 조건을 채우면 증량', () => {
     expect(judge()).toMatchObject({ kind: 'up', from: 50 })
     // 같은 줄에 목표 RIR이 없으면 지금 규칙: B그룹은 판정 대상이 아니다
     expect(judge({ routineExercise: line({ targetRir: undefined }) })).toBeUndefined()
@@ -60,16 +60,13 @@ describe('PD3 일반 루틴의 RIR 줄 판정', () => {
     expect(judge({ sets: sets([2, 2, 2], [50, 50, 45]) })).toMatchObject({ kind: 'hold', reason: { kind: 'mixed-weight' } })
   })
 
-  it('adaptationUntil 이전·당일·날짜 없음 → 보류 adaptation(문구 그대로), 다음 날부터 판정. 디로드·복귀도 보류', () => {
-    const adapting = { ...general, adaptationUntil: '2026-12-20' }
-    for (const date of ['2026-12-19', '2026-12-20', undefined]) {
-      expect(judge({ routine: adapting, date }), String(date)).toMatchObject({ kind: 'hold', reason: { kind: 'adaptation' } })
-    }
-    expect(holdReasonText({ kind: 'adaptation' })).toBe('정규 루틴에서 증량 검토')
-    expect(judge({ routine: adapting, date: '2026-12-21' })).toMatchObject({ kind: 'up' })
-    expect(judge({ date: undefined })).toMatchObject({ kind: 'up' })
-    expect(judge({ mode: 'deload' })).toMatchObject({ kind: 'hold', reason: { kind: 'adaptation' } })
-    expect(judge({ mode: 'return' })).toMatchObject({ kind: 'hold', reason: { kind: 'adaptation' } })
+  it('디로드·복귀 세션은 보류 mode. 옛 적응 기간 adaptationUntil이 저장돼 있어도 읽지 않는다(v2.9 ⓪c, 사람 결정 2026-12-11)', () => {
+    const adapting = { ...general, adaptationUntil: '2026-12-20' } as RoutineTemplate
+    expect(judge({ routine: adapting })).toMatchObject({ kind: 'up' })
+    expect(judge({})).toMatchObject({ kind: 'up' })
+    expect(holdReasonText({ kind: 'mode' })).toBe('보통 세션에서 증량 검토')
+    expect(judge({ mode: 'deload' })).toMatchObject({ kind: 'hold', reason: { kind: 'mode' } })
+    expect(judge({ mode: 'return' })).toMatchObject({ kind: 'hold', reason: { kind: 'mode' } })
   })
 
   it('프리필은 판정이 up이어도 RIR 줄의 무게를 올리지 않는다(startWorkout과 같은 인자), 목표 RIR 없는 A줄은 올린다', () => {
@@ -78,7 +75,8 @@ describe('PD3 일반 루틴의 RIR 줄 판정', () => {
     const last: Session = completedSession({ dayId: day.id, date: '2027-01-04', fullReps: true, weight: 40 })
     last.entries = last.entries.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, rir: 2 })) }))
     const next = (prevent: boolean) => buildSession({
-      routine, day: routine.days[0], mode: 'normal', phase: 2, today: '2027-01-06', sessions: [last], sessionId: 'n',
+      // v2.9 ⓪c: 회차를 보는 규칙이라 같은 기록 12회를 앞에 깐다(초보 구간 뒤)
+      routine, day: routine.days[0], mode: 'normal', today: '2027-01-06', sessions: maturedHistory(last), sessionId: 'n',
       preventPrefillIncrease: prevent ? (l) => judgesByRir(routine, l) : undefined,
     })
     const rirKey = next(true).session.entries[0].recordKey
@@ -102,7 +100,7 @@ describe('PD3 7.1 밖(지휘자 승인): 텍스트로 가져온 일반 루틴의
     expect(routine.days.some((d) => d.week !== undefined)).toBe(false)
     expect(imported.targetRir).toEqual({ min: 2, max: 2 })
     expect(judgesByRir(routine, imported)).toBe(true)
-    const past = (rir: number) => judgeProgression({ routine, routineExercise: imported, phase: 0, sets: [10, 10, 10].map((reps) => ({ weight: 60, reps, rir })), date: '2026-12-05' })
+    const past = (rir: number) => judgeProgression({ routine, routineExercise: imported, sets: [10, 10, 10].map((reps) => ({ weight: 60, reps, rir })), previous: matured([10, 10, 10].map((reps) => ({ weight: 60, reps, rir }))) })
     expect(past(2)).toMatchObject({ kind: 'up' })
     expect(past(1)).toMatchObject({ kind: 'hold', reason: { kind: 'rir', minimum: 2, maximum: 2 } })
   })

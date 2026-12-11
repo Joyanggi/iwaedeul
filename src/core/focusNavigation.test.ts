@@ -4,7 +4,7 @@ import { buildSession } from './sessionFactory'
 import { ROUTINE } from './testFixtures'
 
 it('finds the next available exercise after a manual jump, including earlier unfinished sets', () => {
-  const { session } = buildSession({ routine: ROUTINE, day: ROUTINE.days[0], phase: 0, mode: 'normal', sessions: [], today: '2026-12-05' })
+  const { session } = buildSession({ routine: ROUTINE, day: ROUTINE.days[0], mode: 'normal', sessions: [], today: '2026-12-05' })
   const entries = session.entries.slice(0, 4)
   entries[1].skipped = true
   entries[2].sets.forEach(set => { set.done = true })
@@ -18,7 +18,7 @@ it('finds the next available exercise after a manual jump, including earlier unf
 })
 
 it('다음 할 일은 건너뛴 종목을 빼고 첫 미완료 종목이며, 세트 번호는 워밍업·본세트를 따로 센다', () => {
-  const { session } = buildSession({ routine: ROUTINE, day: ROUTINE.days[0], phase: 0, mode: 'normal', sessions: [], today: '2026-12-05' })
+  const { session } = buildSession({ routine: ROUTINE, day: ROUTINE.days[0], mode: 'normal', sessions: [], today: '2026-12-05' })
   const entries = session.entries.slice(0, 3)
   entries[0].skipped = true
   entries[1].sets = [{ ...entries[1].sets[0], warmup: true, done: true }, { ...entries[1].sets[0], done: true }, { ...entries[1].sets[0], done: false }]
@@ -31,7 +31,7 @@ it('다음 할 일은 건너뛴 종목을 빼고 첫 미완료 종목이며, 세
 })
 
 it('follows the exercise the user last checked, like the workout screen does after a jump', () => {
-  const { session } = buildSession({ routine: ROUTINE, day: ROUTINE.days[0], phase: 0, mode: 'normal', sessions: [], today: '2026-12-05' })
+  const { session } = buildSession({ routine: ROUTINE, day: ROUTINE.days[0], mode: 'normal', sessions: [], today: '2026-12-05' })
   const entries = session.entries.slice(0, 4).map((entry) => ({ ...entry, skipped: false, cardio: undefined, sets: entry.sets.map((set) => ({ ...set, warmup: false, done: false })) }))
   expect(nextSetOf(entries)).toMatchObject({ recordKey: entries[0].recordKey, ordinal: 1 })
   // 세 번째 종목으로 건너뛰어 첫 세트를 체크 → 그 종목의 둘째 세트

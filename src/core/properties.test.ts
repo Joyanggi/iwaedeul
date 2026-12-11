@@ -16,12 +16,13 @@ import { findDayForRecord, plannedInDay, routineExerciseOfEntry } from './derive
 import { upgradeLegacyData } from './legacyData'
 import { buildSession } from './sessionFactory'
 import { weekShiftWeight } from './prefill'
+import { judgeProgression, verdictText, type PastRecord } from './progression'
 import { appendWeekCopy, finalizeRoutine, resolveMuscleTargets, takenDayIds, usedKeys } from './routineEdit'
 import { parseRoutineText } from './routineText'
 import { nextWeeklyDay, RETURN_GAP_DAYS } from './suggestNextDay'
 import { completedSession, ROUTINE } from './testFixtures'
 import { makeRecordKey, parseRecordKey, recordDayIdOf } from './types'
-import type { Session, SessionEntry } from './types'
+import type { RoutineExercise, Session, SessionEntry } from './types'
 import { sess } from './v26Fixtures'
 import { LEGACY, LEGACY_EXERCISES } from './v27Fixtures'
 import { validateRoutine } from './validateRoutine'
@@ -378,7 +379,7 @@ describe('속성: 주차형 (WK1)', () => {
     const plain = ROUTINE
     fc.assert(fc.property(fc.integer({ min: 0, max: plain.days.length - 1 }), fc.integer({ min: 0, max: plain.days.length - 1 }), (a, b) => {
       const done = sess(plain, plain.days[a], '2026-10-05', { id: 'p8', w: 80 })
-      const { prefills } = buildSession({ routine: plain, day: plain.days[b], mode: 'normal', sessions: [done], phase: 1, today: '2026-10-12', sessionId: 'p8b' })
+      const { prefills } = buildSession({ routine: plain, day: plain.days[b], mode: 'normal', sessions: [done], today: '2026-10-12', sessionId: 'p8b' })
       expect([...prefills.values()].every((p) => p.weekShift === undefined)).toBe(true)
     }))
   })
@@ -537,5 +538,48 @@ describe('속성: 메달 (v2.8 GR4)', () => {
       const list = sessions.map((s, k) => k === i ? open : s)
       expect(newlyEarned(list, open, catalog, '2027-01-31', never)).toEqual([])
     }), { numRuns: 60 })
+  })
+})
+
+describe('속성: 증량·감량 제안 (v2.9 ⓪c)', () => {
+  const mode = fc.constantFrom('normal' as const, 'deload' as const, 'return' as const)
+  const setsOf = (w: number) => fc.array(fc.record({ reps: fc.integer({ min: 0, max: 20 }), rir: fc.option(fc.integer({ min: 0, max: 6 }), { nil: undefined }) }), { minLength: 1, maxLength: 5 })
+    .map((a) => a.map((x) => ({ weight: w, reps: x.reps, ...(x.rir === undefined ? {} : { rir: x.rir }) })))
+  const input = fc.record({
+    w: weight, repMin: fc.integer({ min: 1, max: 15 }), span: fc.integer({ min: 0, max: 6 }), planned: fc.integer({ min: 1, max: 5 }),
+    pastCount: fc.integer({ min: 0, max: 16 }), pastW: weight, mode, pastMode: mode, compound: fc.boolean(), inverse: fc.boolean(),
+    scale: fc.oneof(step.map((st) => ({ step: st })), ladder.map((l) => ({ step: 2.5, ladder: l }))), pain: fc.boolean(),
+  }).chain((x) => fc.record({ x: fc.constant(x), sets: setsOf(x.w), past: setsOf(x.pastW) }))
+  const run = ({ x, sets, past }: { x: { w: number; repMin: number; span: number; planned: number; pastCount: number; mode: 'normal' | 'deload' | 'return'; pastMode: 'normal' | 'deload' | 'return'; compound: boolean; inverse: boolean; scale: { step: number; ladder?: number[] }; pain: boolean }; sets: { weight: number; reps: number; rir?: number }[]; past: { weight: number; reps: number; rir?: number }[] }) => {
+    const routineExercise: RoutineExercise = { exerciseId: 'p', muscle: '가슴', group: 'A', sets: x.planned, repMin: x.repMin, repMax: x.repMin + x.span, restSec: 90, plannedOrder: 0, optional: false, note: '' }
+    const previous: PastRecord[] = Array.from({ length: x.pastCount }, (_, i) => ({ sets: past, mode: i === 0 ? x.pastMode : 'normal' }))
+    return { v: judgeProgression({ routine: ROUTINE, routineExercise, sets, previous, compound: x.compound, pain: x.pain, mode: x.mode, scale: { ...x.scale, inverse: x.inverse } }), routineExercise, previous }
+  }
+
+  it('증량은 쉬워지지 않고 10%를 넘으면 횟수가 repMax + 2까지 쌓인 1단위뿐이며(0kg 제외), 감량은 언제나 더 쉬운 무게다', () => {
+    fc.assert(fc.property(input, (c) => {
+      const { v } = run(c)
+      const harder = (a: number, b: number) => (c.x.inverse ? a < b : a > b)
+      if (v?.kind === 'up' && v.to !== null) {
+        expect(harder(v.to, v.from)).toBe(true)
+        if (Math.abs(v.to - v.from) > v.from * 0.1 + 1e-9) {
+          expect(v).toMatchObject({ bigStep: true, steps: 1 })
+          expect(v.from).not.toBe(0)
+          expect(c.sets.every((s) => s.reps >= c.x.repMin + c.x.span + 2)).toBe(true)
+          // 역방향이 아니면 다음 무게에서도 repMin회가 나오는 무게(e1RM)까지만
+          if (!c.x.inverse) expect(v.to).toBeLessThanOrEqual(Math.min(...c.sets.map((s) => s.weight * (1 + s.reps / 30))) / (1 + c.x.repMin / 30) + 1e-9)
+        } else expect(v.bigStep).toBeUndefined()
+      }
+      if (v?.kind === 'down') expect(harder(v.from, v.to)).toBe(true)
+    }), { numRuns: 400 })
+  })
+  it('통증이면 증량·감량이 없고, 저반복 줄은 판정하지 않으며, 무게 찾기(첫 1~2회)에 감량은 없다', () => {
+    fc.assert(fc.property(input, (c) => {
+      const { v, routineExercise, previous } = run(c)
+      if (c.x.pain) expect(v === undefined || v.kind === 'hold').toBe(true)
+      if (routineExercise.repMax <= 5) expect(v).toBeUndefined()
+      if (previous.length < 2) expect(v?.kind).not.toBe('down')
+      if (v) expect(verdictText(v, c.x.inverse)).not.toMatch(/실패|해야|NaN|undefined/)
+    }), { numRuns: 400 })
   })
 })

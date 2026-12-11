@@ -9,9 +9,10 @@ import { strengthRecordKeys } from './analysis'
 import { suggestNextDay } from './suggestNextDay'
 import { ROUTINE } from './testFixtures'
 import { makeRecordKey, recordDayIdOf } from './types'
-import type { Exercise, Phase, RoutineTemplate } from './types'
+import type { Exercise, RoutineTemplate } from './types'
 import { goldenHistory, planRoutine } from './v26Fixtures'
 import golden from './v26.golden.json'
+import golden29c from './v29c-v26.golden.json'
 
 /**
  * v2.6 WK0 — 일반 루틴 판정 골든 (WK1보다 먼저 커밋).
@@ -23,7 +24,6 @@ import golden from './v26.golden.json'
  * 번들 루틴(BUNDLED_ROUTINE)은 골든 입력으로 쓰지 않는다 — 이슈 #102가 지워도 골든이 남는다.
  */
 
-const PHASE: Phase = 1
 
 const stable = (v: unknown) => JSON.stringify(v)
 const catalogOf = (list: Exercise[]) => new Map(list.map((e) => [e.id, e]))
@@ -58,7 +58,7 @@ export function goldenSnapshot(routine: RoutineTemplate, exercises: Exercise[]):
   out.takenDayIds = stable([...takenDayIds([routine], all, routine)].sort())
 
   // 판정
-  out.progressionVerdicts = stable(all.map((s) => [s.id, [...progressionVerdicts(s, routine, PHASE, undefined, catalog)]]))
+  out.progressionVerdicts = stable(all.map((s) => [s.id, [...progressionVerdicts(s, routine, all, undefined, catalog)]]))
 
   // 프리필
   const prefill: unknown[] = []
@@ -66,7 +66,7 @@ export function goldenSnapshot(routine: RoutineTemplate, exercises: Exercise[]):
     for (const ex of day.exercises) {
       if (ex.cardio) continue
       const recordKey = makeRecordKey(ex.exerciseId, recordDayIdOf(day))
-      const p = buildPrefill({ sessions: all, routine, recordKey, routineExercise: ex, phase: PHASE })
+      const p = buildPrefill({ sessions: all, routine, recordKey, routineExercise: ex })
       prefill.push([recordKey, p, (['normal', 'return', 'deload'] as const).map((m) => [0, 1, 2].map((i) => defaultSetFor(p, i, ex, m)))])
     }
   }
@@ -80,7 +80,9 @@ function check(name: string, actual: Record<string, string>) {
   const { exportMarkdown: _removed, ...want } = (golden as Record<string, Record<string, string>>)[name]
   void _removed
   expect(Object.keys(actual)).toEqual(Object.keys(want))
-  for (const key of Object.keys(want)) expect(actual[key], `${name}/${key}`).toBe(want[key])
+  // v2.9 ⓪c(사람 결정 2026-12-11): 증량·감량 규칙을 바꿔 판정·프리필 칸은 v29c-v26 골든과 비교한다(⓪c가 만든 표, 이후 커밋에서 고치지 않는다)
+  const judged = (golden29c as Record<string, Record<string, string>>)[name]
+  for (const key of Object.keys(want)) expect(actual[key], `${name}/${key}`).toBe(judged[key] ?? want[key])
 }
 
 describe('WK0 일반 루틴 판정 골든 (WK1 이후에도 그대로)', () => {

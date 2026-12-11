@@ -21,7 +21,6 @@ import EXERCISES from '../data/exercises.json'
 import { makeRecordKey } from './types'
 import type {
   Exercise,
-  Phase,
   ReturnProtocolStep,
   RoutineDay,
   RoutineTemplate,
@@ -34,7 +33,6 @@ import type {
  * 이 파일의 describe는 작업별(KK1…)로 이어 붙는다.
  */
 
-const PHASE: Phase = 1
 const STEPS = ROUTINE.rules.returnProtocol
 const D1 = ROUTINE.days.find((d) => d.id === 'd1')!
 const D2 = ROUTINE.days.find((d) => d.id === 'd2')!
@@ -64,7 +62,6 @@ function build(mode: SessionMode, o: BuildOpts = {}): Session {
     day: o.day ?? D1,
     mode,
     sessions: o.sessions ?? HISTORY(),
-    phase: PHASE,
     today: '2026-10-07',
     returnStep: o.step,
     scales: o.scales,
@@ -713,9 +710,8 @@ describe('KK4', () => {
       expect(r(4, 3, 'normal')).toBe('반복 상단 도달 · 계획 4세트 중 3세트 — 4세트로는 아직 시험 안 됨')
       expect(r(4, 3, 'deload')).toBe('반복 상단 도달 · 계획 4세트 중 3세트 · 디로드 세션 — 4세트로는 아직 시험 안 됨')
     })
-    it('reps · phase0는 이전 문구 그대로', () => {
+    it('reps는 이전 문구 그대로 (phase0 사유는 v2.9 ⓪c에서 지웠다)', () => {
       expect(holdReasonText({ kind: 'reps', repMax: 12, total: 3, reached: 1 })).toBe('반복 상단(12회) 미달 — 3세트 중 1세트 도달')
-      expect(holdReasonText({ kind: 'phase0' })).toBe('Phase 0 — 증량 판정 꺼짐')
     })
   })
 

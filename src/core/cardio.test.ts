@@ -27,7 +27,7 @@ const routine = finalizeRoutine({
   })), fallbackDays: [],
 }, undefined, usedKeys([]))
 const [day] = routine.days
-const build = () => buildSession({ routine, day, mode: 'normal', sessions: [], phase: 0, today, now, sessionId: 'test' }).session
+const build = () => buildSession({ routine, day, mode: 'normal', sessions: [], today, now, sessionId: 'test' }).session
 
 describe('루틴과 기록의 유산소 종목', () => {
   it('계획 시간은 입력값으로 만들고 완료 전에는 기록과 근력 볼륨에 넣지 않는다', () => {

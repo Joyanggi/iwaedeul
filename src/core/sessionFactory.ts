@@ -1,5 +1,4 @@
 import type {
-  Phase,
   ReturnProtocolStep,
   RoutineDay,
   RoutineExercise,
@@ -36,13 +35,14 @@ export function buildSession(args: {
   day: RoutineDay
   mode: SessionMode
   sessions: Session[]
-  phase: Phase
   today: string
   now?: Date
   sessionId?: string
   /** 이 줄은 프리필이 무게를 올리지 않는다 — RIR 줄은 사람이 기구 단위로 올린다(PLAN v2.7 5.3) */
   preventPrefillIncrease?: (exercise: RoutineExercise) => boolean
   returnStep?: ReturnProtocolStep
+  /** 설정 "증량·감량 제안"(v2.9 ⓪c). false면 프리필이 지난 기록을 그대로 채운다 */
+  hints?: boolean
   /** 표시 무게가 클수록 쉬운 종목 (T8 어시스티드) — 프리필 기준 기록 비교 방향이 반대다 */
   isInverse?: (recordKey: string) => boolean
   /**
@@ -60,7 +60,7 @@ export function buildSession(args: {
   /** WK5. 맨몸 종목이면 e1RM 무게를 제안하지 않는다 (카탈로그를 이 모듈이 알 필요가 없다) */
   allowsZeroWeight?: (exerciseId: string) => boolean
 }): BuiltSession {
-  const { routine, day, mode, sessions, phase, today, now = new Date(), returnStep } = args
+  const { routine, day, mode, sessions, today, now = new Date(), returnStep } = args
 
   // 조정률은 setPlan 한 곳에서 정하고 세션에 남긴다 (JJ1) — 나중에 "앱이 줄였나"를 되짚지 않아도 된다
   const modeAdjust = modeAdjustFor(mode, returnStep)
@@ -80,7 +80,6 @@ export function buildSession(args: {
         routine,
         recordKey,
         routineExercise,
-        phase,
         scales: args.scales,
         inverse: args.isInverse?.(recordKey) ?? false,
         // 첫 기록 시작 무게 추정 (CC13). 세션 생성 시점의 프리필이 카드와 같아야 한다
@@ -89,6 +88,7 @@ export function buildSession(args: {
         // WK5. 세션 생성 경로만 Day를 넘겨 e1RM 제안을 켠다
         day,
         allowZeroWeight: args.allowsZeroWeight?.(routineExercise.exerciseId),
+        hints: args.hints,
       })
       prefills.set(recordKey, prefill)
 

@@ -1,5 +1,5 @@
+import { parseRecordKey } from './types'
 import type {
-  Phase,
   RecordKey,
   RoutineDay,
   RoutineExercise,
@@ -12,8 +12,9 @@ import type {
 import { completedSessions, doneSets, e1rm, findDayForRecord, routineExerciseOfEntry } from './derive'
 import { weightForReps } from './substitute'
 import { isWeeklyRoutine } from './weekly'
-import { painTrail, type PainTrail } from './pain'
-import { judgeProgression, judgesByRir, type ProgressionVerdict } from './progression'
+import { hasPain, painTrail, type PainTrail } from './pain'
+import { judgeProgression, judgesByRir, pastRecords, sameRx, type PastRecord, type ProgressionVerdict } from './progression'
+import { isCompoundExercise } from './plans'
 import {
   scaleFor,
   snapDownToScale,
@@ -45,7 +46,7 @@ export interface RecordPrefill {
   /** 직전 세션의 세트 (고스트 표시용) */
   lastSets: SetRef[]
   /**
-   * 더블 프로그레션 충족 → 증량 제안 (§7). 강제 아님.
+   * 증량·감량 제안 (v2.9 ⓪c 규칙, progression.ts 머리 표). 강제 아님 — `to`가 `from`보다 가벼우면 감량이다.
    * `to === null`이면 사다리 최상단 (T9) — 프리필 무게는 그대로 두고 표시만 바꾼다.
    */
   progression?: { from: number; to: number | null }
@@ -99,9 +100,6 @@ export function weekShiftWeight(e1: number, targetReps: number, scale: WeightSca
   const w = snapDownToScale(target, scale)
   return w > 0 ? w : undefined
 }
-
-const sameRx = (a: RoutineExercise, b: RoutineExercise) =>
-  a.repMin === b.repMin && a.repMax === b.repMax && a.targetRir?.min === b.targetRir?.min && a.targetRir?.max === b.targetRir?.max
 
 const rxOf = (e: RoutineExercise) => ({ repMin: e.repMin, repMax: e.repMax, ...(e.targetRir ? { rir: e.targetRir } : {}) })
 
@@ -160,7 +158,6 @@ export function buildPrefill(args: {
   routine: RoutineTemplate
   recordKey: RecordKey
   routineExercise: RoutineExercise
-  phase: Phase
   scales?: WeightScaleMap
   /** 표시 무게가 클수록 쉬운 종목 (T8 어시스티드) — 기준 기록 비교 방향이 반대다 */
   inverse?: boolean
@@ -172,22 +169,46 @@ export function buildPrefill(args: {
   day?: RoutineDay
   /** WK5. 맨몸 종목(기록 무게가 더한 무게라 e1RM이 맞지 않는다) */
   allowZeroWeight?: boolean
+  /** 설정 "증량·감량 제안"(v2.9 ⓪c). false면 판정·증감 없이 지난 기록만 채운다 */
+  hints?: boolean
 }): RecordPrefill {
   const {
     sessions,
     routine,
     recordKey,
     routineExercise,
-    phase,
     scales,
     inverse = false,
     bodyWeightKg,
     startWeightPctBW,
     day,
     allowZeroWeight = false,
+    hints = true,
   } = args
   const history = sessionsForRecord(sessions, recordKey)
-  const recent = history.slice(0, RECENT_SESSIONS_FOR_PREFILL)
+  const scale: WeightScale = {
+    ...scaleFor(scales, recordKey, routine.rules.weightIncrementKg),
+    inverse,
+  }
+  const compound = isCompoundExercise(parseRecordKey(recordKey).exerciseId)
+  const entryAt = (i: number) => history[i].entries.find((e) => e.recordKey === recordKey)
+  /** 더 지난 세션(history[i], i ≥ 1)의 판정 — 그 세션이 한 줄로 본다 */
+  const verdictAt = (i: number) => {
+    const entry = entryAt(i)
+    const line = entry && routineExerciseOfEntry(routine, entry, history[i].dayId)
+    return entry && line ? judgeProgression({
+      routine, routineExercise: line, sets: doneSets(entry), previous: pastRecords(sessions, history[i], recordKey, routine),
+      compound, pain: hasPain(entry), mode: history[i].mode, plannedSets: judgesByRir(routine, line) ? entry.plannedSets : undefined, scale,
+    }) : undefined
+  }
+  // 감량을 받아들였으면(그다음 세션 무게가 감량 무게 이하) 그 앞 기록은 프리필 최고 기록에서 뺀다 —
+  // 안 빼면 감량한 다음 세션에 두 번 못 채운 무게가 '최근 3세션 최고'로 다시 채워진다 (v2.9 ⓪c)
+  const accepted = !hints ? -1 : history.slice(1, RECENT_SESSIONS_FOR_PREFILL).findIndex((_, k) => {
+    const v = verdictAt(k + 1)
+    const next = entryAt(k) ? doneSets(entryAt(k)!) : []
+    return v?.kind === 'down' && next.length > 0 && next.every((s) => (inverse ? s.weight >= v.to : s.weight <= v.to))
+  })
+  const recent = history.slice(0, accepted === -1 ? RECENT_SESSIONS_FOR_PREFILL : accepted + 1)
 
   const bestBySet: (SetRef | undefined)[] = []
   let best: SetRef | undefined
@@ -207,22 +228,21 @@ export function buildPrefill(args: {
     ? doneSets(lastEntry).map((s) => ({ weight: s.weight, reps: s.reps, ...(s.rir === undefined ? {} : { rir: s.rir }) }))
     : []
 
-  const scale: WeightScale = {
-    ...scaleFor(scales, recordKey, routine.rules.weightIncrementKg),
-    inverse,
-  }
-
   const trail = painTrail(sessions, recordKey)
-  const lastVerdict = judgeProgression({
+  const lastLine = history[0] && lastEntry && isWeeklyRoutine(routine) ? routineExerciseOfEntry(routine, lastEntry, history[0].dayId) : undefined
+  const lastVerdict = !hints ? undefined : judgeProgression({
     routine,
     routineExercise,
-    phase,
-    sets: lastSets,
+    // doneAt까지 넘긴다 — 미달 안내의 쉰 시간을 잰다(판정은 무게·반복·RIR만 본다)
+    sets: lastEntry ? doneSets(lastEntry) : [],
+    // 회차는 이 종목(recordKey)의 완료 기록 수다 — 직전 세션 앞의 것들
+    previous: history[0] ? pastRecords(sessions, history[0], recordKey, routine) : [],
+    compound,
     pain: trail !== undefined,
     mode: history[0]?.mode,
-    date: history[0]?.date,
     plannedSets: judgesByRir(routine, routineExercise) ? lastEntry?.plannedSets : undefined,
     scale,
+    rxChanged: lastLine !== undefined && !sameRx(lastLine, routineExercise),
   })
 
   // WK5의 e1RM 출처는 가장 최근 "보통" 세션이다. 복귀·디로드 세션은 일부러 가볍게 한 무게라 e1RM이 낮게 나온다.
@@ -256,7 +276,7 @@ export function buildPrefill(args: {
     lastVerdict,
     lastPain: trail,
     weekShift,
-    progression: lastVerdict?.kind === 'up' ? { from: lastVerdict.from, to: lastVerdict.to } : undefined,
+    progression: lastVerdict?.kind === 'up' || lastVerdict?.kind === 'down' ? { from: lastVerdict.from, to: lastVerdict.to } : undefined,
   }
 }
 
@@ -298,18 +318,14 @@ function weekShiftFor(args: {
 }
 
 /**
- * 증량 제안 (§7):
- *   직전 세션 같은 recordKey에서 모든 세트 reps ≥ repMax
- *   → +weightIncrementKg 제안
- *
- * A그룹만. Phase 0에서도 활성이다 (v2.4 — progressive overload가 근비대의 1차
- * 드라이버이고, 더블 프로그레션 조건 자체가 과욕을 막는 장치라는 근거. §7)
+ * 다음 무게 제안 (`judgeProgression`의 up·down만). 판정 규칙은 progression.ts 머리 표.
  */
 export function computeProgression(args: {
   routine: RoutineTemplate
   routineExercise: RoutineExercise
-  phase: Phase
   lastSets: SetRef[]
+  /** 직전 세션 앞의 기록, 최근 것부터 — 회차를 센다 */
+  previous: PastRecord[]
   lastPain?: boolean
   /** 종목별 무게 단위 (T9) + inverse 여부 (T8). 미지정 시 루틴 전역값 */
   scale?: WeightScale
@@ -317,12 +333,12 @@ export function computeProgression(args: {
   const v = judgeProgression({
     routine: args.routine,
     routineExercise: args.routineExercise,
-    phase: args.phase,
     sets: args.lastSets,
+    previous: args.previous,
     pain: args.lastPain,
     scale: args.scale,
   })
-  return v?.kind === 'up' ? { from: v.from, to: v.to } : undefined
+  return v?.kind === 'up' || v?.kind === 'down' ? { from: v.from, to: v.to } : undefined
 }
 
 /**
@@ -349,9 +365,12 @@ export function defaultSetFor(
   const base = shift?.weight ?? ref?.weight ?? prefill.startEstimate ?? 0
   // (B그룹 감각 저하 자동 복귀·회복 힌트는 자극 점수와 함께 v2.9 ⓪b에서 지웠다 — 사람 결정 2026-12-11)
   const weight = mode === 'normal' && !shift ? (prefill.progression?.to ?? base) : base
+  // 증량을 채우면 반복은 상단까지만 — 10%를 넘는 1단위는 repMax + 2 이상에서 오므로 그 횟수를 새 무게에 그대로 두지 않는다 (v2.9 ⓪c)
+  const raised = weight !== base && prefill.lastVerdict?.kind === 'up'
+  const reps = shift?.reps ?? ref?.reps ?? routineExercise.repMin
   return {
     weight,
-    reps: shift?.reps ?? ref?.reps ?? routineExercise.repMin,
+    reps: raised ? Math.min(reps, routineExercise.repMax) : reps,
     done: false,
   }
 }

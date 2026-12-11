@@ -14,7 +14,7 @@ const ALLOW = []
 
 /** 템플릿(`${…}`)이나 glob 문자(`* { ?`)가 들어 있어 리터럴 검사에서 건너뛴 수 — VV2 끝에 센 값(VV3에서 다시 센다). */
 const SKIPPED_TEMPLATE = 0
-const SKIPPED_GLOB_CHARS = 4
+const SKIPPED_GLOB_CHARS = 3 // v2.9 ⓪c: import.meta.glob을 쓰던 phaseGate.test.ts(운동 단계·디로드 판정)를 지워 4 → 3
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
