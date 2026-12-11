@@ -271,7 +271,7 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
     if (problems.length) { Alert.alert('종목 이름을 확인해 주세요', problems.join('\n')); return }
     const id = uniqueId(CUSTOM_EXERCISE_PREFIX, new Set(latest.map((exercise) => exercise.id)), newId)
     const exercise: Exercise = {
-      id, ...input, custom: true, compensationSigns: [], catalog: { primary: [custom.cardio ? '유산소' : custom.muscle.trim()] },
+      id, ...input, custom: true, catalog: { primary: [custom.cardio ? '유산소' : custom.muscle.trim()] },
       ...(custom.cardio ? { cardioType: name } : {}),
     }
     try { saveCustomExercise(exercise); select(exercise) } catch { Alert.alert('종목을 저장하지 못했습니다.') }

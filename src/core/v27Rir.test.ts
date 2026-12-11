@@ -119,7 +119,7 @@ describe('PD3 RIR 배지 문구', () => {
 describe('PD3 recentCardioTypes', () => {
   const s = (id: string, date: string, cardio?: string, entryCardio?: string): Session => ({
     id, date, dayId: 'd1', routineId: 'r', mode: 'normal', startedAt: `${date}T10:00:00.000Z`, entries: entryCardio
-      ? [{ recordKey: 'c@d1', plannedOrder: 1, performedOrder: null, sets: [], compensation: '없음', skipped: false, cardio: { type: entryCardio, minutes: 10, done: true } }]
+      ? [{ recordKey: 'c@d1', plannedOrder: 1, performedOrder: null, sets: [], skipped: false, cardio: { type: entryCardio, minutes: 10, done: true } }]
       : [],
     ...(cardio ? { cardio: { type: cardio, minutes: 20 } } : {}),
   })

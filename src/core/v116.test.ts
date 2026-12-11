@@ -56,7 +56,6 @@ function nnEntries(day: RoutineDay, startedAt: string, limit = Infinity): Sessio
     performedOrder: i + 1,
     firstSetAt: startedAt,
     sets: Array.from({ length: ex.sets }, () => ({ weight: 40, reps: ex.repMin, done: true, doneAt: startedAt })),
-    compensation: "없음",
     skipped: false,
   }))
 }
@@ -103,7 +102,6 @@ const NN_SESSIONS: Session[] = [
       performedOrder: nnD3Entries.length + 1,
       firstSetAt: nnD3Started,
       sets: Array.from({ length: 2 }, () => ({ weight: 5, reps: 12, done: true, doneAt: nnD3Started })),
-      compensation: "없음",
       skipped: false,
       extra: true,
     },
@@ -857,7 +855,7 @@ describe("NN2 루틴 편집 화면", () => {
 describe("NN3 내 종목", () => {
   const catalog = BUNDLED_EXERCISES
   const mine = (over: Partial<Exercise> = {}): Exercise => ({
-    id: "custom-aaaa1111", name: "푸시업", shortName: "푸시업", cueTip: "", compensationSigns: [], custom: true, allowZeroWeight: true, ...over,
+    id: "custom-aaaa1111", name: "푸시업", shortName: "푸시업", cueTip: "", custom: true, allowZeroWeight: true, ...over,
   })
   const firstBundled = catalog[0]
   const keys = (...k: string[]): UsedKeys => ({ dayIds: new Set(), recordKeys: new Set(k) })

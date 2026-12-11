@@ -110,7 +110,7 @@ describe('WK1 순서 제안 nextWeeklyDay', () => {
     const cardioDay = { ...day(1, 1), exercises: [{ ...day(1, 1).exercises[0], cardio: { type: '걷기', minutes: 20 } }] }
     const rc = { ...r, days: r.days.map((d) => (d.id === cardioDay.id ? cardioDay : d)) }
     const base = done(1, 1, '2026-10-20', {}, rc)
-    const cardioOnly: Session = { ...base, entries: [{ recordKey: 'x@y', plannedOrder: 1, performedOrder: null, sets: [], compensation: '없음', skipped: false, cardio: { type: '걷기', minutes: 20, done: true } }] }
+    const cardioOnly: Session = { ...base, entries: [{ recordKey: 'x@y', plannedOrder: 1, performedOrder: null, sets: [], skipped: false, cardio: { type: '걷기', minutes: 20, done: true } }] }
     expect(next([cardioOnly], '2026-10-21', rc).day.id).toBe(day(1, 2).id)
     expect(next([done(1, 1, '2026-10-20', { mode: 'deload' })], '2026-10-21').day.id).toBe(day(1, 2).id)
   })

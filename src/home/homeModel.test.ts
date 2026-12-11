@@ -3,7 +3,6 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { BackupTables } from '../core/backup'
 import { bannerQueue } from '../core/bannerQueue'
-import { bannerWatches, compensationWatches } from '../core/compensationWatch'
 import { deloadState, lastSessionOf, muscleBars, phase0Progress, strengthCountThisWeek, weekDots } from '../core/dashboard'
 import { formatDateTimeLocal } from '../core/dates'
 import { nextUnloggedSlot, summarizeDietDay } from '../core/diet'
@@ -68,7 +67,6 @@ function webAnswer(t: BackupTables, applyReturn: boolean, dismissed: Record<stri
   const deload = deloadState(sessions, routine, TODAY)
   const progressions = last ? progressionSuggestions(last, routine, currentPhase, buildScaleMap(exerciseSettings, routine.rules.weightIncrementKg), catalog) : []
   const phase = phaseReadiness(sessions, routine, currentPhase, TODAY)
-  const watches = bannerWatches(compensationWatches(sessions))
   const lastDone = dayLastDone(sessions, routine, TODAY)
   const open = sessions.filter((s) => !s.endedAt).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0]
   const card = homeCardState({
@@ -95,7 +93,6 @@ function webAnswer(t: BackupTables, applyReturn: boolean, dismissed: Record<stri
         deloadDue: deload.due || deload.earlySignal,
         backupStale: false,
         phaseReady: phase.allMet && phase.to !== null,
-        hasWatches: watches.length > 0,
         hasProgressions: progressions.length > 0,
       },
       dismissed,
@@ -119,7 +116,8 @@ function expectSameAsWeb(t: BackupTables, applyReturn = true) {
   return m
 }
 
-const withComp = (s: Session, note: string): Session => ({ ...s, entries: s.entries.map((e, i) => (i === 0 ? { ...e, compensation: note } : e)) })
+// v2.9 ⓪b 전의 세션 모양 — 보상작용 값이 저장돼 있다. 지금 앱은 읽지 않는다
+const withComp = (s: Session, note: string): Session => ({ ...s, entries: s.entries.map((e, i) => (i === 0 ? { ...e, compensation: note } as typeof e : e)) })
 const dietDay = (over: Partial<DietDay> = {}): DietDay => ({ date: TODAY, planId: 'cut-1800-u', isTrainingDay: true, slots: {}, ...over })
 
 describe('VV8 웹과 같은 답 — 코어 함수를 같은 인자로 직접 부른 값과 같다', () => {
@@ -142,10 +140,10 @@ describe('VV8 웹과 같은 답 — 코어 함수를 같은 인자로 직접 부
     const m = expectSameAsWeb(tables({ sessions: weeklyHistory(9) }))
     expect(m.cycle.phase0.achieved).toBe(true)
   })
-  it('보상작용 연속', () => {
+  it('옛 보상작용 값이 연속으로 저장돼 있어도 같은 답이다 (v2.9 ⓪b — 읽고 무시)', () => {
     const sessions = ['2026-11-18', '2026-11-20', '2026-11-22'].map((d) => withComp(done('d1', d), '허리 반동'))
-    const m = expectSameAsWeb(tables({ sessions }))
-    expect(m.queue).toContain('compensation')
+    const plain = ['2026-11-18', '2026-11-20', '2026-11-22'].map((d) => done('d1', d))
+    expect(expectSameAsWeb(tables({ sessions })).queue).toEqual(expectSameAsWeb(tables({ sessions: plain })).queue)
   })
   it('진행 중 세션이 있는 날 — 진행 중 · n분 · 완료 a/b세트', () => {
     const open = done('d2', '2026-11-27', { startedAt: '2026-11-27T08:00:00.000Z' })
@@ -269,10 +267,11 @@ describe('VV8 배너 글 — 다섯 종류의 제목·설명', () => {
     expect(phase?.actions).toEqual(['dismiss'])
     expect(phase?.message).toBe('8/8주')
   })
-  it('보상작용', () => {
+  it('옛 보상작용 값이 연속으로 저장돼 있어도 보상작용 배너는 없다 (v2.9 ⓪b)', () => {
     const sessions = ['2026-11-18', '2026-11-20', '2026-11-22'].map((d) => withComp(done('d1', d), '허리 반동'))
-    const b = model(tables({ sessions })).banners.find((x) => x.id === 'compensation')
-    expect(b).toMatchObject({ tone: 'warning', title: '보상작용 반복 — 무게 하향 검토', message: '인클라인 프레스 3회 연속', actions: ['dismiss'] })
+    const banners = model(tables({ sessions })).banners
+    expect(banners.map((x) => x.id)).not.toContain('compensation')
+    expect(banners.some((x) => /보상작용/.test(`${x.title} ${x.message}`))).toBe(false)
   })
   it('증량 제안은 단추가 없다', () => {
     const sessions = [done('d1', '2026-11-25', { fullReps: true, weight: 40 })]

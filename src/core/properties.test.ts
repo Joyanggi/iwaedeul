@@ -202,7 +202,7 @@ describe('속성: 읽기 모델 (readModel — VV2)', () => {
 
 describe('속성: 기록 합계·내용 지문 (VV5)', () => {
   const mkSession = (id: string, w: number, reps: number): Session =>
-    ({ id, date: '2026-11-10', dayId: 'd1', routineId: 'r', mode: 'normal', startedAt: 's', entries: [{ recordKey: 'x@d1', plannedOrder: 1, performedOrder: 1, firstSetAt: 's', compensation: '없음', skipped: false, sets: [{ weight: w, reps, done: true, doneAt: 's' }] }] }) as unknown as Session
+    ({ id, date: '2026-11-10', dayId: 'd1', routineId: 'r', mode: 'normal', startedAt: 's', entries: [{ recordKey: 'x@d1', plannedOrder: 1, performedOrder: 1, firstSetAt: 's', skipped: false, sets: [{ weight: w, reps, done: true, doneAt: 's' }] }] }) as unknown as Session
   const tablesOf = (sessions: Session[]): BackupTables => ({ routines: [], exercises: [], sessions, settings: [], exerciseNotes: [], dietPlans: [], dietDays: [] })
   const sess = fc.uniqueArray(fc.tuple(fc.integer({ min: 0, max: 999 }), weight, fc.integer({ min: 1, max: 15 })), { selector: (t) => t[0], maxLength: 12 })
   const shuffled = <T>(a: T[]) => fc.shuffledSubarray(a, { minLength: a.length, maxLength: a.length })
@@ -265,7 +265,7 @@ describe('속성: 주차형 (WK1)', () => {
         const key = makeRecordKey(ex.exerciseId, recordDayIdOf(day))
         const entry: SessionEntry = {
           recordKey: substitute ? makeRecordKey('substitute-x', recordDayIdOf(day)) : key, plannedOrder: 1, performedOrder: 1,
-          sets: [], compensation: '없음', skipped: false, ...(substitute ? { substituteFor: key } : {}),
+          sets: [], skipped: false, ...(substitute ? { substituteFor: key } : {}),
         }
         expect(routineExerciseOfEntry(ROUTINE, entry, sessionDayId)).toEqual(routineExerciseOfEntry(ROUTINE, entry))
       }),
@@ -399,7 +399,7 @@ describe('속성: 옛 데이터 변환 (PD1 upgradeLegacyData)', () => {
       const chosen = [...new Set(exIdxs.map((i) => i % day.exercises.length))]
       return {
         id: `p${k}-${ri}`, date: '2026-12-30', dayId: day.id, routineId: r.id, mode: 'normal', startedAt: '2026-12-30T18:00:00.000Z', endedAt: '2026-12-30T19:00:00.000Z',
-        entries: chosen.map((i, n) => ({ recordKey: makeRecordKey(day.exercises[i].exerciseId, day.id), plannedOrder: n + 1, performedOrder: n + 1, sets: [{ weight: 50, reps: 10, done: true }], compensation: '없음', skipped: false })),
+        entries: chosen.map((i, n) => ({ recordKey: makeRecordKey(day.exercises[i].exerciseId, day.id), plannedOrder: n + 1, performedOrder: n + 1, sets: [{ weight: 50, reps: 10, done: true }], skipped: false })),
       }
     }))
     const settings = [

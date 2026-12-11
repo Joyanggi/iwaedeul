@@ -10,7 +10,7 @@ export const BUNDLED_EXERCISES: Exercise[] = [
   ...CARDIO_EXERCISES,
   ...exerciseLibraryAdditions as Exercise[],
   ...exerciseLibraryJson.map(({ id, name, catalog }): Exercise => localizeExercise({
-    id, name, shortName: name, catalog, cueTip: '', compensationSigns: [],
+    id, name, shortName: name, catalog, cueTip: '',
     ...(catalog.equipment === '맨몸' ? { allowZeroWeight: true } : {}),
   })),
 ]

@@ -179,24 +179,12 @@ describe('Phase 2 → 3 (4개 조건)', () => {
   it('조건 4개를 모두 낸다', () => {
     const r = phaseReadiness([], ROUTINE, 2, TODAY)
     expect(r.to).toBe(3)
-    expect(r.checks).toHaveLength(4)
+    expect(r.checks).toHaveLength(3)
     expect(r.allMet).toBe(false)
   })
 
-  it('보상작용이 최근 4주에 하나라도 있으면 미충족', () => {
-    const sessions = [
-      completedSession({ dayId: 'd1', date: back(3), compensation: '반동' }),
-      completedSession({ dayId: 'd2', date: back(1) }),
-    ]
-    const comp = phaseReadiness(sessions, ROUTINE, 2, TODAY).checks.find((c) =>
-      c.label.includes('보상작용'),
-    )!
-    expect(comp.met).toBe(false)
-    expect(comp.detail).toContain('1세션')
-  })
-
   it('전 조건 충족 시 allMet', () => {
-    // 5일 간격으로 꾸준히 + 무게 계단 증가 + 감각 3점 + 보상작용 없음
+    // 5일 간격으로 꾸준히 + 무게 계단 증가 + 감각 3점
     const sessions: Session[] = []
     for (let i = 0; i < 36; i += 1) {
       const date = back(i * 5)

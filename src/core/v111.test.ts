@@ -16,7 +16,7 @@ import { suggestNextDay } from './suggestNextDay'
 import { doneSets } from './derive'
 import EXERCISES from '../data/exercises.json'
 import { isInverseKey } from './weightScale'
-import { NO_COMPENSATION, makeRecordKey } from './types'
+import { makeRecordKey } from './types'
 import type { Exercise, Phase, RoutineExercise, Session, SessionEntry, SessionMode } from './types'
 
 /**
@@ -79,15 +79,16 @@ export function cellSets(c: GridCell) {
 }
 
 export function cellSession(c: GridCell): Session {
-  const entry: SessionEntry = {
+  // comp 칸은 v2.9 ⓪b 전에 저장된 보상작용 값을 그대로 싣는다 — 지금 앱은 읽지 않는다
+  const entry = {
     recordKey: c.kind === 'normal' ? NORMAL_KEY : ASSIST_KEY,
     plannedOrder: 1,
     performedOrder: 1,
     sets: cellSets(c),
-    compensation: c.comp ? '허리 젖힘' : NO_COMPENSATION,
+    compensation: c.comp ? '허리 젖힘' : '없음',
     skipped: false,
     ...(c.kind === 'assist' ? { substituteFor: ASSIST_ORIGIN_KEY } : {}),
-  }
+  } as SessionEntry
   return {
     id: 'g', date: '2026-08-26', dayId: c.kind === 'normal' ? 'd1' : 'd2', routineId: ROUTINE.id,
     mode: c.mode, startedAt: '2026-08-26T09:00:00.000Z', endedAt: '2026-08-26T10:30:00.000Z', entries: [entry],
@@ -106,7 +107,6 @@ export function legacyCell(c: GridCell): string {
     routineExercise: re,
     phase: PHASE,
     lastSets: cellSets(c).map((s) => ({ weight: s.weight, reps: s.reps })),
-    lastCompensation: session.entries[0].compensation,
     scale: { ...scaleFor(undefined, key, ROUTINE.rules.weightIncrementKg), inverse },
   })
   const a = sug.length === 0 ? 'H' : `U${sug[0].to}`
@@ -122,7 +122,6 @@ export function fieldSession(): Session {
     performedOrder: order,
     firstSetAt: '2026-08-26T09:00:00.000Z',
     sets: reps.map((r, i) => ({ weight, reps: r, done: true, doneAt: `2026-08-26T09:${10 + i * 3}:00.000Z` })),
-    compensation: NO_COMPENSATION,
     skipped: false,
   })
   return {
@@ -323,12 +322,18 @@ export const GG1_GOLDEN: Record<string, string> = {
   'assist|comp|n5|allShort|return': 'H',
 }
 
+/**
+ * v2.9 ⓪b(사람 결정 2026-12-11): 보상작용 보류를 지웠다. 골든은 고치지 않고,
+ * comp 칸은 같은 조건의 ok 칸 값을 기대한다 — 옛 보상작용 값은 판정에 쓰이지 않는다 (R18 범위: DEV-RECORD)
+ */
+const expectedCell = (c: GridCell) => GG1_GOLDEN[c.comp ? c.key.replace('|comp|', '|ok|') : c.key]
+
 describe('GG1 골든 (리팩터링 전 기준)', () => {
-  it('격자 180칸 전부 현행 progressionSuggestions·computeProgression이 골든과 같다', () => {
+  it('격자 180칸 전부 현행 progressionSuggestions·computeProgression이 골든과 같다 (comp 칸은 ok 칸 값)', () => {
     const cells = gridCells()
     expect(cells).toHaveLength(180)
     expect(Object.keys(GG1_GOLDEN)).toHaveLength(180)
-    for (const c of cells) expect(legacyCell(c), c.key).toBe(GG1_GOLDEN[c.key])
+    for (const c of cells) expect(legacyCell(c), c.key).toBe(expectedCell(c))
   })
 })
 
@@ -341,11 +346,7 @@ const inclineJudge = (reps: number[], extra: Partial<Parameters<typeof judgeProg
 const reasonOf = (v: ReturnType<typeof judgeProgression>) => (v as { reason: HoldReason }).reason
 
 describe('GG1 — 보류 사유', () => {
-  it('사유 우선순위: 보상작용 > 반복 미달 > 세트 부족 > 증량', () => {
-    // 보상작용 + 반복 미달 + 세트 부족
-    expect(inclineJudge([10, 8], { compensation: '허리 젖힘' })).toEqual({
-      kind: 'hold', from: 30, reason: { kind: 'compensation' },
-    })
+  it('사유 우선순위: 반복 미달 > 세트 부족 > 증량', () => {
     // 반복 미달 + 세트 부족 → 반복 (세트를 채워도 증량이 안 되므로 세트 부족이라 말하면 틀린 처방)
     expect(inclineJudge([10, 8])).toMatchObject({ kind: 'hold', reason: { kind: 'reps', reached: 1, total: 2 } })
     // 전 세트 상단 + 세트 부족
@@ -360,16 +361,16 @@ describe('GG1 — 보류 사유', () => {
     expect(inclineJudge([])).toBeUndefined()
   })
 
-  it('판정 불변(전수, 골든 비교): judgeProgression과 두 래퍼가 GG1_GOLDEN과 칸 단위로 같다', () => {
+  it('판정 불변(전수, 골든 비교): judgeProgression과 두 래퍼가 GG1_GOLDEN과 칸 단위로 같다 (comp 칸은 ok 칸 값)', () => {
     for (const c of gridCells()) {
-      const golden = GG1_GOLDEN[c.key]
+      const golden = expectedCell(c)
       const re = c.kind === 'normal' ? NORMAL_RE : { ...ASSIST_ORIGIN, exerciseId: 'assisted-pullup' }
       const key = c.kind === 'normal' ? NORMAL_KEY : ASSIST_KEY
       const session = cellSession(c)
       const scale = { ...scaleFor(undefined, key, ROUTINE.rules.weightIncrementKg), inverse: isInverseKey(catalog, key) }
       const v = judgeProgression({
         routine: ROUTINE, routineExercise: re, phase: PHASE, sets: cellSets(c),
-        compensation: session.entries[0].compensation, mode: c.mode, scale,
+        mode: c.mode, scale,
       })
       expect(v?.kind === 'up' ? `U${v.to}` : 'H', `judge ${c.key}`).toBe(golden)
       expect(legacyCell(c), `wrappers ${c.key}`).toBe(golden)
@@ -397,8 +398,7 @@ describe('GG1 — 보류 사유', () => {
     expect(holdReasonText(reasonOf(inclineJudge([10, 8, 7])))).toBe('반복 상단(10회) 미달 — 3세트 중 1세트 도달')
   })
 
-  it('보상작용·Phase 0 문구', () => {
-    expect(holdReasonText({ kind: 'compensation' })).toBe('보상작용 있음')
+  it('Phase 0 문구', () => {
     expect(holdReasonText({ kind: 'phase0' })).toBe('Phase 0 — 증량 판정 꺼짐')
   })
 
@@ -438,7 +438,7 @@ describe('GG1 — 보류 사유', () => {
     s.entries = [
       {
         recordKey: makeRecordKey('lat-pulldown', 'd2'), plannedOrder: 9, performedOrder: 4, extra: true,
-        sets: [12, 12, 12, 12].map((r) => ({ weight: 30, reps: r, done: true })), compensation: NO_COMPENSATION, skipped: false,
+        sets: [12, 12, 12, 12].map((r) => ({ weight: 30, reps: r, done: true })), skipped: false,
       },
     ]
     const sug = progressionSuggestions(s, ROUTINE, PHASE, undefined, catalog)
@@ -489,9 +489,8 @@ describe('GG1 — prefill', () => {
     expect(lastHoldChipText(p.lastVerdict)).toContain('4세트 중 3세트 완료')
   })
 
-  it('lastHoldChipText: reps·compensation·phase0·up·undefined → undefined', () => {
+  it('lastHoldChipText: reps·phase0·up·undefined → undefined', () => {
     expect(lastHoldChipText({ kind: 'hold', from: 30, reason: { kind: 'reps', reached: 1, total: 3, repMax: 10 } })).toBeUndefined()
-    expect(lastHoldChipText({ kind: 'hold', from: 30, reason: { kind: 'compensation' } })).toBeUndefined()
     expect(lastHoldChipText({ kind: 'hold', from: 30, reason: { kind: 'phase0' } })).toBeUndefined()
     expect(lastHoldChipText({ kind: 'up', from: 30, to: 32.5 })).toBeUndefined()
     expect(lastHoldChipText(undefined)).toBeUndefined()
@@ -540,7 +539,7 @@ describe('GG1 — 소스 스캔 (초크포인트)', () => {
 
 describe('GG2', () => {
   const entryOf = (checks: boolean[], warmupChecked = false, key = NORMAL_KEY): SessionEntry => ({
-    recordKey: key, plannedOrder: 1, performedOrder: 1, compensation: NO_COMPENSATION, skipped: false,
+    recordKey: key, plannedOrder: 1, performedOrder: 1, skipped: false,
     sets: [
       ...(warmupChecked ? [{ weight: 10, reps: 10, done: true, warmup: true }] : []),
       ...checks.map((done) => ({ weight: 30, reps: 10, done })),

@@ -1,6 +1,5 @@
 import type { Phase, RecordKey, RoutineTemplate, Session } from './types'
 import { parseRecordKey } from './types'
-import { hasCompensation } from './compensation'
 import { keyARecordKeys, phase0Progress } from './dashboard'
 import { addDays, daysBetween, todayLocal } from './dates'
 import { doneSets, routineExerciseOfEntry, strengthSessions } from './derive'
@@ -58,9 +57,7 @@ function median(values: number[]): number {
  *
  * - ④ "6개월 내 4주+ 공백 없음": 근력이 창 안에 **하나도 없고** 유산소만 촘촘한 상태에서
  *   `met: true / "공백 없음"`이 나왔다 (재현 확인)
- * - ③ "최근 4주 보상작용 없음": 안쪽에서 `doneSets > 0` 엔트리만 세지만 **`recent.length`는
- *   전 세션을 센다.** 근력 0회 + 유산소 10회에서 `met: true / "10세션 모두 없음"`이 나왔다.
- *   (리뷰어는 ③을 무해로 판단했는데 재현해 보니 아니었다 — 안쪽 필터가 분자만 지켰다)
+ * - (옛 ③ "최근 4주 보상작용 없음"도 같은 문제였다 — 그 조건은 v2.9 ⓪b에서 지웠다, 사람 결정 2026-12-11)
  *
  * 사이트별로 "여기는 괜찮다"를 따지지 않고 **파일 규칙 하나**로 둔다. 나머지 세 곳은
  * 어차피 `doneSets > 0` 엔트리만 보므로 결과가 같고, 규칙이 하나면 새 조건을 추가할 때
@@ -203,23 +200,6 @@ export function phaseReadiness(
     // ② B그룹 2/3 이상 감각 안정
     const sensory = sensoryCheck(2 / 3, '2/3')
 
-    // ③ 최근 4주 전 세션에서 보상작용 없음
-    const recent = strengthSessions(sessions).filter((s) => s.date >= recentFrom)
-    const withComp = recent.filter((s) =>
-      s.entries.some((e) => doneSets(e).length > 0 && hasCompensation(e.compensation)),
-    )
-    const compCheck: ReadinessCheck = {
-      label: '최근 4주 보상작용 없음 유지',
-      met: recent.length > 0 && withComp.length === 0,
-      detail:
-        recent.length === 0
-          ? '최근 4주 기록 없음'
-          : withComp.length === 0
-            ? `${recent.length}세션 모두 없음`
-            : `${withComp.length}세션에 기록됨`,
-      insufficient: recent.length === 0,
-    }
-
     // ④ 최근 6개월 내 4주+ 공백 없음
     const gapFrom = addDays(today, -30 * NO_GAP_MONTHS)
     const hasGap = hasGapWithin(sessions, gapFrom, today)
@@ -229,7 +209,7 @@ export function phaseReadiness(
       detail: hasGap ? '공백 있음' : '공백 없음',
     }
 
-    const checks = [weightCheck, sensory, compCheck, gapCheck]
+    const checks = [weightCheck, sensory, gapCheck]
     return {
       from: 2,
       to: 3,

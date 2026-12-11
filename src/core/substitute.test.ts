@@ -350,7 +350,6 @@ describe('applySubstitute', () => {
       reps: 6,
     }).entries.find((e) => e.recordKey === SUB_KEY)!
     expect(entry.sensoryScore).toBeUndefined()
-    expect(entry.compensation).toBe('없음')
   })
 })
 

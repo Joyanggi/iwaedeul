@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { hasCompensation } from './compensation'
 import { holdReasonText, judgeProgression, progressionVerdicts, type ProgressionVerdict } from './progression'
 import { buildPrefill, defaultSetFor } from './prefill'
 import { hasPain, lastPainChipText, painText, painTrail } from './pain'
@@ -37,7 +36,8 @@ function llSessions(): Session[] {
   const s0828 = completedSession({ dayId: 'd3', date: '2026-08-28', weight: 40 })
   const curl = s0828.entries.find((e) => e.recordKey === makeRecordKey('leg-curl', 'd3'))!
   curl.sets = [14, 10, 7].map((reps) => ({ weight: 40, reps, done: true, doneAt: s0828.startedAt }))
-  curl.compensation = '보상작용은 아니고 첫세트시 왼쪽 발목 굉장히 찌릿해서 횟수 못채움'
+  // v2.9 ⓪b 전에 저장된 보상작용 값 — 지금 앱은 읽지 않는다
+  Object.assign(curl, { compensation: '보상작용은 아니고 첫세트시 왼쪽 발목 굉장히 찌릿해서 횟수 못채움' })
 
   const s1104 = completedSession({ dayId: 'd1', date: '2026-11-04', weight: 40 })
   s1104.cardio = { type: '기타', minutes: 16, note: '4' }
@@ -58,26 +58,24 @@ function verdictsLl(): Record<string, unknown> {
 /** v1.13 코드로 뽑은 세션별 증량 판정 (날짜|recordKey → verdict) */
 export const LL_VERDICT_BEFORE: Record<string, unknown> = {"2026-08-26|incline-chest-press@d1":{"kind":"hold","from":40,"reason":{"kind":"reps","reached":0,"total":4,"repMax":10}},"2026-08-26|flat-chest-press@d1":{"kind":"hold","from":40,"reason":{"kind":"reps","reached":0,"total":3,"repMax":12}},"2026-08-26|shoulder-press@d1":{"kind":"hold","from":40,"reason":{"kind":"reps","reached":0,"total":3,"repMax":12}},"2026-08-28|leg-extension@d3":{"kind":"hold","from":40,"reason":{"kind":"reps","reached":0,"total":3,"repMax":15}},"2026-08-28|leg-curl@d3":{"kind":"hold","from":40,"reason":{"kind":"compensation"}},"2026-11-04|incline-chest-press@d1":{"kind":"hold","from":40,"reason":{"kind":"reps","reached":0,"total":4,"repMax":10}},"2026-11-04|flat-chest-press@d1":{"kind":"hold","from":40,"reason":{"kind":"reps","reached":0,"total":3,"repMax":12}},"2026-11-04|shoulder-press@d1":{"kind":"hold","from":40,"reason":{"kind":"reps","reached":0,"total":3,"repMax":12}}}
 
+/** v2.9 ⓪b 뒤 기대값 — 보상작용 보류가 사라져 08-28 레그 컬만 반복 미달이 된다 */
+const LL_VERDICT_NOW: Record<string, unknown> = {
+  ...LL_VERDICT_BEFORE,
+  '2026-08-28|leg-curl@d3': { kind: 'hold', from: 40, reason: { kind: 'reps', reached: 0, total: 3, repMax: 15 } },
+}
+
 describe('LL0 골든 — v1.13 출력', () => {
   it('LL_SESSIONS는 네 세션', () => {
     expect(llSessions().map((s) => s.date)).toEqual(['2026-08-03', '2026-08-26', '2026-08-28', '2026-11-04'])
   })
-  it('LL_VERDICT_BEFORE: 지금 증량 판정 = 골든', () => {
-    expect(verdictsLl()).toEqual(LL_VERDICT_BEFORE)
+  // v2.9 ⓪b(사람 결정 2026-12-11): 보상작용 보류를 지워 08-28 레그 컬 한 칸만 바뀐다. 골든은 고치지 않는다 (R18 범위: DEV-RECORD)
+  it('LL_VERDICT_BEFORE: 지금 증량 판정 = 골든 (08-28 레그 컬만 보상작용 → 반복 미달)', () => {
+    expect(verdictsLl()).toEqual(LL_VERDICT_NOW)
+    expect(LL_VERDICT_BEFORE['2026-08-28|leg-curl@d3']).toMatchObject({ reason: { kind: 'compensation' } })
   })
 })
 
-// ─── LL1 — "보상작용 있음" 판정 한 곳 ──────────────────────────────
-
-const LL1_RE = ROUTINE.days.find((d) => d.id === 'd1')!.exercises.find((e) => e.exerciseId === 'incline-chest-press')!
-const ll1Judge = (compensation: string | undefined) =>
-  judgeProgression({
-    routine: ROUTINE,
-    routineExercise: LL1_RE,
-    phase: PHASE,
-    sets: [10, 10, 10, 10].map((reps) => ({ weight: 30, reps })),
-    compensation,
-  })
+// ─── LL1 — "보상작용 있음" 판정 한 곳 → v2.9 ⓪b에서 보상작용을 지웠다 ─────────────
 
 const ll1Sources = import.meta.glob('/src/**/*.{ts,tsx}', {
   query: '?raw',
@@ -85,31 +83,14 @@ const ll1Sources = import.meta.glob('/src/**/*.{ts,tsx}', {
   eager: true,
 }) as Record<string, string>
 
-describe('LL1', () => {
-  it('hasCompensation: 없음·빈 문자열·공백·undefined는 false', () => {
-    for (const v of ['없음', '', '  ', ' 없음 ', undefined]) expect(hasCompensation(v), String(v)).toBe(false)
+describe('LL1 → v2.9 ⓪b 보상작용 삭제', () => {
+  it('저장된 보상작용 값(08-28 레그 컬)은 판정에 쓰이지 않는다 — 반복 미달로 본다', () => {
+    expect(verdictsLl()['2026-08-28|leg-curl@d3']).toMatchObject({ kind: 'hold', reason: { kind: 'reps' } })
   })
-  it('hasCompensation: 적힌 값은 true', () => {
-    for (const v of ['승모 개입', '없음, 반동']) expect(hasCompensation(v), v).toBe(true)
-  })
-  it("judgeProgression: 전 세트 상단 + compensation '' → up (전: hold compensation)", () => {
-    expect(ll1Judge('')?.kind).toBe('up')
-    expect(ll1Judge('없음')?.kind).toBe('up')
-  })
-  it("judgeProgression: '승모 개입' → hold compensation", () => {
-    expect(ll1Judge('승모 개입')).toMatchObject({ kind: 'hold', reason: { kind: 'compensation' } })
-  })
-  it('LL_VERDICT_BEFORE 일치 (08-28 레그 컬은 그대로 hold compensation)', () => {
-    expect(verdictsLl()).toEqual(LL_VERDICT_BEFORE)
-    expect(LL_VERDICT_BEFORE['2026-08-28|leg-curl@d3']).toMatchObject({ reason: { kind: 'compensation' } })
-  })
-  it('소스 스캔: compensation.ts 밖에 NO_COMPENSATION 직접 비교가 없다', () => {
+  it('소스 스캔: 앱 코드(테스트 제외)가 entry의 compensation을 읽지 않는다', () => {
     const offenders = Object.entries(ll1Sources)
-      .filter(([p]) => !p.includes('.test.') && !p.endsWith('/src/core/compensation.ts'))
-      .filter(([, src]) => {
-        const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
-        return /[!=]==?\s*NO_COMPENSATION/.test(code)
-      })
+      .filter(([p]) => !p.includes('.test.') && !p.includes('Fixtures'))
+      .filter(([, src]) => /\.compensation\b|compensationSigns|NO_COMPENSATION/.test(src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')))
       .map(([p]) => p)
     expect(offenders).toEqual([])
   })
@@ -118,7 +99,7 @@ describe('LL1', () => {
 // ─── LL2 — 통증 칸: 저장·입력·증량 보류 ───────────────────────────
 
 const ICP = makeRecordKey('incline-chest-press', 'd1')
-const ICP_RE = LL1_RE // 4세트 · 상단 10
+const ICP_RE = ROUTINE.days.find((d) => d.id === 'd1')!.exercises.find((e) => e.exerciseId === 'incline-chest-press')! // 4세트 · 상단 10
 const ll2Judge = (over: Partial<Parameters<typeof judgeProgression>[0]> = {}) =>
   judgeProgression({
     routine: ROUTINE,
@@ -152,9 +133,6 @@ describe('LL2', () => {
   it('judgeProgression: 전 세트 상단 + 통증 → hold pain', () => {
     expect(ll2Judge({ pain: true })).toMatchObject({ kind: 'hold', from: 30, reason: { kind: 'pain' } })
     expect(holdReasonText({ kind: 'pain' })).toBe('통증 있음')
-  })
-  it('judgeProgression: 통증 + 보상작용 → pain (통증이 먼저)', () => {
-    expect(ll2Judge({ pain: true, compensation: '승모 개입' })).toMatchObject({ reason: { kind: 'pain' } })
   })
   it('judgeProgression: 통증 + 반복 미달 → pain', () => {
     const sets = [10, 10, 10, 6].map((reps) => ({ weight: 30, reps }))
@@ -296,8 +274,8 @@ describe('LL2', () => {
     delete (live as { endedAt?: string }).endedAt
     expect(painTrail([a, live], ICP)).toBeUndefined()
   })
-  it('LL_VERDICT_BEFORE 일치 (통증 없는 기록의 판정 불변)', () => {
-    expect(verdictsLl()).toEqual(LL_VERDICT_BEFORE)
+  it('LL_VERDICT_BEFORE 일치 (통증 없는 기록의 판정 불변 — 08-28 레그 컬은 v2.9 ⓪b 값)', () => {
+    expect(verdictsLl()).toEqual(LL_VERDICT_NOW)
   })
   it('소스 스캔: pain.ts 밖의 테스트 아닌 파일에 .pain !== undefined · .pain === undefined · !entry.pain 이 없다', () => {
     const offenders = Object.entries(ll1Sources)

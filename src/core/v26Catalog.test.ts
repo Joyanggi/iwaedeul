@@ -60,7 +60,6 @@ describe('WK4 새 번들 종목 두 개', () => {
       const others = BUNDLED_EXERCISES.filter((e) => e.id !== exercise!.id)
       expect(validateExercise({ name: exercise!.name, shortName: exercise!.shortName }, others)).toEqual([])
       expect(exercise!.cueTip).toBe('')
-      expect(exercise!.compensationSigns).toEqual([])
       expect(exercise!.custom).toBeUndefined()
     }
   })

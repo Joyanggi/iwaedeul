@@ -52,7 +52,7 @@ export function cardioText(c: CardioRecord): string {
 
 export const CARDIO_EXERCISES: Exercise[] = cardioCatalog.map(({ name, id }) => ({
   id: `cardio-${id}`, name: id === 'other' ? '기타 유산소' : name, shortName: id === 'other' ? '기타 유산소' : name,
-  cardioType: name, cueTip: '', compensationSigns: [], catalog: { primary: ['유산소'] },
+  cardioType: name, cueTip: '', catalog: { primary: ['유산소'] },
 }))
 
 export function completedEntryCardio(entry: SessionEntry) {

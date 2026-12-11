@@ -166,12 +166,9 @@ export interface Exercise {
   shortName: string // "인클라인 프레스"
   /**
    * 자극을 어디서 느껴야 하는지 한 줄 요령.
-   *
-   * `compensationSigns`가 "하지 말 것"이라면 이쪽은 "어떻게 할 것"이다.
-   * B그룹은 감각 점수(0~3)를 매기는데, 무엇을 느껴야 하는지 모르면 점수가 무의미해진다.
+   * (옛 `compensationSigns` 보상작용 체크리스트는 v2.9 ⓪b에서 지웠다 — 저장된 행에 남아 있어도 읽지 않는다)
    */
   cueTip: string
-  compensationSigns: string[] // 루틴 문서 12장 보상작용 체크리스트
   /** 자리가 없을 때 쓸 대체 종목 (T8). 없으면 대체 불가 (하체·암 풀다운) */
   substitutes?: SubstituteOption[]
   /**
@@ -267,7 +264,7 @@ export interface SessionEntry {
   cardio?: CardioRecord & { done: boolean }
   sensoryScore?: 0 | 1 | 2 | 3 // B그룹
   sensoryNote?: string // "가슴 바깥쪽 — 벌릴 때 느낌 옴"
-  compensation: string // 기본값 "없음". 비우기 불가(루틴 문서 규칙)
+  // 옛 `compensation`(보상작용, 기본값 "없음")은 v2.9 ⓪b에서 지웠다(사람 결정 2026-12-11) — 저장된 세션에 남아 있어도 읽지 않는다
   /** 통증 (LL2). **있으면 통증 있음**이다 — note가 비어도. 없으면(v1.14 이전 기록 전부) 통증 기록 없음 */
   pain?: { note: string }
   skipped: boolean
@@ -621,6 +618,3 @@ export interface SettingRow {
   key: string
   value: unknown
 }
-
-/** 보상작용 빈칸 금지 규칙의 기본값 (루틴 문서) */
-export const NO_COMPENSATION = '없음'

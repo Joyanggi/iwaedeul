@@ -226,7 +226,6 @@ export function buildPrefill(args: {
     routineExercise,
     phase,
     sets: lastSets,
-    compensation: lastEntry?.compensation,
     pain: trail !== undefined,
     mode: history[0]?.mode,
     date: history[0]?.date,
@@ -310,7 +309,6 @@ function weekShiftFor(args: {
 /**
  * 증량 제안 (§7):
  *   직전 세션 같은 recordKey에서 모든 세트 reps ≥ repMax
- *   AND compensation == "없음"
  *   → +weightIncrementKg 제안
  *
  * A그룹만. Phase 0에서도 활성이다 (v2.4 — progressive overload가 근비대의 1차
@@ -321,7 +319,6 @@ export function computeProgression(args: {
   routineExercise: RoutineExercise
   phase: Phase
   lastSets: SetRef[]
-  lastCompensation?: string
   lastPain?: boolean
   /** 종목별 무게 단위 (T9) + inverse 여부 (T8). 미지정 시 루틴 전역값 */
   scale?: WeightScale
@@ -331,7 +328,6 @@ export function computeProgression(args: {
     routineExercise: args.routineExercise,
     phase: args.phase,
     sets: args.lastSets,
-    compensation: args.lastCompensation,
     pain: args.lastPain,
     scale: args.scale,
   })

@@ -60,6 +60,7 @@ function sessionWith(args: {
   date: string
   recordKey: string
   sets: { weight: number; reps: number }[]
+  /** v2.9 ⓪b 전 세션 모양 — 저장된 보상작용 값. 지금 앱은 읽지 않는다 */
   compensation?: string
 }): Session {
   const base = completedSession({ dayId: 'd1', date: args.date })
@@ -70,8 +71,8 @@ function sessionWith(args: {
         ? {
             ...e,
             sets: args.sets.map((s) => ({ ...s, done: true, doneAt: base.startedAt })),
-            compensation: args.compensation ?? e.compensation,
-          }
+            ...(args.compensation === undefined ? {} : { compensation: args.compensation }),
+          } as typeof e
         : e,
     ),
   }
@@ -187,7 +188,8 @@ describe('증량 제안 (더블 프로그레션)', () => {
       .toBeUndefined()
   })
 
-  it('보상작용이 기록돼 있으면 제안하지 않는다', () => {
+  // v2.9 ⓪b(사람 결정 2026-12-11): 보상작용 보류를 지웠다 — 옛 값이 있어도 반복 상단이면 증량을 제안한다 (R18 범위: DEV-RECORD)
+  it('옛 보상작용 값이 저장돼 있어도 증량을 제안한다 (읽고 무시)', () => {
     const p = prefillWith([
       sessionWith({
         date: '2026-08-05',
@@ -196,7 +198,7 @@ describe('증량 제안 (더블 프로그레션)', () => {
         compensation: '마지막 세트 엉덩이 살짝 뜸',
       }),
     ])
-    expect(p.progression).toBeUndefined()
+    expect(p.progression).toMatchObject({ from: 40 })
   })
 
   it('B그룹은 증량 제안 대상이 아니다', () => {
@@ -230,7 +232,7 @@ describe('세션 생성', () => {
       today: '2026-08-05',
     })
     expect(session.entries.map((e) => e.sets.length)).toEqual([4, 3, 3, 3, 4, 2, 3])
-    expect(session.entries.every((e) => e.compensation === '없음')).toBe(true)
+    expect(session.entries.every((e) => !('compensation' in e))).toBe(true)
     expect(session.entries.every((e) => e.performedOrder === null)).toBe(true)
   })
 

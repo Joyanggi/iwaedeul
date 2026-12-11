@@ -715,7 +715,6 @@ describe('KK4', () => {
     })
     it('reps · compensation · phase0는 이전 문구 그대로', () => {
       expect(holdReasonText({ kind: 'reps', repMax: 12, total: 3, reached: 1 })).toBe('반복 상단(12회) 미달 — 3세트 중 1세트 도달')
-      expect(holdReasonText({ kind: 'compensation' })).toBe('보상작용 있음')
       expect(holdReasonText({ kind: 'phase0' })).toBe('Phase 0 — 증량 판정 꺼짐')
     })
   })

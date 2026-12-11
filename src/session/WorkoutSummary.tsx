@@ -1,4 +1,3 @@
-import { compensationEntriesOf } from '../core/compensationWatch'
 import { orderDeviations, weeklyVolume } from '../core/derive'
 import { PR_LABEL, detectPrs, topPrPerRecord } from '../core/pr'
 import { entryJudgesByRir, holdReasonText, progressionVerdicts } from '../core/progression'
@@ -49,8 +48,5 @@ export function WorkoutSummary({ session, sessions, routine, catalog, phase, sca
           ? '반복수·RIR 조건 충족 · 기구 최소 단위로 증량 검토'
           : formatProgression(verdict.from, verdict.to, inverse(key))} />)}
     </Collapsible></Section>}
-    {compensationEntriesOf(session).length > 0 && <Section title="보상작용">
-      {compensationEntriesOf(session).map((entry) => <ListRow key={entry.recordKey} title={name(entry.recordKey)} description={entry.note} />)}
-    </Section>}
   </>
 }

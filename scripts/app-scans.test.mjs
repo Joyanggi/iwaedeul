@@ -210,11 +210,10 @@ describe('app-scans: 글자→그림 (v2.8 GR3)', () => {
     // 고르면 높이가 52로 커지면 줄이 흔들린다 — 선택 목록의 primary도 44
     expect(button).toMatch(/variant === 'primary' && selected === undefined \? 52 : MIN_TOUCH/)
   })
-  it('운동 화면의 감각 점수·보상작용 제목에 ✓가 없고 selected로 표시한다', () => {
+  it('운동 화면의 감각 점수 제목에 ✓가 없고 selected로 표시한다', () => {
     const src = read('src/app/workout.tsx')
     expect(src).not.toContain('✓')
     expect(src).toMatch(/title: `감각 \$\{score\}`, selected: entry\.sensoryScore === score/)
-    expect(src).toMatch(/title: sign, selected: comp\.signs\.includes\(sign\)/)
   })
   it('휴식 배지에 timer 아이콘이 있고 글자는 "휴식 m:ss" 그대로다', () => {
     expect(read('src/app/workout.tsx')).toContain('<Badge icon="timer" label={`휴식 ${mmss(line.restSec)}`} />')

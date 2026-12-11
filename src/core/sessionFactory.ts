@@ -8,7 +8,7 @@ import type {
   SessionEntry,
   SessionMode,
 } from './types'
-import { NO_COMPENSATION, makeRecordKey, recordDayIdOf } from './types'
+import { makeRecordKey, recordDayIdOf } from './types'
 import { buildPrefill, defaultSetFor, type RecordPrefill } from './prefill'
 import { adjustedSetCount, modeAdjustFor, returnRepsFor, returnWeightFor } from './setPlan'
 import { scaleFor, type WeightScaleMap } from './weightScale'
@@ -73,7 +73,7 @@ export function buildSession(args: {
       const recordKey = makeRecordKey(routineExercise.exerciseId, recordDayIdOf(day))
       if (routineExercise.cardio) return {
         recordKey, plannedOrder: routineExercise.plannedOrder, performedOrder: null,
-        sets: [], compensation: NO_COMPENSATION, skipped: false, cardio: { ...routineExercise.cardio, done: false },
+        sets: [], skipped: false, cardio: { ...routineExercise.cardio, done: false },
       }
       const prefill = buildPrefill({
         sessions,
@@ -128,7 +128,6 @@ export function buildSession(args: {
         plannedOrder: routineExercise.plannedOrder,
         performedOrder: null,
         sets,
-        compensation: NO_COMPENSATION, // 빈칸 금지 규칙을 기본값으로 마찰 없이 충족 (§5.2)
         skipped: false,
         // normal이면 키를 만들지 않는다 (JJ1)
         ...(modeAdjust ? { plannedSets: routineExercise.sets } : {}),

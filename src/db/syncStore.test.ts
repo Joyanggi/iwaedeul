@@ -9,10 +9,12 @@ import { BUNDLED_EXERCISES } from '../core/seed'
 import { receiveAccountRecords, runSyncCycle } from '../core/syncEngine'
 import { hasUserData, isSyncedRow, joinCase, rowKey, stableStringify, type RemoteChange, type RemoteSyncRow } from '../core/syncPlan'
 import { ROUTINE, completedSession } from '../core/testFixtures'
-import type { DietDay } from '../core/types'
+import { noteHistory } from '../core/noteHistory'
+import { buildPrefill } from '../core/prefill'
+import { makeRecordKey, recordDayIdOf, type DietDay, type Session } from '../core/types'
 import type { AppDb } from './appDb'
 import { readAllTables } from './readAll'
-import { deleteDietDay, insertSession, seedNewInstall, updateSession, writeDietDay, writeExerciseNote, writeSetting } from './records'
+import { applyLegacyUpgrade, deleteDietDay, insertSession, seedNewInstall, updateSession, writeDietDay, writeExerciseNote, writeSetting } from './records'
 import * as schema from './schema'
 import { createSyncStore, linkSyncAccount, markSyncRestore, readSyncMeta } from './syncStore'
 
@@ -266,6 +268,38 @@ describe('TT1 SQLite 두 기기 동기화', () => {
     expect(store.readSnapshot().entries).toEqual(snapshot.entries)
     expect(() => linkSyncAccount(db, 'another', 'b@example.test')).toThrow()
     expect(readAllTables(db).dietDays).toEqual([dietDay(date)])
+  })
+})
+
+describe('v2.9 ⓪b 삭제 기능의 옛 값 호환', () => {
+  // 보상작용·자극 점수(entry.compensation·sensoryScore)와 종목 보상작용 신호(compensationSigns)는 지웠다(사람 결정 2026-12-11).
+  // 옛 기기가 올린 행을 받아도 깨지지 않고, 읽는 쪽 판정은 그 값을 보지 않는다
+  it('옛 값이 든 세션·종목 행을 받아 기기 DB에서 읽고, 판정은 그 값을 무시한다', async () => {
+    const { db, store } = device()
+    const cloud = server()
+    const clean = completedSession({ dayId: 'd1', date, fullReps: true })
+    const legacy = {
+      ...clean,
+      entries: clean.entries.map((e) => ({ ...e, compensation: '허리 젖힘', sensoryScore: 1 })),
+    } as Session
+    const custom = { ...BUNDLED_EXERCISES[0], id: 'custom-old', custom: true, compensationSigns: ['엉덩이가 뜸'] }
+    await cloud.push([
+      { tbl: 'sessions', pk: legacy.id, deleted: false, data: legacy },
+      { tbl: 'exercises', pk: custom.id, deleted: false, data: custom },
+    ])
+    await expect(runSyncCycle({ ...store, ...cloud })).resolves.toMatchObject({ status: 'done', pulled: 2 })
+    expect(() => applyLegacyUpgrade(db)).not.toThrow()
+
+    const tables = readAllTables(db)
+    expect(tables.sessions).toHaveLength(1)
+    expect(tables.exercises.some((e) => e.id === 'custom-old')).toBe(true)
+    const day = ROUTINE.days.find((d) => d.id === 'd1')!
+    const routineExercise = day.exercises[0]
+    const recordKey = makeRecordKey(routineExercise.exerciseId, recordDayIdOf(day))
+    const prefill = (sessions: Session[]) => buildPrefill({ sessions, routine: ROUTINE, recordKey, routineExercise, phase: 1 })
+    expect(prefill(tables.sessions).lastSets.length).toBeGreaterThan(0)
+    expect(prefill(tables.sessions)).toEqual(prefill([clean]))
+    expect(noteHistory(tables.sessions, recordKey)).toEqual([])
   })
 })
 

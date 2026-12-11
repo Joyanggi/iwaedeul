@@ -3,7 +3,7 @@ import type { BackupTables } from './backup'
 import { holdReasonText, judgesByRir, progressionVerdicts } from './progression'
 import { DEFAULT_ROUTINE_RULES } from './routineEdit'
 import { buildSession } from './sessionFactory'
-import { NO_COMPENSATION, makeRecordKey } from './types'
+import { makeRecordKey } from './types'
 import { buildScaleMap, isInverseKey } from './weightScale'
 import type { Exercise, RoutineDay, RoutineExercise, RoutineTemplate, Session, SessionEntry, SessionMode, SetRecord } from './types'
 
@@ -65,7 +65,7 @@ export const LEGACY: RoutineTemplate & { program?: string } = {
 }
 
 const machine = (id: string, name: string, extra: Partial<Exercise> = {}): Exercise => ({
-  id: exId(id), name, shortName: name, cueTip: '지어낸 큐', compensationSigns: ['반동'], ...extra,
+  id: exId(id), name, shortName: name, cueTip: '지어낸 큐', ...extra,
 })
 export const LEGACY_EXERCISES: Exercise[] = [
   machine('press', '테스트 프레스'), machine('fly', '테스트 플라이'), machine('lateral', '테스트 레터럴'),
@@ -84,7 +84,7 @@ function gSession(id: string, date: string, dayId: string, mode: SessionMode, en
       const own = makeRecordKey(exId(e.sub ?? e.id), dayId)
       const sets: SetRecord[] = e.sets.map(([weight, reps, rir]) => ({ weight, reps, done: true, doneAt: startedAt, ...(rir === undefined ? {} : { rir }) }))
       return {
-        recordKey: own, plannedOrder: i + 1, performedOrder: i + 1, firstSetAt: startedAt, sets, compensation: NO_COMPENSATION, skipped: false,
+        recordKey: own, plannedOrder: i + 1, performedOrder: i + 1, firstSetAt: startedAt, sets, skipped: false,
         ...(e.sensory === undefined ? {} : { sensoryScore: e.sensory }),
         ...(e.sub ? { substituteFor: makeRecordKey(exId(e.id), dayId) } : {}),
         ...(e.planned === undefined ? {} : { plannedSets: e.planned }),

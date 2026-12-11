@@ -3,8 +3,6 @@ import { useState } from 'react'
 import { ActivityIndicator, Alert, Pressable, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { cardioText, completedCardio, completedEntryCardio, intensityHintFor } from '../core/cardio'
-import { parseCompensation, serializeCompensation } from '../core/compensation'
-import { compensationWatches, WATCH_WINDOW, watchFor } from '../core/compensationWatch'
 import { equipmentTags } from '../core/exerciseFilters'
 import { PLATE_BAR_KEY, PLATE_KINDS_KEY, plateText, readPlateSetup } from '../core/plates'
 import { calendarDayLabel, mmss, todayLocal } from '../core/dates'
@@ -18,7 +16,7 @@ import { hasPain, lastPainChipText } from '../core/pain'
 import { buildPrefill } from '../core/prefill'
 import { holdReasonText, judgesByRir } from '../core/progression'
 import { buildRoutineBundle, exerciseLabel, pickOpenSession, settingValue } from '../core/readModel'
-import { applyAddExercise, applyAddSet, applyCardio, applyCompensation, applyEditSet, applyPain, applyPatchSet, applyRemoveSet, applySensoryNote, applySensoryScore, applySkipped, applySubstitute, applyToggleDone } from '../core/sessionOps'
+import { applyAddExercise, applyAddSet, applyCardio, applyEditSet, applyPain, applyPatchSet, applyRemoveSet, applySensoryNote, applySensoryScore, applySkipped, applySubstitute, applyToggleDone } from '../core/sessionOps'
 import { partialEntries, resolveSessionAdjust, returnRepsFor, returnWeightFor, sessionAdjustText, sessionReturnRirText, sessionSetPlan } from '../core/setPlan'
 import { zeroWeightHint } from '../core/setRowState'
 import { availableSubstituteKeys, previewSubstitutes, routineSubstitutes } from '../core/substitute'
@@ -26,7 +24,7 @@ import { makeRecordKey, parseRecordKey, recordDayIdOf, type Phase, type Session,
 import { buildScaleMap, describeScale, isInverseKey, scaleFor } from '../core/weightScale'
 import { celebrate, healthWorkoutStatus, tick, writeHealthWorkout } from '../platform/workoutDevice'
 import { changeSession, finishSession, removeSession, saveExerciseNote, useRecords } from '../state/store'
-import { Badge, Button, Collapsible, Icon, ListRow, PageSheet, PopIn, ProgressBar, Screen, Section, Segmented, Text, TextField, useTheme } from '../ui'
+import { Badge, Button, Collapsible, Icon, ListRow, PageSheet, PopIn, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
 import { ButtonRow, LabeledField, NumberField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
 import { CardioFields } from '../session/CardioFields'
@@ -140,7 +138,6 @@ export default function WorkoutScreen() {
   }
   const defaultStep = shownRoutine?.rules.weightIncrementKg ?? 2.5
   const scales = buildScaleMap(tables.exerciseNotes, defaultStep)
-  const watches = compensationWatches(tables.sessions)
   const volume = Math.round(totalVolume(workout, (key) => isInverseKey(catalog, key)) * 10) / 10
   // 운동 중에 세운 새 기록 — 세트를 체크하는 그 순간 종목 위에 띄운다(애슬로직·짐워크)
   const livePrs = (target: Session) => livePrMap(tables.sessions, target, (key) => isInverseKey(catalog, key))
@@ -333,9 +330,6 @@ export default function WorkoutScreen() {
     // 이지바·랜드마인·스미스·한쪽만 끼우는 종목은 20kg 양쪽 봉 계산이 틀리므로 뺀다
     const barbell = equipmentTags(exercise?.catalog?.equipment).includes('바벨') && !/ez-bar|landmine|jammer|smith|one-arm/.test(exercise?.id ?? '')
     const scale = scaleFor(scales, key, defaultStep)
-    const signs = exercise?.compensationSigns ?? []
-    const comp = parseCompensation(entry.compensation, signs)
-    const watch = watchFor(watches, key)
     const prefill = line && shownRoutine ? buildPrefill({
       sessions: tables?.sessions ?? [], routine: shownRoutine, recordKey: key, routineExercise: line, phase, scales, inverse,
     }) : undefined
@@ -405,7 +399,6 @@ export default function WorkoutScreen() {
         {entry.substituteFor && origin ? <Badge label={`${origin.shortName} 대체`} /> : null}
         {entry.extra ? <Badge label="추가 종목" /> : null}
         {!editing && pain && <Text variant="footnote" tone="error">{pain}</Text>}
-        {!editing && watch && <Text variant="footnote" tone="error">{watch.streak >= 2 ? `보상작용 ${watch.streak}회 연속` : `보상작용 최근 ${WATCH_WINDOW}회 중 ${watch.count}회`}</Text>}
         {!editing && prefill?.bGroup?.kind === 'revert' && <Text variant="footnote" tone="error">감각 저하로 이전 무게 {prefill.bGroup.to}kg 권장</Text>}
         {entry.sets.map((set, i) => {
           const ordinal = setOrdinal(entry.sets, i)
@@ -457,12 +450,6 @@ export default function WorkoutScreen() {
               title: `감각 ${score}`, selected: entry.sensoryScore === score,
               onPress: () => save((s) => applySensoryScore(s, key, score)),
             }))} />}
-            <Text variant="footnote" tone="secondary">보상작용</Text>
-            {signs.length > 0 && <ButtonRow items={signs.map((sign) => ({
-              title: sign, selected: comp.signs.includes(sign),
-              onPress: () => save((s) => applyCompensation(s, key, serializeCompensation({ ...comp, signs: comp.signs.includes(sign) ? comp.signs.filter((x) => x !== sign) : [...comp.signs, sign] }))),
-            }))} />}
-            <DraftField label="보상작용 직접 입력" value={comp.free} onChange={(free) => save((s) => applyCompensation(s, key, serializeCompensation({ ...comp, free })))} />
           </Panel>
         </Collapsible>
         <Collapsible title="지난 기록">
@@ -665,15 +652,4 @@ function livePrMap(sessions: Session[], target: Session, isInverse: (key: string
   const result = new Map(topPrPerRecord(detectPrs(sessions, target, isInverse)).map((hit) => [hit.recordKey, hit]))
   prCache = { sessions, target, result }
   return result
-}
-
-// 저장값은 앞뒤 공백을 다듬고 ', '로 나눠 접으므로, 입력 중에는 친 글자 그대로 보여 준다
-function DraftField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  const t = useTheme()
-  const [draft, setDraft] = useState<string | null>(null)
-  return <View style={{ gap: t.space[1] }}>
-    <Text variant="footnote" tone="secondary">{label}</Text>
-    <TextField accessibilityLabel={label} value={draft ?? value} maxLength={100} autoComplete="off" textContentType="none"
-      onChangeText={(text) => { setDraft(text); onChange(text) }} onBlur={() => setDraft(null)} />
-  </View>
 }

@@ -354,7 +354,7 @@ describe('PD2 두 기기 흉내: 늦게 옮긴 기기는 먼저 옮긴 기기의
   })
 
   it('계정이 지운 종목도 B의 올리지 않은 세션이 쓰면 남기고 다시 올린다. 참조 없는 종목의 삭제는 따른다 (지휘자 결정)', async () => {
-    const mine = (id: string): Exercise => ({ id, name: id, shortName: id, cueTip: '', compensationSigns: [], custom: true })
+    const mine = (id: string): Exercise => ({ id, name: id, shortName: id, cueTip: '', custom: true })
     const base = { ...legacyTables(), exercises: [...LEGACY_EXERCISES, mine('custom-kept'), mine('custom-gone')] }
     const cloud = server()
     const a = device(base)

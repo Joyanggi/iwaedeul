@@ -1,7 +1,6 @@
 export const BANNER_DELOAD = 'deload'
 export const BANNER_BACKUP = 'backup'
 export const BANNER_PHASE = 'phase'
-export const BANNER_COMPENSATION = 'compensation'
 
 /**
  * 홈 배너의 우선순위·상호 배제를 한 곳으로 (BB4).
@@ -23,14 +22,15 @@ export const BANNER_COMPENSATION = 'compensation'
  * 첫 화면이 경고로 가득 차면 어느 것도 읽히지 않는다.
  *
  * **배제 규칙은 현행 그대로 옮겼다** (동작 변경 없음). 순서만 계획서가 정한 우선순위로
- * 명시한다: 복귀 > 디로드 > 백업 > Phase > 보상작용 > 증량.
+ * 명시한다: 복귀 > 디로드 > 백업 > Phase > 증량.
+ * (보상작용 반복 배너는 v2.9 ⓪b에서 지웠다 — 사람 결정 2026-12-11)
  *
  * **큐 밖에 있는 것 두 개** (접히지 않는다 — 둘 다 데이터 유실 축이다):
  *   1. `storageAtRisk` — 홈 화면에 추가하지 않으면 기록이 삭제될 수 있다는 경고.
  *   2. **백업 미설정** (v1.7 후속 2) — 백업이 아예 없는 상태다. 아래 `backupStale` 참조.
  */
 
-export type BannerId = 'return' | 'deload' | 'backup' | 'phase' | 'compensation' | 'progression'
+export type BannerId = 'return' | 'deload' | 'backup' | 'phase' | 'progression'
 
 /** 표시 순서 = 우선순위. 첫 번째만 펼쳐지고 나머지는 접힌다 */
 export const BANNER_ORDER: readonly BannerId[] = [
@@ -38,7 +38,6 @@ export const BANNER_ORDER: readonly BannerId[] = [
   'deload',
   'backup',
   'phase',
-  'compensation',
   'progression',
 ]
 
@@ -47,7 +46,6 @@ const DISMISS_KEY: Partial<Record<BannerId, string>> = {
   deload: BANNER_DELOAD,
   backup: BANNER_BACKUP,
   phase: BANNER_PHASE,
-  compensation: BANNER_COMPENSATION,
 }
 
 export interface BannerConditions {
@@ -66,8 +64,6 @@ export interface BannerConditions {
   backupStale: boolean
   /** Phase 전환 조건 충족 + 다음 Phase 존재 */
   phaseReady: boolean
-  /** 반복 보상작용 감시 대상이 있는가 */
-  hasWatches: boolean
   /** 증량 제안이 있는가 */
   hasProgressions: boolean
 }
@@ -88,7 +84,6 @@ const BLOCKED_BY: Record<BannerId, readonly BannerId[]> = {
   deload: ['return'],
   backup: [],
   phase: ['return', 'deload'],
-  compensation: ['return', 'deload'],
   progression: ['return', 'deload', 'phase'],
 }
 
@@ -97,7 +92,6 @@ const PRESENT: Record<BannerId, (c: BannerConditions) => boolean> = {
   deload: (c) => c.deloadDue,
   backup: (c) => c.backupStale,
   phase: (c) => c.phaseReady,
-  compensation: (c) => c.hasWatches,
   progression: (c) => c.hasProgressions,
 }
 
