@@ -96,8 +96,8 @@ describe('WK5 e1RM 무게 제안', () => {
     expect(weekShiftWeight(10, 12, { step: 2.5, ladder: [5, 10, 15] })).toBe(5) // 10 ÷ 1.4 ≈ 7.1 → 5
   })
   it('처방이 같으면(같은 주차 Day를 다시) weekShift가 없고 프리필은 지금과 같다', () => {
-    // v2.9 ⓪c: 6~6회 줄은 저반복이라 제안이 없고, 기록 1~2회째는 무게 찾기다 → 4~6회 줄, 기록이 쌓인 이력으로 본다
-    const r = program({ from: { repMin: 4 } })
+    // v2.9 ⓪c: 기록 1~2회째는 무게 찾기다 → 기록이 쌓인 이력으로 본다(6~6회 고정 반복도 일반 규칙)
+    const r = program()
     const again = buildSession({ routine: r, day: weekDay(r, 1), mode: 'normal', sessions: maturedHistory(w1(r, { rir: 2 })), today: '2026-10-12', sessionId: 'again' })
     const e = benchEntry(again.session)
     expect(e.weekShift).toBeUndefined()

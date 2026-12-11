@@ -556,13 +556,17 @@ describe('속성: 증량·감량 제안 (v2.9 ⓪c)', () => {
     return { v: judgeProgression({ routine: ROUTINE, routineExercise, sets, previous, compound: x.compound, pain: x.pain, mode: x.mode, scale: { ...x.scale, inverse: x.inverse } }), routineExercise, previous }
   }
 
-  it('증량은 지금 무게의 10%를 넘지 않고 쉬워지지 않으며, 감량은 언제나 더 쉬운 무게다', () => {
+  it('증량은 쉬워지지 않고 10%를 넘으면 횟수가 repMax + 2까지 쌓인 1단위뿐이며(0kg 제외), 감량은 언제나 더 쉬운 무게다', () => {
     fc.assert(fc.property(input, (c) => {
       const { v } = run(c)
       const harder = (a: number, b: number) => (c.x.inverse ? a < b : a > b)
       if (v?.kind === 'up' && v.to !== null) {
         expect(harder(v.to, v.from)).toBe(true)
-        expect(Math.abs(v.to - v.from)).toBeLessThanOrEqual(v.from * 0.1 + 1e-9)
+        if (Math.abs(v.to - v.from) > v.from * 0.1 + 1e-9) {
+          expect(v).toMatchObject({ bigStep: true, steps: 1 })
+          expect(v.from).not.toBe(0)
+          expect(c.sets.every((s) => s.reps >= c.x.repMin + c.x.span + 2)).toBe(true)
+        } else expect(v.bigStep).toBeUndefined()
       }
       if (v?.kind === 'down') expect(harder(v.from, v.to)).toBe(true)
     }), { numRuns: 400 })
@@ -571,7 +575,7 @@ describe('속성: 증량·감량 제안 (v2.9 ⓪c)', () => {
     fc.assert(fc.property(input, (c) => {
       const { v, routineExercise, previous } = run(c)
       if (c.x.pain) expect(v === undefined || v.kind === 'hold').toBe(true)
-      if (routineExercise.repMax <= 5 || routineExercise.repMax - routineExercise.repMin < 2) expect(v).toBeUndefined()
+      if (routineExercise.repMax <= 5) expect(v).toBeUndefined()
       if (previous.length < 2) expect(v?.kind).not.toBe('down')
       if (v) expect(verdictText(v, c.x.inverse)).not.toMatch(/실패|해야|NaN|undefined/)
     }), { numRuns: 400 })

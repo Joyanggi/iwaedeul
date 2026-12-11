@@ -120,8 +120,22 @@ describe('공통 — 10% 상한', () => {
     expect(judge(S(20, [12, 12, 12]), MATURE)).toEqual({ kind: 'hold', from: 20, reason: { kind: 'reps-first', reps: [12, 12, 12], from: 20, to: 22.5 } })
     expect(judge(S(25, [12, 12, 12]), MATURE)).toMatchObject({ kind: 'up', to: 27.5 })
   })
-  it('0kg은 언제나 횟수 먼저', () => {
+  it('0kg은 언제나 횟수 먼저 — repMax + 2를 넘겨도', () => {
     expect(judge(S(0, [12, 12, 12]), MATURE)).toMatchObject({ kind: 'hold', reason: { kind: 'reps-first' } })
+    expect(judge(S(0, [20, 20, 20]), MATURE)).toMatchObject({ kind: 'hold', reason: { kind: 'reps-first' } })
+  })
+  it('10%를 넘는 1단위도 모든 세트가 repMax + 2 이상이면 제안한다(지휘자 결정) — 경계 +2 / +1', () => {
+    expect(judge(S(20, [14, 14, 14]), MATURE)).toEqual({ kind: 'up', from: 20, to: 22.5, basis: 'compound', steps: 1, reps: [14, 14, 14], bigStep: true })
+    expect(judge(S(20, [14, 14, 13]), MATURE)).toMatchObject({ kind: 'hold', reason: { kind: 'reps-first' } })
+    expect(judge(S(41, [14, 14, 14]), MATURE, { scale: { step: 2.5, ladder: [35, 41, 47] } })).toMatchObject({ kind: 'up', to: 47, bigStep: true })
+    expect(judge(S(20, [14, 14, 14]), MATURE, { scale: { step: 2.5, inverse: true } })).toMatchObject({ kind: 'up', to: 17.5, bigStep: true })
+    // 10% 안이면 bigStep 표시가 없다
+    expect(judge(S(60, [14, 14, 14]), MATURE)).not.toHaveProperty('bigStep')
+  })
+  it('2단위 자르기는 그대로 — 2단위를 원해도 10%를 넘는 1단위는 한 단계만', () => {
+    expect(judge(S(20, [14, 14, 14]), P(2))).toMatchObject({ kind: 'up', to: 22.5, steps: 1, basis: 'novice', bigStep: true })
+    expect(judge(S(20, [14, 14, 14], 3), [])).toMatchObject({ kind: 'up', to: 22.5, steps: 1, basis: 'finding', bigStep: true })
+    expect(judge(S(30, [14, 14, 14]), P(2))).toMatchObject({ kind: 'up', to: 32.5, steps: 1 }) // 35는 16.7%라 자름, 32.5는 10% 안
   })
   it('사다리 기구: 다음 핀까지가 10%를 넘으면 횟수 먼저, 최상단이면 to = null', () => {
     expect(judge(S(41, [12, 12, 12]), MATURE, { scale: { step: 2.5, ladder: [35, 41, 47] } })).toMatchObject({ kind: 'hold', reason: { kind: 'reps-first', to: 47 } })
@@ -193,13 +207,20 @@ describe('공통 — 미달·감량', () => {
 })
 
 describe('저반복·통증·판정 대상', () => {
-  it('repMax ≤ 5 또는 repMax − repMin < 2면 판정하지 않는다 — 경계 6 / 2', () => {
-    const at = (o: Partial<RoutineExercise>) => judgeProgression({ routine: ROUTINE, routineExercise: line(o), sets: S(60, [12, 12, 12]), previous: MATURE, compound: true, scale: STEP })
+  it('repMax ≤ 5면 판정하지 않는다 — 경계 5 / 6, 5×5도 제외', () => {
+    const at = (o: Partial<RoutineExercise>, reps = [12, 12, 12]) => judgeProgression({ routine: ROUTINE, routineExercise: line(o), sets: S(60, reps), previous: MATURE, compound: true, scale: STEP })
     expect(at({ repMin: 3, repMax: 5 })).toBeUndefined()
-    expect(at({ repMin: 5, repMax: 6 })).toBeUndefined()
-    expect(at({ repMin: 10, repMax: 10 })).toBeUndefined()
+    expect(at({ repMin: 5, repMax: 5 }, [5, 5, 5, 5, 5])).toBeUndefined()
     expect(at({ repMin: 4, repMax: 6 })).toMatchObject({ kind: 'up' })
     expect(at({ repMin: 10, repMax: 12 })).toMatchObject({ kind: 'up' })
+  })
+  it('고정 반복·좁은 범위 줄(repMax > 5)은 일반 규칙 — 모든 세트가 목표 횟수면 상단 도달 (지휘자 결정)', () => {
+    const at = (o: Partial<RoutineExercise>, reps: number[]) => judgeProgression({ routine: ROUTINE, routineExercise: line(o), sets: S(60, reps), previous: MATURE, compound: true, scale: STEP })
+    expect(at({ repMin: 10, repMax: 10 }, [10, 10, 10])).toMatchObject({ kind: 'up', to: 62.5 }) // "3x10"
+    expect(at({ repMin: 6, repMax: 6 }, [6, 6, 6])).toMatchObject({ kind: 'up', to: 62.5 })
+    expect(at({ repMin: 5, repMax: 6 }, [6, 6, 6])).toMatchObject({ kind: 'up' })
+    expect(at({ repMin: 10, repMax: 10 }, [10, 10, 9])).toMatchObject({ kind: 'hold', reason: { kind: 'reps' } }) // 마지막만 repMin − 1은 미달 아님
+    expect(at({ repMin: 10, repMax: 10 }, [10, 8, 8])).toMatchObject({ kind: 'hold', reason: { kind: 'short', targets: [10, 9, 9] } })
   })
   it('통증이 기록돼 있으면 증량도 감량도 제안하지 않는다', () => {
     expect(judge(S(60, [12, 12, 12]), MATURE, { pain: true })).toEqual({ kind: 'hold', from: 60, reason: { kind: 'pain' } })
@@ -238,6 +259,7 @@ describe('문구 — 근거 + 제안 + 선택권, "실패"·"~해야" 없음', (
     expect(suggestionText({ kind: 'up', from: 47, to: null, basis: 'compound', steps: 1, reps: [12, 12] })).toBe('지난번 모든 세트 12회씩 했어요. 기구의 가장 무거운 무게라, 횟수를 1~2회 더 쌓아 보세요')
     expect(suggestionText({ kind: 'up', from: 5, to: null, basis: 'compound', steps: 1, reps: [12] }, true)).toBe('지난번 모든 세트 12회씩 했어요. 다음엔 보조 없이 해볼까요?')
     expect(suggestionText({ kind: 'up', from: 30, to: 27.5, basis: 'compound', steps: 1, reps: [12] }, true)).toBe('지난번 모든 세트 12회씩 했어요. 다음엔 보조 27.5kg 해볼까요?')
+    expect(suggestionText({ kind: 'up', from: 20, to: 22.5, basis: 'compound', steps: 1, reps: [14, 14, 14], bigStep: true })).toBe('지난번 모든 세트 14회씩 했어요. 횟수가 충분히 쌓여서, 한 단계 올려 22.5kg 해볼까요?')
     expect(holdReasonText({ kind: 'finding', record: 2 })).toBe('무게를 찾는 중이에요 · 이 종목 2회째')
     expect(holdReasonText({ kind: 'confirm', reps: [12, 12, 12] })).toBe('지난번 모든 세트 12회씩 했어요. 한 번 더 채우면 증량을 제안할게요')
     expect(holdReasonText({ kind: 'reps-first', reps: [12, 12, 12], from: 20, to: 22.5 })).toBe('지난번 모든 세트 12회씩 했어요. 한 단계(22.5kg)는 지금 무게의 10%가 넘어서, 횟수를 1~2회 더 쌓아 보세요')
@@ -250,6 +272,7 @@ describe('문구 — 근거 + 제안 + 선택권, "실패"·"~해야" 없음', (
       })),
       { kind: 'down', from: 60, to: 55, repMin: 8 },
       ...(['finding', 'novice', 'compound', 'isolation'] as const).map((basis): ProgressionVerdict => ({ kind: 'up', from: 60, to: 62.5, basis, steps: 1, reps: [12] })),
+      { kind: 'up', from: 20, to: 22.5, basis: 'compound', steps: 1, reps: [14], bigStep: true },
     ]
     for (const v of verdicts) for (const inverse of [false, true]) expect(verdictText(v, inverse)).not.toMatch(/실패|해야/)
   })
