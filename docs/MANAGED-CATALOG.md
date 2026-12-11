@@ -22,10 +22,10 @@
 
 앱 업데이트로 번들 운동 목록(이름·부위·복합/고립·별칭·숨김)이 바뀌면 서버 `catalog.items`의 운동 행은 옛 판이다. 운영자가 번들 id 행을 고치면(숨김 포함) 옛 이름·부위가 기기로 가므로, 배포 뒤 아래 순서로 서버를 새 판에 맞춘다. **운영 DB를 바꾸므로 사람이 SQL Editor에서 직접 실행한다.**
 
-1. 앱 새 버전을 낸 뒤 같은 커밋에서 만든다: `node scripts/export-catalog-baseline.mjs <빈 디렉터리> --update --kind=exercise`. 번들 운동 826행이 `baseline-000.sql` 파일 하나(약 320KB)로 나온다. 식품은 건드리지 않는다.
+1. 만드는 것은 아무 때나 되지만 **실행은 앱 새 버전이 나간 뒤에** 한다(식품과 순서가 반대다). 먼저 실행하면 옛 앱 기기가 숨긴 종목(`active=false`)을 받는데 옛 앱에는 합쳐진 별칭이 없어, 그 이름으로 검색이 안 된다. 같은 커밋에서 만든다: `node scripts/export-catalog-baseline.mjs <빈 디렉터리> --update --kind=exercise`. 번들 운동 826행이 `baseline-000.sql` 파일 하나(약 320KB)로 나온다. 식품은 건드리지 않는다.
 2. SQL Editor에 붙여 실행하거나 `supabase db query --remote --yes --file <디렉터리>/baseline-000.sql`. 같은 파일을 다시 실행해도 바뀌는 행이 없다.
-3. 동작: 서버에 없는 id는 리비전 0으로 들어간다(번들에 이미 있다). 같은 id는 `data`(이름·카탈로그·별칭 등)나 `active`가 번들과 다를 때만 번들 값으로 덮는다 — 운영자가 Table Editor에서 고친 운동 행도 덮인다. **id는 바뀌지 않는다.** 바뀐 행은 `catalog.mark_change` 트리거가 `revision`을 올려 기기가 변경분으로 받는다(앱을 열 때·다시 연결할 때, 한 번에 250행씩).
+3. 동작: 서버에 없는 id는 리비전 0으로 들어간다(번들에 이미 있다). 같은 id는 `data`(이름·카탈로그·별칭 등)나 `active`가 번들과 다를 때만 번들 값으로 덮는다 — 운영자가 Table Editor에서 고친 운동 행도 덮인다(운영자가 숨긴 번들 운동도 다시 보이게 된다 — 번들에 숨김이 없으면 `active = true`). **id는 바뀌지 않는다.** 바뀐 행은 `catalog.mark_change` 트리거가 `revision`을 올려 기기가 변경분으로 받는다(앱을 열 때·다시 연결할 때, 한 번에 250행씩).
 4. 운동은 식품과 달리 `active`도 맞춘다: 같은 운동 중복 합치기로 숨긴 종목(`src/core/exerciseSearch.ts`의 `hiddenDuplicateIds`, 9개)은 `active = false`가 된다. 사용자의 루틴·기록은 기기·계정 쪽 데이터라 영향이 없고, 숨긴 종목을 쓰는 기존 루틴·기록도 이름이 그대로 보인다.
-5. 확인: `select count(*) from catalog.items where kind='exercise' and not active;` 가 9, `select revision from catalog.revisions where kind='exercise';` 가 실행 전보다 커졌는지.
+5. 확인: `select count(*) from catalog.items where kind='exercise' and not active;` 가 9(운영자가 따로 숨긴 번들 운동이 있었다면 그 수는 0이 된다), `select revision from catalog.revisions where kind='exercise';` 가 실행 전보다 커졌는지.
 
 번들 초기 자료를 새 프로젝트에 넣을 때는 스키마를 적용하고 `node scripts/export-catalog-baseline.mjs <임시디렉터리>`로 SQL을 만든다. 결과 파일을 이름 순으로 SQL Editor 또는 `supabase db query --remote --yes --file <파일>`로 실행한다. 기존 항목은 건너뛴다(덮어쓰려면 아래 식품·운동 절의 `--update`). 리비전 0은 현재 앱에 포함된 정확한 초기 스냅샷에만 사용한다.
