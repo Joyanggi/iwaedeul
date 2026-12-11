@@ -713,7 +713,7 @@ describe('KK4', () => {
       expect(r(4, 3, 'normal')).toBe('반복 상단 도달 · 계획 4세트 중 3세트 — 4세트로는 아직 시험 안 됨')
       expect(r(4, 3, 'deload')).toBe('반복 상단 도달 · 계획 4세트 중 3세트 · 디로드 세션 — 4세트로는 아직 시험 안 됨')
     })
-    it('reps · compensation · phase0는 이전 문구 그대로', () => {
+    it('reps · phase0는 이전 문구 그대로', () => {
       expect(holdReasonText({ kind: 'reps', repMax: 12, total: 3, reached: 1 })).toBe('반복 상단(12회) 미달 — 3세트 중 1세트 도달')
       expect(holdReasonText({ kind: 'phase0' })).toBe('Phase 0 — 증량 판정 꺼짐')
     })
