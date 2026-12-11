@@ -1,11 +1,13 @@
-import { importDatabaseFromAssetAsync, openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite'
-import catalogAsset from '../../assets/public-foods-2026-12-packaged.db'
+import { deleteDatabaseAsync, importDatabaseFromAssetAsync, openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite'
+import catalogAsset from '../../assets/public-foods-2026-12-brands.db'
 import { normalizeCatalogSearch } from '../core/catalogSearch'
 import { searchDeliveryFoods } from '../core/deliveryCatalog'
 import { managedFood, type CatalogChange, type ManagedFood } from '../core/managedCatalog'
 import { publicFoodQuery, type PublicFood } from '../core/publicFood'
 
-const databaseName = 'public-foods-2026-12-packaged.db'
+const databaseName = 'public-foods-2026-12-brands.db'
+// 이전 번들 카탈로그 파일. 사용자 기록 DB는 절대 넣지 않는다 — 이름을 고정 목록으로만 지운다.
+export const OLD_CATALOG_DATABASES = ['public-foods-2026-12-packaged.db']
 let catalog: Promise<SQLiteDatabase> | undefined
 
 function openCatalog() {
@@ -23,6 +25,7 @@ function openCatalog() {
             }
           }
         })
+        void removeOldCatalogs() // 첫 검색을 기다리게 하지 않는다. 안에서 실패를 삼키므로 거부되지 않는다.
         return db
       } catch (error) {
         await db.closeAsync()
@@ -34,6 +37,16 @@ function openCatalog() {
       throw error
     })
   return catalog
+}
+
+async function removeOldCatalogs() {
+  for (const name of OLD_CATALOG_DATABASES) {
+    try {
+      await deleteDatabaseAsync(name)
+    } catch {
+      // 지우지 못해도 검색은 막지 않는다. 다음에 앱을 열 때 다시 시도한다.
+    }
+  }
 }
 
 async function writeFood(db: SQLiteDatabase, food: ManagedFood) {
