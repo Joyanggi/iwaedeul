@@ -12,8 +12,8 @@ import type {
 import { completedSessions, doneSets, e1rm, findDayForRecord, routineExerciseOfEntry } from './derive'
 import { weightForReps } from './substitute'
 import { isWeeklyRoutine } from './weekly'
-import { painTrail, type PainTrail } from './pain'
-import { judgeProgression, judgesByRir, pastRecords, type PastRecord, type ProgressionVerdict } from './progression'
+import { hasPain, painTrail, type PainTrail } from './pain'
+import { judgeProgression, judgesByRir, pastRecords, sameRx, type PastRecord, type ProgressionVerdict } from './progression'
 import { isCompoundExercise } from './plans'
 import {
   scaleFor,
@@ -101,9 +101,6 @@ export function weekShiftWeight(e1: number, targetReps: number, scale: WeightSca
   return w > 0 ? w : undefined
 }
 
-const sameRx = (a: RoutineExercise, b: RoutineExercise) =>
-  a.repMin === b.repMin && a.repMax === b.repMax && a.targetRir?.min === b.targetRir?.min && a.targetRir?.max === b.targetRir?.max
-
 const rxOf = (e: RoutineExercise) => ({ repMin: e.repMin, repMax: e.repMax, ...(e.targetRir ? { rir: e.targetRir } : {}) })
 
 /**
@@ -189,7 +186,29 @@ export function buildPrefill(args: {
     hints = true,
   } = args
   const history = sessionsForRecord(sessions, recordKey)
-  const recent = history.slice(0, RECENT_SESSIONS_FOR_PREFILL)
+  const scale: WeightScale = {
+    ...scaleFor(scales, recordKey, routine.rules.weightIncrementKg),
+    inverse,
+  }
+  const compound = isCompoundExercise(parseRecordKey(recordKey).exerciseId)
+  const entryAt = (i: number) => history[i].entries.find((e) => e.recordKey === recordKey)
+  /** 더 지난 세션(history[i], i ≥ 1)의 판정 — 그 세션이 한 줄로 본다 */
+  const verdictAt = (i: number) => {
+    const entry = entryAt(i)
+    const line = entry && routineExerciseOfEntry(routine, entry, history[i].dayId)
+    return entry && line ? judgeProgression({
+      routine, routineExercise: line, sets: doneSets(entry), previous: pastRecords(sessions, history[i], recordKey, routine),
+      compound, pain: hasPain(entry), mode: history[i].mode, plannedSets: judgesByRir(routine, line) ? entry.plannedSets : undefined, scale,
+    }) : undefined
+  }
+  // 감량을 받아들였으면(그다음 세션 무게가 감량 무게 이하) 그 앞 기록은 프리필 최고 기록에서 뺀다 —
+  // 안 빼면 감량한 다음 세션에 두 번 못 채운 무게가 '최근 3세션 최고'로 다시 채워진다 (v2.9 ⓪c)
+  const accepted = !hints ? -1 : history.slice(1, RECENT_SESSIONS_FOR_PREFILL).findIndex((_, k) => {
+    const v = verdictAt(k + 1)
+    const next = entryAt(k) ? doneSets(entryAt(k)!) : []
+    return v?.kind === 'down' && next.length > 0 && next.every((s) => (inverse ? s.weight >= v.to : s.weight <= v.to))
+  })
+  const recent = history.slice(0, accepted === -1 ? RECENT_SESSIONS_FOR_PREFILL : accepted + 1)
 
   const bestBySet: (SetRef | undefined)[] = []
   let best: SetRef | undefined
@@ -209,11 +228,6 @@ export function buildPrefill(args: {
     ? doneSets(lastEntry).map((s) => ({ weight: s.weight, reps: s.reps, ...(s.rir === undefined ? {} : { rir: s.rir }) }))
     : []
 
-  const scale: WeightScale = {
-    ...scaleFor(scales, recordKey, routine.rules.weightIncrementKg),
-    inverse,
-  }
-
   const trail = painTrail(sessions, recordKey)
   const lastLine = history[0] && lastEntry && isWeeklyRoutine(routine) ? routineExerciseOfEntry(routine, lastEntry, history[0].dayId) : undefined
   const lastVerdict = !hints ? undefined : judgeProgression({
@@ -222,8 +236,8 @@ export function buildPrefill(args: {
     // doneAt까지 넘긴다 — 미달 안내의 쉰 시간을 잰다(판정은 무게·반복·RIR만 본다)
     sets: lastEntry ? doneSets(lastEntry) : [],
     // 회차는 이 종목(recordKey)의 완료 기록 수다 — 직전 세션 앞의 것들
-    previous: history[0] ? pastRecords(sessions, history[0], recordKey) : [],
-    compound: isCompoundExercise(parseRecordKey(recordKey).exerciseId),
+    previous: history[0] ? pastRecords(sessions, history[0], recordKey, routine) : [],
+    compound,
     pain: trail !== undefined,
     mode: history[0]?.mode,
     plannedSets: judgesByRir(routine, routineExercise) ? lastEntry?.plannedSets : undefined,

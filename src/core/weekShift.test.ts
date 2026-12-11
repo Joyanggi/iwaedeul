@@ -6,6 +6,7 @@ import { returnWeightFor } from './setPlan'
 import { makeRecordKey, recordDayIdOf } from './types'
 import type { RoutineExercise, RoutineTemplate, Session } from './types'
 import { weekShiftText } from './weekly'
+import { progressionVerdicts } from './progression'
 import { BENCH, ROW, weeklyRoutine } from './weeklyFixtures'
 import { sess } from './v26Fixtures'
 import { maturedHistory } from './testFixtures'
@@ -113,6 +114,17 @@ describe('WK5 e1RM 무게 제안', () => {
     const same = program({ from: { repMin: 8, repMax: 10 } })
     const q = buildPrefill({ sessions: maturedHistory(w1(same, { rir: 2 })), routine: same, recordKey: KEY, routineExercise: weekDay(same, 1).exercises[0], day: weekDay(same, 1) })
     expect(q.lastVerdict).toMatchObject({ kind: 'down' })
+  })
+  it('v2.9 ⓪c: 세션 요약(progressionVerdicts)도 다른 주차 처방의 미달을 연속으로 세지 않는다 — 프리필과 같은 답', () => {
+    const r = program({ from: { repMin: 4, repMax: 6 }, to: { repMin: 8, repMax: 10, targetRir: { min: 1, max: 1 } } })
+    const first = w1(r, { rir: 2 })
+    const base = sess(r, weekDay(r, 2), '2026-10-12', { id: 'w2s' })
+    const second: Session = { ...base, entries: base.entries.map((e) => e.recordKey !== KEY ? e : { ...e, sets: first.entries.find((x) => x.recordKey === KEY)!.sets }) }
+    const sessions = [second, ...maturedHistory(first)]
+    expect(progressionVerdicts(second, r, sessions).get(KEY)).toMatchObject({ kind: 'hold', reason: { kind: 'short' } })
+    // 같은 2주차 처방으로 한 번 더 미달하면 그때 감량이다
+    const third: Session = { ...second, id: 'w2t', date: '2026-10-19', startedAt: '2026-10-19T18:00:00.000Z', endedAt: '2026-10-19T19:00:00.000Z' }
+    expect(progressionVerdicts(third, r, [third, ...sessions]).get(KEY)).toMatchObject({ kind: 'down' })
   })
   it('일반 루틴은 어떤 Day로 만들어도 weekShift가 없다(P8의 예)', () => {
     const r = weeklyRoutine(2)

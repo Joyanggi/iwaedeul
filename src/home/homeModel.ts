@@ -16,7 +16,7 @@ import { hasDietRecord, summarizeDietDay } from '../core/diet'
 import { PERSONAL_DIET_PLAN } from '../core/dietMeals'
 import { completedEntryCardio } from '../core/cardio'
 import { completedSessions, doneSetsAll, findDayForRecord } from '../core/derive'
-import { entryJudgesByRir, progressionHintsOn, progressionSuggestions } from '../core/progression'
+import { progressionHintsOn, progressionSuggestions } from '../core/progression'
 import { buildDietData, buildRoutineBundle, exerciseLabel, pickActiveRoutine, pickOpenSession, settingValue } from '../core/readModel'
 import { applyReturnPreference, readReturnPreference } from '../core/returnPreference'
 import { returnStepText } from '../core/setPlan'
@@ -176,7 +176,8 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       tone: 'accent',
       // 감량 제안이 디로드 권장을 대신한다 (v2.9 ⓪c, 사람 결정 2026-12-11)
       title: progressions.some((p) => p.down) ? '증량·감량 제안' : '증량 제안',
-      message: progressions.map((p) => `${exerciseLabel(catalog, p.exerciseId)} ${last && !p.down && entryJudgesByRir(routine, last, p.recordKey) ? `${p.from}kg에서 최소 단위 검토` : formatProgression(p.from, p.to, p.inverse)}`).join(' · '),
+      // RIR 줄도 운동 화면·세션 요약과 같은 목표 무게를 말한다(옛 "최소 단위 검토"는 v2.9 ⓪c에서 바꿨다). RIR 줄은 프리필이 무게를 바꾸지 않아 손으로 올린다
+      message: progressions.map((p) => `${exerciseLabel(catalog, p.exerciseId)} ${formatProgression(p.from, p.to, p.inverse)}`).join(' · '),
       actions: [],
     },
   }

@@ -117,7 +117,7 @@ describe('초보 이후', () => {
 
 describe('공통 — 10% 상한', () => {
   it('1단위가 지금 무게의 10%를 넘으면 증량 대신 횟수 쌓기: 20kg → 22.5(12.5%)', () => {
-    expect(judge(S(20, [12, 12, 12]), MATURE)).toEqual({ kind: 'hold', from: 20, reason: { kind: 'reps-first', reps: [12, 12, 12], to: 22.5 } })
+    expect(judge(S(20, [12, 12, 12]), MATURE)).toEqual({ kind: 'hold', from: 20, reason: { kind: 'reps-first', reps: [12, 12, 12], from: 20, to: 22.5 } })
     expect(judge(S(25, [12, 12, 12]), MATURE)).toMatchObject({ kind: 'up', to: 27.5 })
   })
   it('0kg은 언제나 횟수 먼저', () => {
@@ -171,6 +171,17 @@ describe('공통 — 미달·감량', () => {
     // 역방향의 "더 가벼운 무게"는 보조가 더 큰 쪽이다
     expect(judge(S(30, [6, 6, 6]), [twice(30)[0], { sets: S(35, [9, 9, 9]), mode: 'normal' }, { sets: S(25, [9, 9, 9]), mode: 'normal' }, ...MATURE], { scale: { step: 2.5, inverse: true } }))
       .toMatchObject({ kind: 'down', to: 35 })
+  })
+  it('감량한 무게에서 처음 미달하면 다시 감량하지 않는다 — 연속은 같은 무게의 미달이다', () => {
+    // 60에서 두 번 미달 → 55로 감량 → 55에서 한 번 미달: 직전(60)과 무게가 달라 유지 + 재제안
+    const prev = [{ sets: S(60, [7, 7, 6]), mode: 'normal' as const }, { sets: S(60, [7, 6, 6]), mode: 'normal' as const }, ...MATURE]
+    expect(judge(S(55, [7, 7, 6]), prev)).toMatchObject({ kind: 'hold', from: 55, reason: { kind: 'short' } })
+    expect(judge(S(55, [7, 7, 6]), [{ sets: S(55, [7, 7, 6]), mode: 'normal' as const }, ...prev])).toMatchObject({ kind: 'down', from: 55 })
+  })
+  it('주차형에서 직전 기록의 처방(rx)이 판정 줄과 다르면 연속으로 세지 않는다', () => {
+    const prev = [{ sets: S(60, [6, 6, 6]), mode: 'normal' as const, rx: line({ repMin: 6, repMax: 8 }) }, ...MATURE]
+    expect(judge(S(60, [6, 6, 6]), prev)).toMatchObject({ kind: 'hold', reason: { kind: 'short' } })
+    expect(judge(S(60, [6, 6, 6]), [{ ...prev[0], rx: line() }, ...MATURE])).toMatchObject({ kind: 'down' })
   })
   it('직전 기록이 디로드·복귀거나, 지금 세션이 디로드·복귀면 감량하지 않는다', () => {
     expect(judge(S(60, [6, 6, 6]), [{ sets: S(60, [6, 6, 6]), mode: 'deload' }, ...MATURE])).toMatchObject({ kind: 'hold', reason: { kind: 'short' } })
@@ -229,12 +240,13 @@ describe('문구 — 근거 + 제안 + 선택권, "실패"·"~해야" 없음', (
     expect(suggestionText({ kind: 'up', from: 30, to: 27.5, basis: 'compound', steps: 1, reps: [12] }, true)).toBe('지난번 모든 세트 12회씩 했어요. 다음엔 보조 27.5kg 해볼까요?')
     expect(holdReasonText({ kind: 'finding', record: 2 })).toBe('무게를 찾는 중이에요 · 이 종목 2회째')
     expect(holdReasonText({ kind: 'confirm', reps: [12, 12, 12] })).toBe('지난번 모든 세트 12회씩 했어요. 한 번 더 채우면 증량을 제안할게요')
-    expect(holdReasonText({ kind: 'reps-first', reps: [12, 12, 12], to: 22.5 })).toBe('지난번 모든 세트 12회씩 했어요. 한 단계(22.5kg)는 지금 무게의 10%가 넘어서, 횟수를 1~2회 더 쌓아 보세요')
+    expect(holdReasonText({ kind: 'reps-first', reps: [12, 12, 12], from: 20, to: 22.5 })).toBe('지난번 모든 세트 12회씩 했어요. 한 단계(22.5kg)는 지금 무게의 10%가 넘어서, 횟수를 1~2회 더 쌓아 보세요')
+    expect(holdReasonText({ kind: 'reps-first', reps: [15, 15], from: 0, to: 2.5 })).toBe('지난번 모든 세트 15회씩 했어요. 지금 무게가 0kg이라, 횟수를 1~2회 더 쌓아 보세요')
   })
   it('새 문구 어디에도 "실패"·"해야"가 없다', () => {
     const verdicts: ProgressionVerdict[] = [
       ...(['finding', 'confirm', 'reps-first', 'short'] as const).map((kind): ProgressionVerdict => ({
-        kind: 'hold', from: 60, reason: { kind, record: 1, reps: [8, 7, 6], to: 62.5, repMin: 8, targets: [8, 8, 7], shortRest: true } as unknown as HoldReason,
+        kind: 'hold', from: 60, reason: { kind, record: 1, reps: [8, 7, 6], from: 60, to: 62.5, repMin: 8, targets: [8, 8, 7], shortRest: true } as unknown as HoldReason,
       })),
       { kind: 'down', from: 60, to: 55, repMin: 8 },
       ...(['finding', 'novice', 'compound', 'isolation'] as const).map((basis): ProgressionVerdict => ({ kind: 'up', from: 60, to: 62.5, basis, steps: 1, reps: [12] })),
@@ -329,5 +341,39 @@ describe('설정 스위치 배선 — 화면은 단위 테스트가 없어 소�
     expect(workout).toContain('hints: progressionHintsOn(tables?.settings ?? [])')
     expect(workout).toContain('hints={progressionHintsOn(tables.settings)}')
     expect(stripComments(files['/src/session/WorkoutSummary.tsx'])).toContain('const verdicts = hints ? progressionVerdicts(')
+  })
+})
+
+describe('감량을 받아들인 뒤의 프리필 (리뷰 지적, v2.9 ⓪c)', () => {
+  const base = completedSession({ dayId: 'd1', date: '2026-11-01', fullReps: true, weight: 40 })
+  const key = base.entries[0].recordKey
+  const re = routineExerciseOfEntry(ROUTINE, base.entries[0], 'd1')!
+  const at = (id: string, date: string, weight: number, reps: number[]) => ({
+    ...base, id, date, startedAt: `${date}T18:00:00.000Z`, endedAt: `${date}T19:00:00.000Z`,
+    entries: base.entries.map((e) => e.recordKey !== key ? e : { ...e, sets: e.sets.map((x, i) => ({ ...x, weight, reps: reps[i] ?? reps[reps.length - 1] })) }),
+  })
+  const m = re.repMin
+  const older = maturedHistory(base).slice(1)
+  const prefill = (sessions: ReturnType<typeof at>[]) => buildPrefill({ sessions: [...sessions, ...older], routine: ROUTINE, recordKey: key, routineExercise: re })
+  const missed = [at('s1', '2026-11-03', 60, [m - 1, m - 2, m - 2]), at('s2', '2026-11-05', 60, [m - 1, m - 1, m - 2])]
+  it('두 번 미달 → 감량 제안이 프리필에 들어가고, 감량 무게로 채운 다음 세션 뒤에도 두 번 놓친 무게로 돌아가지 않는다', () => {
+    const down = prefill([missed[1], missed[0]])
+    expect(down.lastVerdict).toMatchObject({ kind: 'down', from: 60 })
+    const to = (down.lastVerdict as { to: number }).to
+    const s3 = at('s3', '2026-11-07', to, [m + 1, m, m])
+    const after = prefill([s3, missed[1], missed[0]])
+    expect(after.progression).toBeUndefined()
+    expect(after.best?.weight).toBe(to)
+    // 그다음 세션에도(감량 판정이 최근 3세션 안에 있는 동안) 60으로 돌아가지 않는다
+    const s4 = at('s4', '2026-11-09', to, [m + 1, m + 1, m])
+    expect(prefill([s4, s3, missed[1], missed[0]]).best?.weight).toBe(to)
+  })
+  it('감량을 받아들이지 않았으면(그대로 60) 최근 3세션 최고 그대로', () => {
+    const s3 = at('s3', '2026-11-07', 60, [m + 1, m, m])
+    expect(prefill([s3, missed[1], missed[0]]).best?.weight).toBe(60)
+  })
+  it('설정을 끄면 감량 판정을 하지 않아 최근 3세션 최고 그대로', () => {
+    const s3 = at('s3', '2026-11-07', 55, [m + 1, m, m])
+    expect(buildPrefill({ sessions: [s3, ...missed.slice().reverse(), ...older], routine: ROUTINE, recordKey: key, routineExercise: re, hints: false }).best?.weight).toBe(60)
   })
 })

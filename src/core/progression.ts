@@ -87,7 +87,13 @@ export interface ProgressionSuggestion {
 export interface PastRecord {
   sets: SetRef[]
   mode: SessionMode
+  /** 주차형: 그 기록을 한 줄(그 Day의 처방). 처방이 다른 기록은 감량의 '연속'으로 세지 않는다 */
+  rx?: RoutineExercise
 }
+
+/** 처방(반복 범위·목표 RIR)이 같은가 — 주차형에서 같은 기록 라인이라도 주차마다 다를 수 있다 */
+export const sameRx = (a: RoutineExercise, b: RoutineExercise) =>
+  a.repMin === b.repMin && a.repMax === b.repMax && a.targetRir?.min === b.targetRir?.min && a.targetRir?.max === b.targetRir?.max
 
 /** 증량하지 않는 이유. 판정 순서(위에서 처음 걸리는 것)가 곧 우선순위다. */
 export type HoldReason =
@@ -99,7 +105,7 @@ export type HoldReason =
   | { kind: 'sets'; done: number; planned: number; mode: SessionMode } // 전 세트 상단, 세트 부족
   | { kind: 'finding'; record: number } // 무게 찾기 구간 (그 종목 n회째)
   | { kind: 'confirm'; reps: number[] } // 고립 종목, 초보 구간 뒤 — 한 번 더 채우면 제안
-  | { kind: 'reps-first'; reps: number[]; to: number } // 1단위가 지금 무게의 10% 초과 — 횟수 먼저
+  | { kind: 'reps-first'; reps: number[]; from: number; to: number } // 1단위가 지금 무게의 10% 초과 — 횟수 먼저
   /** 작업 세트 절반 이상이 repMin 미만 (1회) — 같은 무게로 회차별 목표 min(지난 횟수 + 1, repMax). 쉰 시간이 짧았으면 shortRest */
   | { kind: 'short'; reps: number[]; repMin: number; targets: number[]; shortRest?: true }
 
@@ -119,12 +125,6 @@ export function judgesByRir(routine: RoutineTemplate, line: RoutineExercise): bo
   return line.targetRir !== undefined && !isWeeklyRoutine(routine)
 }
 
-/** 세션의 이 기록 줄이 RIR로 판정되는가 — 증량 충족 문구를 고르는 화면(홈 배너·세션 요약)이 같이 쓴다 */
-export function entryJudgesByRir(routine: RoutineTemplate, session: Session, recordKey: string): boolean {
-  const entry = session.entries.find((e) => e.recordKey === recordKey)
-  const line = entry ? routineExerciseOfEntry(routine, entry, session.dayId) : undefined
-  return line !== undefined && judgesByRir(routine, line)
-}
 
 const topWeight = (sets: SetRef[]) => Math.max(...sets.map((s) => s.weight))
 const allReach = (sets: SetRef[], reps: number) => sets.length > 0 && sets.every((s) => s.reps >= reps)
@@ -210,7 +210,9 @@ export function judgeProgression(args: {
     if (finding) return { kind: 'hold', from, reason: { kind: 'finding', record } }
     if (mode === 'normal' && missedRepMin(sets, repMin)) {
       const last = previous[0]
+      // 연속 = 직전 기록도 같은 무게·같은 처방의 보통 세션에서 미달. 감량한 무게에서 처음 미달하면 다시 감량하지 않는다
       const twice = !args.rxChanged && last !== undefined && last.mode === 'normal' && missedRepMin(last.sets, repMin)
+        && topWeight(last.sets) === from && (last.rx === undefined || sameRx(last.rx, routineExercise))
       const to = twice ? downWeight(from, previous, repMin, scale) : undefined
       if (to !== undefined) return { kind: 'down', from, to, repMin }
       const targets = reps.map((r) => Math.min(r + 1, repMax))
@@ -257,7 +259,7 @@ export function judgeProgression(args: {
   }
   const one = nextWeightForProgression(from, scale)
   if (one === null) return { kind: 'up', from, to: null, basis, steps: 1, reps }
-  if (!withinStep(from, one)) return { kind: 'hold', from, reason: { kind: 'reps-first', reps, to: one } }
+  if (!withinStep(from, one)) return { kind: 'hold', from, reason: { kind: 'reps-first', reps, from, to: one } }
   const two = steps === 2 ? nextWeightForProgression(one, scale) : null
   if (two !== null && withinStep(from, two)) return { kind: 'up', from, to: two, basis, steps: 2, reps }
   return { kind: 'up', from, to: one, basis, steps: 1, reps }
@@ -284,7 +286,8 @@ export function holdReasonText(reason: HoldReason, inverse = false): string {
     case 'confirm':
       return `지난번 모든 세트 ${repsText(reason.reps)} 했어요. 한 번 더 채우면 증량을 제안할게요`
     case 'reps-first':
-      return `지난번 모든 세트 ${repsText(reason.reps)} 했어요. 한 단계(${kgText(reason.to, inverse)})는 지금 무게의 10%가 넘어서, 횟수를 1~2회 더 쌓아 보세요`
+      // 0kg은 10%가 0이라 늘 여기 온다 — "지금 무게의 10%"는 말이 안 되니 무게만 말한다
+      return `지난번 모든 세트 ${repsText(reason.reps)} 했어요. ${reason.from === 0 ? '지금 무게가 0kg이라' : `한 단계(${kgText(reason.to, inverse)})는 지금 무게의 10%가 넘어서`}, 횟수를 1~2회 더 쌓아 보세요`
     case 'short':
       return `지난번 ${reason.reps.join('·')}회 → 다음엔 ${reason.targets.join('·')}회 목표. 같은 무게로 해볼까요?${reason.shortRest ? ' 쉬는 시간을 2~3분으로 늘리면 횟수가 더 나와요' : ''}`
     case 'mode':
@@ -345,12 +348,14 @@ export function modeSetNotice(
 }
 
 /** 이 종목의 지난 기록 — `session`보다 앞선 완료 세션에서 작업 세트가 있는 것, 최근 것부터 */
-export function pastRecords(sessions: Session[], session: Pick<Session, 'id' | 'date' | 'startedAt'>, recordKey: string): PastRecord[] {
+export function pastRecords(sessions: Session[], session: Pick<Session, 'id' | 'date' | 'startedAt'>, recordKey: string, routine?: RoutineTemplate): PastRecord[] {
+  const weekly = routine !== undefined && isWeeklyRoutine(routine)
   const before = (s: Session) => s.id !== session.id && (s.date < session.date || (s.date === session.date && s.startedAt < session.startedAt))
   return completedSessions(sessions).filter(before).flatMap((s) => {
     const entry = s.entries.find((e) => e.recordKey === recordKey)
     const sets = entry ? doneSets(entry) : []
-    return sets.length > 0 ? [{ sets, mode: s.mode }] : []
+    const rx = weekly && entry ? routineExerciseOfEntry(routine, entry, s.dayId) : undefined
+    return sets.length > 0 ? [{ sets, mode: s.mode, ...(rx ? { rx } : {}) }] : []
   })
 }
 
@@ -373,7 +378,7 @@ export function progressionVerdicts(
       routine,
       routineExercise,
       sets: doneSets(entry),
-      previous: pastRecords(sessions, session, entry.recordKey),
+      previous: pastRecords(sessions, session, entry.recordKey, routine),
       compound: isCompoundExercise(parseRecordKey(entry.recordKey).exerciseId),
       pain: hasPain(entry),
       mode: session.mode,
