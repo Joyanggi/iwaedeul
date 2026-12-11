@@ -160,7 +160,7 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
     </View>}
     {/* 이 카드가 그대로 공유 이미지가 된다 */}
     <Animated.View style={{ transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }], opacity: pop }}>
-      <View ref={card} collapsable={false} style={{ padding: t.space[5], gap: t.space[4], borderRadius: t.radius.container, backgroundColor: t.colors.accent }}>
+      <View ref={card} collapsable={false} style={{ padding: t.space[5], gap: t.space[4], borderRadius: t.radius.container, backgroundColor: t.colors.accent.fill }}>
         <View style={{ gap: t.space[1] }}>
           <Text variant="footnote" strong style={faint}>{calendarDayLabel(session.date)}{badges ? ` · ${badges}` : ''}</Text>
           <Text variant="title2" strong style={onAccent} numberOfLines={2}>{title}</Text>

@@ -4,14 +4,14 @@ import WidgetKit
 
 /// 운동 중 잠금 화면·다이나믹 아일랜드. 쉬는 중이면 남은 휴식(강조색), 휴식이 끝나면 초과 시간(+),
 /// 아니면 운동 경과 시간을 세고, 아래에는 늘 다음에 할 세트를 적는다.
-/// 색은 앱 팔레트(src/ui/palette.ios.ts)와 같다 — 잠금 화면은 밝게/어둡게 따라가고, 아일랜드는 늘 어두운 쪽을 쓴다.
+/// 색은 앱 팔레트(src/ui/tokens.ts)와 같다 — 잠금 화면은 밝게/어둡게 따라가고, 아일랜드는 늘 어두운 쪽을 쓴다.
 @main
 struct WorkoutRestWidget: Widget {
-  // textAccent(밝게 #1556C4 / 어둡게 #7DB0FF) — 흰 바탕·검은 아일랜드 모두에서 읽히는 파랑
-  private let accent = adaptive(0x1556C4, 0x7DB0FF)
+  // accent.text(밝게 #1F55D6 / 어둡게 #8CB2FF) — 흰 바탕·검은 아일랜드 모두에서 읽히는 파랑
+  private let accent = adaptive(0x1F55D6, 0x8CB2FF)
   // bgCard / textPrimary
-  private let surface = adaptive(0xFFFFFF, 0x18181C)
-  private let ink = adaptive(0x111114, 0xF5F5F7)
+  private let surface = adaptive(0xFFFFFF, 0x1A1B21)
+  private let ink = adaptive(0x14161B, 0xF4F5F8)
   private let workoutURL = URL(string: "iwaedeul://workout")
 
   var body: some WidgetConfiguration {

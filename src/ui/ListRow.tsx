@@ -43,8 +43,8 @@ export function ListRow({ title, description, value, valueTone = 'secondary', di
       {onPress && marked === undefined && <Chevron />}
       {marked !== undefined && <View accessible={false} style={{
         height: t.space[5], width: t.space[5], borderRadius: t.radius.page,
-        borderWidth: 1.5, borderColor: marked ? t.colors.accent : t.colors.borderEmphasized,
-        backgroundColor: marked ? t.colors.accent : 'transparent',
+        borderWidth: 1.5, borderColor: marked ? t.colors.accent.fill : t.colors.borderEmphasized,
+        backgroundColor: marked ? t.colors.accent.fill : 'transparent',
         alignItems: 'center', justifyContent: 'center',
       }}>
         {marked && <View style={{

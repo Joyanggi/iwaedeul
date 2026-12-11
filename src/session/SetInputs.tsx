@@ -50,7 +50,7 @@ export function SetInputs({ set, label, scale, patch, follow, toggle, remove, ri
   }
 
   const row = <View style={{ gap: t.space[1], padding: t.space[2], borderRadius: t.radius.container, borderWidth: 1.5,
-    borderColor: active ? t.colors.accent : 'transparent', backgroundColor: set.done ? t.colors.accentMuted : t.colors.bgSurface }}>
+    borderColor: active ? t.colors.accent.fill : 'transparent', backgroundColor: set.done ? t.colors.accentMuted : t.colors.bgSurface }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], minHeight: 28 }}>
       <Text variant="footnote" strong tone={active || set.done ? 'accent' : 'secondary'} style={{ paddingHorizontal: t.space[1] }}>{label}</Text>
       <View style={{ flex: 1, minWidth: 0, flexDirection: 'row' }}>
@@ -74,7 +74,7 @@ export function SetInputs({ set, label, scale, patch, follow, toggle, remove, ri
       <Pressable accessibilityRole="checkbox" accessibilityLabel={`${label} 완료`} accessibilityState={{ checked: set.done }} onPress={toggle}
         style={({ pressed }) => ({
           minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.page,
-          backgroundColor: pressed ? t.colors.overlayPressed : set.done ? t.colors.accent : t.colors.fillNeutral,
+          backgroundColor: pressed ? t.colors.overlayPressed : set.done ? t.colors.accent.fill : t.colors.fillNeutral,
         })}>
         <Icon name={set.done ? 'done' : 'circle'} color={set.done ? t.colors.onAccent : t.colors.textAccent} />
       </Pressable>

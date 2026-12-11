@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Animated, Easing } from 'react-native'
+import { motion } from './tokens'
 import { useReduceMotion } from './useReduceMotion'
 
 /** 화면 요소용 강한 ease-out. ease-in은 쓰지 않는다(누른 순간이 늦게 보인다) */
@@ -14,7 +15,7 @@ export function usePressScale() {
   const reduceMotion = useReduceMotion()
   const to = (value: number) => () => {
     if (reduceMotion) return
-    Animated.timing(scale, { toValue: value, duration: 120, easing: EASE_OUT, useNativeDriver: true }).start()
+    Animated.timing(scale, { toValue: value, duration: motion.press.duration, easing: EASE_OUT, useNativeDriver: true }).start()
   }
-  return { style: { transform: [{ scale }] }, onPressIn: to(0.97), onPressOut: to(1) }
+  return { style: { transform: [{ scale }] }, onPressIn: to(motion.press.scale), onPressOut: to(1) }
 }

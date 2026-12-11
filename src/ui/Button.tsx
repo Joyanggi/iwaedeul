@@ -23,7 +23,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, accessib
   const t = useTheme()
   const press = usePressScale()
   const variants = {
-    primary: { face: disabled ? t.colors.fillNeutral : t.colors.accent, ink: t.colors.onAccent },
+    primary: { face: disabled ? t.colors.fillNeutral : t.colors.accent.fill, ink: t.colors.onAccent },
     secondary: { face: t.colors.fillNeutral, ink: t.colors.textPrimary },
     outline: { face: t.colors.bgCard, ink: t.colors.textPrimary },
     plain: { face: 'transparent', ink: t.colors.textAccent },

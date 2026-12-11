@@ -15,8 +15,6 @@
     "db:generate": "drizzle-kit generate"
   },
   "devDependencies": {
-    "@astryxdesign/core": "0.7.13",
-    "@astryxdesign/theme-neutral": "0.7.13",
     "@eslint/js": "^9.39.5",
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/vitest-runner": "^10.1.1",

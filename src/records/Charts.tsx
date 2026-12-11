@@ -64,7 +64,7 @@ export function BarChart({ rows, unit, target }: { rows: BarRow[]; unit: string;
         <View pointerEvents="none" style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: t.space[1] }}>
           {rows.map(({ label, value }, index) => <View key={`${label}/${index}`} style={{ flex: 1, height: '100%', justifyContent: 'flex-end', alignItems: 'center' }}>
             <View style={{ width: '68%', minWidth: 4, maxWidth: 40, height: value > 0 ? `${value / max * 100}%` : 2,
-              backgroundColor: value > 0 || index === chosen ? t.colors.accent : t.colors.borderEmphasized,
+              backgroundColor: value > 0 || index === chosen ? t.colors.accent.fill : t.colors.borderEmphasized,
               opacity: index === chosen || value === 0 ? 1 : t.scheme === 'dark' ? 0.53 : 0.64,
               borderTopLeftRadius: t.radius.inner, borderTopRightRadius: t.radius.inner }} />
           </View>)}
@@ -127,12 +127,12 @@ export function TrendChart({ points, unit }: { points: TrendPoint[]; unit: strin
               const dy = y - prev.y
               const length = Math.hypot(dx, dy)
               return <View key={i} style={{ position: 'absolute', left: (prev.x + x - length) / 2, top: (prev.y + y) / 2 - 1.5,
-                width: length, height: 3, backgroundColor: t.colors.accent, transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }] }} />
+                width: length, height: 3, backgroundColor: t.colors.accent.fill, transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }] }} />
             })}
             {nodes.map(({ x, y }, i) => {
               const size = chosen === i ? 12 : 6
               return <View key={i} style={{ position: 'absolute', left: x - size / 2, top: y - size / 2,
-                width: size, height: size, borderRadius: size / 2, backgroundColor: t.colors.accent,
+                width: size, height: size, borderRadius: size / 2, backgroundColor: t.colors.accent.fill,
                 borderColor: t.colors.bgCard, borderWidth: chosen === i ? 2 : 0 }} />
             })}
           </>}
@@ -156,7 +156,7 @@ export function RankedBars({ rows, unit = '회' }: { rows: { id: string; label: 
         <Text variant="footnote" numeric>{value}{unit}</Text>
       </View>
       <View style={{ height: 6, borderRadius: 3, backgroundColor: t.colors.fillNeutral }}>
-        <View style={{ width: `${value / max * 100}%`, height: 6, borderRadius: 3, backgroundColor: t.colors.accent }} />
+        <View style={{ width: `${value / max * 100}%`, height: 6, borderRadius: 3, backgroundColor: t.colors.accent.fill }} />
       </View>
       {description && <Text variant="footnote" tone="secondary">{description}</Text>}
     </View>)}

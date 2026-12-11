@@ -16,7 +16,7 @@ export function Footprint({ sessions, today }: { sessions: Session[]; today: str
   const activeWeeks = grid.filter((week) => week.some((day) => day.count > 0)).length
   const streak = weekStreak(sessions, today)
   const fill = (count: number, future: boolean) => future ? 'transparent'
-    : count === 0 ? t.colors.fillNeutral : t.colors.accent
+    : count === 0 ? t.colors.fillNeutral : t.colors.accent.fill
   return <View style={{ gap: t.space[3] }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] }}>
       <View style={{ flex: 1, gap: t.space[1] }}>

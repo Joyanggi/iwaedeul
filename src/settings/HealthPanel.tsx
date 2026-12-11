@@ -29,6 +29,6 @@ export function HealthPanel() {
   return <Section title="연동">
     <ListRow title="Apple 건강" description="완료한 운동의 종류와 시간 저장" icon="health" divider={false}
       control={<Switch accessibilityLabel="Apple 건강에 완료 운동 저장" value={status === 'on'} disabled={busy}
-        onValueChange={(enabled) => { void toggle(enabled) }} trackColor={{ true: t.colors.accent }} />} />
+        onValueChange={(enabled) => { void toggle(enabled) }} trackColor={{ true: t.colors.accent.fill }} />} />
   </Section>
 }

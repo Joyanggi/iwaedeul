@@ -68,8 +68,8 @@ export default function HistoryScreen() {
               accessibilityState={{ selected: chosen }} onPress={() => { setDate(cell.date); if (!isSameMonth(cell.date, month)) setMonth(cell.date) }}
               style={({ pressed }) => ({
                 flex: 1, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', gap: t.space[0.5], borderRadius: t.radius.element,
-                borderColor: ring && !chosen ? t.colors.accent : 'transparent', borderWidth: 1,
-                backgroundColor: chosen ? t.colors.accent : pressed ? t.colors.overlayPressed : 'transparent',
+                borderColor: ring && !chosen ? t.colors.accent.fill : 'transparent', borderWidth: 1,
+                backgroundColor: chosen ? t.colors.accent.fill : pressed ? t.colors.overlayPressed : 'transparent',
               })}>
               <Text numeric variant="footnote" strong={chosen || cell.date === today} style={{ color: foreground }}>{Number(cell.date.slice(8))}</Text>
               {/* 근력(막대)과 유산소(점)를 함께 한 날은 둘 다 그린다 */}
@@ -92,7 +92,7 @@ export default function HistoryScreen() {
         {days.some((cell) => cell.sessions.length > 0 || stats.partialDates.has(cell.date) || (stats.byDate.has(cell.date) && stats.byDate.get(cell.date) !== 'unlogged')) &&
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: t.space[4], rowGap: t.space[1] }}>
             {([['strength', '근력'], ['cardio', '유산소'], ['diet', '식단']] as const).map(([kind, name]) => <View key={kind} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
-              <CalendarMark kind={kind} color={kind === 'diet' ? t.colors.accent : t.colors.textAccent} />
+              <CalendarMark kind={kind} color={kind === 'diet' ? t.colors.accent.fill : t.colors.textAccent} />
               <Text variant="caption1" tone="secondary">{name}</Text>
             </View>)}
           </View>}
