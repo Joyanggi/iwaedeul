@@ -24,7 +24,7 @@ describe('복귀 조정 설정', () => {
 
   it('횟수 설정은 실제로 생성한 세트와 기록의 복귀 설정에 반영한다', () => {
     const build = (returnStep: ReturnProtocolStep) => buildSession({
-      routine: ROUTINE, day: ROUTINE.days[0], mode: 'return', phase: 0, sessions: [],
+      routine: ROUTINE, day: ROUTINE.days[0], mode: 'return', sessions: [],
       today: '2026-12-04', now: new Date(2026, 11, 4), sessionId: 'return-test', returnStep,
     }).session
     const regular = build(standard)

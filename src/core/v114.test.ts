@@ -7,10 +7,10 @@ import { applyPain, applySubstitute } from './sessionOps'
 import { applyDayChange } from './dayChange'
 import { CARDIO_TYPES, cardioText, intensityHintFor } from './cardio'
 import { scaleFor } from './weightScale'
-import { ROUTINE, completedSession } from './testFixtures'
+import { completedSession, matured, maturedHistory, ROUTINE } from './testFixtures'
 import EXERCISES from '../data/exercises.json'
 import { makeRecordKey } from './types'
-import type { Exercise, Phase, Session } from './types'
+import type { Exercise, Session } from './types'
 
 /**
  * v1.14 LL — 통증은 통증 칸에, 유산소는 종류와 강도로.
@@ -19,7 +19,6 @@ import type { Exercise, Phase, Session } from './types'
  */
 
 const catalog = new Map<string, Exercise>((EXERCISES as Exercise[]).map((e) => [e.id, e]))
-const PHASE: Phase = 1
 // v111.test.ts의 같은 이름을 import하지 않는다(테스트 파일 import는 그 describe를 다시 돌린다)
 const ASSIST_KEY = makeRecordKey('assisted-pullup', 'd2')
 const ASSIST_ORIGIN = ROUTINE.days.find((d) => d.id === 'd2')!.exercises.find((e) => e.exerciseId === 'lat-pulldown')!
@@ -48,7 +47,7 @@ function llSessions(): Session[] {
 function verdictsLl(): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   for (const s of llSessions()) {
-    for (const [rk, v] of progressionVerdicts(s, ROUTINE, PHASE, undefined, catalog)) {
+    for (const [rk, v] of progressionVerdicts(s, ROUTINE, maturedHistory(s), undefined, catalog)) {
       out[`${s.date}|${rk}`] = v
     }
   }
@@ -104,8 +103,7 @@ const ll2Judge = (over: Partial<Parameters<typeof judgeProgression>[0]> = {}) =>
   judgeProgression({
     routine: ROUTINE,
     routineExercise: ICP_RE,
-    phase: PHASE,
-    sets: [10, 10, 10, 10].map((reps) => ({ weight: 30, reps })),
+    sets: [10, 10, 10, 10].map((reps) => ({ weight: 30, reps })), previous: matured([10, 10, 10, 10].map((reps) => ({ weight: 30, reps }))),
     ...over,
   })
 
@@ -127,7 +125,7 @@ function ll2Session(
   return s
 }
 const ll2Prefill = (sessions: Session[], key = ICP, re = ICP_RE) =>
-  buildPrefill({ sessions, routine: ROUTINE, recordKey: key, routineExercise: re, phase: PHASE })
+  buildPrefill({ sessions, routine: ROUTINE, recordKey: key, routineExercise: re })
 
 describe('LL2', () => {
   it('judgeProgression: 전 세트 상단 + 통증 → hold pain', () => {
@@ -138,16 +136,12 @@ describe('LL2', () => {
     const sets = [10, 10, 10, 6].map((reps) => ({ weight: 30, reps }))
     expect(ll2Judge({ pain: true, sets })).toMatchObject({ reason: { kind: 'pain' } })
   })
-  it('judgeProgression: Phase 0 + allowProgressionInPhase0 false + 통증 → phase0', () => {
-    const routine = { ...ROUTINE, rules: { ...ROUTINE.rules, allowProgressionInPhase0: false } }
-    expect(ll2Judge({ routine, phase: 0, pain: true })).toMatchObject({ reason: { kind: 'phase0' } })
-  })
   it("progressionVerdicts: 통증 { note: '' }(메모 없음)도 hold pain", () => {
     const s = ll2Session('2026-09-01', { pain: { note: '' } })
-    const v = progressionVerdicts(s, ROUTINE, PHASE, undefined, catalog).get(ICP)
+    const v = progressionVerdicts(s, ROUTINE, maturedHistory(s), undefined, catalog).get(ICP)
     expect(v).toMatchObject({ kind: 'hold', reason: { kind: 'pain' } })
   })
-  it('judgeProgression({ sets: [], pain: true }) → undefined (A그룹이어도)', () => {
+  it('judgeProgression({ sets: [], previous: matured([]), pain: true }) → undefined (A그룹이어도)', () => {
     expect(ll2Judge({ sets: [], pain: true })).toBeUndefined()
   })
   it('B그룹 entry에 통증 → progressionVerdicts에 그 키가 없다', () => {
@@ -155,7 +149,7 @@ describe('LL2', () => {
     const s = completedSession({ dayId: bEx.d.id, date: '2026-09-01', fullReps: true })
     const key = s.entries.find((e) => e.recordKey.startsWith(bEx.e.exerciseId + '@'))!.recordKey
     const painted = applyPain(s, key, { note: '' })
-    expect(progressionVerdicts(painted, ROUTINE, PHASE, undefined, catalog).has(key)).toBe(false)
+    expect(progressionVerdicts(painted, ROUTINE, maturedHistory(painted), undefined, catalog).has(key)).toBe(false)
   })
 
   it('buildPrefill: 직전 세션 전 세트 상단 + 통증 → progression 없음 · 무게 유지 · lastVerdict pain · streak 1', () => {
@@ -168,10 +162,12 @@ describe('LL2', () => {
   it('세트 0 통증: S2 통증만 → hold pain, from은 S1 무게, progression 없음 · S2가 없으면 up', () => {
     const s1 = ll2Session('2026-09-01', { weight: 40 })
     const s2 = ll2Session('2026-09-03', { noSets: true, pain: { note: '' } })
-    const p = ll2Prefill([s1, s2])
+    // v2.9 ⓪c: 회차를 보는 규칙이라 앞에 같은 기록 12회를 깔아 초보 구간 뒤에서 판정한다
+    const past = maturedHistory(ll2Session('2026-08-30', { weight: 40 }))
+    const p = ll2Prefill([s1, s2, ...past])
     expect(p.lastVerdict).toMatchObject({ kind: 'hold', from: 40, reason: { kind: 'pain' } })
     expect(p.progression).toBeUndefined()
-    expect(ll2Prefill([s1]).lastVerdict?.kind).toBe('up')
+    expect(ll2Prefill([s1, ...past]).lastVerdict?.kind).toBe('up')
   })
   it('기록 없는 종목의 세트 0 통증: lastVerdict undefined · streak 1 · hasHistory false · 둘 이어지면 streak 2', () => {
     const a = ll2Session('2026-09-01', { noSets: true, pain: { note: '' } })
@@ -191,10 +187,10 @@ describe('LL2', () => {
   })
   it('progressionVerdicts: 세트 0 통증 entry의 키가 없다', () => {
     const s = ll2Session('2026-09-01', { noSets: true, pain: { note: '' } })
-    expect(progressionVerdicts(s, ROUTINE, PHASE, undefined, catalog).has(ICP)).toBe(false)
+    expect(progressionVerdicts(s, ROUTINE, maturedHistory(s), undefined, catalog).has(ICP)).toBe(false)
   })
   it('통증 다음 세션에 통증 없이 수행 → 그다음 프리필은 통증과 무관 (lastPain 없음)', () => {
-    const p = ll2Prefill([ll2Session('2026-09-01', { pain: { note: '' } }), ll2Session('2026-09-03')])
+    const p = ll2Prefill([ll2Session('2026-09-01', { pain: { note: '' } }), ll2Session('2026-09-03'), ...maturedHistory(ll2Session('2026-08-30'))])
     expect(p.lastPain).toBeUndefined()
     expect(p.lastVerdict?.kind).toBe('up')
   })
@@ -228,8 +224,7 @@ describe('LL2', () => {
     const v = judgeProgression({
       routine: ROUTINE,
       routineExercise: { ...ASSIST_ORIGIN, exerciseId: 'assisted-pullup' },
-      phase: PHASE,
-      sets: [12, 12, 12, 12].map((reps) => ({ weight: 30, reps })),
+      sets: [12, 12, 12, 12].map((reps) => ({ weight: 30, reps })), previous: matured([12, 12, 12, 12].map((reps) => ({ weight: 30, reps }))),
       pain: true,
       scale: { ...scaleFor(undefined, ASSIST_KEY, ROUTINE.rules.weightIncrementKg), inverse: true },
     })
@@ -290,10 +285,10 @@ describe('LL2', () => {
 })
 
 // ─── LL3 ─────────────────────────────────────────────────
-const ll3Verdict = (reason: 'pain' | 'phase0'): ProgressionVerdict =>
+const ll3Verdict = (reason: 'pain' | 'mode'): ProgressionVerdict =>
   reason === 'pain'
     ? { kind: 'hold', from: 30, reason: { kind: 'pain' } }
-    : { kind: 'hold', from: 30, reason: { kind: 'phase0' } }
+    : { kind: 'hold', from: 30, reason: { kind: 'mode' } }
 const ll3Sources = import.meta.glob(
   ['/src/core/history.ts'],
   { query: '?raw', import: 'default', eager: true },
@@ -311,9 +306,9 @@ describe('LL3', () => {
     expect(lastPainChipText(T(2, '발목'), pain, 'normal')).toBe('통증 2세션 연속 — 발목 · 증량 보류')
     expect(lastPainChipText(T(1), pain, 'normal')).toBe('지난번 통증 · 증량 보류')
   })
-  it("lastPainChipText: mode 'deload'면 증량 보류 없음 · phase0 verdict면 없음 · verdict undefined면 없음", () => {
+  it("lastPainChipText: mode 'deload'면 증량 보류 없음 · mode verdict면 없음 · verdict undefined면 없음", () => {
     expect(lastPainChipText(T(1, '발목'), ll3Verdict('pain'), 'deload')).toBe('지난번 통증 — 발목')
-    expect(lastPainChipText(T(1, '발목'), ll3Verdict('phase0'), 'normal')).toBe('지난번 통증 — 발목')
+    expect(lastPainChipText(T(1, '발목'), ll3Verdict('mode'), 'normal')).toBe('지난번 통증 — 발목')
     expect(lastPainChipText(T(1, '발목'), undefined, 'normal')).toBe('지난번 통증 — 발목')
   })
   it('기록 없는 종목의 세트 0 통증 → 칩은 지난번 통증으로 시작하고 증량 보류가 없다', () => {

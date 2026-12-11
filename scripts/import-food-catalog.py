@@ -47,6 +47,14 @@ MAKERS = {
     "남양유업": ("남양유업", "namyang"),
     "농심": ("농심", "nongshim"),
     "삼양식품": ("삼양식품", "samyang"),
+    "SPC삼립": ("에스피씨삼립", "spc삼립", "삼립", "spc"),
+    "신세계푸드": ("신세계푸드", "shinsegaefood"),
+    "이마트": ("이마트", "emart"),
+    "코스트코": ("코스트코코리아", "코스트코", "costco"),
+    "홈플러스": ("홈플러스", "homeplus"),
+    "GS리테일": ("지에스리테일", "gs리테일", "gs25"),
+    "CU(BGF리테일)": ("비지에프", "bgf", "cu", "씨유"),
+    "쿠팡": ("쿠팡", "coupang"),
 }
 
 PRODUCT_ALIASES = {
@@ -60,6 +68,9 @@ PRODUCT_ALIASES = {
     "테이크핏": ("takefit",),
     "마이밀": ("mymeal",),
     "파스퇴르": ("pasteur",),
+    "곰곰": ("쿠팡", "coupang"),
+    "노브랜드": ("이마트", "emart"),
+    "피코크": ("이마트", "emart"),
 }
 
 BRAND_OWNERS = {
@@ -102,11 +113,11 @@ def portion_amount(value, unit):
     return parsed[0] if parsed and parsed[1] == unit else None
 
 
-def entries(inputs):
+def entries(inputs, seen_codes=None, seen_values=None):
     labels_path = Path(__file__).resolve().parent.parent / "assets" / "public-food-labels.json"
     labels = {code: label for label in json.loads(labels_path.read_text(encoding="utf-8")) for code in label["codes"]}
-    seen_codes = set()
-    seen_values = set()
+    seen_codes = set() if seen_codes is None else seen_codes
+    seen_values = set() if seen_values is None else seen_values
     for path in inputs:
         for record in json.loads(path.read_text(encoding="utf-8-sig")):
             code = read(record, "FOOD_CD")
@@ -173,11 +184,39 @@ def entries(inputs):
             seen_values.add(visible)
             yield (code, *visible, search_name, search_text)
 
+VISIBLE_COLUMNS = "name, brand, basis, unit, kcal, proteinG, carbsG, fatG, source, packaged, packageSize, serving, sourceUrl"
+
+
+def official_entries(path, existing_ids):
+    """Rows from the manufacturer-label file; a bad row stops the build instead of being skipped."""
+    seen = set(existing_ids)
+    for item in json.loads(path.read_text(encoding="utf-8")):
+        code, name, brand = item["id"], item["name"].strip(), item["brand"].strip()
+        if not code.startswith("O-") or code in seen:
+            raise ValueError(f"official id must be new and start with O-: {code}")
+        seen.add(code)
+        if not name or not item["sourceUrl"].startswith("https://") or not item["checkedAt"]:
+            raise ValueError(f"official row needs a name, https source and check date: {code}")
+        nutrients = [item[key] for key in ("kcal", "proteinG", "carbsG", "fatG")]
+        if nutrients[0] is None:
+            raise ValueError(f"official row needs kcal: {code}")
+        if any(value is not None and value < 0 for value in nutrients) or item["unit"] not in ("g", "mL") or item["basis"] <= 0:
+            raise ValueError(f"official row has an invalid number: {code}")
+        kcal, protein, carbs, fat = nutrients
+        if None not in nutrients and abs(kcal - (4 * protein + 4 * carbs + 9 * fat)) > max(0.15 * (4 * protein + 4 * carbs + 9 * fat), 10):
+            raise ValueError(f"official kcal disagrees with macros: {code}")
+        sizes = [f"{size:g}{item['unit']}" for size in (item["packageSize"], item["serving"], item["basis"]) if size]
+        search_text = " ".join(dict.fromkeys(normalized(field) for field in (name, brand, *item["aliases"], *sizes) if field))
+        yield (code, name, brand, item["basis"], item["unit"], *nutrients, item["source"], 1,
+               item["packageSize"], item["serving"], item["sourceUrl"], normalized(name), search_text)
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("exports", type=Path, nargs="+")
+    parser.add_argument("--base", type=Path, help="earlier catalog DB whose rows are kept unchanged")
+    parser.add_argument("--official", type=Path, help="manufacturer label rows (assets/public-foods-official.json)")
+    parser.add_argument("exports", type=Path, nargs="*")
     options = parser.parse_args()
     temporary = options.output.with_suffix(".tmp")
     if temporary.exists():
@@ -190,7 +229,16 @@ def main():
               source TEXT NOT NULL, packaged INTEGER NOT NULL, packageSize REAL, serving REAL, sourceUrl TEXT,
               search_name TEXT NOT NULL, search_text TEXT NOT NULL
             ) WITHOUT ROWID""")
-            db.executemany("INSERT INTO catalog_foods VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", entries(options.exports))
+            insert = "INSERT INTO catalog_foods VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            seen_codes, seen_values = set(), set()
+            if options.base:
+                db.execute("ATTACH DATABASE ? AS base", (str(options.base.resolve()),))
+                db.execute("INSERT INTO catalog_foods SELECT id, name, brand, basis, unit, kcal, proteinG, carbsG, fatG, source, packaged, packageSize, serving, sourceUrl, search_name, search_text FROM base.catalog_foods")
+                seen_codes = {row[0] for row in db.execute("SELECT id FROM catalog_foods")}
+                seen_values = set(db.execute(f"SELECT {VISIBLE_COLUMNS} FROM catalog_foods"))
+            db.executemany(insert, entries(options.exports, seen_codes, seen_values))
+            if options.official:
+                db.executemany(insert, official_entries(options.official, {row[0] for row in db.execute("SELECT id FROM catalog_foods")}))
             count = db.execute("SELECT COUNT(*) FROM catalog_foods").fetchone()[0]
             if count == 0:
                 raise ValueError("No usable foods in the input")

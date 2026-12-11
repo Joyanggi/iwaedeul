@@ -1,6 +1,4 @@
-export const BANNER_DELOAD = 'deload'
 export const BANNER_BACKUP = 'backup'
-export const BANNER_PHASE = 'phase'
 
 /**
  * 홈 배너의 우선순위·상호 배제를 한 곳으로 (BB4).
@@ -10,9 +8,8 @@ export const BANNER_PHASE = 'phase'
  * ```
  * showReturn  = Boolean(returnStep)
  * showDeload  = !showReturn && !dismissed[DELOAD] && (due || earlySignal)
- * showPhase   = !showReturn && !showDeload && !dismissed[PHASE] && allMet && to !== null
  * reminder.show && !dismissed[BACKUP]                       ← 배제 규칙이 없다
- * progressions.length > 0 && !showReturn && !showDeload && !showPhase
+ * progressions.length > 0 && !showReturn && !showDeload
  * watches.length > 0 && !showReturn && !showDeload && !dismissed[COMPENSATION]
  * ```
  *
@@ -22,7 +19,9 @@ export const BANNER_PHASE = 'phase'
  * 첫 화면이 경고로 가득 차면 어느 것도 읽히지 않는다.
  *
  * **배제 규칙은 현행 그대로 옮겼다** (동작 변경 없음). 순서만 계획서가 정한 우선순위로
- * 명시한다: 복귀 > 디로드 > 백업 > Phase > 증량.
+ * 명시한다: 복귀 > 백업 > 증량.
+ * (디로드 권장 배너는 v2.9 ⓪c에서 지웠다 — 사람 결정 2026-12-11. 정기 디로드 효과의 근거가 약하고(Coleman 2024) 종목별 감량 제안이 대신한다)
+ * (운동 단계 전환 배너는 단계와 함께 v2.9 ⓪c에서 지웠다 — 사람 결정 2026-12-11)
  * (보상작용 반복 배너는 v2.9 ⓪b에서 지웠다 — 사람 결정 2026-12-11)
  *
  * **큐 밖에 있는 것 두 개** (접히지 않는다 — 둘 다 데이터 유실 축이다):
@@ -30,29 +29,23 @@ export const BANNER_PHASE = 'phase'
  *   2. **백업 미설정** (v1.7 후속 2) — 백업이 아예 없는 상태다. 아래 `backupStale` 참조.
  */
 
-export type BannerId = 'return' | 'deload' | 'backup' | 'phase' | 'progression'
+export type BannerId = 'return' | 'backup' | 'progression'
 
 /** 표시 순서 = 우선순위. 첫 번째만 펼쳐지고 나머지는 접힌다 */
 export const BANNER_ORDER: readonly BannerId[] = [
   'return',
-  'deload',
   'backup',
-  'phase',
   'progression',
 ]
 
 /** dismiss 키 매핑 — 복귀는 dismiss 대상이 아니다 (모드 판정이지 알림이 아니다) */
 const DISMISS_KEY: Partial<Record<BannerId, string>> = {
-  deload: BANNER_DELOAD,
   backup: BANNER_BACKUP,
-  phase: BANNER_PHASE,
 }
 
 export interface BannerConditions {
   /** 14일+ 공백 복귀 프로토콜이 있는가 */
   hasReturn: boolean
-  /** 디로드 권장 (도달 또는 조기 신호) */
-  deloadDue: boolean
   /**
    * 백업 리마인드 — **설정돼 있고 오래된 경우만** (v1.7 후속 2).
    *
@@ -62,8 +55,6 @@ export interface BannerConditions {
    * 상태**라 데이터 유실 축이고, 그건 접을 대상이 아니다 (storageAtRisk와 같은 취급).
    */
   backupStale: boolean
-  /** Phase 전환 조건 충족 + 다음 Phase 존재 */
-  phaseReady: boolean
   /** 증량 제안이 있는가 */
   hasProgressions: boolean
 }
@@ -81,17 +72,13 @@ export interface BannerConditions {
  */
 const BLOCKED_BY: Record<BannerId, readonly BannerId[]> = {
   return: [],
-  deload: ['return'],
   backup: [],
-  phase: ['return', 'deload'],
-  progression: ['return', 'deload', 'phase'],
+  progression: ['return'],
 }
 
 const PRESENT: Record<BannerId, (c: BannerConditions) => boolean> = {
   return: (c) => c.hasReturn,
-  deload: (c) => c.deloadDue,
   backup: (c) => c.backupStale,
-  phase: (c) => c.phaseReady,
   progression: (c) => c.hasProgressions,
 }
 
@@ -99,9 +86,7 @@ const PRESENT: Record<BannerId, (c: BannerConditions) => boolean> = {
  * 표시할 배너를 우선순위 순으로.
  *
  * **가리는 것은 "실제로 표시되는" 배너뿐이다** — 닫힌(dismiss) 배너는 아무것도 가리지
- * 않는다. 현행 코드가 그렇게 동작한다 (`showDeload`에 `!dismissed`가 들어 있고
- * `showPhase`가 그 `showDeload`를 본다): 디로드를 "나중에"로 닫으면 Phase 배너가 올라온다.
- * 닫은 배너가 계속 다른 배너를 가리면 **닫았는데 아무것도 안 보이는** 상태가 된다.
+ * 않는다. 닫은 배너가 계속 다른 배너를 가리면 **닫았는데 아무것도 안 보이는** 상태가 된다.
  */
 export function bannerQueue(
   conditions: BannerConditions,

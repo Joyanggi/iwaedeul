@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildPrefill, computeProgression, defaultSetFor } from './prefill'
 import { buildSession } from './sessionFactory'
-import { ROUTINE, completedSession } from './testFixtures'
+import { completedSession, matured, maturedHistory, ROUTINE } from './testFixtures'
 import type { Session } from './types'
 
 const INCLINE_D1 = 'incline-chest-press@d1'
@@ -12,7 +12,7 @@ describe('프로그램과 사이클 사이의 벤치프레스 기록', () => {
   const day = { ...ROUTINE.days[0], exercises: [line] }
   const program = { ...ROUTINE, days: [day, ...ROUTINE.days.slice(1)] }
   const original = buildSession({
-    routine: program, day, sessions: [], mode: 'normal', phase: 0, today: '2026-11-02',
+    routine: program, day, sessions: [], mode: 'normal', today: '2026-11-02',
     now: new Date('2026-11-02T11:00:00Z'), sessionId: 'first-day-1',
   }).session
   const previous: Session = {
@@ -28,7 +28,7 @@ describe('프로그램과 사이클 사이의 벤치프레스 기록', () => {
       dayId: next.id, date: `2026-11-0${3 + index}`,
     }))
     const { session } = buildSession({
-      routine: program, day, sessions: [previous, ...intervening], mode: 'normal', phase: 0,
+      routine: program, day, sessions: [previous, ...intervening], mode: 'normal',
       today: '2026-11-09', sessionId: 'next-day-1',
     })
     expect(session.entries[0].sets[0]).toMatchObject({ weight: 60, reps: line.repMin, done: false })
@@ -38,7 +38,7 @@ describe('프로그램과 사이클 사이의 벤치프레스 기록', () => {
     const otherDay = { ...day, id: 'program-2-day-1' }
     const { session } = buildSession({
       routine: { ...program, id: 'program-2', days: [otherDay] }, day: otherDay, sessions: [previous],
-      mode: 'normal', phase: 0, today: '2026-11-09', sessionId: 'other-day-1',
+      mode: 'normal', today: '2026-11-09', sessionId: 'other-day-1',
     })
     expect(session.entries[0].recordKey).not.toBe(previous.entries[0].recordKey)
     expect(session.entries[0].sets[0]).toMatchObject({ weight: 0, reps: line.repMin, done: false })
@@ -47,7 +47,7 @@ describe('프로그램과 사이클 사이의 벤치프레스 기록', () => {
   it('Day ID를 유지한 프로그램 복제본은 기존 기록 라인을 이어 쓴다', () => {
     const copy = { ...program, id: 'program-copy' }
     const { session } = buildSession({
-      routine: copy, day: copy.days[0], sessions: [previous], mode: 'normal', phase: 0,
+      routine: copy, day: copy.days[0], sessions: [previous], mode: 'normal',
       today: '2026-11-09', sessionId: 'copied-day-1',
     })
     expect(session.entries[0].recordKey).toBe(previous.entries[0].recordKey)
@@ -90,7 +90,6 @@ describe('프리필 — 최근 3세션 최고 기록', () => {
       routine: ROUTINE,
       recordKey: INCLINE_D1,
       routineExercise: inclineD1,
-      phase: 0,
     })
     expect(prefill.bestBySet[0]).toEqual({ weight: 42.5, reps: 9 })
     expect(prefill.lastSets[0]).toEqual({ weight: 35, reps: 8 }) // 비교용 고스트
@@ -109,7 +108,6 @@ describe('프리필 — 최근 3세션 최고 기록', () => {
       routine: ROUTINE,
       recordKey: INCLINE_D1,
       routineExercise: inclineD1,
-      phase: 0,
     })
     expect(prefill.best?.weight).toBe(40) // 60kg는 4세션 전이라 제외
   })
@@ -124,7 +122,6 @@ describe('프리필 — 최근 3세션 최고 기록', () => {
       routine: ROUTINE,
       recordKey: INCLINE_D1,
       routineExercise: inclineD1,
-      phase: 0,
     })
     expect(prefill.bestBySet[0]).toEqual({ weight: 40, reps: 10 })
   })
@@ -135,7 +132,6 @@ describe('프리필 — 최근 3세션 최고 기록', () => {
       routine: ROUTINE,
       recordKey: INCLINE_D1,
       routineExercise: inclineD1,
-      phase: 0,
     })
     expect(defaultSetFor(prefill, 0, inclineD1)).toEqual({
       weight: 0,
@@ -152,7 +148,6 @@ describe('프리필 — 최근 3세션 최고 기록', () => {
       routine: ROUTINE,
       recordKey: INCLINE_D1,
       routineExercise: inclineD1,
-      phase: 0,
     })
     expect(prefill.best).toBeUndefined()
   })
@@ -166,8 +161,9 @@ describe('증량 제안 (더블 프로그레션)', () => {
     { weight: 40, reps: 10 },
   ]
 
-  const prefillWith = (sessions: Session[], phase: 0 | 1 = 0) =>
-    buildPrefill({ sessions, routine: ROUTINE, recordKey: INCLINE_D1, routineExercise: inclineD1, phase })
+  // v2.9 ⓪c: 회차를 보는 규칙이라 가장 오래된 세션 앞에 같은 기록 12회를 깐다(초보 구간 뒤에서 판정)
+  const prefillWith = (sessions: Session[]) =>
+    buildPrefill({ sessions: [...sessions, ...maturedHistory(sessions[0]).slice(1)], routine: ROUTINE, recordKey: INCLINE_D1, routineExercise: inclineD1 })
 
   it('모든 세트가 상단(repMax) 도달 + 보상작용 없음 → +2.5kg', () => {
     const p = prefillWith([sessionWith({ date: '2026-08-05', recordKey: INCLINE_D1, sets: allAtMax })])
@@ -176,11 +172,6 @@ describe('증량 제안 (더블 프로그레션)', () => {
     expect(defaultSetFor(p, 0, inclineD1).weight).toBe(42.5)
   })
 
-  it('Phase 0에서도 활성이다 (v2.4 규칙)', () => {
-    expect(ROUTINE.rules.allowProgressionInPhase0).toBe(true)
-    expect(prefillWith([sessionWith({ date: '2026-08-05', recordKey: INCLINE_D1, sets: allAtMax })], 0).progression)
-      .toBeDefined()
-  })
 
   it('한 세트라도 상단 미달이면 제안하지 않는다', () => {
     const sets = [...allAtMax.slice(0, 3), { weight: 40, reps: 9 }]
@@ -215,7 +206,6 @@ describe('증량 제안 (더블 프로그레션)', () => {
       routine: ROUTINE,
       recordKey: key,
       routineExercise: lateral,
-      phase: 0,
     })
     expect(p.progression).toBeUndefined()
   })
@@ -228,7 +218,6 @@ describe('세션 생성', () => {
       day: ROUTINE.days[0],
       mode: 'normal',
       sessions: [],
-      phase: 0,
       today: '2026-08-05',
     })
     expect(session.entries.map((e) => e.sets.length)).toEqual([4, 3, 3, 3, 4, 2, 3])
@@ -244,7 +233,6 @@ describe('세션 생성', () => {
       day: ROUTINE.days[0],
       mode: 'return',
       sessions: history,
-      phase: 0,
       today: '2026-09-01',
       returnStep: step,
     })
@@ -262,7 +250,6 @@ describe('세션 생성', () => {
       day: ROUTINE.days[0],
       mode: 'deload',
       sessions: history,
-      phase: 0,
       today: '2026-08-05',
     })
     expect(session.entries[0].sets.length).toBe(2)
@@ -275,7 +262,6 @@ describe('세션 생성', () => {
       day: ROUTINE.days[0],
       mode: 'return',
       sessions: [],
-      phase: 0,
       today: '2026-08-05',
       returnStep: { gapWeeksMin: 8, weightPct: -20, setPct: -100, targetRIR: 4, rampWeeks: 3 },
     })
@@ -289,7 +275,6 @@ describe('세션 생성', () => {
       day: fb,
       mode: 'normal',
       sessions: [],
-      phase: 0,
       today: '2026-08-05',
     })
     expect(session.dayId).toBe('fallback-push')
@@ -309,7 +294,6 @@ describe('세션 생성', () => {
       day: fb,
       mode: 'normal',
       sessions: [],
-      phase: 0,
       today: '2026-08-05',
     })
     const finished: Session = {
@@ -325,7 +309,6 @@ describe('세션 생성', () => {
       routine: ROUTINE,
       recordKey: INCLINE_D1,
       routineExercise: inclineD1,
-      phase: 0,
     })
     expect(p.best).toEqual({ weight: 45, reps: 8 })
   })
@@ -342,19 +325,19 @@ describe('리뷰 P0 회귀 — 증량 판정과 모드 상호작용', () => {
       { weight: 40, reps: 10 },
     ]
     expect(
-      computeProgression({ routine: ROUTINE, routineExercise: inclineD1, phase: 0, lastSets: partial })
+      computeProgression({ routine: ROUTINE, routineExercise: inclineD1, lastSets: partial , previous: matured(partial)})
     ).toBeUndefined()
 
     // 4세트 전부 상단이면 증량
     expect(
-      computeProgression({ routine: ROUTINE, routineExercise: inclineD1, phase: 0, lastSets: four(10) })
+      computeProgression({ routine: ROUTINE, routineExercise: inclineD1, lastSets: four(10) , previous: matured(four(10))})
     ).toEqual({ from: 40, to: 42.5 })
   })
 
   it('세트를 더 한 경우(5세트)는 증량 대상이다', () => {
     const five = [...four(10), { weight: 40, reps: 10 }]
     expect(
-      computeProgression({ routine: ROUTINE, routineExercise: inclineD1, phase: 0, lastSets: five })
+      computeProgression({ routine: ROUTINE, routineExercise: inclineD1, lastSets: five , previous: matured(five)})
     ).toBeDefined()
   })
 
@@ -366,7 +349,6 @@ describe('리뷰 P0 회귀 — 증량 판정과 모드 상호작용', () => {
       day: ROUTINE.days[0],
       mode: 'deload',
       sessions: history,
-      phase: 0,
       today: '2026-08-07',
     })
     const incline = session.entries.find((e) => e.recordKey === INCLINE_D1)!
@@ -381,7 +363,6 @@ describe('리뷰 P0 회귀 — 증량 판정과 모드 상호작용', () => {
       day: ROUTINE.days[0],
       mode: 'return',
       sessions: history,
-      phase: 0,
       today: '2026-09-01',
       returnStep: ROUTINE.rules.returnProtocol[0], // 1단계: 무게 유지
     })
@@ -396,8 +377,7 @@ describe('리뷰 P0 회귀 — 증량 판정과 모드 상호작용', () => {
       routine: ROUTINE,
       day: ROUTINE.days[0],
       mode: 'normal',
-      sessions: history,
-      phase: 0,
+      sessions: maturedHistory(history[0]),
       today: '2026-08-07',
     })
     expect(session.entries.find((e) => e.recordKey === INCLINE_D1)!.sets[0].weight).toBe(42.5)

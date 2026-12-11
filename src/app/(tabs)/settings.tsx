@@ -1,15 +1,12 @@
 import { useRouter } from 'expo-router'
 import { Alert, Switch, View } from 'react-native'
-import { todayLocal } from '../../core/dates'
-import { phaseReadiness } from '../../core/phaseReadiness'
 import { BAR_OPTIONS_KG, PLATE_BAR_KEY, PLATE_KINDS_KEY, PLATES_KG, readPlateSetup } from '../../core/plates'
-import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
-import type { Phase } from '../../core/types'
+import { PROGRESSION_HINTS_KEY, progressionHintsOn } from '../../core/progression'
+import { pickActiveRoutine, settingValue } from '../../core/readModel'
 import { readReturnPreference, RETURN_PROFILE_KEY, RETURN_RECOMMENDATIONS_KEY, returnProfiles } from '../../core/returnPreference'
 import { HealthPanel } from '../../settings/HealthPanel'
 import { HabitRemindersPanel } from '../../settings/HabitRemindersPanel'
 import { AccountDeletion, AccountPanel } from '../../settings/AccountPanel'
-import { useCloudStatus } from '../../state/cloudSync'
 import { saveSetting, useRecords } from '../../state/store'
 import { Button, Collapsible, Divider, ListRow, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 import { Panel } from '../../ui/Panel'
@@ -22,17 +19,13 @@ export default function SettingsScreen() {
   const router = useRouter()
   const t = useTheme()
   const { tables } = useRecords()
-  const cloud = useCloudStatus()
   if (!tables) return <Screen title="설정"><Text>설정을 여는 중입니다.</Text></Screen>
-  const { settings, sessions } = tables
+  const { settings } = tables
   const routine = pickActiveRoutine(tables.routines, settingValue<string | null>(settings, 'activeRoutineId', null))
-  const phase = settingValue<Phase>(settings, 'currentPhase', 0)
-  const readiness = routine ? phaseReadiness(sessions, routine, phase, todayLocal()) : undefined
   const theme = settingValue<ThemePreference>(settings, 'themePreference', 'system')
   const ignoresSilent = settingValue(settings, 'ignoreSilent', false)
   const returnPreference = readReturnPreference(settings)
   const plateSetup = readPlateSetup(settingValue(settings, PLATE_BAR_KEY, null), settingValue(settings, PLATE_KINDS_KEY, null))
-  const blocked = Boolean(pickOpenSession(sessions)) || cloud.busy
 
   function set(key: string, value: unknown) {
     try { saveSetting(key, value) } catch { Alert.alert('설정을 저장하지 못했습니다.') }
@@ -46,7 +39,8 @@ export default function SettingsScreen() {
   return <Screen title="설정">
     <AccountPanel />
     <Section title="운동">
-      <ListRow title="루틴 관리" description={routine?.name} icon="routine" divider={false} onPress={() => router.push('/routines')} />
+      <ListRow title="루틴 관리" description={routine?.name} icon="routine" onPress={() => router.push('/routines')} />
+      {toggle('증량·감량 제안', progressionHintsOn(settings), (v) => set(PROGRESSION_HINTS_KEY, v), false)}
     </Section>
     <HabitRemindersPanel />
     <Section title="화면 테마">
@@ -98,22 +92,6 @@ export default function SettingsScreen() {
         <Text variant="footnote" tone="secondary">{returnPreference.profile.detail}</Text>
       </Panel>}
     </Section>
-    {routine && <Section title="운동 단계"><Panel>
-      {readiness && <Collapsible title={`운동 단계 ${phase} · 전환 조건`}>
-        {readiness.checks.map((c) => <ListRow key={c.label} title={c.label} description={c.detail} value={c.met ? '충족' : '미충족'} />)}
-      </Collapsible>}
-      {readiness?.to !== null && readiness?.to !== undefined && <Button title={`단계 ${readiness.to}(으)로 전환`} variant="secondary" disabled={blocked || !readiness.allMet} onPress={() => {
-        const next = readiness.to
-        if (next === null) return
-        Alert.alert(`단계 ${next}(으)로 전환할까요?`, undefined, [
-          { text: '취소', style: 'cancel' },
-          { text: '전환', onPress: () => {
-            set('currentPhase', next)
-            set('phaseChangedAt', { ...settingValue(settings, 'phaseChangedAt', {}), [next]: new Date().toISOString() })
-          } },
-        ])
-      }} />}
-    </Panel></Section>}
     <HealthPanel />
     <AccountDeletion />
   </Screen>

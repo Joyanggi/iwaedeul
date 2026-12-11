@@ -54,7 +54,7 @@ function exportRows(kind, rows) {
 try {
   const { BUNDLED_EXERCISES } = await vite.ssrLoadModule('/src/core/seed.ts')
   const { searchDeliveryFoods } = await vite.ssrLoadModule('/src/core/deliveryCatalog.ts')
-  const db = new Database('assets/public-foods-2026-12-packaged.db', { readonly: true })
+  const db = new Database('assets/public-foods-2026-12-brands.db', { readonly: true })
   try {
     const foods = db.prepare(`select id,name,brand,basis,unit,kcal,proteinG,carbsG,fatG,source,
       packaged,packageSize,serving,sourceUrl,search_text as searchText from catalog_foods`)

@@ -134,7 +134,6 @@ describe('프리필 기준 기록 — 방향 반전 (기능 성립 조건)', () 
       routine: ROUTINE,
       recordKey: ASSIST,
       routineExercise: { ...plannedLat, exerciseId: 'assisted-pullup' },
-      phase: 1,
       inverse: true,
     })
     expect(prefill.best?.weight).toBe(30)
@@ -146,7 +145,6 @@ describe('프리필 기준 기록 — 방향 반전 (기능 성립 조건)', () 
       routine: ROUTINE,
       recordKey: ASSIST,
       routineExercise: { ...plannedLat, exerciseId: 'assisted-pullup' },
-      phase: 1,
     })
     expect(prefill.best?.weight).toBe(35)
   })
@@ -158,7 +156,6 @@ describe('프리필 기준 기록 — 방향 반전 (기능 성립 조건)', () 
       routine: ROUTINE,
       recordKey: ASSIST,
       routineExercise: { ...plannedLat, exerciseId: 'assisted-pullup' },
-      phase: 1,
       inverse: true,
     })
     expect(prefill.best).toEqual({ weight: 30, reps: 14 })

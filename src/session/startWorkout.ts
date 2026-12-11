@@ -1,12 +1,11 @@
 import type { BackupTables } from '../core/backup'
 import { todayLocal } from '../core/dates'
 import { findDay } from '../core/derive'
-import { judgesByRir } from '../core/progression'
+import { judgesByRir, progressionHintsOn } from '../core/progression'
 import { buildRoutineBundle, pickActiveRoutine, settingValue } from '../core/readModel'
 import { applyReturnPreference, readReturnPreference } from '../core/returnPreference'
 import { buildSession } from '../core/sessionFactory'
 import { suggestNextDay } from '../core/suggestNextDay'
-import type { Phase } from '../core/types'
 import { buildScaleMap, isInverseKey } from '../core/weightScale'
 import { newId } from '../platform/id'
 import { startSession } from '../state/store'
@@ -26,13 +25,13 @@ export function startWorkout(tables: BackupTables, dayId: string, deload: boolea
     sessionId: newId(),
     mode: deload ? 'deload' : returnStep ? 'return' : 'normal',
     returnStep,
-    phase: settingValue<Phase>(tables.settings, 'currentPhase', 0),
     scales: buildScaleMap(tables.exerciseNotes, routine.rules.weightIncrementKg),
     isInverse: (key) => isInverseKey(catalog, key),
     bodyWeightKg: settingValue<number | undefined>(tables.settings, 'bodyWeightKg', undefined),
     startWeightPctBW: (id) => catalog.get(id)?.startWeightPctBW,
     allowsZeroWeight: (id) => catalog.get(id)?.allowZeroWeight === true,
     preventPrefillIncrease: (line) => judgesByRir(routine, line),
+    hints: progressionHintsOn(tables.settings),
   })
   return startSession(session)
 }

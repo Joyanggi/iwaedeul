@@ -23,7 +23,6 @@ const fresh = (): Session =>
     day,
     mode: 'normal',
     sessions: [],
-    phase: 0,
     today: '2026-08-05',
     isInverse: () => false,
     scales: new Map(),
