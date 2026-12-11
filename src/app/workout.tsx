@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { ActivityIndicator, Alert, Pressable, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { cardioText, completedCardio, completedEntryCardio, intensityHintFor } from '../core/cardio'
@@ -22,7 +22,6 @@ import { applyAddExercise, applyAddSet, applyCardio, applyCompensation, applyEdi
 import { partialEntries, resolveSessionAdjust, returnRepsFor, returnWeightFor, sessionAdjustText, sessionReturnRirText, sessionSetPlan } from '../core/setPlan'
 import { zeroWeightHint } from '../core/setRowState'
 import { availableSubstituteKeys, previewSubstitutes, routineSubstitutes } from '../core/substitute'
-import { DEFAULT_A_ECCENTRIC, DEFAULT_COUNT_IN_SEC, tempoPhasesFor, type AEccentricSec, type CountInSec } from '../core/tempo'
 import { makeRecordKey, parseRecordKey, recordDayIdOf, type Phase, type Session, type SessionEntry, type SetRecord } from '../core/types'
 import { buildScaleMap, describeScale, isInverseKey, scaleFor } from '../core/weightScale'
 import { celebrate, healthWorkoutStatus, tick, writeHealthWorkout } from '../platform/workoutDevice'
@@ -37,7 +36,6 @@ import { restFor, startRest, stopRest, useRestCountdown, type RestState } from '
 import { restNotice } from '../session/nextSet'
 import { EXERCISE_STYLE, hasMixedStyles } from '../session/exerciseStyle'
 import { SetInputs } from '../session/SetInputs'
-import { TempoGuide, type GuideRequest } from '../session/TempoGuide'
 import { WorkoutSummary } from '../session/WorkoutSummary'
 import { FinishReport, prValue } from '../session/FinishReport'
 import { detectPrs, PR_LABEL, topPrPerRecord, type PrHit } from '../core/pr'
@@ -104,8 +102,6 @@ export default function WorkoutScreen() {
   const { tables } = useRecords()
   const session = tables && (id ? tables.sessions.find((s) => s.id === id) : pickOpenSession(tables.sessions))
   const routine = session && tables?.routines.find((r) => r.id === session.routineId)
-  const [guide, setGuide] = useState<GuideRequest | null>(null)
-  const closeGuide = useCallback(() => setGuide(null), [])
   const [finishedId, setFinishedId] = useState<string | null>(null)
   const [finishing, setFinishing] = useState(false)
   const [addKind, setAddKind] = useState<0 | 1 | null>(null)
@@ -231,15 +227,10 @@ export default function WorkoutScreen() {
     } else setFocusIndex(visibleIndex)
   }
 
-  function replaceSet(entry: SessionEntry, index: number, reps?: number) {
+  function replaceSet(entry: SessionEntry, index: number) {
     const key = entry.recordKey
-    const next = save((s) => {
-      const row = s.entries.find((e) => e.recordKey === key)?.sets[index]
-      if (!row) return s
-      const patched = reps === undefined ? s : applyPatchSet(s, key, index, { reps })
-      return reps !== undefined && row.done ? patched : applyToggleDone(patched, key, index, new Date())
-    })
-    if (!next || editing || (reps !== undefined && entry.sets[index]?.done)) return
+    const next = save((s) => s.entries.find((e) => e.recordKey === key)?.sets[index] ? applyToggleDone(s, key, index, new Date()) : s)
+    if (!next || editing) return
     followCompletion(next)
     const owner = `${workout.id}:${key}:${index}`
     const line = shownRoutine && routineExerciseOfEntry(shownRoutine, entry, workout.dayId)
@@ -426,16 +417,6 @@ export default function WorkoutScreen() {
             <SetInputs set={set} label={`${set.warmup ? '워밍업' : '세트'} ${ordinal}`} scale={scale} patch={patch} follow={follow}
               previous={editing || set.warmup ? undefined : prefill?.lastSets[ordinal - 1]}
               toggle={() => replaceSet(entry, i)} active={i === nextSet} rir={line?.targetRir !== undefined && line.group !== 'core'}
-              guide={!editing && line && settingValue(tables?.settings ?? [], 'tempoGuide', false) ? () => {
-                stopRest(workout.id)
-                setGuide({
-                  label: `${exerciseName(key)} · ${set.warmup ? '워밍업' : '세트'} ${ordinal}`,
-                  phases: tempoPhasesFor(exercise?.tempo, line.group, settingValue<AEccentricSec>(tables?.settings ?? [], 'aEccentricSec', DEFAULT_A_ECCENTRIC)),
-                  max: line.repMax,
-                  countIn: settingValue<CountInSec>(tables?.settings ?? [], 'tempoCountInSec', DEFAULT_COUNT_IN_SEC),
-                  onDone: (reps) => { setGuide(null); replaceSet(entry, i, reps) },
-                })
-              } : undefined}
               remove={entry.sets.length <= 1 ? undefined : () => {
                 const removeSet = () => { stopRest(workout.id); save((s) => applyRemoveSet(s, key, i)) }
                 // 완료한 세트는 기록이라 한 번 더 묻고, 아직 안 한 세트는 바로 지운다
@@ -671,7 +652,6 @@ export default function WorkoutScreen() {
     </Panel></Section>}
     {editing && <Button title="완료" onPress={() => router.back()} />}
     {editing && <Button title="이 운동 기록 삭제" variant="destructive" onPress={discard} />}
-    {guide && <TempoGuide request={guide} close={closeGuide} />}
     {editing && sharing && <PageSheet title="기록 공유" close={() => setSharing(false)}>
       <FinishReport session={workout} sessions={tables.sessions} catalog={catalog} title={title} />
     </PageSheet>}

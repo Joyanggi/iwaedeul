@@ -183,14 +183,6 @@ export interface Exercise {
    */
   inverseWeight?: boolean
   /**
-   * 종목별 템포 예외 (CC5). 없으면 그룹 템포(`tempoFor`)를 쓴다.
-   *
-   * 레그 컬의 cue가 "수축 지점에서 1초 정지"인데 A그룹 템포에는 정지가 없었다 —
-   * **문서 3장 표에 예외 행(1-1-2)이 추가되어** 그것을 담는 자리다.
-   * 갈림은 `tempo.tempoPhasesFor` 한 곳에서만 일어난다.
-   */
-  tempo?: TempoPhaseSeed[]
-  /**
    * 맨몸 수행이 정상인 종목 (CC10). 0kg 체크가 실수가 아니다.
    *
    * 오늘 실데이터에서 크런치가 `weight: 0`으로 3세트 체크됐다 — BB6의 "무게 미입력"
@@ -212,17 +204,6 @@ export interface Exercise {
    * 보다 낫고, 문서의 강도 진단 절차와도 맞는다.
    */
   startWeightPctBW?: number
-}
-
-/**
- * 시드 JSON에 담기는 템포 페이즈 (CC5).
- *
- * `tempo.ts`의 `TempoPhase`와 같은 모양이지만 타입을 여기 둔다 — `types.ts`가
- * `lib/`를 import하면 의존 방향이 뒤집힌다. 두 타입이 같은 모양임을 테스트가 잠근다.
- */
-export interface TempoPhaseSeed {
-  kind: 'concentric' | 'squeeze' | 'eccentric' | 'stretch'
-  seconds: number
 }
 
 /** 대체 종목 후보 (T8) */
@@ -413,8 +394,6 @@ export interface Settings {
   defaultDietPlanId?: string
   /** 마지막으로 주입한 식단 시드 리비전 (D1 — 루틴과 같은 규칙) */
   seededDietRevision?: number
-  /** 템포 가이드 사용 (G7). 기본 꺼짐 — 세트 행에 버튼이 늘어나므로 원할 때만 */
-  tempoGuide?: boolean
   /** 신호 볼륨 (Z1) — 'normal' | 'loud' | 'max' */
   soundVolume?: string
   /**
