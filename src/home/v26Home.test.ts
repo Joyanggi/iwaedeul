@@ -4,6 +4,7 @@ import { BUNDLED_EXERCISES } from '../core/seed'
 import { DIET_PLANS, ROUTINE } from '../core/testFixtures'
 import type { Exercise, RoutineTemplate } from '../core/types'
 import golden from '../core/v26.golden.json'
+import golden29d from '../core/v29d-v26.golden.json'
 import { GOLDEN_TODAY, goldenHistory, planRoutine } from '../core/v26Fixtures'
 import { homeModel } from './homeModel'
 
@@ -28,6 +29,7 @@ describe('WK0 홈 조립 골든 (WK1 이후에도 일반 루틴은 그대로)', 
     expect(goldenHome(ROUTINE, BUNDLED_EXERCISES)).toBe(withoutDeload(want.physique))
   })
   it('기본 답의 planToRoutine 결과의 홈이 고정돼 있다', () => {
-    expect(goldenHome(planRoutine(), BUNDLED_EXERCISES)).toBe(withoutDeload(want.plan))
+    // v2.9 ⓪d: 공급량을 종목에서 센다 — finalize 전 골든 입력(muscleSets {})의 '목표 충족'이 실제 제안으로 바뀐다(v26.test.ts check 주석)
+    expect(goldenHome(planRoutine(), BUNDLED_EXERCISES)).toBe(golden29d.home.plan)
   })
 })

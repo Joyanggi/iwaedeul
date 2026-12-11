@@ -1,4 +1,4 @@
-import { exerciseMuscles } from './types'
+import { exerciseMuscles, muscleShares } from './types'
 import type { Exercise, MuscleKey, MuscleTarget, RoutineDay, RoutineExercise, RoutineRules, RoutineTemplate, Session } from './types'
 import { parseRecordKey, recordDayIdOf } from './types'
 import { isWeeklyRoutine, weekNumbers } from './weekly'
@@ -29,6 +29,15 @@ export function deriveMuscleSets(exercises: RoutineExercise[]): Record<MuscleKey
   return out
 }
 
+/** 부위별 세트 몫 합(주 부위 1·보조 0.5, v2.9 ⓪d) — 볼륨 예산의 공급량과 자동 목표. 저장하는 muscleSets(세트 수 합)와 다르다 */
+export function deriveMuscleShares(exercises: RoutineExercise[]): Record<MuscleKey, number> {
+  const out: Record<MuscleKey, number> = {}
+  for (const ex of exercises) {
+    for (const [muscle, share] of muscleShares(ex)) out[muscle] = (out[muscle] ?? 0) + ex.sets * share
+  }
+  return out
+}
+
 export interface UsedKeys {
   dayIds: Set<string>
   recordKeys: Set<string>
@@ -52,12 +61,13 @@ export function usedKeys(sessions: Session[]): UsedKeys {
 }
 
 /**
- * 주간 목표: auto 없는 값은 그대로, auto는 플랜 합계, 새 부위는 auto로, 쓰지 않는 부위는 지운다.
+ * 주간 목표: auto 없는 값은 그대로, auto는 플랜 합계(보조 부위 0.5), 새 부위는 auto로, 쓰지 않는 부위는 지운다.
+ * 제안·대시보드는 저장된 값 대신 이 함수로 읽는다 — v2.9 ⓪d 전에 저장된 auto 목표(보조 1세트)도 다시 저장하지 않고 맞는다.
  * 주차형은 합계를 주차 수로 나눠 반올림한다(주차 평균) — 현재 주차는 저장 없이 바뀌므로 목표는 한 값이다 (WK1)
  */
 export function resolveMuscleTargets(draft: RoutineTemplate): Record<MuscleKey, MuscleTarget> {
   const weeks = isWeeklyRoutine(draft) ? weekNumbers(draft).length : 1
-  const summed = deriveMuscleSets(draft.days.flatMap((d) => d.exercises))
+  const summed = deriveMuscleShares(draft.days.flatMap((d) => d.exercises))
   const planSum = Object.fromEntries(Object.entries(summed).map(([muscle, sets]) => [muscle, weeks === 1 || sets === 0 ? sets : Math.max(1, Math.round(sets / weeks))]))
   const used = new Set<MuscleKey>(
     [...draft.days, ...draft.fallbackDays].flatMap((d) => d.exercises.flatMap(exerciseMuscles)),

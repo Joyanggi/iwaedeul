@@ -2,6 +2,7 @@ import type { MuscleKey, RoutineTemplate, Session } from './types'
 import { recordDayIdOf } from './types'
 import { weekDates, weekStart, weekStartsBetween } from './dates'
 import { completedSessions, strengthSessions, weeklyVolume } from './derive'
+import { resolveMuscleTargets } from './routineEdit'
 
 /**
  * 홈 대시보드용 파생 계산 (DESIGN.md §5.1 · §7).
@@ -112,6 +113,7 @@ export function muscleBars(
   // 월요일에 모든 부위가 "0x 주의"로 빨갛게 뜨면 정보가 아니라 소음이다.
   const judgeable = week.sessionCount >= routine.rules.deloadMinSessionsPerWeek
 
+  const resolved = resolveMuscleTargets(routine) // auto 목표는 보조 부위 0.5로 다시 센 값 (v2.9 ⓪d)
   const bars = Object.entries(routine.muscleTargets)
     .map(([muscle, target]) => {
       const exposures = week.exposures[muscle] ?? 0
@@ -119,7 +121,7 @@ export function muscleBars(
       return {
         muscle,
         performed: week.sets[muscle] ?? 0,
-        target: target.target,
+        target: resolved[muscle]?.target ?? target.target,
         weight: target.weight,
         exposures,
         expectedExposures: expected,
