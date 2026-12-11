@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { managedExercise, type CatalogChange } from '../core/managedCatalog'
 import { BUNDLED_EXERCISES } from '../core/seed'
 import type { Exercise } from '../core/types'
-import type { AppDb } from './importBackup'
+import type { AppDb } from './appDb'
 import { managedCatalogMeta, managedExercises } from './schema'
 
 const bundled = new Map(BUNDLED_EXERCISES.map((exercise) => [exercise.id, exercise]))

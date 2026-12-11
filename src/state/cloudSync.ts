@@ -321,10 +321,6 @@ export function useCloudLifecycle() {
   useEffect(() => { scheduleSync(8_000) }, [revision])
 }
 
-export function cloudRestoreAccount(): string | undefined {
-  return session?.userId
-}
-
 export function dismissCloudNotice() {
   if (!busy && state.status.kind === 'foreign') publishCloudStatus({ kind: 'signedOut' })
 }

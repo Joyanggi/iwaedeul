@@ -12,7 +12,6 @@ import {
 import { formatProgression, scaleFor } from './weightScale'
 import { stripComments } from './sourceScan'
 import { ROUTINE } from './testFixtures'
-import { sessionToMarkdown } from './exportMarkdown'
 import { suggestNextDay } from './suggestNextDay'
 import { doneSets } from './derive'
 import EXERCISES from '../data/exercises.json'
@@ -324,29 +323,6 @@ export const GG1_GOLDEN: Record<string, string> = {
   'assist|comp|n5|allShort|return': 'H',
 }
 
-/** v1.10.0 내보내기의 2026-08-26 픽스처 출력 (`## ` 헤더 줄은 시간대 의존이라 제외) */
-export const GG1_EXPORT_BEFORE: string[] = [
-  "수행 순서: 인클라인 프레스 → 체스트프레스 → 숄더프레스",
-  "",
-  "### 인클라인 프레스 (D1/A) 30kg",
-  "10 / 10 / 10",
-  "간격: 3:00 / 3:00",
-  "보상작용: 없음",
-  "다음: 30kg 유지",
-  "",
-  "### 체스트프레스 (D1/A) 25kg",
-  "12 / 12",
-  "간격: 3:00",
-  "보상작용: 없음",
-  "다음: 25kg 유지",
-  "",
-  "### 숄더프레스 (D1/A) 15kg",
-  "12 / 12",
-  "간격: 3:00",
-  "보상작용: 없음",
-  "다음: 15kg 유지"
-]
-
 describe('GG1 골든 (리팩터링 전 기준)', () => {
   it('격자 180칸 전부 현행 progressionSuggestions·computeProgression이 골든과 같다', () => {
     const cells = gridCells()
@@ -480,18 +456,6 @@ describe('GG1 — 보류 사유', () => {
     expect(progressionVerdicts(entry([wu, ...work(4)]), ROUTINE, PHASE).get(NORMAL_KEY)?.kind).toBe('up')
   })
 
-  it('스택 최대: up to:null → 내보내기 줄이 현행 문자열과 같다', () => {
-    const scales = new Map([[NORMAL_KEY, { step: 2.5, ladder: [20, 30] }]])
-    const s = { ...fieldSession(), mode: 'normal' as const }
-    s.entries = [
-      {
-        ...s.entries[0],
-        sets: [10, 10, 10, 10].map((r) => ({ weight: 30, reps: r, done: true, doneAt: '2026-08-26T09:10:00.000Z' })),
-      },
-    ]
-    const md = sessionToMarkdown(s, ROUTINE, catalog, PHASE, scales)
-    expect(md).toContain('다음: 30kg 유지 (증량 조건 충족 — 스택 최대)')
-  })
 })
 
 describe('GG1 — prefill', () => {
@@ -539,59 +503,7 @@ describe('GG1 — prefill', () => {
   })
 })
 
-describe('GG1 — 내보내기', () => {
-  const line = (md: string, exName: string) => {
-    const lines = md.split('\n')
-    const i = lines.findIndex((l) => l.startsWith(`### ${exName}`))
-    return lines.slice(i, i + 8).find((l) => l.startsWith('다음:'))
-  }
-  const one = (mutate: (e: SessionEntry) => void, routine = ROUTINE, phase: Phase = PHASE) => {
-    const s = fieldSession()
-    s.mode = 'normal'
-    s.entries = [s.entries[0]]
-    mutate(s.entries[0])
-    return sessionToMarkdown(s, routine, catalog, phase)
-  }
-  const sets = (reps: number[]) => reps.map((r) => ({ weight: 30, reps: r, done: true, doneAt: '2026-08-26T09:10:00.000Z' }))
-
-  it('사유 4종의 "다음:" 줄', () => {
-    expect(line(one((e) => (e.sets = sets([10, 10, 10]))), '인클라인')).toBe('다음: 30kg 유지 (반복 상단 도달 · 계획 4세트 중 3세트 — 4세트로는 아직 시험 안 됨)') // KK4(PLAN-v1.13)
-    expect(line(one((e) => (e.sets = sets([10, 8, 7, 7]))), '인클라인')).toBe('다음: 30kg 유지 (반복 상단(10회) 미달 — 4세트 중 1세트 도달)')
-    expect(
-      line(one((e) => { e.sets = sets([10, 10, 10, 10]); e.compensation = '허리 젖힘' }), '인클라인'),
-    ).toBe('다음: 30kg 유지 (보상작용 있음)')
-    expect(line(one((e) => (e.sets = sets([10, 10, 10, 10])), PHASE0_OFF, 0), '인클라인')).toBe('다음: 30kg 유지 (Phase 0 — 증량 판정 꺼짐)')
-    expect(line(one((e) => (e.sets = sets([10, 10, 10, 10]))), '인클라인')).toBe('다음: 32.5kg로 증량')
-  })
-
-  it('B그룹은 "다음:" 줄이 없다 (현행)', () => {
-    const day = ROUTINE.days.find((d) => d.exercises.some((e) => e.group === 'B'))!
-    const bEx = day.exercises.find((e) => e.group === 'B')!
-    const s = fieldSession()
-    s.dayId = day.id
-    s.entries = [{ ...s.entries[0], recordKey: makeRecordKey(bEx.exerciseId, day.id), sets: sets([15, 15, 15]) }]
-    expect(sessionToMarkdown(s, ROUTINE, catalog, PHASE)).not.toContain('다음:')
-  })
-})
-
 describe('GG1 — 과거 판정 불변 (2026-08-26 픽스처)', () => {
-  // JJ2(PLAN-v1.12)가 더한 줄 — GG1의 diff 범위 확인은 그 줄을 뺀 나머지로 한다
-  const after = () =>
-    sessionToMarkdown(fieldSession(), ROUTINE, catalog, PHASE)
-      .split('\n')
-      .filter((l) => !l.startsWith('## ') && !l.startsWith('복귀 조정:') && !l.startsWith('세트:'))
-
-  it('② 새 내보내기와 GG1_EXPORT_BEFORE의 diff는 A그룹 "다음: … 유지" 세 줄뿐이고 괄호 사유만 늘었다', () => {
-    const now = after()
-    expect(now).toHaveLength(GG1_EXPORT_BEFORE.length)
-    const changed = now.map((l, i) => [GG1_EXPORT_BEFORE[i], l]).filter(([b, a]) => b !== a)
-    expect(changed).toEqual([
-      ['다음: 30kg 유지', '다음: 30kg 유지 (반복 상단 도달 · 계획 4세트 중 3세트 · 복귀 세션 — 4세트로는 아직 시험 안 됨)'], // KK4(PLAN-v1.13)
-      ['다음: 25kg 유지', '다음: 25kg 유지 (반복 상단 도달 · 계획 3세트 중 2세트 · 복귀 세션 — 3세트로는 아직 시험 안 됨)'],
-      ['다음: 15kg 유지', '다음: 15kg 유지 (반복 상단 도달 · 계획 3세트 중 2세트 · 복귀 세션 — 3세트로는 아직 시험 안 됨)'],
-    ])
-  })
-
   it('③ 홈 배지(progressionSuggestions)·요약 증량 행·프리필 무게(defaultSetFor)가 그대로다', () => {
     const s = fieldSession()
     expect(progressionSuggestions(s, ROUTINE, PHASE, undefined, catalog)).toEqual([])
@@ -615,19 +527,13 @@ describe('GG1 — 소스 스캔 (초크포인트)', () => {
   }
 
   it('계획 세트 수와 길이를 비교하는 증량 판정이 progression.ts 밖에 없다', () => {
-    for (const p of ['/src/core/prefill.ts', '/src/core/exportMarkdown.ts']) {
+    for (const p of ['/src/core/prefill.ts']) {
       expect(src(p), p).not.toMatch(/\.length\s*<\s*[\w.]*\.sets\b/)
       expect(src(p), p).not.toMatch(/routineExercise\.sets\b/)
     }
     expect(src('/src/core/progression.ts')).toMatch(/sets\.length\s*<\s*routineExercise\.sets/)
   })
 
-  it('Summary·내보내기는 holdReasonText를 import하고 사유 문구 리터럴이 없다', () => {
-    for (const p of ['/src/core/exportMarkdown.ts']) {
-      expect(src(p), p).toMatch(/import\s*\{[^}]*\bholdReasonText\b[^}]*\}\s*from\s*'[^']*progression'/)
-      expect(src(p), p).not.toMatch(/세트 중|반복 상단/)
-    }
-  })
 })
 
 // ─── GG2 — 복귀·디로드 세션이 증량 판정에서 빠진다는 사실을 그 자리에서 말한다 ──

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { expectedExposures, keyARecordKeys, muscleBars } from './dashboard'
 import { weeklyVolume } from './derive'
-import { exportMarkdown } from './exportMarkdown'
 import { buildPrefill, defaultSetFor } from './prefill'
 import { progressionVerdicts } from './progression'
 import { resolveMuscleTargets, takenDayIds } from './routineEdit'
@@ -25,7 +24,6 @@ import golden from './v26.golden.json'
  */
 
 const PHASE: Phase = 1
-const RANGE = { from: '2026-10-01', to: '2026-11-30' }
 
 const stable = (v: unknown) => JSON.stringify(v)
 const catalogOf = (list: Exercise[]) => new Map(list.map((e) => [e.id, e]))
@@ -73,22 +71,20 @@ export function goldenSnapshot(routine: RoutineTemplate, exercises: Exercise[]):
     }
   }
   out.prefill = stable(prefill)
-
-  // 출력
-  out.exportMarkdown = exportMarkdown({ sessions: all, routine, catalog, phase: PHASE, range: RANGE })
-    .replace(/\[\d\d:\d\d–\d\d:\d\d, /g, '[시각, ')
   return out
 }
 
 /** 골든 파일의 키가 모자라거나 남지 않게 — 키 목록도 고정이다 */
 function check(name: string, actual: Record<string, string>) {
-  const want = (golden as Record<string, Record<string, string>>)[name]
+  // v2.9 ⓪b: Markdown 내보내기를 지워 골든의 exportMarkdown 키는 비교하지 않는다(골든 파일은 고치지 않는다)
+  const { exportMarkdown: _removed, ...want } = (golden as Record<string, Record<string, string>>)[name]
+  void _removed
   expect(Object.keys(actual)).toEqual(Object.keys(want))
   for (const key of Object.keys(want)) expect(actual[key], `${name}/${key}`).toBe(want[key])
 }
 
 describe('WK0 일반 루틴 판정 골든 (WK1 이후에도 그대로)', () => {
-  it('피지크 픽스처 루틴의 제안·볼륨·키·판정·프리필·내보내기가 고정돼 있다', () => {
+  it('피지크 픽스처 루틴의 제안·볼륨·키·판정·프리필이 고정돼 있다', () => {
     check('physique', goldenSnapshot(ROUTINE, BUNDLED_EXERCISES))
   })
 

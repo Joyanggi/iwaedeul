@@ -370,7 +370,7 @@ export function slotGrade(score: number | null): SlotGrade {
 /**
  * 자가 태그 표시 문구 — **카드·시트·내보내기가 같은 말을 써야 한다.**
  *
- * 세 곳에 같은 사본이 따로 있었다 (DietDayEditor·DietSlotSheet·exportMarkdown).
+ * 세 곳에 같은 사본이 따로 있었다 (DietDayEditor·DietSlotSheet·옛 Markdown 내보내기).
  * AA3에서 시트에 상태 요약을 추가하며 네 번째 사본을 만들 자리였고, 그게 이 프로젝트가
  * 반복해서 만든 결함 B(같은 값을 두 경로가 각자 계산)의 형태다. 마크 상수들과 같은
  * 이유로 여기 둔다: 표시 문구도 규칙이다.
@@ -569,34 +569,6 @@ export const ADHERENCE_MARK: Record<Adherence, string> = {
   mid: '◐',
   poor: '○',
   unlogged: '—',
-}
-
-/**
- * 하루 상태 문구 — 화면과 내보내기가 같은 글자를 쓴다 (II2).
- * 퍼센트를 함께 낸다 (Z6) — 마크만으로는 0.86과 1.0이 같아 보인다.
- * 마크는 반올림 전 점수로 정해지고 퍼센트만 반올림한다.
- */
-export function dietDayStatusText(summary: DietDaySummary): string {
-  if (summary.adherence === 'unlogged') return `기록 ${summary.loggedSlots}/${summary.totalSlots}슬롯`
-  return `준수 ${ADHERENCE_MARK[summary.adherence]} ${Math.round((summary.score ?? 0) * 100)}%`
-}
-
-/**
- * 식단 마크 범례 (II3) — 내보내기 머리에 `> `를 붙여 넣는다.
- * 퍼센트와 글자는 상수·마크 표에서 만든다. 같은 `◐`가 슬롯과 하루에서 다른 구간이라
- * "슬롯"·"준수"라는 이름과 정의를 함께 말한다.
- */
-export function dietMarkLegend(opts?: { withLog?: boolean }): string[] {
-  const pct = (n: number) => `${Math.round(n * 100)}%`
-  const m = SLOT_MARK
-  const a = ADHERENCE_MARK
-  return [
-    `식단 슬롯 마크 = 그 끼니 이행률(항목 영양 가중): ${m.full} 100% · ${m.high} ${pct(SLOT_GRADE_HIGH)} 이상 · ${m.mid} ${pct(SLOT_GRADE_MID)} 이상 · ${m.low} ${pct(SLOT_GRADE_MID)} 미만 · ${m.zero} 0%. 대체·안 먹음은 상세 줄에 적는다.`,
-    `식단 준수 = 기록한 슬롯 점수의 평균: ${a.good} ${pct(ADHERENCE_GOOD)} 이상 · ${a.mid} ${pct(ADHERENCE_MID)} 이상 · ${a.poor} ${pct(ADHERENCE_MID)} 미만. ${MIN_SLOTS_FOR_VERDICT}슬롯 미만이면 판정하지 않고 "기록 n/m슬롯"으로 적는다.`,
-    ...(opts?.withLog
-      ? ['먹은 것 = 플랜 밖에서 시간별로 적은 음식. 단백질 추정에는 들어가고 준수에는 들어가지 않는다. "영양 미입력"은 값을 모르는 음식이라 합계에서 빠진다.']
-      : []),
-  ]
 }
 
 /**

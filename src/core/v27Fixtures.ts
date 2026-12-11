@@ -1,6 +1,5 @@
 import { strengthRecordKeys } from './analysis'
 import type { BackupTables } from './backup'
-import { exportMarkdown } from './exportMarkdown'
 import { holdReasonText, judgesByRir, progressionVerdicts } from './progression'
 import { DEFAULT_ROUTINE_RULES } from './routineEdit'
 import { buildSession } from './sessionFactory'
@@ -165,7 +164,7 @@ const LEGACY_PHASE = 0
 const NEXT_PHASE = 2
 
 /**
- * 짐박스 경로 골든 (PD0). 세션별 판정·내보내기·B그룹 차트 키·다음 세션 entry를 JSON 문자열로 낸다.
+ * 짐박스 경로 골든 (PD0). 세션별 판정·B그룹 차트 키·다음 세션 entry를 JSON 문자열로 낸다.
  * PR①: `LEGACY` 그대로의 지금 코드가 낸 값. PR②: `upgradeLegacyData`를 건 루틴 + 일반 코드가 **같은 값**을 내야 한다.
  */
 export function legacySnapshot(routine: RoutineTemplate, exercises: Exercise[], sessions: Session[] = LEGACY_SESSIONS): Record<string, string> {
@@ -174,10 +173,6 @@ export function legacySnapshot(routine: RoutineTemplate, exercises: Exercise[], 
 
   out.progressionVerdicts = stable(sessions.map((s) => [s.id, [...progressionVerdicts(s, routine, LEGACY_PHASE, undefined, catalog)].map(([key, v]) => [key, v, v.kind === 'hold' ? holdReasonText(v.reason) : null])]))
   out.strengthRecordKeys = stable(strengthRecordKeys(sessions, routine, { includeB: true }))
-
-  // 내보내기: 머리말(루틴 이름·범위)은 빼고 세션 부분만 — 시각은 시간대에 기대므로 가린다
-  const md = exportMarkdown({ sessions, routine, catalog, phase: LEGACY_PHASE, range: { from: '2026-12-01', to: '2027-01-31' } })
-  out.exportMarkdown = md.replace(/\[\d\d:\d\d–\d\d:\d\d, /g, '[시각, ')
 
   // 다음 세션: 적응이 끝난 뒤(2026-12-28·2027-01-21)의 오늘 Day 4개. 세트를 줄이지 않고 RIR 줄은 프리필이 무게를 올리지 않는다(`startWorkout`과 같은 인자)
   for (const [today, cut] of [['2026-12-28', '2026-12-27'], ['2027-01-21', '2027-01-20']] as const) {

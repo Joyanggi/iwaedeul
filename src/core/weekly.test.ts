@@ -3,7 +3,6 @@ import { makeBackup, parseBackup, SCHEMA_VERSION, type BackupTables } from './ba
 import { expectedExposures, keyARecordKeys } from './dashboard'
 import { homeCardState, pickedIdFor } from './dayChoice'
 import { findDayForRecord, routineExerciseOfEntry, weeklyVolume } from './derive'
-import { exportMarkdown } from './exportMarkdown'
 import { buildSession } from './sessionFactory'
 import { BUNDLED_EXERCISES } from './seed'
 import { strengthRecordKeys } from './analysis'
@@ -306,17 +305,6 @@ describe('WK1 검증 V1~V5', () => {
       expect(problems(rir(bad)).filter((p) => p.endsWith('목표 RIR 범위'))).toHaveLength(1)
     }
     expect(problems(rir({ min: 0, max: 10 }))).toEqual([])
-  })
-})
-
-describe('WK1 내보내기', () => {
-  const sessions = [done(3, 1, '2026-11-02', { w: 50, full: true })]
-  const text = exportMarkdown({ sessions: [{ ...sessions[0], entries: sessions[0].entries.map((e, i) => (i === 0 ? { ...e, sets: e.sets.map((s) => ({ ...s, rir: 1 })) } : e)) }], routine: r, catalog: new Map(BUNDLED_EXERCISES.map((e) => [e.id, e])), phase: 1, range: { from: '2026-11-01', to: '2026-11-30' } })
-  it('세션 제목에 주차가 붙는다', () => {
-    expect(text).toContain('3주차 · Day 1')
-  })
-  it('targetRir 줄은 실제 RIR을 찍는다 — 짐박스가 아니어도', () => {
-    expect(text).toContain('RIR: 1 / 1 / 1')
   })
 })
 

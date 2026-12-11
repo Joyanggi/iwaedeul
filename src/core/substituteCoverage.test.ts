@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { strengthRecordKeys, sensoryTrend } from './analysis'
 import { phaseReadiness } from './phaseReadiness'
 import { muscleOfEntry, routineExerciseOfEntry, weeklyVolume } from './derive'
-import { exportMarkdown } from './exportMarkdown'
 import { ROUTINE, completedSession } from './testFixtures'
-import EXERCISES from '../data/exercises.json'
 import { makeRecordKey } from './types'
-import type { Exercise, Session, SessionEntry } from './types'
+import type { Session, SessionEntry } from './types'
 
 /**
  * 인바리언트 — **대체 수행이 모든 파생 경로에 나타나야 한다** (T8).
@@ -19,8 +17,6 @@ import type { Exercise, Session, SessionEntry } from './types'
  *
  * 새 파생 경로(차트·집계·판정)를 추가하면 여기에 한 줄 추가하는 것이 규칙이다.
  */
-
-const catalog = new Map<string, Exercise>((EXERCISES as Exercise[]).map((e) => [e.id, e]))
 
 // A그룹 대체: 인클라인 프레스 → 스미스 인클라인 (d1)
 const A_ORIGIN = makeRecordKey('incline-chest-press', 'd1')
@@ -107,15 +103,4 @@ describe('대체 수행이 파생 경로에서 누락되지 않는다', () => {
     expect(routineExerciseOfEntry(ROUTINE, entry)?.group).toBe('B')
   })
 
-  it('내보내기에 원 종목이 함께 적힌다', () => {
-    const md = exportMarkdown({
-      sessions: [withSubstitutes('2026-07-27')],
-      routine: ROUTINE,
-      catalog,
-      phase: 1,
-      range: { from: '2026-07-01', to: '2026-07-31' },
-    })
-    expect(md).toContain('(대체: 인클라인 프레스 — 자리 없음)')
-    expect(md).toContain('(대체: 리어델트 — 자리 없음)')
-  })
 })

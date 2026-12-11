@@ -10,11 +10,11 @@ import { receiveAccountRecords, runSyncCycle } from '../core/syncEngine'
 import { hasUserData, isSyncedRow, joinCase, rowKey, stableStringify, type RemoteChange, type RemoteSyncRow } from '../core/syncPlan'
 import { ROUTINE, completedSession } from '../core/testFixtures'
 import type { DietDay } from '../core/types'
-import { importBackup, type AppDb } from './importBackup'
+import type { AppDb } from './appDb'
 import { readAllTables } from './readAll'
 import { deleteDietDay, insertSession, seedNewInstall, updateSession, writeDietDay, writeExerciseNote, writeSetting } from './records'
 import * as schema from './schema'
-import { createSyncStore, linkSyncAccount, readSyncMeta } from './syncStore'
+import { createSyncStore, linkSyncAccount, markSyncRestore, readSyncMeta } from './syncStore'
 
 const connections: Database.Database[] = []
 const account = 'account-a'
@@ -118,10 +118,9 @@ describe('TT1 SQLite 두 기기 동기화', () => {
     expect(cloud.push).not.toHaveBeenCalled()
   })
 
-  it('개인 식단 시간대와 음식 기록은 다른 기기 동기화와 전체 백업 복원에 남는다', async () => {
+  it('개인 식단 시간대와 음식 기록은 다른 기기 동기화에 남는다', async () => {
     const a = device()
     const b = device()
-    const restored = device()
     const cloud = server()
     const meals = [{ id: 'late', name: '야식', time: '22:00' }]
     const day: DietDay = {
@@ -135,12 +134,6 @@ describe('TT1 SQLite 두 기기 동기화', () => {
     const downloaded = readAllTables(b.db)
     expect(downloaded.dietDays).toEqual([day])
     expect(downloaded.settings).toContainEqual({ key: 'dietMealSchedule', value: meals })
-
-    const backup = makeBackup(downloaded)
-    expect(importBackup(restored.db, backup, new Date()).ok).toBe(true)
-    const recovered = readAllTables(restored.db)
-    expect(recovered.dietDays).toEqual([day])
-    expect(recovered.settings).toContainEqual({ key: 'dietMealSchedule', value: meals })
   })
 
   it('서버 삭제 표시를 반영하고 삭제된 행을 재업로드하지 않는다', async () => {
@@ -243,13 +236,14 @@ describe('TT1 SQLite 두 기기 동기화', () => {
     expect(tables.settings).toContainEqual({ key: 'soundVolume', value: 'max' })
   })
 
-  it('명시한 전체 복원은 장부에 없던 계정 행도 교체하고 실패한 업로드를 다시 시도한다', async () => {
+  // v2.9 ⓪b: 파일 복원(importBackup)은 지웠다. 동기화 엔진의 replaceRemote 경로는 markSyncRestore로 직접 연다
+  it('명시한 전체 복원(replaceRemote)은 장부에 없던 계정 행도 교체하고 실패한 업로드를 다시 시도한다', async () => {
     const { db, store } = device()
     const cloud = server()
     const local = dietDay(date, 'restored')
     const remoteOnly = '2026-12-02'
-    const before = readAllTables(db)
-    expect(importBackup(db, makeBackup({ ...before, dietDays: [local] }), cloud.now(), account).ok).toBe(true)
+    writeDietDay(db, date, () => local)
+    markSyncRestore(db, account)
     await cloud.push([{ tbl: 'dietDays', pk: remoteOnly, deleted: false, data: dietDay(remoteOnly) }])
 
     const reject = vi.fn(async () => { throw new Error('offline') })

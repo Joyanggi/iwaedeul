@@ -22,7 +22,9 @@ const LEGACY = upgraded.routines[0]
 const LEGACY_EXERCISES = upgraded.exercises
 
 function check(actual: Record<string, string>) {
-  const want = golden.core as Record<string, string>
+  // v2.9 ⓪b: Markdown 내보내기를 지워 골든의 exportMarkdown 키는 비교하지 않는다(골든 파일은 고치지 않는다)
+  const { exportMarkdown: _removed, ...want } = golden.core as Record<string, string>
+  void _removed
   expect(Object.keys(actual)).toEqual(Object.keys(want))
   for (const key of Object.keys(want)) expect(actual[key], `core/${key}`).toBe(want[key])
 }
@@ -30,10 +32,6 @@ function check(actual: Record<string, string>) {
 describe('PD0 짐박스 경로 골든', () => {
   it('세션별 증량 판정(적응 전·1·2주차·정규·디로드·복귀·B그룹·대체·주 3회 Day)과 보류 문구가 고정돼 있다', () => {
     expect(legacySnapshot(LEGACY, LEGACY_EXERCISES).progressionVerdicts).toBe(golden.core.progressionVerdicts)
-  })
-
-  it('내보내기 전문(RIR 줄·B그룹 다음 줄·보류 사유)이 고정돼 있다', () => {
-    expect(legacySnapshot(LEGACY, LEGACY_EXERCISES).exportMarkdown).toBe(golden.core.exportMarkdown)
   })
 
   it('B그룹을 포함한 분석 차트 키(strengthRecordKeys includeB)가 고정돼 있다', () => {

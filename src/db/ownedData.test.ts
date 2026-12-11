@@ -16,9 +16,8 @@ import { BUNDLED_EXERCISES } from '../core/seed'
 import { DIET_PLANS, ROUTINE } from '../core/testFixtures'
 import { makeRecordKey, type Exercise, type RoutineTemplate } from '../core/types'
 import { LEGACY, LEGACY_EXERCISES, LEGACY_SESSIONS, legacyTables } from '../core/v27Fixtures'
-import type { AppDb } from './importBackup'
+import type { AppDb } from './appDb'
 import { readAllTables } from './readAll'
-import { importBackup } from './importBackup'
 import { applyLegacyUpgrade, writeCustomExercise } from './records'
 import { dietDayRow, dietPlanRow, exerciseRow, routineRow, sessionRow, settingsRow } from './rows'
 import * as schema from './schema'
@@ -202,14 +201,6 @@ describe('PD2 applyLegacyUpgrade: 한 트랜잭션 변환·원본 보관·버전
     expect(makeBackup(tables).settings.filter((r) => keys.includes(r.key))).toEqual([])
     const synced = [...(await localSyncRows(tables, digest)).values()]
     expect(synced.filter((r) => r.tbl === 'settings' && keys.includes(r.pk))).toEqual([])
-  })
-
-  it('백업 복원은 기기 전용 원본 보관(legacyOriginals)을 지우지 않는다', () => {
-    const { db } = device(legacyTables(), false)
-    applyLegacyUpgrade(db, NOW)
-    const kept = setting(db, 'legacyOriginals')
-    expect(importBackup(db, makeBackup(readAllTables(db)), NOW).ok).toBe(true)
-    expect(setting(db, 'legacyOriginals')).toEqual(kept)
   })
 
   it('나중에 받은 옛 모양 포크는 원본에 더해지고, 앞선 원본을 덮지 않는다', () => {
