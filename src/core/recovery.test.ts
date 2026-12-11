@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { muscleRecovery, recoveryLevel, recoveryStage } from './recovery'
+import { muscleRecovery, RECOVERY_STAGE_LABEL, recoveryLevel, recoveryStage } from './recovery'
 import { completedSession, ROUTINE } from './testFixtures'
 
 describe('근육 회복', () => {
@@ -38,5 +38,18 @@ describe('회복 단계 — 퍼센트는 내보내지 않고 세 단계만 (v2.9
     expect(at('2026-12-08T10:00:00.000Z', '상부가슴')).toBe('just')
     expect(at('2026-12-09T16:00:00.000Z', '상부가슴')).toBe('recovering')
     expect(at('2026-12-11T11:00:00.000Z', '상부가슴')).toBeUndefined() // 73시간
+  })
+
+  it('단계 문구는 방금·회복 중·회복됨, 덜 회복된 부위가 가나다보다 먼저, 체크 안 한 줄·루틴에 없는 줄은 세지 않는다', () => {
+    expect(RECOVERY_STAGE_LABEL).toEqual({ just: '방금', recovering: '회복 중', recovered: '회복됨' })
+    // 인클라인 4 = 상부가슴 need 40시간, 펙덱 3 = 가슴 need 36시간 → 24시간 뒤 상부가슴 60% < 가슴 67%
+    const session = completedSession({ dayId: 'd1', date: '2026-12-08', onlyExercises: ['incline-chest-press', 'pec-deck-fly'], endedAt: '2026-12-08T10:00:00.000Z' })
+    const now = new Date('2026-12-09T10:00:00.000Z')
+    const base = muscleRecovery([session], ROUTINE, now)
+    expect(base.map((r) => r.muscle).slice(0, 2)).toEqual(['상부가슴', '가슴'])
+    const [first] = session.entries
+    const notDone = { ...first, recordKey: first.recordKey.replace('incline-chest-press', 'lateral-raise'), sets: first.sets.map((s) => ({ ...s, done: false })) }
+    const unknown = { ...first, recordKey: first.recordKey.replace('incline-chest-press', 'no-such-exercise') }
+    expect(muscleRecovery([{ ...session, entries: [...session.entries, notDone, unknown] }], ROUTINE, now)).toEqual(base)
   })
 })

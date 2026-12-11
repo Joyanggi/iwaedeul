@@ -125,6 +125,12 @@ describe('⓪d-3 e1RM — 1회는 무게 그대로, 12회 넘는 세트는 신�
     expect(e1rmHits([pulldown('2026-12-01', [{ weight: 50, reps: 20 }])], pulldown(AFTER, [{ weight: 70, reps: 6 }]))).toEqual([])
   })
 
+  it('신기록: 12회 세트는 아직 센다(경계), 세션에서 e1RM이 가장 높은 세트로 판정한다', () => {
+    const history = [pulldown('2026-12-01', [{ weight: 60, reps: 10 }])] // 80
+    expect(e1rmHits(history, pulldown(AFTER, [{ weight: 60, reps: 12 }]))).toEqual([{ recordKey: KEY, kind: 'e1rm', value: 84, previous: 80 }])
+    expect(e1rmHits(history, pulldown(AFTER, [{ weight: 50, reps: 5 }, { weight: 70, reps: 6 }]))).toEqual([{ recordKey: KEY, kind: 'e1rm', value: 84, previous: 80 }])
+  })
+
   it('과거 불변(R18): 규칙 날 전 이력의 새 기록 업적은 ⓪d 전과 같다(20회 신기록도 센다)', () => {
     const history = [pulldown('2026-12-01', [{ weight: 60, reps: 10 }]), pulldown(BEFORE, [{ weight: 50, reps: 20 }])]
     const prs = achievements(history, new Map(), BEFORE, () => false).find((a) => a.kind === 'prs')
@@ -199,6 +205,9 @@ describe('⓪d-6 런지·딥스는 복합, 전신 B에 RDL, 새 바벨 복합 �
   it('새 줄 기본 휴식: 바벨 복합 120초, 덤벨 복합·바벨 고립은 90초', () => {
     const rest = (id: string) => defaultLineFor(id, blankRoutine('r', '2026-12-11T00:00:00.000Z', DEFAULT_ROUTINE_RULES), undefined, BUNDLED_EXERCISES).restSec
     expect([rest('library-barbell-squat'), rest('library-dumbbell-lunges'), rest('library-barbell-shrug')]).toEqual([120, 90, 90])
+    // 카탈로그 정보가 없는 내 종목은 부위 미정·90초
+    const custom = { id: 'my-press', name: '내 프레스', shortName: '내 프레스', cueTip: '' }
+    expect(defaultLineFor('my-press', blankRoutine('r', '2026-12-11T00:00:00.000Z', DEFAULT_ROUTINE_RULES), undefined, [custom])).toMatchObject({ muscle: '', restSec: 90 })
   })
 })
 
