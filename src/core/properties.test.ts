@@ -5,6 +5,8 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { contentDigest, sortTables, type BackupTables } from './backup'
 import { recordTotals } from './recordTotals'
+import { achievements, achievementTiers, medalMetal, newlyEarned, type AchievementKind } from './achievements'
+import { isMilestone, workoutOrdinal } from './consistency'
 import { RECOVERED_PERCENT, recoveryLevel } from './recovery'
 import { addDays, daysBetween, parseDateStr, weekDates, weekStart } from './dates'
 import { STEP_PRESETS, snapDownToScale, stepBelow, stepDown, stepUp } from './weightScale'
@@ -17,7 +19,7 @@ import { weekShiftWeight } from './prefill'
 import { appendWeekCopy, finalizeRoutine, resolveMuscleTargets, takenDayIds, usedKeys } from './routineEdit'
 import { parseRoutineText } from './routineText'
 import { nextWeeklyDay, RETURN_GAP_DAYS } from './suggestNextDay'
-import { ROUTINE } from './testFixtures'
+import { completedSession, ROUTINE } from './testFixtures'
 import { makeRecordKey, parseRecordKey, recordDayIdOf } from './types'
 import type { Session, SessionEntry } from './types'
 import { sess } from './v26Fixtures'
@@ -482,5 +484,58 @@ describe('속성: 회복 단계 (recoveryLevel — v2.8 GR2)', () => {
   })
   it('결과가 0인 것은 percent가 RECOVERED_PERCENT 이상일 때뿐이다', () => {
     fc.assert(fc.property(fc.integer({ min: 0, max: 100 }), (p) => { expect(recoveryLevel(p) === 0).toBe(p >= RECOVERED_PERCENT) }))
+  })
+})
+
+describe('속성: 메달 (v2.8 GR4)', () => {
+  const KINDS: AchievementKind[] = ['workouts', 'streak', 'prs', 'muscle']
+  const RANK = { bronze: 0, silver: 1, gold: 2 }
+  const never = () => false
+  const catalog = new Map(BUNDLED_EXERCISES.map((e) => [e.id, e]))
+  /** 서로 다른 날(시작 시각도 다름)의 인클라인 운동 — 무게가 오르내려 새 기록·주 연속이 생겼다 끊긴다 */
+  const sessionsArb = (max: number) => fc.uniqueArray(fc.integer({ min: 0, max: 120 }), { minLength: 1, maxLength: max })
+    .chain((days) => fc.tuple(fc.constant(days.sort((a, b) => a - b)), fc.array(fc.constantFrom(40, 42.5, 45), { minLength: days.length, maxLength: days.length })))
+    .map(([days, weights]) => days.map((d, i) => completedSession({ dayId: 'd1', date: addDays('2026-09-07', d), weight: weights[i], onlyExercises: ['incline-chest-press'] })))
+
+  it('medalMetal: 한 종류 안에서 단계가 커지면 등급이 내려가지 않고, 가장 낮은 단계는 동·가장 높은 단계는 금', () => {
+    fc.assert(fc.property(fc.constantFrom(...KINDS), fc.nat(), fc.nat(), (kind, x, y) => {
+      const tiers = achievementTiers(kind)
+      const [i, j] = [x % tiers.length, y % tiers.length].sort((a, b) => a - b)
+      expect(RANK[medalMetal(kind, tiers[i])]).toBeLessThanOrEqual(RANK[medalMetal(kind, tiers[j])])
+      expect(medalMetal(kind, tiers[0])).toBe('bronze')
+      expect(medalMetal(kind, tiers.at(-1)!)).toBe('gold')
+    }))
+  })
+
+  it('잠금(판정 한 곳): 가장 늦게 시작한 운동 s에서 isMilestone(workoutOrdinal) ⇔ 운동 횟수 reached.tier === workoutOrdinal', () => {
+    fc.assert(fc.property(sessionsArb(35), (sessions) => {
+      const s = sessions.at(-1)!
+      const ordinal = workoutOrdinal(sessions, s)
+      const reached = achievements(sessions, catalog, '2027-01-31', never).find((a) => a.kind === 'workouts')!.reached
+      expect(isMilestone(ordinal)).toBe(reached?.tier === ordinal)
+    }), { numRuns: 60 })
+  })
+
+  it('newlyEarned: 결과의 모든 단계는 지금 계산의 earned에 있고 그 운동을 뺀 계산의 earned에는 없다', () => {
+    fc.assert(fc.property(sessionsArb(14), fc.nat(), (sessions, pick) => {
+      const session = sessions[pick % sessions.length]
+      const has = (list: ReturnType<typeof achievements>, m: { kind: AchievementKind; muscle?: string; tier: number }) =>
+        list.some((a) => a.kind === m.kind && a.muscle === m.muscle && a.earned.some((e) => e.tier === m.tier))
+      const after = achievements(sessions, catalog, '2027-01-31', never)
+      const before = achievements(sessions.filter((s) => s.id !== session.id), catalog, '2027-01-31', never)
+      for (const m of newlyEarned(sessions, session, catalog, '2027-01-31', never)) {
+        expect(has(after, m)).toBe(true)
+        expect(has(before, m)).toBe(false)
+      }
+    }), { numRuns: 60 })
+  })
+
+  it('newlyEarned: 그 운동이 완료가 아니면 결과는 빈 배열이다', () => {
+    fc.assert(fc.property(sessionsArb(14), fc.nat(), (sessions, pick) => {
+      const i = pick % sessions.length
+      const open = { ...sessions[i], endedAt: undefined }
+      const list = sessions.map((s, k) => k === i ? open : s)
+      expect(newlyEarned(list, open, catalog, '2027-01-31', never)).toEqual([])
+    }), { numRuns: 60 })
   })
 })

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
 import { AccessibilityInfo, Alert, Animated, Share, View } from 'react-native'
 import { captureRef } from 'react-native-view-shot'
 import { completedCardio } from '../core/cardio'
@@ -10,7 +10,9 @@ import { exerciseLabel } from '../core/readModel'
 import { parseRecordKey, type Exercise, type Session, type SessionEntry } from '../core/types'
 import { formatWeight, isInverseKey } from '../core/weightScale'
 import { celebrate } from '../platform/workoutDevice'
-import { Badge, Button, Icon, Mascot, Text, useTheme } from '../ui'
+import { Medal } from '../records/Medal'
+import { finishCaption, finishMedals, medalLabel } from '../records/medalText'
+import { Badge, Button, Icon, Mascot, PopIn, Text, useTheme } from '../ui'
 
 function durationText(session: Session) {
   if (!session.endedAt) return '-'
@@ -85,7 +87,9 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
   // 화면이 열릴 때 한 번: 새 기록이면 성공 진동, 카드는 톡 튀어나온다(동작 줄이기면 바로 보인다)
   const hasPr = prs.length > 0
   const finish = onDone !== undefined
-  const cheer = hasPr || milestone || weekDone
+  // 막 마친 운동에서만 새 메달을 센다(newlyEarned는 achievements를 두 번 부른다 — 렌더마다 돌리지 않는다). 운동 횟수 메달은 누적 이정표 하나로 판단한다
+  const medals = useMemo(() => finishMedals(sessions, session, catalog, finish), [finish, sessions, session, catalog])
+  const cheer = hasPr || milestone || weekDone || medals.length > 0
   useEffect(() => {
     if (cheer && finish) celebrate()
     AccessibilityInfo.isReduceMotionEnabled().then(
@@ -136,6 +140,20 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
       <Mascot size={t.space[12] * 2} pose={cheer || streak >= 2 ? 'best' : 'base'} />
       <Text variant="title2" strong accessibilityRole="header" style={{ textAlign: 'center' }}>{headline}</Text>
       <Text tone="secondary" variant="footnote" style={{ textAlign: 'center' }}>{subline}</Text>
+      {medals.length > 0 && <View style={{ alignItems: 'center', gap: t.space[2], paddingTop: t.space[2] }}>
+        <Text variant="footnote" strong tone="secondary">새 메달</Text>
+        <PopIn>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3] }}>
+            {medals.slice(0, 3).map((m) => <View key={`${m.kind}${m.muscle ?? ''}${m.tier}`} accessible accessibilityLabel={medalLabel({ ...m, value: m.tier }, m.tier, session.date)}
+              style={{ width: t.space[12] * 2, alignItems: 'center', gap: t.space[1] }}>
+              <Medal kind={m.kind} tier={m.tier} earned size={t.space[12] * 1.5} />
+              {/* 접근성 이름은 늘 남고, 헤드라인과 겹치는 아래 글자만 빠진다 */}
+              {finishCaption(m, hasPr) !== null && <Text variant="footnote" numeric style={{ textAlign: 'center' }}>{finishCaption(m, hasPr)}</Text>}
+            </View>)}
+          </View>
+        </PopIn>
+        {medals.length > 3 && <Text variant="footnote" tone="secondary">외 {medals.length - 3}개</Text>}
+      </View>}
       {chips.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: t.space[2], paddingTop: t.space[2] }}>
         {chips.map((chip) => <Badge key={chip} label={chip} tone="accent" />)}
       </View>}
