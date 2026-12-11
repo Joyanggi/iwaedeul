@@ -241,18 +241,20 @@ describe('app-scans: 근육 지도 (v2.8 GR2)', () => {
     expect(map).not.toMatch(/AsyncStorage|writeSetting|SecureStore/)
   })
   it('회복 보기는 recoveryLevel·recovery 색·regionLevels를 쓰고 볼륨 보기는 heat 색을 쓴다', () => {
-    expect(map).toMatch(/recoveryLevel\(percent\)/)
+    expect(map).toMatch(/recoveryLevel\(stage\)/)
     expect(map).toContain('colors={t.colors.recovery}')
     expect(map).toContain('colors={t.colors.heat}')
     expect(map).toContain('regionLevels(')
   })
   it('문구가 10.1 확정 원문 그대로다', () => {
-    for (const text of ['회복 {active.percent}% · 약 {active.hoursLeft}시간 뒤 {RECOVERED_PERCENT}%', '모든 부위가 회복됐어요.',
+    // v2.9 ⓪d: 회복 %·남은 시간 대신 단계 + '추정', 빈도 미달 대신 이번 주 N회 (사람 결정 2026-12-11)
+    for (const text of ['{RECOVERY_STAGE_LABEL[active.stage]}(추정) · 세트 수와 지난 시간으로 어림했어요', '모든 부위가 회복됐어요.',
       '운동을 마치면 부위별 회복이 여기에 보여요.', 'left="회복됨" right="지침"',
-      '세트 수와 지난 시간으로 어림한 값이에요. 90%를 넘으면 다시 해도 괜찮아요.']) expect(map).toContain(text)
+      '세트 수와 지난 시간으로 어림한 추정이에요. 실제 회복은 사람마다 달라요.', 'description={`이번 주 ${exposures}회`}']) expect(map).toContain(text)
+    expect(map).not.toMatch(/빈도 미달|percent|hoursLeft/)
   })
   it('보이스오버: 그림은 묶음 하나의 label로, 비면 "모든 부위가 회복됐습니다"', () => {
-    expect(map).toContain("`${muscle} 회복 ${percent}%`")
+    expect(map).toContain("`${muscle} ${RECOVERY_STAGE_LABEL[stage]}(추정)`")
     expect(map).toContain('모든 부위가 회복됐습니다')
     expect(map).toContain('accessibilityElementsHidden')
   })

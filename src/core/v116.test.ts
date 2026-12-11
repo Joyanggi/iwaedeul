@@ -253,6 +253,7 @@ const NN_SUGGEST_BEFORE = {
   ]
 }
 
+// v2.9 ⓪d: 빈도 미달 판정(underFrequency 칸)을 지워 그 칸만 뺐다
 const NN_BARS_BEFORE = {
   "bars": [
     {
@@ -261,8 +262,7 @@ const NN_BARS_BEFORE = {
       "target": 11,
       "weight": 1,
       "exposures": 2,
-      "expectedExposures": 2,
-      "underFrequency": false
+      "expectedExposures": 2
     },
     {
       "muscle": "상부가슴",
@@ -270,8 +270,7 @@ const NN_BARS_BEFORE = {
       "target": 10,
       "weight": 0.9,
       "exposures": 2,
-      "expectedExposures": 2,
-      "underFrequency": false
+      "expectedExposures": 2
     },
     {
       "muscle": "광배",
@@ -279,8 +278,7 @@ const NN_BARS_BEFORE = {
       "target": 16,
       "weight": 0.85,
       "exposures": 2,
-      "expectedExposures": 2,
-      "underFrequency": false
+      "expectedExposures": 2
     },
     {
       "muscle": "후면어깨",
@@ -288,8 +286,7 @@ const NN_BARS_BEFORE = {
       "target": 7,
       "weight": 0.7,
       "exposures": 2,
-      "expectedExposures": 2,
-      "underFrequency": false
+      "expectedExposures": 2
     },
     {
       "muscle": "팔",
@@ -297,8 +294,7 @@ const NN_BARS_BEFORE = {
       "target": 6,
       "weight": 0.5,
       "exposures": 1,
-      "expectedExposures": 2,
-      "underFrequency": true
+      "expectedExposures": 2
     },
     {
       "muscle": "하체",
@@ -306,8 +302,7 @@ const NN_BARS_BEFORE = {
       "target": 9,
       "weight": 0.45,
       "exposures": 1,
-      "expectedExposures": 1,
-      "underFrequency": false
+      "expectedExposures": 1
     },
     {
       "muscle": "가슴",
@@ -315,8 +310,7 @@ const NN_BARS_BEFORE = {
       "target": 3,
       "weight": 0.4,
       "exposures": 1,
-      "expectedExposures": 1,
-      "underFrequency": false
+      "expectedExposures": 1
     },
     {
       "muscle": "코어",
@@ -324,8 +318,7 @@ const NN_BARS_BEFORE = {
       "target": 5,
       "weight": 0.3,
       "exposures": 1,
-      "expectedExposures": 1,
-      "underFrequency": false
+      "expectedExposures": 1
     },
     {
       "muscle": "내전근",
@@ -333,8 +326,7 @@ const NN_BARS_BEFORE = {
       "target": 3,
       "weight": 0.3,
       "exposures": 1,
-      "expectedExposures": 1,
-      "underFrequency": false
+      "expectedExposures": 1
     }
   ],
   "sessionCount": 4

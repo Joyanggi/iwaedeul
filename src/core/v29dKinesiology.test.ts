@@ -40,10 +40,9 @@ describe('⓪d-1 보조 부위는 세트당 0.5 (Pelland 외 2026 fractional)', 
     expect(week.exposures).toEqual({ 가슴: 1, 삼두: 1 })
   })
 
-  it('muscleRecovery: 보조 부위의 필요 시간은 24 + 4 × 1.5 = 30시간 (가슴은 36시간)', () => {
-    const at24 = muscleRecovery([pressOnly('2026-12-08')], withSecondary(), new Date('2026-12-09T10:00:00.000Z'))
-    expect(at24.find((r) => r.muscle === '삼두')?.percent).toBe(80) // 24/30
-    expect(at24.find((r) => r.muscle === '가슴')?.percent).toBe(67) // 24/36
+  it('muscleRecovery: 보조 부위의 필요 시간은 24 + 4 × 1.5 = 30시간 (가슴은 36시간) — 28시간 뒤 삼두는 회복됨(93%), 가슴은 회복 중(78%)', () => {
+    const at28 = muscleRecovery([pressOnly('2026-12-08')], withSecondary(), new Date('2026-12-09T14:00:00.000Z'))
+    expect(at28).toEqual([{ muscle: '가슴', stage: 'recovering' }, { muscle: '삼두', stage: 'recovered' }])
   })
 
   it('auto 목표는 보조 0.5로 다시 센다 — ⓪d 전에 저장된 auto 3도 다시 저장하지 않고 1.5로 읽는다', () => {

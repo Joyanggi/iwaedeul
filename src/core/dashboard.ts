@@ -86,16 +86,15 @@ export interface MuscleBar {
   weight: number
   /** 이번 주 노출 세션 수 */
   exposures: number
-  /** 루틴이 이 부위를 제공하는 정규 Day 수 (최대 2로 캡) — 기대 빈도 */
+  /** 루틴이 이 부위를 제공하는 정규 Day 수 (최대 2로 캡). 미달 판정은 하지 않는다 — 볼륨이 같으면 빈도는 근비대를 바꾸지 않는다 (v2.9 ⓪d) */
   expectedExposures: number
-  /** 기대 빈도에 미달 + 판단할 만큼 주가 진행됨 */
-  underFrequency: boolean
 }
 
 /**
  * 부위별 기대 빈도는 **루틴이 그 부위를 몇 개 Day에서 제공하는지**로 구한다.
  * 부위 이름을 하드코딩하지 않기 위한 것 (§3: v2.5+ 루틴이 부위를 추가할 수 있다).
- * 2회 이상 제공하면 주 2회 노출을 기대한다 (§7: 볼륨을 맞춰도 주 2회 > 주 1회).
+ * 정보로만 낸다. 옛 §7의 "볼륨을 맞춰도 주 2회 > 주 1회"는 뒤의 메타분석이 뒤집었다 — 볼륨을 맞추면 빈도는
+ * 근비대에 의미 있는 차이를 내지 않는다(Schoenfeld·Grgic·Krieger 2019 J Sports Sci 37:1286). 그래서 '빈도 미달' 경고는 v2.9 ⓪d에서 지웠다.
  */
 export function expectedExposures(routine: RoutineTemplate, muscle: MuscleKey): number {
   // 자리(recordDayIdOf)로 센다 — 주차형은 같은 자리가 주차마다 반복된다. 일반 루틴은 Day 수와 같다 (WK1)
@@ -109,25 +108,16 @@ export function muscleBars(
   today: string,
 ): { bars: MuscleBar[]; sessionCount: number } {
   const week = weeklyVolume(sessions, routine, today)
-  // 주가 최소 목표(주 3회)에 도달하기 전에는 빈도 미달을 경고하지 않는다.
-  // 월요일에 모든 부위가 "0x 주의"로 빨갛게 뜨면 정보가 아니라 소음이다.
-  const judgeable = week.sessionCount >= routine.rules.deloadMinSessionsPerWeek
-
   const resolved = resolveMuscleTargets(routine) // auto 목표는 보조 부위 0.5로 다시 센 값 (v2.9 ⓪d)
   const bars = Object.entries(routine.muscleTargets)
-    .map(([muscle, target]) => {
-      const exposures = week.exposures[muscle] ?? 0
-      const expected = expectedExposures(routine, muscle)
-      return {
-        muscle,
-        performed: week.sets[muscle] ?? 0,
-        target: resolved[muscle]?.target ?? target.target,
-        weight: target.weight,
-        exposures,
-        expectedExposures: expected,
-        underFrequency: judgeable && expected >= 2 && exposures < 2,
-      }
-    })
+    .map(([muscle, target]) => ({
+      muscle,
+      performed: week.sets[muscle] ?? 0,
+      target: resolved[muscle]?.target ?? target.target,
+      weight: target.weight,
+      exposures: week.exposures[muscle] ?? 0,
+      expectedExposures: expectedExposures(routine, muscle),
+    }))
     // 우선순위(가중치) 순 정렬 (§5.1)
     .sort((a, b) => b.weight - a.weight)
 
