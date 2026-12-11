@@ -62,7 +62,6 @@ public final class WorkoutDeviceModule: Module {
         content.title = "휴식 끝"
         content.body = title
         content.sound = .default
-        if let mascot = self.restMascotAttachment() { content.attachments = [mascot] }
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, remaining), repeats: false)
         center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger)) { error in
           promise.resolve(error == nil)
@@ -237,14 +236,6 @@ public final class WorkoutDeviceModule: Module {
       controller.delegate = delegate
       presenter.present(controller, animated: true)
     }.runOnQueue(.main)
-  }
-
-  /// 알림 첨부는 파일을 시스템 저장소로 옮겨 가므로 번들 원본 대신 임시 사본을 건넨다. 실패하면 그림 없이 보낸다
-  private func restMascotAttachment() -> UNNotificationAttachment? {
-    guard let source = Bundle.main.url(forResource: "RestMascot", withExtension: "png") else { return nil }
-    let copy = FileManager.default.temporaryDirectory.appendingPathComponent("rest-mascot-\(UUID().uuidString).png")
-    guard (try? FileManager.default.copyItem(at: source, to: copy)) != nil else { return nil }
-    return try? UNNotificationAttachment(identifier: "mascot", url: copy, options: nil)
   }
 
   private var canWriteWorkouts: Bool {
