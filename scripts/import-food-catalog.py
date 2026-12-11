@@ -68,6 +68,9 @@ PRODUCT_ALIASES = {
     "테이크핏": ("takefit",),
     "마이밀": ("mymeal",),
     "파스퇴르": ("pasteur",),
+    "곰곰": ("쿠팡", "coupang"),
+    "노브랜드": ("이마트", "emart"),
+    "피코크": ("이마트", "emart"),
 }
 
 BRAND_OWNERS = {
@@ -195,6 +198,8 @@ def official_entries(path, existing_ids):
         if not name or not item["sourceUrl"].startswith("https://") or not item["checkedAt"]:
             raise ValueError(f"official row needs a name, https source and check date: {code}")
         nutrients = [item[key] for key in ("kcal", "proteinG", "carbsG", "fatG")]
+        if nutrients[0] is None:
+            raise ValueError(f"official row needs kcal: {code}")
         if any(value is not None and value < 0 for value in nutrients) or item["unit"] not in ("g", "mL") or item["basis"] <= 0:
             raise ValueError(f"official row has an invalid number: {code}")
         kcal, protein, carbs, fat = nutrients

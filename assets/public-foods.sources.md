@@ -17,6 +17,6 @@
    - 마이프로틴 코리아(myprotein.co.kr) 제품 페이지의 한글 영양정보 표. 맛마다 `?variation=`으로 열어 그 맛의 100g 기준 값을 옮겼고, 1회 제공량은 `serving`에 둔다. 영문 표만 있거나 다른 맛 기준이라는 안내가 붙은 페이지, 열량이 1회분 칸으로 읽혀 검산이 맞지 않은 행은 넣지 않았다.
    - 써브웨이 코리아(subway.co.kr) 메뉴 페이지의 영양성분표. 열량·단백질만 공개하므로 탄수화물·지방은 미입력이고 기준량은 표시된 중량(g) 한 개분이다. 하프/레귤러 수프는 나눠 넣었고 (F)/(S) 표기가 모호한 두 메뉴는 뺐다.
 
-`python3 scripts/select-brand-foods.py --output 브랜드.json 가공식품.csv` 다음에 `python3 scripts/import-food-catalog.py --base assets/public-foods-2026-12-packaged.db --official assets/public-foods-official.json --output assets/public-foods-2026-12-brands.db 브랜드.json`으로 만든다. 기준 DB `public-foods-2026-12-packaged.db`는 이 커밋에서 레포에서 지웠으므로 직전 커밋(`git show <직전 커밋>:assets/public-foods-2026-12-packaged.db`)에서 꺼낸다.
+`python3 scripts/select-brand-foods.py --output 브랜드.json 가공식품.csv` 다음에 `python3 scripts/import-food-catalog.py --base assets/public-foods-2026-12-packaged.db --official assets/public-foods-official.json --output assets/public-foods-2026-12-brands.db 브랜드.json`으로 만든다. 기준 DB `public-foods-2026-12-packaged.db`는 이 커밋에서 레포에서 지웠으므로 커밋 `d10ed7e`(`git show d10ed7e:assets/public-foods-2026-12-packaged.db`)에서 꺼낸다.
 
 **못 구한 곳.** 옵티멈 뉴트리션 코리아는 공식몰이 자동 접속을 막고(HTTP 429, 봇 차단) 제품 JSON에 영양표가 없다. 신타·다이마타이즈·머슬팜·퀘스트 등 다른 수입 보충제는 국내 정식 수입사의 공식 한글 표시사항 페이지가 없어 해외 판본만 있었다(해외판은 국내 표시와 다를 수 있어 넣지 않음). 아임닭·칼로바이·랩노쉬 공식몰은 영양표가 이미지이거나 스크립트로만 열린다. 한솥·샐러디·쉐이크쉑은 공식 표에 중량이 없거나 접속이 막혀 넣지 못했다.
