@@ -25,7 +25,7 @@ function openCatalog() {
             }
           }
         })
-        await removeOldCatalogs()
+        void removeOldCatalogs() // 첫 검색을 기다리게 하지 않는다. 안에서 실패를 삼키므로 거부되지 않는다.
         return db
       } catch (error) {
         await db.closeAsync()
