@@ -57,10 +57,10 @@ export function HabitRemindersPanel() {
     <Panel style={{ padding: 0, gap: 0 }}>
       <ListRow icon="strength" title="운동 복귀 알림" description="운동 기록이 비어 있으면 한 번 알려드려요."
         control={<Switch accessibilityLabel="운동 복귀 알림" value={Boolean(preferences.workoutSince)}
-          disabled={busy} onValueChange={(enabled) => { void change('workoutSince', enabled) }} trackColor={{ true: t.colors.accent }} />} />
+          disabled={busy} onValueChange={(enabled) => { void change('workoutSince', enabled) }} trackColor={{ true: t.colors.accent.fill }} />} />
       <ListRow icon="food" title="식단 기록 알림" description="오늘 식단을 기록하면 건너뛰어요." divider={false}
         control={<Switch accessibilityLabel="식단 기록 알림" value={preferences.diet}
-          disabled={busy} onValueChange={(enabled) => { void change('diet', enabled) }} trackColor={{ true: t.colors.accent }} />} />
+          disabled={busy} onValueChange={(enabled) => { void change('diet', enabled) }} trackColor={{ true: t.colors.accent.fill }} />} />
     </Panel>
     {(preferences.workoutSince || preferences.diet) && <Panel>
       {preferences.workoutSince && <>

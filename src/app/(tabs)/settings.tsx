@@ -33,7 +33,7 @@ export default function SettingsScreen() {
 
   const toggle = (label: string, value: boolean, onValueChange: (next: boolean) => void, divider = true) => (
     <ListRow title={label} divider={divider} control={<Switch accessibilityLabel={label}
-      value={value} onValueChange={onValueChange} trackColor={{ true: t.colors.accent }} />} />
+      value={value} onValueChange={onValueChange} trackColor={{ true: t.colors.accent.fill }} />} />
   )
 
   return <Screen title="설정">

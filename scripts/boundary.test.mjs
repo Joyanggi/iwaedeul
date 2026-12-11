@@ -13,7 +13,6 @@ describe('boundary: import 허용 목록', () => {
     ['../platform/secureToken', 1],
     ['expo-sqlite', 1],
     ['dexie', 1],
-    ['@astryxdesign/core', 1],
     ['../data/x.ts', 1],
     ['./derive', 0],
     ['../data/exercises.json', 0],

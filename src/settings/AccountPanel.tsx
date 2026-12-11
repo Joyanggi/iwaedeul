@@ -22,7 +22,7 @@ export function AccountPanel() {
     {status.kind === 'signedOut' && <>
       <Button title="Google로 로그인" variant="secondary" disabled={busy} onPress={() => { void authenticateWithGoogle() }}
         leading={<Image source={googleMark} accessible={false} style={{ width: t.space[5], height: t.space[5] }} />} />
-      {busy && <ActivityIndicator color={t.colors.accent} accessibilityLabel="로그인 확인 중" />}
+      {busy && <ActivityIndicator color={t.colors.accent.fill} accessibilityLabel="로그인 확인 중" />}
       {status.message && <Text tone="error" accessibilityLiveRegion="polite">{status.message}</Text>}
       <Text variant="caption1" tone="secondary">서버 기록은 앱 운영자가 볼 수 있어요.</Text>
     </>}
@@ -50,7 +50,7 @@ export function AccountPanel() {
       </View>
       <Divider />
       <View style={{ flexDirection: 'row', gap: t.space[2], alignItems: 'center' }}>
-        {(phase === 'checking' || phase === 'uploading') && <ActivityIndicator color={t.colors.accent} />}
+        {(phase === 'checking' || phase === 'uploading') && <ActivityIndicator color={t.colors.accent.fill} />}
         <Text variant="footnote" tone={phase === 'error' ? 'error' : 'secondary'} style={{ flex: 1 }} accessibilityLiveRegion="polite">{status.message}</Text>
       </View>
       {status.deletes === undefined ? (

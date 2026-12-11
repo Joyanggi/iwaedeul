@@ -1,7 +1,6 @@
-// Node에서도 읽을 수 있는 팔레트에서 두 테마의 대비를 검사한다.
+// tokens.ts의 두 테마 대비를 잰다(PLAN v2.9 3.1 대비 표). v2.1 VV6·v2.8 GR2·GR6 검사는 새 이름으로 옮겨 그대로 둔다.
 import { describe, expect, it } from 'vitest'
-import { colors } from './palette.generated'
-import { colorsIOS } from './palette.ios'
+import { colors } from './tokens'
 
 type Rgb = [number, number, number]
 const parse = (hex: string): { rgb: Rgb; a: number } => {
@@ -24,54 +23,122 @@ const ratio = (a: Rgb, b: Rgb) => {
   return (hi + 0.05) / (lo + 0.05)
 }
 const solid = (hex: string): Rgb => parse(hex).rgb
+const hue = (hex: string) => {
+  const [r, g, b] = solid(hex).map((v) => v / 255)
+  const max = Math.max(r, g, b)
+  const d = max - Math.min(r, g, b)
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  return (h * 60 + 360) % 360
+}
 const STATUS = ['info', 'success', 'warning', 'error'] as const
+type Role = { fill: string; text: string; soft: string }
 
-describe('palette: 다크 면 구분 (VV6)', () => {
-  const d = colors.dark
-  it('① 다크 bgCard vs bgBody ≥ 1.1', () => expect(ratio(solid(d.bgCard), solid(d.bgBody))).toBeGreaterThanOrEqual(1.1))
-  it('② 다크 fillNeutral vs bgCard ≥ 1.5', () => expect(ratio(over(d.fillNeutral, d.bgCard), solid(d.bgCard))).toBeGreaterThanOrEqual(1.5))
-  it('③ 다크 border vs bgCard ≥ 1.5', () => expect(ratio(over(d.border, d.bgCard), solid(d.bgCard))).toBeGreaterThanOrEqual(1.5))
-  it('④ 다크 border는 fillNeutral과 다른 값이다', () => expect(d.border).not.toBe(d.fillNeutral))
+/** { fill, text, soft }를 가진 모든 역할 — 반복문으로 찾아 새 역할이 검사에서 빠지지 않는다(별칭 error는 danger와 같은 객체라 한 번만) */
+function roles(node: object, path = ''): [string, Role][] {
+  const seen = new Set<object>()
+  const walk = (n: object, p: string): [string, Role][] => {
+    if (seen.has(n)) return []
+    seen.add(n)
+    if ('fill' in n && 'text' in n && 'soft' in n) return [[p, n as Role]]
+    return Object.entries(n).flatMap(([k, v]) => (v && typeof v === 'object' && !Array.isArray(v) ? walk(v, p ? `${p}.${k}` : k) : []))
+  }
+  return walk(node, path)
+}
+/** 키 경로 목록(배열은 칸까지) */
+const shape = (n: unknown, p = ''): string[] =>
+  n && typeof n === 'object' ? Object.entries(n).flatMap(([k, v]) => [`${p}${k}`, ...shape(v, `${p}${k}.`)]).sort() : []
+
+describe('tokens: 두 테마의 모양', () => {
+  it('라이트에 있는 키 경로는 다크에도 있고 그 반대도 같다(재귀 비교)', () => {
+    expect(shape(colors.dark)).toEqual(shape(colors.light))
+  })
+  it('역할 찾기가 3.1의 역할을 모두 찾는다(헛도는 반복문 막이)', () => {
+    expect(roles(colors.light).map(([name]) => name)).toEqual([
+      'accent', 'success', 'streak', 'warning', 'danger',
+      'part.chest', 'part.back', 'part.shoulders', 'part.arms', 'part.legs', 'part.core', 'part.cardio',
+      'macro.carb', 'macro.protein', 'macro.fat',
+    ])
+  })
+  it('옛 이름은 새 값의 별칭이다(textAccent·accentMuted·error·muted·onMuted)', () => {
+    for (const c of [colors.light, colors.dark]) {
+      expect(c.textAccent).toBe(c.accent.text)
+      expect(c.accentMuted).toBe(c.accent.soft)
+      expect(c.error).toBe(c.danger)
+      for (const s of [c.success, c.warning, c.danger]) expect([s.muted, s.onMuted]).toEqual([s.soft, s.text])
+    }
+  })
 })
 
-describe.each(['light', 'dark'] as const)('palette: %s 글자 대비 (VV6)', (mode) => {
+describe('palette: 다크 면 구분 (VV6 → v2.9 화면 값)', () => {
+  const d = colors.dark
+  it('① 다크 bgCard vs bgBody ≥ 1.1', () => expect(ratio(solid(d.bgCard), solid(d.bgBody))).toBeGreaterThanOrEqual(1.1))
+  // v2.9 3.1: 옛 검사는 Astryx 생성값을 쟀고 하한 1.5였다. 화면에 나오는 값을 재도록 옮기며 1.25로(PLAN v2.9 3.1)
+  it('② 다크 fillNeutral vs bgCard ≥ 1.25', () => expect(ratio(over(d.fillNeutral, d.bgCard), solid(d.bgCard))).toBeGreaterThanOrEqual(1.25))
+  it('③ 다크 border vs bgCard ≥ 1.25', () => expect(ratio(over(d.border, d.bgCard), solid(d.bgCard))).toBeGreaterThanOrEqual(1.25))
+  it('④ 다크 border는 fillNeutral과 다른 값이다', () => expect(d.border).not.toBe(d.fillNeutral))
+  it('⑤ 다크 bgSurface vs bgCard ≥ 1.15', () => expect(ratio(solid(d.bgSurface), solid(d.bgCard))).toBeGreaterThanOrEqual(1.15))
+})
+
+describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode) => {
   const c = colors[mode]
+  const card = (hex: string) => over(hex, c.bgCard)
+  const all = roles(c)
+  const SURFACES = { bgCard: card(c.bgCard), bgBody: solid(c.bgBody), bgSurface: card(c.bgSurface), fillNeutral: card(c.fillNeutral), 'accent.soft': card(c.accent.soft) }
+
   it('textPrimary vs bgCard·bgBody ≥ 7', () => {
     expect(ratio(solid(c.textPrimary), solid(c.bgCard))).toBeGreaterThanOrEqual(7)
     expect(ratio(solid(c.textPrimary), solid(c.bgBody))).toBeGreaterThanOrEqual(7)
   })
-  it('textSecondary vs bgCard·bgBody ≥ 4.5', () => {
-    expect(ratio(solid(c.textSecondary), solid(c.bgCard))).toBeGreaterThanOrEqual(4.5)
-    expect(ratio(solid(c.textSecondary), solid(c.bgBody))).toBeGreaterThanOrEqual(4.5)
+  it.each(Object.keys(SURFACES))('모든 글자 역할(textPrimary·textSecondary·역할 text) vs %s ≥ 4.5', (surface) => {
+    const inks: [string, string][] = [['textPrimary', c.textPrimary], ['textSecondary', c.textSecondary], ...all.map(([n, r]): [string, string] => [`${n}.text`, r.text])]
+    const low = inks.filter(([, ink]) => ratio(solid(ink), SURFACES[surface as keyof typeof SURFACES]) < 4.5).map(([n]) => n)
+    expect(low).toEqual([])
   })
-  it('onAccent vs accent ≥ 4.5', () => expect(ratio(solid(c.onAccent), solid(c.accent))).toBeGreaterThanOrEqual(4.5))
-  it('textAccent vs bgCard ≥ 4.5', () => expect(ratio(solid(c.textAccent), solid(c.bgCard))).toBeGreaterThanOrEqual(4.5))
-  it.each(STATUS)('상태 %s: onMuted vs (muted를 bgCard에 합성) ≥ 4.5', (s) => {
-    expect(ratio(solid(c[s].onMuted), over(c[s].muted, c.bgCard))).toBeGreaterThanOrEqual(4.5)
+  it('모든 역할의 text vs 자기 soft(카드 위) ≥ 4.5', () => {
+    expect(all.filter(([, r]) => ratio(solid(r.text), card(r.soft)) < 4.5).map(([n]) => n)).toEqual([])
   })
-  it('textPrimary vs fillNeutral(카드에 합성) ≥ 4.5', () => {
-    expect(ratio(solid(c.textPrimary), over(c.fillNeutral, c.bgCard))).toBeGreaterThanOrEqual(4.5)
+  it('success.text vs streak.soft(카드 위) ≥ 4.5 — 새 기록 칩의 "+2.5"', () => {
+    expect(ratio(solid(c.success.text), card(c.streak.soft))).toBeGreaterThanOrEqual(4.5)
   })
-})
-
-
-describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 가독성', (mode) => {
-  const c = colorsIOS[mode]
-  it.each(['bgCard', 'bgBody', 'bgSurface', 'fillNeutral', 'accentMuted'] as const)('%s에서 본문·보조·강조 글 ≥ 4.5', (surface) => {
-    for (const ink of [c.textPrimary, c.textSecondary, c.textAccent]) {
-      expect(ratio(solid(ink), solid(c[surface]))).toBeGreaterThanOrEqual(4.5)
+  it('onAccent vs accent.fill ≥ 4.5 (강조 버튼과 선택 날짜의 글자)', () => {
+    expect(ratio(solid(c.onAccent), solid(c.accent.fill))).toBeGreaterThanOrEqual(4.5)
+  })
+  it('비활성 버튼 글자(textDisabled) vs fillNeutral·bgCard ≥ 4.5', () => {
+    expect(ratio(solid(c.textDisabled), card(c.fillNeutral))).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(solid(c.textDisabled), solid(c.bgCard))).toBeGreaterThanOrEqual(4.5)
+  })
+  it('입력칸 테두리(borderEmphasized) vs bgSurface·fillNeutral ≥ 3', () => {
+    expect(ratio(solid(c.borderEmphasized), card(c.bgSurface))).toBeGreaterThanOrEqual(3)
+    expect(ratio(solid(c.borderEmphasized), card(c.fillNeutral))).toBeGreaterThanOrEqual(3)
+  })
+  it('모든 역할의 fill vs bgCard ≥ 3 (그래픽, WCAG 1.4.11)', () => {
+    expect(all.filter(([, r]) => ratio(solid(r.fill), solid(c.bgCard)) < 3).map(([n]) => n)).toEqual([])
+  })
+  // 3이 아니라 2.5: 막대·점·고리는 같은 값을 글자로 같이 둔다(PLAN v2.9 3.1 "막대 하한", 결정 21)
+  it('막대·점·고리 채움(모든 fill) vs 막대 바탕 bgSurface ≥ 2.5', () => {
+    expect(all.filter(([, r]) => ratio(solid(r.fill), card(c.bgSurface)) < 2.5).map(([n]) => n)).toEqual([])
+  })
+  it('chart.past = accent.fill을 bgCard 위에 42% 섞은 값', () => {
+    const a = solid(c.accent.fill)
+    const b = solid(c.bgCard)
+    const mixed = [0, 1, 2].map((i) => Math.round(a[i] * 0.42 + b[i] * 0.58))
+    expect(solid(c.chart.past)).toEqual(mixed)
+  })
+  it('부위 6색끼리 색상환 거리 ≥ 30°(색약 대비는 이름을 같이 써서 지킨다)', () => {
+    const p = c.part
+    const hues = [p.chest, p.back, p.shoulders, p.arms, p.legs, p.core].map((r) => hue(r.fill))
+    for (let i = 0; i < hues.length; i++) for (let j = i + 1; j < hues.length; j++) {
+      const d = Math.abs(hues[i] - hues[j])
+      expect(Math.min(d, 360 - d)).toBeGreaterThanOrEqual(30)
     }
   })
 
-  it('강조 버튼과 선택 날짜의 글자 ≥ 4.5', () => {
-    expect(ratio(solid(c.onAccent), solid(c.accent))).toBeGreaterThanOrEqual(4.5)
+  // 옛 VV6 검사(새 이름으로 옮김): 강조 글 textAccent = accent.text, accentMuted = accent.soft — 위 표가 이미 재지만 이름을 남긴다
+  it.each(['bgCard', 'bgBody', 'bgSurface', 'fillNeutral', 'accentMuted'] as const)('%s에서 본문·보조·강조 글 ≥ 4.5', (surface) => {
+    for (const ink of [c.textPrimary, c.textSecondary, c.textAccent]) {
+      expect(ratio(solid(ink), card(c[surface]))).toBeGreaterThanOrEqual(4.5)
+    }
   })
-
-  it('비활성 버튼 글자 ≥ 4.5 및 입력칸 테두리 ≥ 3', () => {
-    expect(ratio(solid(c.textDisabled), solid(c.fillNeutral))).toBeGreaterThanOrEqual(4.5)
-    expect(ratio(solid(c.borderEmphasized), solid(c.bgSurface))).toBeGreaterThanOrEqual(3)
-  })
-
   it.each(STATUS)('상태색 %s는 배경 및 자신의 옅은 면에서 ≥ 4.5', (status) => {
     for (const surface of [c.bgBody, c.bgCard]) {
       expect(ratio(solid(c[status].text), solid(surface))).toBeGreaterThanOrEqual(4.5)
@@ -82,7 +149,7 @@ describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 가독성', (mode) 
 
 // PLAN v2.8 GR2: 회복 지도 색 — 라이트·다크 값이 같아도 각각 잰다(R12)
 describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 회복 지도 색 (v2.8 GR2)', (mode) => {
-  const c = colorsIOS[mode]
+  const c = colors[mode]
   // 라이트 하한 1.15: 몸 색을 #C4C8D1로 어둡게 한 B1 그림(2026-12-10)에서 1단계 청록은 밝기 대신 채도 차이와
   // 조각의 그늘·틈으로 갈린다. 다크는 그대로 1.3
   const floor = mode === 'light' ? 1.15 : 1.3
@@ -102,7 +169,7 @@ describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 회복 지도 색 (
 
 // PLAN v2.8 GR6: 메달 색 — 라이트·다크 각각 잰다(R12). 가운데 그림(각인)은 금속·잠금 면 위에 그려진다
 describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 메달 색 (v2.8 GR6)', (mode) => {
-  const m = colorsIOS[mode].medal
+  const m = colors[mode].medal
   it.each(['bronze', 'silver', 'gold', 'locked'] as const)('각인(ink)이 %s 면에서 읽힌다(≥ 4.5)', (face) => {
     expect(ratio(solid(m.ink), solid(m[face]))).toBeGreaterThanOrEqual(4.5)
   })
@@ -110,6 +177,6 @@ describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 메달 색 (v2.8 GR
     expect(ratio(solid(m.silver), solid(m.locked))).toBeGreaterThanOrEqual(1.5)
   })
   it('잠금 면이 카드(bgCard)에서 떨어진다(≥ 1.5, 리본·빛이 없어 면 색이 윤곽을 맡는다)', () => {
-    expect(ratio(solid(m.locked), solid(colorsIOS[mode].bgCard))).toBeGreaterThanOrEqual(1.5)
+    expect(ratio(solid(m.locked), solid(colors[mode].bgCard))).toBeGreaterThanOrEqual(1.5)
   })
 })

@@ -498,7 +498,7 @@ export default function WorkoutScreen() {
       unstable_headerRightItems: !editing ? () => [
         ...(workSetCount > 0 ? [{ type: 'button' as const, label: '휴식 직접 시작', icon: { type: 'sfSymbol' as const, name: 'timer' as const }, onPress: () => setRestOpen(true) },
           { type: 'spacing' as const, spacing: 8 }] : []),
-        { type: 'button' as const, label: '마치기', variant: 'prominent' as const, tintColor: t.colors.accent, onPress: () => setFinishing(true) },
+        { type: 'button' as const, label: '마치기', variant: 'prominent' as const, tintColor: t.colors.accent.fill, onPress: () => setFinishing(true) },
         // 지난 기록은 Planfit처럼 공유 카드로 내보낼 수 있다
       ] : () => [{ type: 'button' as const, label: '이 운동 공유', icon: { type: 'sfSymbol' as const, name: 'square.and.arrow.up' as const }, onPress: () => setSharing(true) }],
     }} />

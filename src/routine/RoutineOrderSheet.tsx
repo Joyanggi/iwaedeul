@@ -135,7 +135,7 @@ export function RoutineOrderSheet({ exercises, label, save, close }: {
                 <View pointerEvents="none"><Icon name="grip" /></View>
               </View>
               {atTarget && <View pointerEvents="none" style={{
-                position: 'absolute', start: 0, end: 0, height: t.space[0.5], backgroundColor: t.colors.accent,
+                position: 'absolute', start: 0, end: 0, height: t.space[0.5], backgroundColor: t.colors.accent.fill,
                 ...(marker.from < index ? { bottom: 0 } : { top: 0 }),
               }} />}
             </View>
@@ -145,7 +145,7 @@ export function RoutineOrderSheet({ exercises, label, save, close }: {
           style={{
             position: 'absolute', start: t.space[5], end: t.space[5], top: 0, minHeight: MIN_TOUCH,
             transform: [{ translateY: overlayY }], backgroundColor: t.colors.accentMuted,
-            borderRadius: t.radius.element, borderWidth: StyleSheet.hairlineWidth, borderColor: t.colors.accent,
+            borderRadius: t.radius.element, borderWidth: StyleSheet.hairlineWidth, borderColor: t.colors.accent.fill,
             paddingHorizontal: t.space[3], paddingVertical: t.space[2], flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[3],
           }}>
           <Text strong tone="accent" style={{ flex: 1 }}>{label(lifted)}</Text>

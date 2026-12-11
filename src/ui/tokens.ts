@@ -1,0 +1,164 @@
+// 테마 값 — 손으로 적는다(PLAN v2.9 3절, Astryx 생성물을 걷어냈다). 화면은 역할 이름만 쓴다.
+// 대비 하한은 palette.test.ts가 두 테마 모두 잰다. 값을 바꾸면 R12(다크 면·경계)를 실기기로 본다.
+
+/** 한 색 = 그래픽(fill)·그 색 글자(text)·옅은 바탕(soft, 위 글자는 text) */
+const role = (fill: string, text: string, soft: string) => ({ fill, text, soft })
+/** 상태색. muted·onMuted는 옛 이름의 별칭 — 화면을 고치는 PR(②~⑧)에서 soft·text로 옮기고 ⑨에서 지운다 */
+const status = (fill: string, text: string, soft: string) => ({ ...role(fill, text, soft), muted: soft, onMuted: text })
+
+const lightAccent = role('#2763EE', '#1F55D6', '#E6EEFF')
+const lightDanger = status('#E5484D', '#BE2A2F', '#FDECEC')
+
+const light = {
+  bgBody: '#F2F4F8',
+  bgCard: '#FFFFFF',
+  bgSurface: '#EBEEF4',
+  fillNeutral: '#EBEEF4',
+  border: '#E3E6ED',
+  borderEmphasized: '#767C88',
+  cardEdge: '#00000000',
+  textPrimary: '#14161B',
+  textSecondary: '#5A5F6B',
+  textDisabled: '#646975',
+  overlayPressed: '#00000012',
+  scrim: '#00000052',
+  accent: lightAccent,
+  onAccent: '#FFFFFF',
+  // 옛 이름 별칭(②~⑧에서 accent.text·accent.soft로 옮긴다)
+  textAccent: lightAccent.text,
+  accentMuted: lightAccent.soft,
+  success: status('#12A155', '#0E7A42', '#E2F6EA'),
+  streak: role('#F25A12', '#BF3F06', '#FFEEE4'),
+  warning: status('#C27C00', '#8A5800', '#FFF4D6'),
+  danger: lightDanger,
+  error: lightDanger,
+  // PR ②에서 지운다(PLAN v2.9 3.1 "지우는 것") — 쓰는 부품을 바꾸기 전까지 v2.8 값 그대로
+  info: { text: '#0067CE', muted: '#B9D7FF', onMuted: '#003978' },
+  borderAccent: '#B8CFF5',
+  accessoryTint: '#1E66E01F',
+  part: {
+    chest: role('#EE4F78', '#BD2652', '#FDE8EE'),
+    back: role('#7B5CF0', '#5F3FD6', '#EFEAFE'),
+    shoulders: role('#DB7200', '#9E5500', '#FEF1E2'),
+    arms: role('#0E9DAB', '#0A7782', '#E0F6F8'),
+    legs: role('#3E9F2F', '#2B7A20', '#E8F6E4'),
+    core: role('#D14BB8', '#A62F8D', '#FBE9F7'),
+    cardio: role('#2B8FE0', '#1769B0', '#E5F2FE'),
+  },
+  macro: {
+    carb: role('#C28A00', '#855E00', '#FEF6DA'),
+    protein: role('#EA5A38', '#BD3C1F', '#FDEBE6'),
+    fat: role('#14A37C', '#0F7659', '#E1F6EF'),
+  },
+  // past = accent.fill을 bgCard 위에 42% 섞은 값(palette.test.ts가 다시 계산해 맞춘다)
+  chart: { past: '#A4BDF8' },
+  // 근육 볼륨 지도: 회색 몸 + 노랑→빨강 열 색(밝기도 함께 내려가 색약에서도 순서가 보인다).
+  // 몸은 카드(bgSurface)에서 떨어지도록 한 단계 어둡게(근육 지도 그림 교체 B1, 2026-12-10)
+  muscleBase: '#C4C8D1',
+  heat: ['#FFC94D', '#FF9636', '#F25A2B', '#C81E3A'],
+  // 근육 회복 지도(PLAN v2.8 GR2): 볼륨 열 색과 다른 청록→남보라 계열. 진할수록 덜 회복됐고, 밝기도 내려가 순서가 보인다
+  recovery: ['#5CCDB9', '#2A8FB0', '#4A3FA6'],
+  // 메달(PLAN v2.8 GR6): 면 PNG에 칠하는 금속·잠금 색, 가운데 그림(각인) 색, 종류별 리본 색.
+  // 잠금은 은보다 어두운 회색 — 옅게 하면 흰 카드에서 윤곽이 사라진다(리본·빛이 없어서)
+  medal: { bronze: '#C98A5A', silver: '#A9B2BF', gold: '#E8B93E', locked: '#8A8E97', ink: '#2A2118' },
+  ribbon: { workouts: '#2F6FE0', streak: '#E8572A', prs: '#8A4FD8', muscle: '#1E9C86' },
+}
+
+const darkAccent = role('#2763EE', '#8CB2FF', '#2763EE38')
+const darkDanger = status('#FF5D61', '#FF9A9C', '#FF5D612E')
+
+const dark: typeof light = {
+  bgBody: '#0E0F13',
+  bgCard: '#1A1B21',
+  bgSurface: '#26282F',
+  fillNeutral: '#2E3039',
+  border: '#2C2E37',
+  borderEmphasized: '#7C818E',
+  cardEdge: '#FFFFFF0F',
+  textPrimary: '#F4F5F8',
+  textSecondary: '#A3A7B3',
+  textDisabled: '#979BA8',
+  overlayPressed: '#FFFFFF14',
+  scrim: '#0000008C',
+  accent: darkAccent,
+  onAccent: '#FFFFFF',
+  textAccent: darkAccent.text,
+  accentMuted: darkAccent.soft,
+  success: status('#2FC46F', '#6FDB9C', '#2FC46F2E'),
+  streak: role('#FF7A3D', '#FFA57A', '#FF7A3D2E'),
+  warning: status('#F2B124', '#FFD36B', '#F2B1242E'),
+  danger: darkDanger,
+  error: darkDanger,
+  info: { text: '#A1CAFF', muted: '#88BCFF3D', onMuted: '#A1CAFF' },
+  borderAccent: '#2B4675',
+  accessoryTint: '#7DB0FF29',
+  part: {
+    chest: role('#FF6B92', '#FF9DB7', '#FF6B922E'),
+    back: role('#9378FF', '#BDAEFF', '#9378FF33'),
+    shoulders: role('#FF9A33', '#FFC27F', '#FF9A332E'),
+    arms: role('#23C1CF', '#7FE0E8', '#23C1CF2E'),
+    legs: role('#5FC74E', '#9CE290', '#5FC74E2E'),
+    core: role('#E066C8', '#F2A6E2', '#E066C82E'),
+    cardio: role('#4FAEFF', '#9ACFFF', '#4FAEFF2E'),
+  },
+  macro: {
+    carb: role('#F5C033', '#FFDA73', '#F5C0332E'),
+    protein: role('#FF7454', '#FFA690', '#FF74542E'),
+    fat: role('#2FCB9E', '#7FE6C8', '#2FCB9E2E'),
+  },
+  chart: { past: '#1F3977' },
+  // 근육 볼륨 지도: 회색 몸 + 노랑→빨강 열 색(밝기도 함께 내려가 색약에서도 순서가 보인다)
+  muscleBase: '#D3D4DA',
+  heat: ['#FFC94D', '#FF9636', '#F25A2B', '#C81E3A'],
+  recovery: ['#5CCDB9', '#2A8FB0', '#4A3FA6'],
+  // 메달(PLAN v2.8 GR6): 금속은 어두운 카드에서도 금속으로 읽히게 라이트와 비슷한 밝기, 잠금은 카드와 금속 사이 회색
+  medal: { bronze: '#D19463', silver: '#C3CAD4', gold: '#EDC04A', locked: '#8A8D96', ink: '#231B13' },
+  ribbon: { workouts: '#4A86F0', streak: '#F06A3C', prs: '#9B66E6', muscle: '#2DB39B' },
+}
+
+export const colors = { light, dark }
+
+/** 숫자 키(0~12·0.5·1.5)는 v2.1부터 쓰는 4pt 눈금, 이름 키는 PLAN v2.9 3.2 */
+export const space = {
+  0: 0, 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 7: 28, 8: 32, 9: 36, 10: 40, 11: 44, 12: 48, 0.5: 2, 1.5: 6,
+  screen: 20, gap: 12, section: 24, card: 18,
+} as const
+
+/** inner·element·container·page는 옛 이름(DS1에서 부품이 새 이름으로 옮긴다) */
+export const radius = {
+  inner: 6, element: 14, container: 20, page: 28,
+  hero: 28, card: 22, tile: 16, control: 14, pill: 999,
+} as const
+
+/** caption1·caption2는 옛 이름. title3은 DS1에서 Text가 새 표(19)를 쓸 때 바뀐다 */
+export const type = {
+  largeTitle: 34, title1: 28, title2: 22, title3: 20, body: 17, footnote: 13, caption1: 12, caption2: 11,
+  display: 44, subhead: 15, caption: 12,
+} as const
+
+export const weight = { normal: '400', medium: '500', semibold: '600', bold: '700' } as const
+
+export const duration = { fast: 125, medium: 300 } as const
+
+/** 둥근 글꼴은 숫자와 큰 제목에만(PLAN v2.9 3.3) — iOS 시스템 SF Pro Rounded, 파일을 더하지 않는다 */
+export const font = { rounded: 'ui-rounded' } as const
+
+/** 크기 고정표(PLAN v2.9 3.4) — 보이는 크기. 누름 영역은 theme.ts MIN_TOUCH(44) 이상 */
+export const size = {
+  button: { large: 56, medium: 48, small: 36 },
+  iconButton: 44,
+  setField: { height: 64, radius: 18 },
+  stepGlyph: { field: 20, small: 16 },
+  badge: 28,
+  textField: 48,
+  listRow: 52,
+  weekDay: 44,
+} as const
+
+/** 움직임(PLAN v2.9 3.5). 곡선 EASE_OUT은 react-native가 필요해 motion.ts에 있다 */
+export const motion = {
+  press: { duration: 120, scale: 0.97 },
+  quick: { duration: 200 },
+  settle: { duration: 400, friction: 6, tension: 80 },
+  celebrate: { maxDuration: 1600 },
+} as const

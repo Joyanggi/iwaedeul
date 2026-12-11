@@ -48,7 +48,7 @@ function Chip({ text, label, selected, onPress }: { text: string; label: string;
   const t = useTheme()
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress}
     style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: t.space[3],
-      backgroundColor: selected ? t.colors.accent : t.colors.accentMuted, borderRadius: t.radius.element }}>
+      backgroundColor: selected ? t.colors.accent.fill : t.colors.accentMuted, borderRadius: t.radius.element }}>
     <Text variant="footnote" strong numeric style={{ color: selected ? t.colors.onAccent : t.colors.textAccent }}>{text}</Text>
   </Pressable>
 }
