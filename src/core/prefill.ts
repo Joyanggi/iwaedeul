@@ -365,9 +365,12 @@ export function defaultSetFor(
   const base = shift?.weight ?? ref?.weight ?? prefill.startEstimate ?? 0
   // (B그룹 감각 저하 자동 복귀·회복 힌트는 자극 점수와 함께 v2.9 ⓪b에서 지웠다 — 사람 결정 2026-12-11)
   const weight = mode === 'normal' && !shift ? (prefill.progression?.to ?? base) : base
+  // 증량을 채우면 반복은 상단까지만 — 10%를 넘는 1단위는 repMax + 2 이상에서 오므로 그 횟수를 새 무게에 그대로 두지 않는다 (v2.9 ⓪c)
+  const raised = weight !== base && prefill.lastVerdict?.kind === 'up'
+  const reps = shift?.reps ?? ref?.reps ?? routineExercise.repMin
   return {
     weight,
-    reps: shift?.reps ?? ref?.reps ?? routineExercise.repMin,
+    reps: raised ? Math.min(reps, routineExercise.repMax) : reps,
     done: false,
   }
 }

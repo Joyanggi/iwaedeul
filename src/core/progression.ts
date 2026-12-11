@@ -242,6 +242,8 @@ export function judgeProgression(args: {
 
   let basis: UpBasis
   let steps: 1 | 2 = 1
+  /** 문구에 보일 반복 — 고립은 "지난 두 번 모두"라 두 세션 중 작은 쪽 */
+  let shown = reps
   if (finding) {
     if (!sets.every((s) => s.rir !== undefined && s.rir >= FINDING_MIN_RIR)) return { kind: 'hold', from, reason: { kind: 'finding', record } }
     basis = 'finding'
@@ -257,17 +259,18 @@ export function judgeProgression(args: {
       return { kind: 'hold', from, reason: { kind: 'confirm', reps } }
     }
     basis = 'isolation'
+    shown = reps.map((r, i) => Math.min(r, last.sets[i]?.reps ?? r))
   }
   const one = nextWeightForProgression(from, scale)
-  if (one === null) return { kind: 'up', from, to: null, basis, steps: 1, reps }
+  if (one === null) return { kind: 'up', from, to: null, basis, steps: 1, reps: shown }
   if (!withinStep(from, one)) {
     // 10% 상한이 증량을 영영 막지 않게: 횟수가 repMax + 2까지 쌓이면 1단위. 0kg은 늘 횟수 쌓기(지휘자 결정)
-    if (from !== 0 && allReach(sets, repMax + BIG_STEP_EXTRA_REPS)) return { kind: 'up', from, to: one, basis, steps: 1, reps, bigStep: true }
+    if (from !== 0 && allReach(sets, repMax + BIG_STEP_EXTRA_REPS)) return { kind: 'up', from, to: one, basis, steps: 1, reps: shown, bigStep: true }
     return { kind: 'hold', from, reason: { kind: 'reps-first', reps, from, to: one } }
   }
   const two = steps === 2 ? nextWeightForProgression(one, scale) : null
-  if (two !== null && withinStep(from, two)) return { kind: 'up', from, to: two, basis, steps: 2, reps }
-  return { kind: 'up', from, to: one, basis, steps: 1, reps }
+  if (two !== null && withinStep(from, two)) return { kind: 'up', from, to: two, basis, steps: 2, reps: shown }
+  return { kind: 'up', from, to: one, basis, steps: 1, reps: shown }
 }
 
 const MODE_SUFFIX: Record<SessionMode, string> = {
@@ -321,7 +324,9 @@ export function suggestionText(verdict: Exclude<ProgressionVerdict, { kind: 'hol
     : basis === 'finding' ? `지난번 모든 세트 ${repsText(reps)}, 남은 힘도 ${FINDING_MIN_RIR}회 이상이었어요.`
     : `지난번 모든 세트 ${repsText(reps)} 했어요.`
   if (to === null) return `${record} ${inverse ? '다음엔 보조 없이 해볼까요?' : '기구의 가장 무거운 무게라, 횟수를 1~2회 더 쌓아 보세요'}`
-  return `${record} ${bigStep ? '횟수가 충분히 쌓여서, 한 단계 올려 ' : steps === 2 ? '두 단계 올려 ' : '다음엔 '}${kgText(to, inverse)} 해볼까요?`
+  // 역방향은 보조를 줄이는 게 진전이다 — "올려"가 더 작은 보조 숫자 옆에 오지 않게
+  const verb = inverse ? '줄여' : '올려'
+  return `${record} ${bigStep ? `횟수가 충분히 쌓여서, 한 단계 ${verb} ` : steps === 2 ? `두 단계 ${verb} ` : '다음엔 '}${kgText(to, inverse)} 해볼까요?`
 }
 
 /** 판정 하나의 화면 문구 */

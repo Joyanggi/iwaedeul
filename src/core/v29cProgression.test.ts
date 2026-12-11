@@ -18,7 +18,7 @@ import {
 } from './progression'
 import { isCompoundExercise } from './plans'
 import { routineExerciseOfEntry } from './derive'
-import { buildPrefill } from './prefill'
+import { buildPrefill, defaultSetFor } from './prefill'
 import { buildSession } from './sessionFactory'
 import { stripComments } from './sourceScan'
 import { completedSession, maturedHistory, ROUTINE } from './testFixtures'
@@ -131,6 +131,29 @@ describe('공통 — 10% 상한', () => {
     expect(judge(S(20, [14, 14, 14]), MATURE, { scale: { step: 2.5, inverse: true } })).toMatchObject({ kind: 'up', to: 17.5, bigStep: true })
     // 10% 안이면 bigStep 표시가 없다
     expect(judge(S(60, [14, 14, 14]), MATURE)).not.toHaveProperty('bigStep')
+  })
+  it('고립의 "지난 두 번 모두" 반복은 두 세션 중 작은 쪽이다 — 이번만 14회여도 지난번 12회면 12회', () => {
+    const prev = [{ sets: S(20, [12, 12, 12]), mode: 'normal' as const }, ...MATURE]
+    const v = judge(S(20, [14, 14, 14]), prev, { compound: false })
+    expect(v).toMatchObject({ kind: 'up', to: 22.5, basis: 'isolation', bigStep: true, reps: [12, 12, 12] })
+    expect(verdictText(v!)).toBe('지난 두 번 모두 12회씩 했어요. 횟수가 충분히 쌓여서, 한 단계 올려 22.5kg 해볼까요?')
+  })
+  it('역방향의 단계 문구는 "줄여"다', () => {
+    expect(suggestionText({ kind: 'up', from: 15, to: 12.5, basis: 'compound', steps: 1, reps: [14], bigStep: true }, true)).toBe('지난번 모든 세트 14회씩 했어요. 횟수가 충분히 쌓여서, 한 단계 줄여 보조 12.5kg 해볼까요?')
+    expect(suggestionText({ kind: 'up', from: 30, to: 25, basis: 'novice', steps: 2, reps: [14] }, true)).toBe('지난번 모든 세트 14회씩 했어요. 두 단계 줄여 보조 25kg 해볼까요?')
+  })
+  it('10%를 넘는 1단위를 프리필에 채우면 반복은 repMax까지만 — 20kg × 14회 → 22.5kg × 12회', () => {
+    const base = completedSession({ dayId: 'd1', date: '2026-11-25', fullReps: true, weight: 20 })
+    const key = base.entries[0].recordKey
+    const re = routineExerciseOfEntry(ROUTINE, base.entries[0], 'd1')!
+    const over = re.repMax + 2
+    const last = { ...base, entries: base.entries.map((e) => e.recordKey !== key ? e : { ...e, sets: e.sets.map((x) => ({ ...x, reps: over })) }) }
+    const p = buildPrefill({ sessions: maturedHistory(last), routine: ROUTINE, recordKey: key, routineExercise: re, scales: new Map([[key, { step: 2.5 }]]) })
+    expect(p.lastVerdict).toMatchObject({ kind: 'up', to: 22.5, bigStep: true })
+    expect(defaultSetFor(p, 0, re)).toMatchObject({ weight: 22.5, reps: re.repMax })
+    // 증량이 아닐 때(설정 끔)는 지난 반복 그대로
+    const off = buildPrefill({ sessions: maturedHistory(last), routine: ROUTINE, recordKey: key, routineExercise: re, hints: false })
+    expect(defaultSetFor(off, 0, re)).toMatchObject({ weight: 20, reps: over })
   })
   it('2단위 자르기는 그대로 — 2단위를 원해도 10%를 넘는 1단위는 한 단계만', () => {
     expect(judge(S(20, [14, 14, 14]), P(2))).toMatchObject({ kind: 'up', to: 22.5, steps: 1, basis: 'novice', bigStep: true })
