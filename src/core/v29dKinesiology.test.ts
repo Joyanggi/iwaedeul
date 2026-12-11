@@ -1,12 +1,16 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
+import { strengthTrend } from './analysis'
+import { achievements } from './achievements'
 import { muscleBars } from './dashboard'
-import { weeklyVolume } from './derive'
+import { e1rm, weeklyVolume } from './derive'
+import { detectPrs, E1RM_PR_RULE_SINCE } from './pr'
+import { weightForReps } from './substitute'
 import { muscleRecovery } from './recovery'
 import { deriveMuscleShares, resolveMuscleTargets } from './routineEdit'
 import { suggestNextDay } from './suggestNextDay'
 import { completedSession, ROUTINE } from './testFixtures'
-import { muscleShares, SECONDARY_SET_SHARE, type RoutineExercise, type RoutineTemplate } from './types'
+import { muscleShares, SECONDARY_SET_SHARE, type RoutineExercise, type RoutineTemplate, type Session } from './types'
 
 /**
  * v2.9 ⓪d 운동학 보정 (사람 결정 2026-12-11). 근거 표는 DEV-RECORD-v2.9 "PR ⓪d 운동학 보정".
@@ -76,5 +80,56 @@ describe('⓪d-1 보조 부위는 세트당 0.5 (Pelland 외 2026 fractional)', 
       const supply = Object.values(deriveMuscleShares([ex])).reduce((a, b) => a + b, 0)
       expect(supply).toBe(sets * (1 + SECONDARY_SET_SHARE * extra))
     }))
+  })
+})
+
+const KEY = 'lat-pulldown@d2'
+/** 랫풀다운 세트를 직접 정한 d2 세션(다른 종목은 빈 기록) */
+function pulldown(date: string, sets: { weight: number; reps: number }[]): Session {
+  const base = completedSession({ dayId: 'd2', date, onlyExercises: ['lat-pulldown'] })
+  return { ...base, entries: base.entries.map((e) => ({ ...e, sets: sets.map((x) => ({ ...x, done: true, doneAt: `${date}T09:00:00.000Z` })) })) }
+}
+const e1rmHits = (history: Session[], target: Session) => detectPrs([target, ...history], target).filter((h) => h.recordKey === KEY && h.kind === 'e1rm')
+const BEFORE = '2026-12-10'
+const AFTER = E1RM_PR_RULE_SINCE
+
+describe('⓪d-3 e1RM — 1회는 무게 그대로, 12회 넘는 세트는 신기록·차트 최고 세트에서 뺀다 (Reynolds 외 2006)', () => {
+  it('e1rm: 1회(와 0회)는 무게 그대로, 2회부터 Epley. weightForReps는 그 역', () => {
+    expect([e1rm(100, 1), e1rm(100, 0), e1rm(90, 10)]).toEqual([100, 100, 120])
+    expect([weightForReps(100, 1), weightForReps(120, 10)]).toEqual([100, 90])
+  })
+
+  it('신기록: 규칙 날부터 20회 세트는 e1RM 신기록이 아니다(이전 60×10=80 < 옛 Epley 50×20=83.3)', () => {
+    expect(e1rmHits([pulldown('2026-12-01', [{ weight: 60, reps: 10 }])], pulldown(AFTER, [{ weight: 50, reps: 20 }]))).toEqual([])
+  })
+
+  it('과거 불변(R18): 규칙 날 전 세션은 옛 셈 그대로 — 같은 20회 세트가 신기록으로 남는다', () => {
+    expect(e1rmHits([pulldown('2026-12-01', [{ weight: 60, reps: 10 }])], pulldown(BEFORE, [{ weight: 50, reps: 20 }])))
+      .toEqual([{ recordKey: KEY, kind: 'e1rm', value: 83.3, previous: 80 }])
+  })
+
+  it('신기록: 규칙 날부터 1회 세트는 무게 그대로(이전 100×3=110 > 107×1). 규칙 날 전이면 옛 셈 110.6으로 신기록', () => {
+    const history = [pulldown('2026-12-01', [{ weight: 100, reps: 3 }])]
+    expect(e1rmHits(history, pulldown(AFTER, [{ weight: 107, reps: 1 }]))).toEqual([])
+    expect(e1rmHits(history, pulldown(BEFORE, [{ weight: 107, reps: 1 }]))[0]?.value).toBe(110.6)
+  })
+
+  it('신기록: 규칙 날부터 이전 기준선도 12회 이하만 센다 — 옛 20회 세트가 막지 않고, 기준선이 아예 없으면 첫 기록처럼 본다', () => {
+    const mixed = [pulldown('2026-12-01', [{ weight: 50, reps: 20 }, { weight: 60, reps: 10 }])]
+    expect(e1rmHits(mixed, pulldown(AFTER, [{ weight: 65, reps: 6 }]))).toEqual([]) // 78 < 80
+    expect(e1rmHits(mixed, pulldown(AFTER, [{ weight: 70, reps: 6 }]))).toEqual([{ recordKey: KEY, kind: 'e1rm', value: 84, previous: 80 }])
+    expect(e1rmHits([pulldown('2026-12-01', [{ weight: 50, reps: 20 }])], pulldown(AFTER, [{ weight: 70, reps: 6 }]))).toEqual([])
+  })
+
+  it('과거 불변(R18): 규칙 날 전 이력의 새 기록 업적은 ⓪d 전과 같다(20회 신기록도 센다)', () => {
+    const history = [pulldown('2026-12-01', [{ weight: 60, reps: 10 }]), pulldown(BEFORE, [{ weight: 50, reps: 20 }])]
+    const prs = achievements(history, new Map(), BEFORE, () => false).find((a) => a.kind === 'prs')
+    expect(prs?.value).toBe(1)
+  })
+
+  it('차트 최고 세트: 12회 넘는 세트는 고르지 않는다. 그날 세트가 전부 12회를 넘으면 그중에서 고른다(점이 남는다)', () => {
+    const [high, mixed] = strengthTrend([pulldown('2026-12-02', [{ weight: 40, reps: 20 }, { weight: 30, reps: 10 }]), pulldown('2026-12-01', [{ weight: 20, reps: 15 }, { weight: 25, reps: 13 }])], KEY)
+    expect(mixed).toMatchObject({ topWeight: 30, maxReps: 10, e1rm: 40 })
+    expect(high).toMatchObject({ topWeight: 25, maxReps: 13 })
   })
 })

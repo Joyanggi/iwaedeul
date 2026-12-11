@@ -9,7 +9,7 @@ import type {
   SetRecord,
   WeekShift,
 } from './types'
-import { completedSessions, doneSets, e1rm, findDayForRecord, routineExerciseOfEntry } from './derive'
+import { completedSessions, doneSets, E1RM_MAX_REPS, e1rm, findDayForRecord, routineExerciseOfEntry } from './derive'
 import { weightForReps } from './substitute'
 import { isWeeklyRoutine } from './weekly'
 import { hasPain, painTrail, type PainTrail } from './pain'
@@ -84,15 +84,12 @@ export interface RecordPrefill {
   weekShift?: WeekShift
 }
 
-/** WK5. 12회 넘는 반복은 Epley가 어긋나서 근거로도 목표로도 쓰지 않는다 */
-const WEEK_SHIFT_MAX_REPS = 12
-
 /**
  * WK5. e1RM → 목표 반복(남긴 반복 포함)의 무게, 기구 단위로 **내림**. 0 이하·상한 초과면 undefined.
  * 목표 반복이 커지면 결과는 커지지 않는다(속성 P7).
  */
 export function weekShiftWeight(e1: number, targetReps: number, scale: WeightScale): number | undefined {
-  if (targetReps > WEEK_SHIFT_MAX_REPS) return undefined
+  if (targetReps > E1RM_MAX_REPS) return undefined // WK5. 12회 넘는 반복은 근거로도 목표로도 쓰지 않는다
   // toFixed: Epley 왕복의 부동소수 오차가 단위 경계에서 한 칸 내려가지 않게 (substitute.roundToHalf와 같은 이유)
   const target = Number(weightForReps(e1, targetReps).toFixed(6))
   // 사다리 최하단보다 가벼우면 snapDownToScale이 최하단으로 올린다 — "가볍게 틀린다"에 어긋나므로 제안하지 않는다
@@ -300,7 +297,7 @@ function weekShiftFor(args: {
   if (!lastDay || !from || sameRx(from, to)) return undefined
   // RIR 보정 Epley: 기록한 RIR이 있으면 남긴 반복까지 센다. 없으면 끝까지 했다고 본다(가벼운 쪽)
   const estimates = lastSets
-    .filter((s) => s.weight > 0 && s.reps + (s.rir ?? 0) <= WEEK_SHIFT_MAX_REPS)
+    .filter((s) => s.weight > 0 && s.reps + (s.rir ?? 0) <= E1RM_MAX_REPS)
     .map((s) => e1rm(s.weight, s.reps + (s.rir ?? 0)))
   if (estimates.length === 0) return undefined
   const estimate = Math.max(...estimates)
