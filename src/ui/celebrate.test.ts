@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { CONFETTI_FRAMES, confettiParticles, countUpValue } from './celebrate'
+import { CONFETTI_FRAMES, confettiParticles, countUpValue, SCENE } from './celebrate'
+import { motion } from './tokens'
 
 const size = fc.integer({ min: 200, max: 1400 })
 
@@ -78,5 +79,16 @@ describe('DS5 countUpValue', () => {
     expect(src).toMatch(/accessibilityLabel=\{accessibilityLabel \?\? format\(value\)\}/)
     expect(src).toMatch(/countUpValue\(value, true, \(p - range\[0\]\)/)
     expect(src).toMatch(/const shown = play === true \? counted : countUpValue\(value, play, 1\)/)
+  })
+})
+
+describe('DS10 레벨 장면 (완료 화면 연출 시계)', () => {
+  const ms = ([from, to]: readonly number[]) => [from * motion.celebrate.maxDuration, (to - from) * motion.celebrate.maxDuration]
+  it('숫자 카드가 다 나온 뒤(850ms) 시작한다 — 오늘 칸은 motion.quick, 핀은 motion.settle 길이(지휘자 결정: 시안 420ms 대신 토큰 400ms)', () => {
+    expect(SCENE.levelDot[0]).toBe(SCENE.card[1])
+    expect(SCENE.levelPin[0]).toBe(SCENE.card[1])
+    expect(ms(SCENE.levelDot)[1]).toBeCloseTo(motion.quick.duration)
+    expect(ms(SCENE.levelPin)[1]).toBeCloseTo(motion.settle.duration)
+    expect(SCENE.levelPin[1]).toBeLessThanOrEqual(1)
   })
 })

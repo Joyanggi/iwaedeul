@@ -10,6 +10,8 @@ import { exerciseLabel, settingValue } from '../core/readModel'
 import { parseRecordKey, type Exercise, type Session, type SessionEntry } from '../core/types'
 import { formatWeight, isInverseKey } from '../core/weightScale'
 import { celebrate } from '../platform/workoutDevice'
+import { LevelArt, LevelDots } from '../records/LevelArt'
+import { finishLevel } from '../records/levelText'
 import { Medal } from '../records/Medal'
 import { finishCaption, finishCheer, finishFigure, finishMedals, medalLabel } from '../records/medalText'
 import { useRecords } from '../state/store'
@@ -92,7 +94,10 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
   // 막 마친 운동에서만 새 메달을 센다(newlyEarned는 achievements를 두 번 부른다 — 렌더마다 돌리지 않는다). 운동 횟수 메달은 누적 이정표 하나로 판단한다
   const medals = useMemo(() => finishMedals(sessions, session, catalog, finish), [finish, sessions, session, catalog])
   // 색종이·성공 진동은 특별한 순간만(9.1) — 연속 주만으로는 나지 않는다
-  const cheer = finishCheer({ hasPr, milestone, weekDone, medals })
+  // 내 레벨(DS10): 막 마친 운동에서만 — 이 운동까지 센 수와 이 운동을 뺀 수를 비교한다. 다시 보기(onDone 없음)에는 없다
+  const level = finish && total !== null ? finishLevel(total) : null
+  const levelUp = level?.up ?? false
+  const cheer = finishCheer({ hasPr, milestone, weekDone, medals, levelUp })
   useEffect(() => {
     if (cheer && finish) celebrate()
   }, [cheer, finish])
@@ -135,7 +140,7 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
   const medalPop = { transform: [{ scale: at(SCENE.medal, [0.8, 1.08, 1]) }] }
   // ① 맨 위 그림(사람 결정 Q1 A·B): 마스코트가 작게 → 스프링으로 등장. 불꽃 날이면 사라지고 같은 자리에 불꽃 + 연속 주 숫자 배지가 남는다.
   // 마지막 장면(시계 1)이 곧 동작 줄이기·설정 끔의 화면이다
-  const flame = finishFigure({ streak }) === 'flame'
+  const flame = finishFigure({ streak, levelUp }) === 'flame'
   const mascotIn = { opacity: along(SCENE.mascot.slice(0, 2), [0, 1]), transform: [{ scale: at(SCENE.mascot, [0.5, 1.08, 0.97, 1]) }] }
   const mascotInOut = { opacity: at([...SCENE.mascot.slice(0, 2), ...SCENE.mascotOut], [0, 1, 1, 0]), transform: [{ scale: at([...SCENE.mascot, ...SCENE.mascotOut], [0.5, 1.08, 0.97, 1, 1, 0.8]) }] }
   const flameIn = { opacity: along(SCENE.flame.slice(0, 2), [0, 1]), transform: [{ scale: at(SCENE.flame, [0.4, 1.12, 1]) }] }
@@ -187,7 +192,7 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
     {finish && <View style={{ alignItems: 'center', gap: t.space[1], paddingTop: t.space[2] }}>
       <View accessible={flame} accessibilityLabel={flame ? `${streak}주 연속` : undefined} style={{ width: figure, height: figure }}>
         <Animated.View style={[{ position: 'absolute' }, flame ? mascotInOut : mascotIn]}>
-          <Mascot size={figure} pose={cheer || streak >= 2 ? 'best' : 'base'} />
+          <Mascot size={figure} pose={levelUp ? 'level' : cheer || streak >= 2 ? 'best' : 'base'} />
         </Animated.View>
         {flame && <Animated.View style={[{ position: 'absolute', width: figure, height: figure, borderRadius: t.radius.pill, backgroundColor: t.colors.streak.soft, alignItems: 'center', justifyContent: 'center' }, flameIn]}>
           <Animated.View style={[{ transformOrigin: 'bottom' }, flicker]}>
@@ -263,6 +268,22 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
           <Text variant="caption1" strong style={faint}>이왜들</Text>
         </View>
       </View>
+      {/* 내 레벨: 평범한 날은 한 줄 + 7칸 점(오늘 칸이 찬다), 오른 날은 웨이트 스택 카드(핀이 한 칸 내려간다, 시안 compare-medals 오른쪽). 시계 1이 마지막 장면 */}
+      {level && (level.up
+        ? <View accessible accessibilityLabel={`${level.upTitle}. ${level.upDetail}`}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[4], padding: t.space[4], borderRadius: t.radius.container, backgroundColor: t.colors.bgCard }}>
+          <LevelArt level={level.level} inLevel={level.inLevel} rise={along(SCENE.levelPin, [0, 1])} />
+          <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
+            <Animated.View style={{ opacity: along(SCENE.levelPin, [0.4, 1]) }}><Badge label={level.chip} tone="accent" /></Animated.View>
+            <Text variant="title3" strong numeric>{level.upTitle}</Text>
+            <Text variant="footnote" tone="secondary" numeric>{level.upDetail}</Text>
+          </View>
+        </View>
+        : <View accessible accessibilityLabel={level.line.join('')}
+          style={{ alignItems: 'center', gap: t.space[2], padding: t.space[4], borderRadius: t.radius.container, backgroundColor: t.colors.bgCard }}>
+          <Text variant="footnote" tone="secondary" numeric style={{ textAlign: 'center' }}>{level.line[0]}<Text variant="footnote" strong numeric>{level.line[1]}</Text>{level.line[2]}</Text>
+          <LevelDots filled={level.inLevel} fill={along(SCENE.levelDot, [0, 1])} />
+        </View>)}
       {healthSaved && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space[1] }}>
         <Icon name="health" color={t.colors.textSecondary} size={t.type.footnote} />
         <Text variant="footnote" tone="secondary">Apple 건강에 저장했어요</Text>

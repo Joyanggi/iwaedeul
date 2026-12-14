@@ -9,6 +9,7 @@ import { achievements, achievementTiers, MEDAL_GROUP, medalMetal, newlyEarned, t
 import { isMilestone, weekStreak, workoutOrdinal } from './consistency'
 import { dietDayRecorded } from './diet'
 import { recoveryLevel, recoveryStage } from './recovery'
+import { completedCount, levelOf, stackWindow } from './level'
 import { addDays, daysBetween, parseDateStr, weekDates, weekStart } from './dates'
 import { STEP_PRESETS, snapDownToScale, stepBelow, stepDown, stepUp } from './weightScale'
 import { deletableRoutineIds, pickActiveRoutine, pickOpenSession } from './readModel'
@@ -606,6 +607,43 @@ describe('속성: 새 메달 종류 (PLAN v2.9 DS11)', () => {
       const today = addDays('2026-09-07', d)
       expect(kindOf(achievements(sessions, catalog, today, never, NO_DIET), 'streak').value).toBe(weekStreak(sessions, today))
     }), { numRuns: 60 })
+  })
+})
+
+describe('속성: 내 레벨 (PLAN v2.9 DS10)', () => {
+  /** 마친 운동과 끝나지 않은 운동이 섞인 기록 */
+  const sessionsArb = fc.array(fc.tuple(fc.integer({ min: 0, max: 60 }), fc.boolean()), { maxLength: 40 })
+    .map((rows) => rows.map(([day, done], i) => {
+      const s = completedSession({ dayId: 'd1', date: addDays('2026-10-01', day), startedAt: `${addDays('2026-10-01', day)}T09:00:${String(i % 60).padStart(2, '0')}.000Z` })
+      return done ? s : { ...s, endedAt: undefined }
+    }))
+
+  it('완료 운동을 하나 더하면 레벨은 줄지 않고, inLevel이 1 늘거나 레벨이 1 오르며 inLevel이 0이 된다', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 5000 }), (n) => {
+      const before = levelOf(n)
+      const after = levelOf(n + 1)
+      const stepped = after.level === before.level && after.inLevel === before.inLevel + 1
+      const rose = after.level === before.level + 1 && after.inLevel === 0 && before.toNext === 1
+      expect(stepped || rose).toBe(true)
+      expect(after.inLevel + after.toNext).toBe(7)
+    }))
+  })
+
+  it('완료가 아닌 세션은 세지 않고, 세션 순서를 섞어도 같다', () => {
+    const pair = sessionsArb.chain((s) => fc.tuple(fc.constant(s), fc.shuffledSubarray(s, { minLength: s.length, maxLength: s.length })))
+    fc.assert(fc.property(pair, ([sessions, shuffled]) => {
+      expect(completedCount(sessions)).toBe(sessions.filter((s) => s.endedAt).length)
+      expect(levelOf(completedCount(shuffled))).toEqual(levelOf(completedCount(sessions)))
+    }), { numRuns: 80 })
+  })
+
+  it('stackWindow: 판 10장이 1씩 이어지고 지금 판이 들어 있으며, 레벨 7부터는 위에서 7번째다', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: 2000 }), (level) => {
+      const w = stackWindow(level)
+      expect(w).toHaveLength(10)
+      expect(w.every((n, i) => n === w[0] + i)).toBe(true)
+      expect(w.indexOf(level)).toBe(Math.min(level, 7) - 1)
+    }))
   })
 })
 
