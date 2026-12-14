@@ -4,7 +4,8 @@ import { View } from 'react-native'
 import { weeklyWorkload } from '../../core/analysis'
 import { muscleBars } from '../../core/dashboard'
 import { volumeAnalogy } from '../../core/consistency'
-import { findDayForRecord, weeklyVolume } from '../../core/derive'
+import { weeklyVolume } from '../../core/derive'
+import { sessionDayOf } from '../../core/freeWorkout'
 import { calendarDayLabel, todayLocal } from '../../core/dates'
 import { exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
 import { parseRecordKey } from '../../core/types'
@@ -50,7 +51,7 @@ export default function AnalysisScreen() {
   const sessions = tables.sessions.filter((s) => s.routineId === routine.id)
   const label = (key: string) => {
     const { exerciseId, dayId } = parseRecordKey(key)
-    return `${exerciseLabel(catalog, exerciseId)} · ${findDayForRecord(routine, dayId)?.name ?? dayId}`
+    return `${exerciseLabel(catalog, exerciseId)} · ${sessionDayOf(routine, dayId)?.name ?? dayId}`
   }
   const exercises = analysisExercises(sessions, routine, isInverse)
   const picked = exercises.find((item) => item.recordKey === pickedKey) ?? exercises.find((item) => item.chart) ?? exercises[0]

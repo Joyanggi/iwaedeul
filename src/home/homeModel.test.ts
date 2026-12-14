@@ -500,3 +500,28 @@ describe('DS3 회복 타일 문장 (⓪d 세 단계 — %·남은 시간 없음)
     }
   })
 })
+
+describe('FW1 자유 운동 카드 (PLAN v2.9 24.1 — 계획·Day 공백·복귀 없음)', () => {
+  const gap = [done('d1', '2026-10-20')] // 38일 공백 → 복귀 말풍선이 뜨는 기록
+  const at = (sessions: Session[], pickedDayId: string | null) => {
+    const m = homeModel({ tables: tables({ sessions }), today: TODAY, now: NOW, applyReturn: true, dismissed: {}, pickedDayId })
+    if (m.empty) throw new Error('empty')
+    return m
+  }
+  it('고른 값 FREE → 카드 "자유 운동"·설명, plan·gapNotice·staleLine 없음, 복귀 말풍선 없음, card.dayId = free(운동 시작에 넘긴다)', () => {
+    const m = at(gap, 'free')
+    expect(m.card).toMatchObject({ dayId: 'free', dayName: '자유 운동', subtitle: '종목을 직접 골라 넣어요', resuming: false, cta: '자유 운동 시작', exerciseLine: '' })
+    expect(m.card.gapNotice).toBeUndefined()
+    expect(m.card.staleLine).toBeUndefined()
+    expect(m.plan).toBeUndefined()
+    expect(m.queue).not.toContain('return')
+    expect(m.bubbles.some((b) => b.kind === 'return' || b.kind === 'gap')).toBe(false)
+    // 같은 기록에서 Day 카드는 복귀 말풍선이 있다 — 숨긴 것은 자유 운동 카드뿐
+    expect(at(gap, null).queue).toContain('return')
+  })
+  it('진행 중 자유 운동 → "자유 운동" 이어 하기 카드', () => {
+    const open: Session = { id: 'open-free', date: TODAY, dayId: 'free', routineId: ROUTINE.id, mode: 'normal', startedAt: `${TODAY}T08:30:00.000Z`, entries: [] }
+    const m = at([open], null)
+    expect(m.card).toMatchObject({ dayId: 'free', dayName: '자유 운동', resuming: true, cta: '이어서 하기' })
+  })
+})

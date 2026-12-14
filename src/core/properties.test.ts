@@ -19,7 +19,8 @@ import { upgradeLegacyData } from './legacyData'
 import { buildSession } from './sessionFactory'
 import { weekShiftWeight } from './prefill'
 import { judgeProgression, progressionVerdicts, verdictText, type PastRecord } from './progression'
-import { appendWeekCopy, finalizeRoutine, resolveMuscleTargets, takenDayIds, usedKeys } from './routineEdit'
+import { appendWeekCopy, finalizeRoutine, nextDayId, resolveMuscleTargets, takenDayIds, usedKeys } from './routineEdit'
+import { FREE_DAY_ID } from './freeWorkout'
 import { parseRoutineText } from './routineText'
 import { estimateDayMinutes, warmupSets } from './plans'
 import { nextWeeklyDay, RETURN_GAP_DAYS, suggestNextDay } from './suggestNextDay'
@@ -795,5 +796,13 @@ describe('속성: 자유 운동은 과거 판정을 바꾸지 않는다 (PLAN v2
         expect(weeklyVolume(all, routine, d)).toEqual(weeklyVolume(golden, routine, d))
       }
     }), { numRuns: 20 })
+  })
+})
+
+describe('속성: 루틴 Day id는 자유 운동 id와 겹치지 않는다 (PLAN v2.9 24.1 FW1)', () => {
+  // 루틴 Day id를 만드는 길은 nextDayId뿐이다(플랜 만들기·텍스트 가져오기·주차 복사)
+  it('nextDayId는 어떤 taken에서도 free를 내지 않는다', () => {
+    const id = fc.oneof(fc.string(), fc.constant(FREE_DAY_ID), fc.nat({ max: 60 }).map((n) => `d${n}`))
+    fc.assert(fc.property(fc.array(id, { maxLength: 40 }), (taken) => nextDayId(new Set(taken)) !== FREE_DAY_ID))
   })
 })

@@ -5,6 +5,7 @@ import { cardioText, completedCardio } from '../../core/cardio'
 import { addMonths, calendarDayLabel, isSameMonth, monthLabel, todayLocal } from '../../core/dates'
 import { dietMonthStats } from '../../core/diet'
 import { completedSessions, doneSets, hasStrengthWork, totalDoneSets, totalVolume } from '../../core/derive'
+import { sessionDayName } from '../../core/freeWorkout'
 import { calendarCells, summarize } from '../../core/history'
 import { buildDietData } from '../../core/readModel'
 import { isInverseKey } from '../../core/weightScale'
@@ -106,7 +107,7 @@ export default function HistoryScreen() {
       {selected.map((s) => {
         const routine = routines.get(s.routineId)
         const excludeFromVolume = (recordKey: string) => isInverseKey(catalog, recordKey)
-        const summary = routine ? summarize(s, routine, excludeFromVolume) : { dayName: s.dayId, setCount: totalDoneSets(s), volume: totalVolume(s, excludeFromVolume), durationMin: null }
+        const summary = routine ? summarize(s, routine, excludeFromVolume) : { dayName: sessionDayName(undefined, s.dayId), setCount: totalDoneSets(s), volume: totalVolume(s, excludeFromVolume), durationMin: null }
         return <ListRow key={s.id} title={summary.dayName} value={summary.setCount ? `${summary.setCount}세트` : undefined}
           description={[summary.setCount ? `${Math.round(summary.volume)}kg` : '', summary.durationMin === null ? '' : `총 ${summary.durationMin}분`, ...completedCardio(s).map(cardioText)].filter(Boolean).join(' · ')}
           onPress={() => router.push({ pathname: '/workout', params: { id: s.id } })} />
