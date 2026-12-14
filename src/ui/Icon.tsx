@@ -27,6 +27,11 @@ const symbols = {
   bell: { ios: 'bell', android: 'notifications_none' },
   health: { ios: 'heart.text.square', android: 'monitor_heart' },
   food: { ios: 'fork.knife', android: 'restaurant' },
+  // 끼니(PLAN v2.9 4절) — 끼니 이름으로 고른다(src/diet/mealLook.ts)
+  breakfast: { ios: 'sunrise.fill', android: 'wb_twilight' },
+  lunch: { ios: 'sun.max.fill', android: 'wb_sunny' },
+  dinner: { ios: 'moon.stars.fill', android: 'nights_stay' },
+  snack: { ios: 'cup.and.saucer.fill', android: 'local_cafe' },
   swap: { ios: 'arrow.left.arrow.right', android: 'swap_horiz' },
   up: { ios: 'arrow.up', android: 'arrow_upward' },
   down: { ios: 'arrow.down', android: 'arrow_downward' },

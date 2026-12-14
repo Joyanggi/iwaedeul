@@ -14,7 +14,7 @@ type Props = {
   onPress?: () => void
   control?: ReactNode
   icon?: IconName
-  /** 줄 맨 앞 그림(진행 고리·부위 미니 그림) — 꾸밈이라 보이스오버는 제목·설명·값만 읽는다 */
+  /** icon 자리에 아이콘 대신 그리는 것(식단 끼니 원 등) */
   leading?: ReactNode
   checked?: boolean
   selected?: boolean
@@ -35,8 +35,7 @@ export function ListRow({ title, description, value, valueTone = 'secondary', di
       paddingHorizontal: t.space[4],
       paddingVertical: t.space[2],
     }}>
-      {leading}
-      {icon && <Icon name={icon} color={selected ? t.colors.accent.text : undefined} />}
+      {leading ?? (icon && <Icon name={icon} color={selected ? t.colors.accent.text : undefined} />)}
       <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
         <Text tone={selected ? 'accent' : 'primary'} strong={selected}>{title}</Text>
         {description && <Text variant="footnote" tone="secondary">{description}</Text>}

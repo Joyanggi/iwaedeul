@@ -29,6 +29,6 @@ export function dietGoalProgress(eaten: number, goal: number, field: keyof DietG
   const left = Math.round(goal - eaten)
   const text = left > 0 ? `${left.toLocaleString()} ${unit} 남았어요`
     : field === 'proteinG' || left === 0 ? '목표를 채웠어요'
-    : `${(-left).toLocaleString()} ${unit} 넘었어요`
+    : `목표보다 ${(-left).toLocaleString()} ${unit} 더`
   return { ratio: goal > 0 ? eaten / goal : 0, text, over: field === 'kcal' && left < 0 }
 }
