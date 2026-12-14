@@ -2,7 +2,7 @@ import type { ExpoConfig } from 'expo/config'
 import { AndroidConfig, withStringsXml } from 'expo/config-plugins'
 
 const displayName = '이왜들'
-const launchBackgroundColor = '#FFF3DC' // 아이콘 그라데이션 위쪽 크림 — 시작 화면 바탕은 단색만 된다(PLAN v2.9 4.1)
+const launchBackgroundColor = '#FFF3DC' // 아이콘 그라데이션 위쪽 크림 — 시작 화면 바탕은 그라데이션이 안 된다(PLAN v2.9 4.1)
 const launchMark = './assets/adaptive-icon.png' // scripts/blender/app_icon.py가 만든다
 const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
 

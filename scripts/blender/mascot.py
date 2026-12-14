@@ -61,7 +61,7 @@ def ellipse(x, y, cx, cy, rx, ry):
     u, v = (x - cx) / rx, (y - cy) / ry
     f = np.hypot(u, v)
     g = np.hypot(u / rx, v / ry)
-    return (f - 1) * f / np.maximum(g, 1e-6)
+    return np.where(f < 1e-3, -min(rx, ry), (f - 1) * f / np.maximum(g, 1e-6))  # 0/0 at the centre
 
 
 def arc(p0, p1, rx, ry, large, sweep, steps):
@@ -85,7 +85,8 @@ def arc(p0, p1, rx, ry, large, sweep, steps):
 
 
 def flatten(d, steps=48):
-    """Polyline of an SVG path (M H V C Q A Z, absolute or relative — the commands the mock uses)."""
+    """Polyline of a one-subpath SVG path (M H V C Q A Z, absolute or relative — what the mock uses)."""
+    assert d.upper().count('M') == 1, 'one subpath only: Z closes to the first point'
     toks = re.findall(r'[A-Za-z]|-?\d*\.?\d+', d)
     pts, p, i, cmd = [], np.zeros(2), 0, ''
     t = np.linspace(0, 1, steps + 1)[1:, None]
