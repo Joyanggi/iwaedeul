@@ -13,7 +13,7 @@ import {
 import { daysBetween, formatDateTimeLocal, localDateOf } from '../core/dates'
 import { homeCardState, returnChoiceReason } from '../core/dayChoice'
 import { dayGapNotice, dayLastDone, staleDaysLine } from '../core/dayGap'
-import { logTotals, slotsFor, summarizeDietDay } from '../core/diet'
+import { dietDayKnown, summarizeDietDay } from '../core/diet'
 import { DIET_GOALS_KEY, readDietGoals } from '../core/dietGoals'
 import { PERSONAL_DIET_PLAN } from '../core/dietMeals'
 import { completedEntryCardio } from '../core/cardio'
@@ -123,10 +123,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const stored = diet.days.find((day) => day.date === today)
   const plan = diet.plans.find((item) => item.id === stored?.planId)
   const summary = summarizeDietDay(plan ?? PERSONAL_DIET_PLAN, stored)
-  // 식단 탭(diet.tsx)과 같은 판단: 플랜 끼니를 하나라도 기록했거나, 직접 기록에 그 값이 있으면 아는 값이다
-  const planLogged = plan && stored ? slotsFor(plan, stored.isTrainingDay).some((slot) => stored.slots[slot.id]) : false
-  const known = (key: 'kcal' | 'proteinG') => planLogged || stored?.log?.some((entry) => entry[key] !== undefined) === true
-  const logged = logTotals(stored?.log)
+  const known = dietDayKnown(plan, stored) // 식단 탭 합계 카드와 같은 판단
 
   // ── 대시보드 (웹 dash) ──
   const last = lastSessionOf(sessions)
@@ -254,12 +251,12 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     bubbles,
     backup: banners.find((b) => b.id === 'backup') ?? null,
     diet: {
-      kcal: known('kcal') ? summary.kcal : null,
-      proteinG: known('proteinG') ? summary.proteinG : null,
-      carbsG: logged.carbsG ?? null,
-      fatG: logged.fatG ?? null,
+      kcal: known.hasCalories ? summary.kcal : null,
+      proteinG: known.hasProtein ? summary.proteinG : null,
+      carbsG: known.carbsG ?? null,
+      fatG: known.fatG ?? null,
       goalKcal: readDietGoals(settingValue(settings, DIET_GOALS_KEY, null)).kcal,
-      macros: planLogged ? null : { carb: logged.carbsG ?? 0, protein: logged.proteinG, fat: logged.fatG ?? 0 },
+      macros: known.macroGrams,
     },
     week: { dots: weekDots(sessions, today), target: routine.weeklySessions ?? routine.days.length, strengthCount: strengthCountThisWeek(sessions, today), streak: weekStreak(sessions, today) },
     volume: { bars: volume.bars },

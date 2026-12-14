@@ -437,7 +437,7 @@ describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
     expect(src).toContain('<ProgressBar segments={macros.map(({ macro, kcal }) => ({ value: 1, tone: { macro }, share: kcal }))}')
     expect(src).toContain('backgroundColor: t.colors.macro[macro].fill')
     // 옛 식단표 칸이 있는 날은 탄수·지방을 몰라 막대를 그리지 않는다(리뷰 반영)
-    expect(src).toContain('const macros = priorSlots.length ? [] : macroShares({ carb: carbsG ?? 0, protein: loggedProtein, fat: fatG ?? 0 })')
+    expect(src).toContain('const macros = macroGrams ? macroShares(macroGrams) : []')
     expect(read('src/ui/ProgressBar.tsx')).toContain('flex: cell.share ?? 1')
   })
   it('식단 끼니 줄: 끼니 이름으로 고른 아이콘 원, small "음식 추가", 빈 끼니는 "아직 안 먹었어요"', () => {

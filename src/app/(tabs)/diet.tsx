@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Alert, Keyboard, View } from 'react-native'
 import { addDays, calendarDayLabel, parseDateStr, todayLocal, toDateStr } from '../../core/dates'
 import { maintenanceKcal, readBodyLog } from '../../core/bodyLog'
-import { additionNote, itemVariant, logTotals, slotsFor, substitutionNote, summarizeDietDay } from '../../core/diet'
+import { additionNote, dietDayKnown, itemVariant, substitutionNote, summarizeDietDay } from '../../core/diet'
 import { DIET_GOALS_KEY, dietGoalProgress, parseDietGoal, readDietGoals, type DietGoals } from '../../core/dietGoals'
 import { mealSchedule, PERSONAL_DIET_PLAN } from '../../core/dietMeals'
 import { mealPresets } from '../../core/mealPresets'
@@ -56,13 +56,10 @@ export default function DietScreen() {
   const defaults = settingValue<DietMeal[] | undefined>(tables.settings, 'dietMealSchedule', undefined)
   const meals = mealSchedule(day, defaults)
   const plan = diet.plans.find((p) => p.id === day.planId)
-  const priorSlots = plan ? slotsFor(plan, day.isTrainingDay).filter((slot) => day.slots[slot.id]) : []
   const summary = summarizeDietDay(plan ?? PERSONAL_DIET_PLAN, day)
-  const hasCalories = priorSlots.length > 0 || day.log?.some((entry) => entry.kcal !== undefined)
-  const hasProtein = priorSlots.length > 0 || day.log?.some((entry) => entry.proteinG !== undefined)
-  const { carbsG, fatG, proteinG: loggedProtein } = logTotals(day.log)
-  // 옛 식단표 칸(priorSlots)은 탄수·지방을 모른다 — 섞으면 비율이 거짓이라 그날은 막대를 그리지 않는다
-  const macros = priorSlots.length ? [] : macroShares({ carb: carbsG ?? 0, protein: loggedProtein, fat: fatG ?? 0 })
+  // 아는 값·막대 숨김(옛 식단표 칸이 있는 날)은 오늘 식단 타일과 같은 판단 — dietDayKnown 한 곳
+  const { priorSlots, hasCalories, hasProtein, carbsG, fatG, macroGrams } = dietDayKnown(plan, day)
+  const macros = macroGrams ? macroShares(macroGrams) : []
   // 단백질만 적은 음식도 기록이므로 열량이 아니라 기록 유무로 비었는지 판단한다
   const nothingLogged = !day.log?.length && priorSlots.length === 0
   const presets = mealPresets(tables.settings)
