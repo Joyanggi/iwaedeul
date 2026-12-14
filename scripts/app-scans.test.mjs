@@ -507,7 +507,8 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     expect(set).not.toMatch(/width: 34|caption2|accentMuted|textAccent/)
   })
   it('결정 20: 끝낸 세트는 색 면 없이 카드 면 + border 구분선, 초록은 작은 ✓ 원(ProgressRing done)뿐, 파랑은 현재 세트 테두리·완료 버튼에만', () => {
-    expect(set).toContain('...(set.done ? { borderBottomWidth: 1, borderColor: t.colors.border } : { backgroundColor: t.colors.bgSurface, borderRadius: t.radius.tile })')
+    // #156 HV1: 끝난 기록 보기(view)는 안 한 세트도 같은 구분선 줄이다(다음 세트 면이 아니다)
+    expect(set).toContain('...(set.done || view ? { borderBottomWidth: 1, borderColor: t.colors.border } : { backgroundColor: t.colors.bgSurface, borderRadius: t.radius.tile })')
     expect(set).toContain('<ProgressRing value={0} done={set.done} />')
     expect(set).toContain('borderColor: current ? t.colors.accent.fill : t.colors.border')
     expect(set).not.toMatch(/success\.(soft|fill)|accent\.soft/)
@@ -533,7 +534,8 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     expect(screen).toContain('keyboard={current ? { rest: activeRest } : undefined}')
   })
   it('미리 채운 값: 손대지 않은 칸은 textSecondary·보통 굵기 + 보이스오버 "미리 채운 값", 끝낸 세트·기록 고치기는 늘 진하다', () => {
-    expect(set).toContain("const faint = (field: 'weight' | 'reps') => mode !== 'edit' && !set.done && !touched?.[field]")
+    // #156 HV1: 미리 채운 값 흐림은 운동 중(current·row)에만 — 기록 고치기(edit)·보기(view)에는 없다
+    expect(set).toContain("const faint = (field: 'weight' | 'reps') => (mode === 'current' || mode === 'row') && !set.done && !touched?.[field]")
     expect(set).toContain('const faintStyle = { color: t.colors.textSecondary, fontWeight: t.weight.normal }')
     expect(set).toContain("note={faint(name) ? '미리 채운 값' : undefined}")
     expect(read('src/ui/Fields.tsx')).toContain("accessibilityLabel={[unit ? `${label}(${unit})` : label, note].filter(Boolean).join(', ')}")
@@ -550,8 +552,8 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     expect(fields).toContain('useEffect(() => () => unfinished.current?.(), [])')
     expect(screen).toContain('s.entries.find((item) => item.recordKey === key)?.sets.length === entry.sets.length ? applyEditSet(s, key, i, field, from, to) : s)')
   })
-  it('세트 줄 모양: 운동 중 현재 세트만 숫자 칸, 나머지는 한 줄, 기록 고치기는 모든 줄 숫자 칸(지휘자 결정 ⑤b-2)', () => {
-    expect(screen).toContain("mode={editing ? 'edit' : current ? 'current' : 'row'}")
+  it('세트 줄 모양: 운동 중 현재 세트만 숫자 칸, 나머지는 한 줄, 기록 고치기는 모든 줄 숫자 칸(지휘자 결정 ⑤b-2), 끝난 기록 보기는 view(#156 HV1)', () => {
+    expect(screen).toContain("mode={viewing ? 'view' : editing ? 'edit' : current ? 'current' : 'row'}")
     expect(screen).toContain('const current = i === nextSet')
   })
   it('원판 줄(B8)은 현재 세트 안 caption, 0kg 경고는 그 세트 아래 warning, 새 기록 칩은 streak 면 + 불꽃', () => {
@@ -823,7 +825,7 @@ describe('app-scans: 운동 중 ③ (v2.9 DS4 ⑤c)', () => {
   it('끝낸 세트 줄(시안 ★ "60 kg × 8 회"): 숫자는 큰 고정폭 숫자(#152 — rounded 속성은 없어졌다), kg·회는 작은 textSecondary', () => {
     const set = read('src/session/SetInputs.tsx')
     expect(set).toContain("const big = set.done ? 'title3' : 'body'")
-    expect(set).toContain('<Text variant={big} strong={!faint(name)} numeric')
+    expect(set).toContain('<Text variant={big} strong={!dim(name)} numeric')
     expect(set).toContain('<Text variant="footnote" tone="secondary">{` ${unit}`}</Text>')
   })
   it('세트 추가·워밍업·건너뛰기 줄은 small(8절 ⑤)', () => {
@@ -968,5 +970,110 @@ describe('app-scans: 둥근 글꼴 (#152 RF)', () => {
     expect(root).toContain('const bold = useBoldText()')
     const screens = listFiles('src/app/').filter((f) => /headerTitleStyle|headerLargeTitle/.test(stripComments(f.text)) && f.path !== 'src/app/_layout.tsx')
     expect(screens.map((f) => f.path)).toEqual([])
+  })
+})
+
+// ── PLAN v2.9 24.2 HV1(#156): 끝난 기록은 보기가 기본, 머리줄 "편집"을 누르면 같은 카드에서 칸이 열린다 ──
+describe('app-scans: 지난 기록 보기·편집 HV1 (#156)', () => {
+  const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
+  const screen = read('src/app/workout.tsx')
+  const set = read('src/session/SetInputs.tsx')
+  const card = screen.slice(screen.indexOf('function renderEntry('), screen.indexOf('const sessionDetails'))
+  const body = screen.slice(screen.indexOf('const sessionDetails'))
+  it('편집 상태는 화면 상태 하나(저장 안 함) — 보기 = 끝난 기록이고 편집이 아닐 때', () => {
+    expect(screen).toContain('const [edit, setEdit] = useState(false)')
+    expect(screen).toContain('const viewing = editing && !edit')
+    expect(screen.match(/setEdit\(true\)/g)).toHaveLength(2) // 편집(iOS·안드로이드) 둘 — 다른 곳에서 켜지 않는다
+    expect(screen.match(/setEdit\(/g)).toHaveLength(3) // + 편집 완료(stopEdit) 하나
+    // 편집 완료는 열어 둔 Day 바꾸기 시트도 닫는다(리뷰 지적 — 다음 편집에서 시트가 저절로 열리던 것)
+    expect(screen).toContain('const stopEdit = () => { setEdit(false); setRemap(false) }')
+  })
+  it('끝난 기록 보기는 SetInputs mode \'view\' — 보기에서는 밀어 지우기도 없다', () => {
+    expect(screen).toContain("mode={viewing ? 'view' : editing ? 'edit' : current ? 'current' : 'row'}")
+    expect(screen).toContain('remove={viewing || entry.sets.length <= 1 ? undefined : () => {')
+  })
+  it('보기 세트 줄: 끝낸 세트는 누를 수 없는 ✓(Icon done, success), 안 한 세트는 흐린 값, 보이스오버는 줄 하나("…, 끝냄"·"…, 안 함")', () => {
+    expect(set).toContain("mode: 'current' | 'row' | 'edit' | 'view'")
+    expect(set).toContain('{!view ? mark : set.done && <Icon name="done" color={t.colors.success.text} />}')
+    expect(set).toContain('const dim = (name: \'weight\' | \'reps\') => faint(name) || (view && !set.done)')
+    expect(set).toContain("set.done ? '끝냄' : '안 함'].filter(Boolean).join(', ') : undefined")
+    expect(set).toContain('<View accessible={view} accessibilityLabel={spoken}')
+  })
+  it('머리줄: 운동 중 = 보기 전환·휴식·마치기 그대로, 끝난 기록 보기 = 공유·편집, 편집 = 편집 완료(주 캡슐)', () => {
+    expect(screen).toMatch(/headerRight: !editing \? \(\) => <View[\s\S]*?<Button title="마치기"[\s\S]*?<\/View> : viewing \? \(\) => <View[\s\S]*?<IconButton title="이 운동 공유" icon="share"[\s\S]*?<Button title="편집" size="small" variant="secondary" onPress=\{\(\) => setEdit\(true\)\} \/>[\s\S]*?: \(\) => <Button title="편집 완료" size="small" onPress=\{stopEdit\} \/>,/)
+    expect(screen).toMatch(/unstable_headerRightItems: !editing \? \(\) => \[[\s\S]*?label: '마치기'[\s\S]*?\] : viewing \? \(\) => \[\{ type: 'button' as const, label: '이 운동 공유'[\s\S]*?\{ type: 'button' as const, label: '편집', onPress: \(\) => setEdit\(true\) \}\]\n\s+: \(\) => \[\{ type: 'button' as const, label: '편집 완료', variant: 'prominent' as const, tintColor: t\.colors\.accent\.fill, onPress: stopEdit \}\],/)
+    // 공유 시트는 보기에서만 연다
+    expect(screen).toContain('{viewing && sharing && <PageSheet title="기록 공유"')
+  })
+  it('끝난 기록 종목 카드는 접지 않는다 — 하나씩 보기 카드 머리(근력·유산소 둘 다)', () => {
+    expect(screen.match(/const focused = focus \|\| editing/g)).toHaveLength(2)
+    expect(screen).not.toMatch(/const focused = focus && !editing/)
+  })
+  it('⋯·목표 줄·세트 추가 줄은 viewing이 아닐 때만', () => {
+    expect(card).toContain("{!viewing && <View style={{ alignSelf: 'flex-start' }}>{tools}</View>}")
+    expect(card).toContain('{line && !viewing && <View')
+    expect(card).toContain('{!viewing && <ButtonRow size="small" items={[')
+  })
+  it('건너뛴 근력 종목은 끝난 기록에서만 "건너뜀" 칩(지휘자 결정 — 유산소 카드와 같은 칩)', () => {
+    expect(card).toContain('editing && entry.skipped && <Badge key="skipped" label="건너뜀" />')
+  })
+  it('끝난 기록 분기에 router.back() 완료 버튼이 없다(운동 완료 화면 footer의 완료는 남는다)', () => {
+    expect(body).not.toMatch(/title="완료"/)
+    expect(screen.match(/<Button size="large" title="완료" onPress=\{\(\) => router\.back\(\)\} \/>/g)).toHaveLength(1)
+  })
+  it('끝난 기록 순서: 종목 카드 → 부위별 세트·다음 운동 참고(WorkoutSummary) → 운동 메모 → 기록의 Day 바꾸기 → 삭제', () => {
+    const at = (needle) => { const i = body.indexOf(needle); expect(i, needle).toBeGreaterThan(-1); return i }
+    const order = [at('workout.entries.map(renderEntry)'), at('<WorkoutSummary '), at('<CardioFields cardio={workout.cardio}'), at('기록의 Day'), at('title="이 운동 기록 삭제"')]
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+  })
+})
+
+// ── PLAN v2.9 24.2 HV2(#156): 유산소 ✓(가)·운동 메모·기록의 Day 바꾸기(D1)·삭제 — 문구는 24.8 원문 ──
+describe('app-scans: 지난 기록 보기·편집 HV2 (#156)', () => {
+  const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
+  const screen = read('src/app/workout.tsx')
+  const cardio = screen.slice(screen.indexOf('function renderCardio('), screen.indexOf('function renderEntry('))
+  const body = screen.slice(screen.indexOf('const sessionDetails'))
+  it('유산소 큰 "완료 / 완료 취소"·"건너뛰기"는 운동 중(!editing)에만', () => {
+    expect(cardio).toContain("{!editing && <Button size=\"large\" title={cardio.done ? '완료 취소' : '완료'}")
+    expect(cardio).toContain("{!editing && !cardio.done && <View style={{ flexDirection: 'row' }}>")
+  })
+  it('유산소 편집 체크박스 이름 \'유산소 했음\' — 세트 줄 ✓와 같은 체크박스 + ProgressRing, 아래 "했어요", 편집에서만', () => {
+    expect(cardio).toMatch(/\{editing && !viewing && !entry\.skipped && <View[\s\S]*?<Pressable accessibilityRole="checkbox" accessibilityLabel="유산소 했음" accessibilityState=\{\{ checked: cardio\.done \}\} onPress=\{\(\) => patch\(\{ done: !cardio\.done \}\)\}\n\s+hitSlop=\{\(MIN_TOUCH - t\.size\.doneMark\.size\) \/ 2\}[\s\S]*?<ProgressRing value=\{0\} done=\{cardio\.done\} \/>[\s\S]*?<Text variant="caption" tone="secondary">했어요<\/Text>/)
+  })
+  it('유산소 보기: 칸 없이 "{분}분 · {km}km"(거리 없으면 분만) 한 줄 + 강도 한 줄, 지난 기록 접기 없음', () => {
+    expect(cardio).toContain('const body = viewing ? !entry.skipped && <Panel')
+    expect(cardio).toContain("<Text variant=\"title3\" strong={cardio.done} numeric tone={cardio.done ? 'primary' : 'secondary'}>{cardio.minutes}</Text><Text variant=\"footnote\" tone=\"secondary\"> 분</Text>")
+    expect(cardio).toContain("<Text variant=\"title3\" strong={cardio.done} numeric tone={cardio.done ? 'primary' : 'secondary'}>{cardio.distanceKm}</Text>")
+    // 안 한 유산소(끝내지도 건너뛰지도 않음)는 한 것처럼 보이지 않는다 — 흐린 숫자 + 보이스오버 "안 함"(리뷰 지적)
+    expect(cardio).toContain("!cardio.done && '안 함'].filter(Boolean).join(', ')")
+    expect(cardio).toContain('{cardio.note?.trim() && <Text variant="footnote" tone="secondary">강도 · {cardio.note}</Text>}')
+    const view = cardio.slice(cardio.indexOf('const body = viewing ?'), cardio.indexOf('</Panel> : <Panel'))
+    expect(view).not.toMatch(/NumberField|Collapsible|<Button/)
+  })
+  it('운동 메모: 보기는 적어 둔 글·조정 문구만(없으면 칸 없음), 편집은 접기 없이 칸 + 옛 유산소 칸', () => {
+    expect(body).toContain('{viewing && (workout.sessionNote?.trim() || adjustment) && <Section><Panel>')
+    expect(body).toMatch(/\{editing && !viewing && <Section><Panel>\n\s+\{adjustment && [^\n]*\n\s+\{sessionDetails\}\n\s+\{workout\.cardio && <CardioFields/)
+    expect(body).not.toMatch(/<Collapsible title=\{workout\.cardio/)
+  })
+  it('기록의 Day 바꾸기(D1): 편집에서만 설명 줄 → 시트(같은 주차 + 짧은 운동일, 라디오) → 확인 창, 문구 원문', () => {
+    expect(body).toContain('{editing && !viewing && shownRoutine && <Section>\n      <ListRow title="기록의 Day 바꾸기" description="다른 Day 운동을 했다면, 같은 종목 기록을 그 Day 쪽으로 옮겨 다음 무게 제안이 이어져요" value={title}')
+    expect(body).toContain('{editing && !viewing && shownRoutine && remap && <PageSheet title="기록의 Day 바꾸기" close={() => setRemap(false)}>')
+    expect(body).toContain('<Text tone="secondary">{title}로 시작했지만 다른 Day 운동을 했다면 바꿔요. 그 Day에 있는 종목은 그 Day 기록으로 옮기고, 없는 종목은 지금 기록에 그대로 둬요.</Text>')
+    expect(body).toContain('radio selected={candidate.id === workout.dayId}')
+    expect(body).toContain('Alert.alert(`${candidate.name}(으)로 바꿀까요?`, `${candidate.name} 기록으로 옮기는 종목 ${plan.remapped.length}개 · 지금 기록에 그대로 두는 종목 ${plan.kept.length + plan.unchanged.length}개`')
+    expect(body).toContain("{ text: '바꾸기', onPress: () => {")
+    // 판정·저장은 그대로(planDayChange·겹침 거절·applyDayChange), 바꾸면 시트를 닫는다
+    expect(body).toMatch(/const plan = planDayChange\(workout, shownRoutine, candidate\.id\)[\s\S]*if \(new Set\(keys\)\.size !== keys\.length\)[\s\S]*const next = save\(\(s\) => applyDayChange\(s, shownRoutine, candidate\.id\)\)\n\s+if \(next\) setRemap\(false\)/)
+    expect(screen).toContain('const dayChoices = shownRoutine ? dayChangeChoices(shownRoutine, day) : []')
+    // 종목 추가 시트와 같은 WK1 거르기 하나
+    expect(screen).toContain('const addChoices = shownRoutine?.days.filter(sameWeek(day)).flatMap(')
+    expect(screen).not.toMatch(/기록의 Day 변경|Day 선택 닫기/)
+  })
+  it('삭제는 편집 맨 아래에서만', () => {
+    expect(body).toContain('{editing && !viewing && <Button title="이 운동 기록 삭제" variant="destructive" onPress={discard} />}')
+  })
+  it('완료 화면 안내: 기록 탭에서 열고 편집을 누른다', () => {
+    expect(read('src/session/FinishReport.tsx')).toContain('기록을 고치려면 기록 탭에서 이 운동을 열고 편집을 눌러 주세요.')
   })
 })

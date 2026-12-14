@@ -34,13 +34,14 @@ function KeyboardTools({ id, rest, next, done, doneLabel }: { id: string; rest: 
  * - current: 운동 중 지금 할 세트 — 강조 테두리, 머리 "n세트째 · 지난번", 큰 숫자 칸 둘(−/+ 기호만), 여유 횟수 줄, 원판 줄, 꽉 찬 large "n세트 완료"
  * - row: 끝낸 세트(카드 면 + border 구분선, 값 굵게, 작은 초록 ✓ 원)·다음 세트(bgSurface 줄, ○) 한 줄. ✓/○는 체크박스(완료·완료 취소)
  * - edit: 기록 고치기 — 모든 줄이 숫자 칸, 완료 버튼 없이 머리 오른쪽 ✓ 원
+ * - view: 끝난 기록 보기(PLAN v2.9 24.2 HV1) — row 한 줄 모양, 끝낸 세트는 누를 수 없는 ✓, 안 한 세트는 흐린 값, 보이스오버는 줄 하나
  */
 export function SetInputs({ set, label, ordinal, mode, scale, patch, follow, toggle, remove, rir, previous, keyboard, touched, plates, below }: {
   set: SetRecord
   /** 보이스오버 이름 — "세트 3"·"워밍업 1" */
   label: string
   ordinal: number
-  mode: 'current' | 'row' | 'edit'
+  mode: 'current' | 'row' | 'edit' | 'view'
   scale: WeightScale
   patch: (patch: Partial<SetRecord>) => void
   /** 무게·반복수를 from→to로 고칠 때 뒤에 남은 같은 값 세트도 함께(운동 중에만) */
@@ -67,7 +68,7 @@ export function SetInputs({ set, label, ordinal, mode, scale, patch, follow, tog
   const doneTitle = set.warmup ? `${label} 완료` : `${ordinal}세트 완료`
   // 도구 줄 [세트 완료]는 완료 버튼과 같은 toggle — 키보드를 닫아 휴식 막대가 보이게 한다
   const finish = () => { Keyboard.dismiss(); toggle() }
-  const faint = (field: 'weight' | 'reps') => mode !== 'edit' && !set.done && !touched?.[field]
+  const faint = (field: 'weight' | 'reps') => (mode === 'current' || mode === 'row') && !set.done && !touched?.[field]
   const faintStyle = { color: t.colors.textSecondary, fontWeight: t.weight.normal }
 
   const step = (field: 'weight' | 'reps', dir: 1 | -1) => {
@@ -97,24 +98,30 @@ export function SetInputs({ set, label, ordinal, mode, scale, patch, follow, tog
   </Pressable>
 
   let row
-  if (mode === 'row') {
+  if (mode === 'row' || mode === 'view') {
+    const view = mode === 'view'
+    // 보기에서 안 한 세트는 값을 흐리게 — 미리 채운 값 흐림(faint)과 같은 모양
+    const dim = (name: 'weight' | 'reps') => faint(name) || (view && !set.done)
     // 한 줄: 끝낸 세트는 카드 면 + 구분선·값 굵게, 다음 세트는 bgSurface 줄 — 손대지 않은 값은 흐리게.
     // 숫자는 크게(둥근 숫자), kg·회는 작은 textSecondary(시안 ★ "60 kg × 8 회") — 끝낸 줄이 다음 줄보다 한 단 크다
     const big = set.done ? 'title3' : 'body'
     const value = (name: 'weight' | 'reps', n: string, unit: string) => <>
-      <Text variant={big} strong={!faint(name)} numeric style={faint(name) ? faintStyle : undefined}>{n}</Text>
+      <Text variant={big} strong={!dim(name)} numeric style={dim(name) ? faintStyle : undefined}>{n}</Text>
       <Text variant="footnote" tone="secondary">{` ${unit}`}</Text>
     </>
-    const line = <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: MIN_TOUCH, paddingVertical: t.space[1] }}>
+    const spoken = view ? [label, `${set.weight > 0 ? `${formatWeight(set.weight)}킬로그램 ` : ''}${set.reps}회`,
+      showRir && set.rir !== undefined && `힘 ${set.rir}회 남김`, set.done ? '끝냄' : '안 함'].filter(Boolean).join(', ') : undefined
+    const line = <View accessible={view} accessibilityLabel={spoken}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: MIN_TOUCH, paddingVertical: t.space[1] }}>
       <Text variant="subhead" strong tone="secondary" numeric style={{ minWidth: t.space[4] }}>{set.warmup ? label : ordinal}</Text>
       <Text variant={big} numeric style={{ flex: 1, minWidth: 0 }}>
         {set.weight > 0 && <>{value('weight', formatWeight(set.weight), 'kg')}<Text variant={big}>{'  ×  '}</Text></>}{value('reps', String(set.reps), '회')}
         {showRir && set.rir !== undefined && <Text variant="footnote" tone="secondary">{` · 힘 ${set.rir}회 남김`}</Text>}
       </Text>
-      {mark}
+      {!view ? mark : set.done && <Icon name="done" color={t.colors.success.text} />}
     </View>
     row = <View style={{ paddingHorizontal: t.space[3], paddingBottom: below ? t.space[2] : 0,
-      ...(set.done ? { borderBottomWidth: 1, borderColor: t.colors.border } : { backgroundColor: t.colors.bgSurface, borderRadius: t.radius.tile }) }}>
+      ...(set.done || view ? { borderBottomWidth: 1, borderColor: t.colors.border } : { backgroundColor: t.colors.bgSurface, borderRadius: t.radius.tile }) }}>
       {line}
       {below && <View style={{ paddingLeft: t.space[7] }}>{below}</View>}
     </View>

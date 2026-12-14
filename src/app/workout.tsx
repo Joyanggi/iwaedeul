@@ -28,7 +28,7 @@ import { Badge, Button, Collapsible, Icon, IconButton, ListRow, PageSheet, PartI
 import type { PartKey } from '../ui/tones'
 import { ButtonRow, LabeledField, NumberField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
-import { SurfaceContext } from '../ui/theme'
+import { MIN_TOUCH, SurfaceContext } from '../ui/theme'
 import { CardioFields } from '../session/CardioFields'
 import { nextPendingExercise, isPendingExercise, setOrdinal } from '../core/focusNavigation'
 import { ExerciseHistoryRows } from '../session/ExerciseHistoryRows'
@@ -37,6 +37,7 @@ import { restRingValue } from '../session/restClock'
 import { restNotice } from '../session/nextSet'
 import { EXERCISE_STYLE, hasMixedStyles } from '../session/exerciseStyle'
 import { SetInputs } from '../session/SetInputs'
+import { dayChangeChoices, sameWeek } from '../session/dayChoices'
 import { FirstWorkoutTips } from '../session/FirstWorkoutTips'
 import { doneButtonLabel } from '../session/firstTips'
 import { HelpButton } from '../help/HelpButton'
@@ -175,6 +176,10 @@ export default function WorkoutScreen() {
   const [sheetKey, setSheetKey] = useState<string | null>(null)
   // 손댄 칸 — 손대지 않은 미리 채운 값은 흐리게(PLAN v2.9 DS4). 화면 상태로만 든다
   const [marks, setMarks] = useState<PrefillMarks>({})
+  // 끝난 기록의 편집 상태(PLAN v2.9 24.2 HV1) — 화면 상태라 저장하지 않고, 다시 열면 늘 보기다
+  const [edit, setEdit] = useState(false)
+  // 편집 완료 = 보기로 돌아가기만(E1, 저장은 입력 즉시) — 열어 둔 Day 바꾸기 시트도 닫는다(다음 편집에서 저절로 열리지 않게)
+  const stopEdit = () => { setEdit(false); setRemap(false) }
 
   const shown = finishedId ? tables?.sessions.find((s) => s.id === finishedId) : session
   const shownRoutine = routine ?? (shown && tables?.routines.find((r) => r.id === shown.routineId))
@@ -183,7 +188,9 @@ export default function WorkoutScreen() {
 
   const workout = shown
   const editing = Boolean(workout.endedAt)
-  const { catalog, allDays } = shownRoutine ? buildRoutineBundle(shownRoutine, tables.exercises) : { catalog: new Map(tables.exercises.map((e) => [e.id, e])), allDays: [] }
+  // 끝난 기록 보기 — 칸 없이 읽기만. 편집을 누르면 같은 카드에서 칸이 열린다(운동 중 전용 분기는 editing으로 숨는다)
+  const viewing = editing && !edit
+  const { catalog } = shownRoutine ? buildRoutineBundle(shownRoutine, tables.exercises) : { catalog: new Map(tables.exercises.map((e) => [e.id, e])) }
   const day = shownRoutine && findDayForRecord(shownRoutine, workout.dayId)
   const title = day ? dayTitle(day) : workout.dayId
   // 막 마친 운동은 간결한 보고만 보여 주고, 고치기는 기록 탭(?id=)에서만 한다
@@ -234,7 +241,7 @@ export default function WorkoutScreen() {
   const missing = finishing ? scheduledWork.filter((entry) => entry.cardio ? !entry.cardio.done : doneSets(entry).length === 0) : []
   const partial = finishing ? partialEntries(workout) : []
   const unfinishedIndex = workout.entries.findIndex(isPendingExercise)
-  const openIndex = unfinishedIndex < 0 ? 0 : unfinishedIndex // 다 끝난 기록을 고칠 때는 첫 종목을 편다
+  const openIndex = unfinishedIndex < 0 ? 0 : unfinishedIndex // 운동 중 전체 보기: 다 끝났으면 첫 종목을 편다
   const visibleIndex = Math.min(focusIndex ?? Math.max(0, unfinishedIndex), workout.entries.length - 1)
   const focusedEntry = workout.entries[visibleIndex]
   const upcoming = nextPendingExercise(workout.entries, visibleIndex)
@@ -254,10 +261,12 @@ export default function WorkoutScreen() {
   const mixedStyles = hasMixedStyles(workout.entries.map((entry) => shownRoutine ? routineExerciseOfEntry(shownRoutine, entry, workout.dayId) : undefined))
   const exerciseName = (key: string) => exerciseLabel(catalog, parseRecordKey(key).exerciseId)
   // 주차형은 같은 주차의 Day만 — 42개 Day가 다 나오지 않게 (WK1)
-  const addChoices = shownRoutine?.days.filter((candidate) => day?.week === undefined || candidate.week === day.week).flatMap((candidate) => candidate.exercises.flatMap((line) => {
+  const addChoices = shownRoutine?.days.filter(sameWeek(day)).flatMap((candidate) => candidate.exercises.flatMap((line) => {
     const key = makeRecordKey(line.exerciseId, recordDayIdOf(candidate))
     return workout.entries.some((entry) => entry.recordKey === key) ? [] : [{ key, line, dayName: candidate.name }]
   })) ?? []
+  // 기록의 Day 바꾸기 후보 — 주차형은 같은 주차 Day와 짧은 운동일만(종목 추가와 같은 WK1 거르기)
+  const dayChoices = shownRoutine ? dayChangeChoices(shownRoutine, day) : []
   const cardioChoices = tables.exercises.filter((exercise) => exercise.cardioType && !exercise.catalogHidden &&
     !workout.entries.some((entry) => parseRecordKey(entry.recordKey).exerciseId === exercise.id))
 
@@ -350,10 +359,20 @@ export default function WorkoutScreen() {
     }
     const tools = replacements.length > 0 ? <IconButton title="대체 운동 선택" icon="swap"
       onPress={() => setSwapKey(key)} /> : undefined
-    const focused = focus && !editing
+    // 끝난 기록은 접지 않고 하나씩 보기 카드 머리를 쓴다(HV1)
+    const focused = focus || editing
     const status = entry.skipped ? '건너뜀' : cardio.done ? '완료' : '유산소'
     const patch = (value: Partial<typeof cardio>) => save((s) => applyCardio(s, key, value, new Date()))
-    const body = <Panel style={focused ? { paddingTop: t.space[2] } : undefined}>
+    // 끝난 기록 보기(HV2): 칸 없이 "20분 · 2.5km" 한 줄 + 강도 한 줄. 건너뛴 유산소는 머리 칩만
+    const body = viewing ? !entry.skipped && <Panel style={{ paddingTop: t.space[2], gap: t.space[1] }}>
+      {/* 시안: 숫자는 세트 줄처럼 크게, 분·km는 작은 textSecondary. 안 한 유산소는 세트 줄 view처럼 흐리게 + "안 함"(지휘자 결정 (2)와 같은 규칙) */}
+      <Text variant="title3" numeric tone={cardio.done ? 'primary' : 'secondary'}
+        accessibilityLabel={[`${cardio.minutes}분`, cardio.distanceKm && `${cardio.distanceKm}킬로미터`, !cardio.done && '안 함'].filter(Boolean).join(', ')}>
+        <Text variant="title3" strong={cardio.done} numeric tone={cardio.done ? 'primary' : 'secondary'}>{cardio.minutes}</Text><Text variant="footnote" tone="secondary"> 분</Text>
+        {cardio.distanceKm ? <>{'  ·  '}<Text variant="title3" strong={cardio.done} numeric tone={cardio.done ? 'primary' : 'secondary'}>{cardio.distanceKm}</Text><Text variant="footnote" tone="secondary"> km</Text></> : null}
+      </Text>
+      {cardio.note?.trim() && <Text variant="footnote" tone="secondary">강도 · {cardio.note}</Text>}
+    </Panel> : <Panel style={focused ? { paddingTop: t.space[2] } : undefined}>
       {entry.skipped ? <Button title="건너뛰기 해제" variant="secondary" onPress={() => save((s) => applySkipped(s, key, false))} /> : <>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[3] }}>
           <View style={{ flex: 1, minWidth: 104, gap: t.space[1] }}>
@@ -368,9 +387,9 @@ export default function WorkoutScreen() {
         </View>
         {line?.note && <Text variant="footnote" tone="secondary">{line.note}</Text>}
         <LabeledField label="강도 · 선택" placeholder={intensityHintFor(cardio.type)} value={cardio.note ?? ''} onChange={(note) => patch({ note })} />
-        {/* 세트 카드와 같은 틀(PLAN v2.9 B11): 꽉 찬 large 완료 + small 건너뛰기. 끝낸 뒤에도 크기는 그대로 두고 면만 바꾼다 */}
-        <Button size="large" title={cardio.done ? '완료 취소' : '완료'} icon={cardio.done ? undefined : 'done'} variant={cardio.done ? 'secondary' : 'primary'}
-          onPress={() => { followCompletion(patch({ done: !cardio.done })) }} />
+        {/* 세트 카드와 같은 틀(PLAN v2.9 B11): 꽉 찬 large 완료 + small 건너뛰기. 끝낸 뒤에도 크기는 그대로 두고 면만 바꾼다. 끝난 기록 편집은 머리 ✓(HV2 (가)) */}
+        {!editing && <Button size="large" title={cardio.done ? '완료 취소' : '완료'} icon={cardio.done ? undefined : 'done'} variant={cardio.done ? 'secondary' : 'primary'}
+          onPress={() => { followCompletion(patch({ done: !cardio.done })) }} />}
         {!editing && !cardio.done && <View style={{ flexDirection: 'row' }}>
           <Button size="small" title="건너뛰기" variant="secondary" onPress={() => save((s) => applySkipped(s, key, true))} />
         </View>}
@@ -391,6 +410,14 @@ export default function WorkoutScreen() {
             </View>
           </View>
           {tools}
+          {/* 끝난 기록 편집(HV2 (가)): 세트 줄 ✓와 같은 체크박스 — 깜빡한 유산소를 고치는 길 */}
+          {editing && !viewing && !entry.skipped && <View style={{ alignItems: 'center', gap: t.space[0.5] }}>
+            <Pressable accessibilityRole="checkbox" accessibilityLabel="유산소 했음" accessibilityState={{ checked: cardio.done }} onPress={() => patch({ done: !cardio.done })}
+              hitSlop={(MIN_TOUCH - t.size.doneMark.size) / 2} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+              <ProgressRing value={0} done={cardio.done} />
+            </Pressable>
+            <Text variant="caption" tone="secondary">했어요</Text>
+          </View>}
         </View>
         {body}
       </> : <Collapsible key={String(index === openIndex)} title={`${name} · ${status}`} defaultOpen={index === openIndex} action={tools}>{body}</Collapsible>}
@@ -459,7 +486,8 @@ export default function WorkoutScreen() {
       try { saveExerciseNote({ recordKey: key, ...settings, ...patch }) } catch { Alert.alert('기구 설정을 저장하지 못했습니다.') }
     }
 
-    const focused = focus && !editing
+    // 끝난 기록은 접지 않고 하나씩 보기 카드 머리를 쓴다(HV1)
+    const focused = focus || editing
     const prHit = prs.get(key)
     // 새 기록 칩은 기록을 깬 세트 줄 바로 아래(시안 ★) — 그 세트를 못 찾을 때만 카드 맨 위
     const prRow = prHit ? prSetIndex(entry.sets, prHit, workout.date) : -1
@@ -482,6 +510,8 @@ export default function WorkoutScreen() {
       entry.substituteFor && origin && <Badge key="sub" label={`${origin.shortName} 대체`} />,
       entry.extra && <Badge key="extra" label="추가 종목" />,
       hasPain(entry) && <Badge key="pain" tone="danger" label="통증 있음" />,
+      // 접기 제목이 말하던 건너뜀을 끝난 기록 칩으로(지휘자 결정 — 유산소 카드와 같은 칩)
+      editing && entry.skipped && <Badge key="skipped" label="건너뜀" />,
     ].filter(Boolean)
     const chipRow = chips.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1.5] }}>{chips}</View>
     // 적어 둔 이번 메모는 시트를 열지 않아도 한 줄로 보인다
@@ -507,7 +537,7 @@ export default function WorkoutScreen() {
         {!focused && memo}
         {prHit && prRow < 0 && prChip}
         {/* 목표 줄(시안): 숫자만 굵게 — "목표 6~8회 · 힘 2회 남기기 · 쉬기 1:30" */}
-        {line && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: t.space[4], rowGap: t.space[1] }}>
+        {line && !viewing && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: t.space[4], rowGap: t.space[1] }}>
           <GoalText text={line.openReps ? '횟수 자유' : `목표 ${line.repMin}~${line.repMax}회`} />
           {line.targetRir && <GoalText text={targetRirText(line.targetRir)} />}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
@@ -533,11 +563,11 @@ export default function WorkoutScreen() {
           const plates = current && barbell ? plateText(set.weight, readPlateSetup(settingValue(tables?.settings ?? [], PLATE_BAR_KEY, null), settingValue(tables?.settings ?? [], PLATE_KINDS_KEY, null))) : null
           // 세트에 고유 id가 없어 개수가 바뀌면 다시 그린다 — 밀어 둔 칸이 옆 세트로 옮겨 가지 않게
           return <View key={`${i}/${entry.sets.length}`} style={{ gap: t.space[1] }}>
-            <SetInputs set={set} label={`${set.warmup ? '워밍업' : '세트'} ${ordinal}`} ordinal={ordinal} mode={editing ? 'edit' : current ? 'current' : 'row'}
+            <SetInputs set={set} label={`${set.warmup ? '워밍업' : '세트'} ${ordinal}`} ordinal={ordinal} mode={viewing ? 'view' : editing ? 'edit' : current ? 'current' : 'row'}
               scale={scale} patch={patch} follow={follow} toggle={() => replaceSet(entry, i)} rir={line?.targetRir !== undefined && line.group !== 'core'}
               previous={current && !set.warmup ? prefill?.lastSets[ordinal - 1] : undefined}
               keyboard={current ? { rest: activeRest } : undefined} touched={touchedOf(marks, key, i)} plates={plates} below={i === prRow ? prChip : undefined}
-              remove={entry.sets.length <= 1 ? undefined : () => {
+              remove={viewing || entry.sets.length <= 1 ? undefined : () => {
                 const removeSet = () => { stopRest(workout.id); if (save((s) => applyRemoveSet(s, key, i))) setMarks((m) => shiftMarks(m, key, { removed: i })) }
                 // 완료한 세트는 기록이라 한 번 더 묻고, 아직 안 한 세트는 바로 지운다
                 if (!set.done) removeSet()
@@ -546,11 +576,11 @@ export default function WorkoutScreen() {
             {zeroWeightHint(set, inverse, exercise?.allowZeroWeight) && <Text variant="footnote" tone="warning">무게가 0kg으로 기록됐어요</Text>}
           </View>
         })}
-        <ButtonRow size="small" items={[
+        {!viewing && <ButtonRow size="small" items={[
           { title: '세트 추가', icon: 'add', onPress: () => save((s) => applyAddSet(s, key)) },
           { title: '워밍업', accessibilityLabel: '워밍업 추가', onPress: () => { stopRest(workout.id); if (save((s) => applyAddSet(s, key, { warmup: true }))) setMarks((m) => shiftMarks(m, key, 'prepended')) } },
           { title: entry.skipped ? '건너뛰기 해제' : '건너뛰기', onPress: () => save((s) => applySkipped(s, key, !entry.skipped)), disabled: entry.sets.some((s) => s.done) },
-        ]} />
+        ]} />}
       </Panel>
     )
     // ⋯ 종목 시트(B5): 컨디션·종목 메모·지난 기록·기구 설정·자세 팁 — 카드 안 접기 넷과 메모 칸을 옮겼다
@@ -575,7 +605,7 @@ export default function WorkoutScreen() {
             {chipRow}
             {memo}
           </View>
-          <View style={{ alignSelf: 'flex-start' }}>{tools}</View>
+          {!viewing && <View style={{ alignSelf: 'flex-start' }}>{tools}</View>}
         </View>
         {rows}
       </> : <Collapsible key={String(current)} title={`${exercise?.shortName ?? key} · ${setStatus}`} defaultOpen={current} action={tools}>
@@ -599,7 +629,10 @@ export default function WorkoutScreen() {
         {workout.entries.length > 1 && <IconButton title={viewLabel} icon={focus ? 'routine' : 'single'} onPress={toggleView} />}
         {workSetCount > 0 && <IconButton title="휴식 직접 시작" icon="timer" onPress={() => setRestOpen(true)} />}
         <Button title="마치기" size="small" onPress={() => setFinishing(true)} />
-      </View> : () => <IconButton title="이 운동 공유" icon="share" onPress={() => setSharing(true)} />,
+      </View> : viewing ? () => <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <IconButton title="이 운동 공유" icon="share" onPress={() => setSharing(true)} />
+        <Button title="편집" size="small" variant="secondary" onPress={() => setEdit(true)} />
+      </View> : () => <Button title="편집 완료" size="small" onPress={stopEdit} />,
       // iOS 26: 한 묶음 유리 캡슐로 붙지 않도록 간격 아이템으로 버튼을 떼어 놓는다(headerRight는 안드로이드용)
       unstable_headerRightItems: !editing ? () => [
         ...(workout.entries.length > 1 ? [{ type: 'button' as const, label: viewLabel, icon: { type: 'sfSymbol' as const, name: focus ? 'list.bullet' as const : 'rectangle.portrait' as const }, onPress: toggleView },
@@ -607,8 +640,11 @@ export default function WorkoutScreen() {
         ...(workSetCount > 0 ? [{ type: 'button' as const, label: '휴식 직접 시작', icon: { type: 'sfSymbol' as const, name: 'timer' as const }, onPress: () => setRestOpen(true) },
           { type: 'spacing' as const, spacing: 8 }] : []),
         { type: 'button' as const, label: '마치기', variant: 'prominent' as const, tintColor: t.colors.accent.fill, onPress: () => setFinishing(true) },
-        // 지난 기록은 Planfit처럼 공유 카드로 내보낼 수 있다
-      ] : () => [{ type: 'button' as const, label: '이 운동 공유', icon: { type: 'sfSymbol' as const, name: 'square.and.arrow.up' as const }, onPress: () => setSharing(true) }],
+      // 끝난 기록(HV1 ㉠): 보기 = 공유 · 편집, 편집 = 편집 완료(주 캡슐 — 편집 중임이 보인다). 저장은 입력 즉시라 편집 완료는 보기로 돌아가기만(E1)
+      ] : viewing ? () => [{ type: 'button' as const, label: '이 운동 공유', icon: { type: 'sfSymbol' as const, name: 'square.and.arrow.up' as const }, onPress: () => setSharing(true) },
+        { type: 'spacing' as const, spacing: 8 },
+        { type: 'button' as const, label: '편집', onPress: () => setEdit(true) }]
+      : () => [{ type: 'button' as const, label: '편집 완료', variant: 'prominent' as const, tintColor: t.colors.accent.fill, onPress: stopEdit }],
     }} />
     {editing ? <>
       <Section tone="accent"><Panel>
@@ -656,12 +692,6 @@ export default function WorkoutScreen() {
       <Section><Panel>{sessionDetails}</Panel></Section>
       <Button title="운동 버리기" variant="destructive" onPress={discard} />
     </PageSheet>}
-    {editing && shownRoutine && workSetCount > 0 && <WorkoutSummary session={workout} sessions={tables.sessions} routine={shownRoutine} catalog={catalog} scales={scales} hints={progressionHintsOn(tables.settings)} />}
-    {editing && <Section><Collapsible title={workout.cardio ? '운동 메모와 이전 유산소 기록' : '운동 메모'}><Panel>
-      {adjustment && <Text variant="footnote" tone="secondary">{adjustment}</Text>}
-      {sessionDetails}
-      {workout.cardio && <CardioFields cardio={workout.cardio} sessions={tables.sessions} onChange={(cardio) => save((s) => ({ ...s, cardio }))} />}
-    </Panel></Collapsible></Section>}
     {/* 종목 목록 시트(진행 막대를 누르면): 끝난 종목 ✓, 하는 중 강조 고리, 아직 빈 고리. 맨 아래 종목 추가는 같은 시트에서 내용만 바꾼다(시트를 겹쳐 띄우지 않게) */}
     {!editing && jumpOpen && <PageSheet title={addKind === null ? `종목 ${workout.entries.length}가지` : '종목 추가'} close={() => { setJumpOpen(false); setAddKind(null) }}>
       {addKind === null ? <>
@@ -717,26 +747,48 @@ export default function WorkoutScreen() {
       <ListRow leading={nextPart && <PartIcon part={nextPart} />} overline="다음 운동" title={exerciseName(nextEntry.recordKey)} divider={false}
         onPress={() => { setFocusIndex(upcoming); setScrollReset((value) => value + 1) }} />
     </Section>}
-    {editing && shownRoutine && <Section><Panel>
-      <Button title={remap ? 'Day 선택 닫기' : '기록의 Day 변경'} variant="secondary" onPress={() => setRemap(!remap)} />
-      {remap && allDays.filter((candidate) => candidate.id !== workout.dayId).map((candidate) => <ListRow key={candidate.id} title={candidate.name}
-        description={candidate.subtitle} onPress={() => {
-          const plan = planDayChange(workout, shownRoutine, candidate.id)
-          if (!plan) return
-          const keys = [...plan.remapped, ...plan.kept, ...plan.unchanged].map((row) => row.to)
-          if (new Set(keys).size !== keys.length) { Alert.alert('종목 기록이 겹쳐 Day를 변경할 수 없습니다.'); return }
-          Alert.alert(`${candidate.name}(으)로 변경할까요?`, `새 Day로 옮기는 종목 ${plan.remapped.length}개 · 현재 기록 줄을 유지하는 종목 ${plan.kept.length + plan.unchanged.length}개`, [
-            { text: '취소', style: 'cancel' },
-            { text: '변경', onPress: () => {
-              const next = save((s) => applyDayChange(s, shownRoutine, candidate.id))
-              if (next) setRemap(false)
-            } },
-          ])
-        }} />)}
+    {/* 끝난 기록 순서(HV1): 요약 카드 → 종목 카드 → 부위별 세트·다음 운동 참고 → 운동 메모 → 기록의 Day 바꾸기 → 삭제 */}
+    {editing && shownRoutine && workSetCount > 0 && <WorkoutSummary session={workout} sessions={tables.sessions} routine={shownRoutine} catalog={catalog} scales={scales} hints={progressionHintsOn(tables.settings)} />}
+    {/* 운동 메모(HV2): 보기는 적어 둔 글·조정 문구만(둘 다 없으면 칸 없음 — 옛 유산소는 요약 카드 줄에 이미 있다), 편집은 칸을 접지 않고 */}
+    {viewing && (workout.sessionNote?.trim() || adjustment) && <Section><Panel>
+      {workout.sessionNote?.trim() && <View style={{ gap: t.space[1] }}>
+        <Text variant="footnote" tone="secondary">운동 메모</Text>
+        <Text>{workout.sessionNote}</Text>
+      </View>}
+      {adjustment && <Text variant="footnote" tone="secondary">{adjustment}</Text>}
     </Panel></Section>}
-    {editing && <Button title="완료" onPress={() => router.back()} />}
-    {editing && <Button title="이 운동 기록 삭제" variant="destructive" onPress={discard} />}
-    {editing && sharing && <PageSheet title="기록 공유" close={() => setSharing(false)}>
+    {editing && !viewing && <Section><Panel>
+      {adjustment && <Text variant="footnote" tone="secondary">{adjustment}</Text>}
+      {sessionDetails}
+      {workout.cardio && <CardioFields cardio={workout.cardio} sessions={tables.sessions} onChange={(cardio) => save((s) => ({ ...s, cardio }))} />}
+    </Panel></Section>}
+    {/* 기록의 Day 바꾸기(HV2 D1): 편집에서만, 설명 줄 → 시트에서 Day 고르기 → 확인 창. 판정·저장은 planDayChange·applyDayChange 그대로 */}
+    {editing && !viewing && shownRoutine && <Section>
+      <ListRow title="기록의 Day 바꾸기" description="다른 Day 운동을 했다면, 같은 종목 기록을 그 Day 쪽으로 옮겨 다음 무게 제안이 이어져요" value={title}
+        divider={false} onPress={() => setRemap(true)} />
+    </Section>}
+    {editing && !viewing && shownRoutine && remap && <PageSheet title="기록의 Day 바꾸기" close={() => setRemap(false)}>
+      <Text tone="secondary">{title}로 시작했지만 다른 Day 운동을 했다면 바꿔요. 그 Day에 있는 종목은 그 Day 기록으로 옮기고, 없는 종목은 지금 기록에 그대로 둬요.</Text>
+      <Section>
+        {dayChoices.map((candidate, index) => <ListRow key={candidate.id} title={candidate.name} description={candidate.subtitle}
+          radio selected={candidate.id === workout.dayId} divider={index < dayChoices.length - 1} onPress={() => {
+            if (candidate.id === workout.dayId) return
+            const plan = planDayChange(workout, shownRoutine, candidate.id)
+            if (!plan) return
+            const keys = [...plan.remapped, ...plan.kept, ...plan.unchanged].map((row) => row.to)
+            if (new Set(keys).size !== keys.length) { Alert.alert('종목 기록이 겹쳐 Day를 변경할 수 없습니다.'); return }
+            Alert.alert(`${candidate.name}(으)로 바꿀까요?`, `${candidate.name} 기록으로 옮기는 종목 ${plan.remapped.length}개 · 지금 기록에 그대로 두는 종목 ${plan.kept.length + plan.unchanged.length}개`, [
+              { text: '취소', style: 'cancel' },
+              { text: '바꾸기', onPress: () => {
+                const next = save((s) => applyDayChange(s, shownRoutine, candidate.id))
+                if (next) setRemap(false)
+              } },
+            ])
+          }} />)}
+      </Section>
+    </PageSheet>}
+    {editing && !viewing && <Button title="이 운동 기록 삭제" variant="destructive" onPress={discard} />}
+    {viewing && sharing && <PageSheet title="기록 공유" close={() => setSharing(false)}>
       <FinishReport session={workout} sessions={tables.sessions} catalog={catalog} title={title} />
     </PageSheet>}
   </Screen>

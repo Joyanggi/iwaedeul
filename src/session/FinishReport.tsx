@@ -354,7 +354,7 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
       </View>}
       {/* 첫 운동(DS9 7절): 끝나고 어디로 가는지 한 줄 — 다음 운동 카드가 오늘 탭의 것이라는 뜻 */}
       {finish && next && total === 1 && <Text tone="secondary" style={{ textAlign: 'center' }}>다음 운동은 오늘 탭에 있어요</Text>}
-      {finish && <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>기록을 고치려면 기록 탭에서 이 운동을 열어 주세요.</Text>}
+      {finish && <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>기록을 고치려면 기록 탭에서 이 운동을 열고 편집을 눌러 주세요.</Text>}
     </Animated.View>
     {/* 공유 이미지(파란 카드)는 화면 밖에 그려 두고 찍는다 — 보이스오버·누름에서 빠진다(#145 지휘자 결정 A).
         shortcut: 화면 밖 캡처는 실기기 확인 전이다, 안 찍히면 기록 탭과 같은 '기록 공유' 시트(ShareCard 그대로)로 바꾼다 */}
