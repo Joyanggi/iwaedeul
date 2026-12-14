@@ -34,6 +34,10 @@ const light = {
   error: lightDanger,
   // hero(accent.fill 면) 위 보조 버튼의 면 — 흰색 6%. 위 흰 글자가 4.5를 넘는 최대치라 모양은 흰 테두리로 낸다(PR ② 지휘자 결정)
   onAccentSoft: '#FFFFFF0F',
+  // 휴식 막대의 어두운 면(PLAN v2.9 8절 운동 중 ⑦, 지휘자 결정 ⑤b-6). 위 글자·버튼은 hero 면 규칙(onAccent 흰 글자) 그대로
+  inverse: '#14161B',
+  // 떠 있는 것만(3.2 shadow.float): 휴식 막대. RN boxShadow 문자열
+  shadow: { float: '0px 8px 24px #2763EE47' },
   part: {
     chest: role('#EE4F78', '#BD2652', '#FDE8EE'),
     back: role('#7B5CF0', '#5F3FD6', '#EFEAFE'),
@@ -88,6 +92,8 @@ const dark: typeof light = {
   danger: darkDanger,
   error: darkDanger,
   onAccentSoft: '#FFFFFF0F',
+  inverse: '#2E3039',
+  shadow: { float: '0px 8px 24px #00000066' },
   part: {
     chest: role('#FF6B92', '#FF9DB7', '#FF6B922E'),
     back: role('#9378FF', '#BDAEFF', '#9378FF33'),

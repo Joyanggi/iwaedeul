@@ -466,6 +466,22 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     expect(report).toMatch(/\$\{PR_LABEL\[hit\.kind\]\} \$\{prValue\(hit\)\}/)
     expect(screen).toMatch(/\$\{PR_LABEL\[prHit\.kind\]\} \$\{prValue\(prHit\)\}/)
   })
+  it('휴식 막대: 어두운 알약(inverse 면 + shadow.float, 위는 hero 면 규칙) — 남은 시간 고리·−10초·+10초·그만 쉬기, 끝난 뒤 "+m:ss 더 쉬는 중"과 그만 쉬기만', () => {
+    expect(screen).toContain('const clock = useRestClock(rest.at)')
+    expect(screen).toContain('if (!clock) return null')
+    expect(screen).toContain('<SurfaceContext.Provider value="hero">')
+    expect(screen).toContain('backgroundColor: t.colors.inverse, boxShadow: t.colors.shadow.float')
+    expect(screen).toContain('<ProgressRing value={restRingValue(remaining, rest.seconds)} />')
+    expect(screen).toMatch(/\{remaining > 0 \? <>[\s\S]*title="−10초"[\s\S]*title="\+10초"[\s\S]*<\/> : <View accessible accessibilityLabel=\{`쉬는 시간이 끝났어요, \$\{mmss\(over\)\} 더 쉬는 중`\}/)
+    expect(screen).toContain('+{mmss(over)} <Text variant="footnote">더 쉬는 중</Text>')
+    expect(screen).toContain('backgroundColor: t.colors.warning.fill')
+    expect(screen).toContain('<Button size="small" title="그만 쉬기" onPress={() => stopRest(rest.sessionId, rest.id)} />')
+    // 막대는 새 휴식마다 다시 만든다(시계가 새 종료 시각에서 시작) — 다음 세트를 완료하면 초과 표시가 사라진다
+    expect(screen).toContain('footer={activeRest ? <RestDock key={activeRest.at} rest={activeRest} /> : null}')
+    // 종료 시각에서만 파생한다 — 초과 시간을 따로 저장하지 않는다. 휴식 길이는 고리용으로 RestState.seconds에 같이 적는다
+    expect(read('src/session/rest.ts')).toContain('at: Date.now() + seconds * 1000, seconds,')
+    expect(read('src/session/rest.ts')).toContain('return restClock(at, now)')
+  })
   it('여유 횟수는 ±만(기호 16, 누름 44) — 직접 입력 칸이 없고, 값이 없으면 "–", 0~10', () => {
     expect(set).toContain("{set.rir === undefined ? '– ' : set.rir}회")
     expect(set).toContain('onPress={() => patch({ rir: Math.min(10, Math.max(0, (set.rir ?? 0) + dir)) })}')

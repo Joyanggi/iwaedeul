@@ -28,10 +28,12 @@ import { Badge, Button, Collapsible, Icon, IconButton, ListRow, PageSheet, PartI
 import type { ColorTone, PartKey } from '../ui/tones'
 import { ButtonRow, LabeledField, NumberField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
+import { SurfaceContext } from '../ui/theme'
 import { CardioFields } from '../session/CardioFields'
 import { nextPendingExercise, isPendingExercise, setOrdinal } from '../core/focusNavigation'
 import { ExerciseHistoryRows } from '../session/ExerciseHistoryRows'
-import { restFor, startRest, stopRest, useRestCountdown, type RestState } from '../session/rest'
+import { restFor, startRest, stopRest, useRestClock, type RestState } from '../session/rest'
+import { restRingValue } from '../session/restClock'
 import { restNotice } from '../session/nextSet'
 import { EXERCISE_STYLE, hasMixedStyles } from '../session/exerciseStyle'
 import { SetInputs } from '../session/SetInputs'
@@ -48,32 +50,49 @@ function restProgress(entry?: SessionEntry) {
   return total > 0 && entry ? { remaining: total - doneSets(entry).length, total } : undefined
 }
 
+/**
+ * 휴식 막대(PLAN v2.9 8절 운동 중 ⑦): 아래 떠 있는 어두운 알약 — 남은 시간 고리(누르면 휴식 시간 시트)·−10초·+10초·그만 쉬기.
+ * 0이 되어도 남아 "+0:12 더 쉬는 중"을 세고(주황 시계, 그만 쉬기만), 끝난 뒤 5분이 지나면 저절로 거둔다(DS4).
+ * 어두운 면 위 글자·버튼은 hero 면 규칙(흰 글자) 그대로다
+ */
 function RestDock({ rest }: { rest: RestState }) {
   const t = useTheme()
-  const remaining = useRestCountdown(rest)
+  const clock = useRestClock(rest.at)
   const [picking, setPicking] = useState(false)
-  // 휴식이 끝나면 확인 버튼 없이 그냥 사라진다(종료 알림·소리는 따로 울린다)
-  if (!remaining) return null
+  if (!clock) return null
+  const { remaining, over } = clock
   const restart = (seconds: number) => startRest(rest.sessionId, rest.id, seconds, rest.label, rest.progress)
-  return <SafeAreaView edges={['bottom', 'left', 'right']}
-    style={{ backgroundColor: t.colors.accentMuted, paddingHorizontal: t.space[4], paddingTop: t.space[2], paddingBottom: t.space[2] }}>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[1] }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`휴식 ${mmss(remaining)} 남음, 휴식 시간 바꾸기`} onPress={() => setPicking(true)}
-        style={({ pressed }) => ({ flex: 1, minWidth: 118, gap: t.space[0.5], paddingRight: t.space[2], opacity: pressed ? 0.6 : 1 })}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
-          <Text variant="title2" tone="accent" strong numeric>{mmss(remaining)}</Text>
-          <Icon name="edit" color={t.colors.textAccent} />
-        </View>
-        <Text variant="footnote" tone="secondary">
-          {rest.label}{rest.progress ? ` / 남은 세트 ${rest.progress.remaining}/${rest.progress.total}` : ''}
-        </Text>
-      </Pressable>
-      <Button title="−10초" accessibilityLabel="휴식 10초 줄이기" variant="plain" onPress={() => restart(Math.max(1, remaining - 10))} />
-      <Button title="+10초" accessibilityLabel="휴식 10초 늘리기" variant="plain" onPress={() => restart(remaining + 10)} />
-      <IconButton title="휴식 건너뛰기" icon="skip" onPress={() => stopRest(rest.sessionId, rest.id)} />
-    </View>
-    {rest.alerts === 'off' && <Text variant="caption1" tone="secondary">휴식 종료 알림 꺼짐</Text>}
-    {picking && <RestTimeSheet title="휴식 시간 바꾸기" action="이 시간으로 바꾸기" initial={remaining}
+  const progress = rest.progress ? `, 남은 세트 ${rest.progress.remaining}/${rest.progress.total}` : ''
+  return <SafeAreaView edges={['bottom', 'left', 'right']} style={{ paddingHorizontal: t.space.screen, paddingVertical: t.space[2], gap: t.space[1] }}>
+    <SurfaceContext.Provider value="hero">
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[2], padding: t.space[2], paddingLeft: t.space[4],
+        borderRadius: t.radius.pill, backgroundColor: t.colors.inverse, boxShadow: t.colors.shadow.float }}>
+        {remaining > 0 ? <>
+          <Pressable accessibilityRole="button" accessibilityLabel={`쉬는 중, ${mmss(remaining)} 남음, ${rest.label}${progress}, 휴식 시간 바꾸기`} onPress={() => setPicking(true)}
+            style={({ pressed }) => ({ flex: 1, minWidth: 118, flexDirection: 'row', alignItems: 'center', gap: t.space[3], opacity: pressed ? 0.6 : 1 })}>
+            <ProgressRing value={restRingValue(remaining, rest.seconds)} />
+            <View>
+              <Text variant="caption">쉬는 중</Text>
+              <Text variant="title2" numeric>{mmss(remaining)}</Text>
+            </View>
+          </Pressable>
+          <Button size="small" variant="secondary" title="−10초" accessibilityLabel="휴식 10초 줄이기" onPress={() => restart(Math.max(1, remaining - 10))} />
+          <Button size="small" variant="secondary" title="+10초" accessibilityLabel="휴식 10초 늘리기" onPress={() => restart(remaining + 10)} />
+        </> : <View accessible accessibilityLabel={`쉬는 시간이 끝났어요, ${mmss(over)} 더 쉬는 중`}
+          style={{ flex: 1, minWidth: 118, flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
+          <View style={{ width: t.size.doneMark.size, height: t.size.doneMark.size, borderRadius: t.radius.pill, backgroundColor: t.colors.warning.fill, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="timer" size={t.type.footnote} color={t.colors.inverse} />
+          </View>
+          <View>
+            <Text variant="caption">쉬는 시간이 끝났어요</Text>
+            <Text variant="title2" numeric>+{mmss(over)} <Text variant="footnote">더 쉬는 중</Text></Text>
+          </View>
+        </View>}
+        <Button size="small" title="그만 쉬기" onPress={() => stopRest(rest.sessionId, rest.id)} />
+      </View>
+    </SurfaceContext.Provider>
+    {rest.alerts === 'off' && <Text variant="caption" tone="secondary">휴식 종료 알림 꺼짐</Text>}
+    {picking && remaining > 0 && <RestTimeSheet title="휴식 시간 바꾸기" action="이 시간으로 바꾸기" initial={remaining}
       close={() => setPicking(false)} onPick={restart} />}
   </SafeAreaView>
 }

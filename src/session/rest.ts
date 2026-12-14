@@ -4,8 +4,10 @@ import { buildRoutineBundle, pickOpenSession, settingValue } from '../core/readM
 import { cancelRest, endWorkoutActivity, restHaptic, scheduleRest, showWorkoutActivity, tone, type RestProgress } from '../platform/workoutDevice'
 import { currentRecords, saveSetting, useRecords } from '../state/store'
 import { describeNextSet } from './nextSet'
+import { restClock } from './restClock'
 
-export type RestState = { sessionId: string; id: string; label: string; at: number; alerts: 'pending' | 'on' | 'off'; progress?: RestProgress }
+/** seconds: 이번에 정한 휴식 길이(남은 시간 고리). 이 키가 생기기 전에 저장된 휴식에는 없다 */
+export type RestState = { sessionId: string; id: string; label: string; at: number; seconds?: number; alerts: 'pending' | 'on' | 'off'; progress?: RestProgress }
 const setting = 'nativeRestTimer'
 let pending = Promise.resolve()
 let activityPending: Promise<unknown> = Promise.resolve()
@@ -39,7 +41,7 @@ export function stopRest(sessionId: string, owner?: string) {
 /** notice: 휴식 끝 알림에 적을 말(보통 다음 세트). 없으면 종목 이름 */
 export function startRest(sessionId: string, owner: string, seconds: number, label: string, progress?: RestProgress, notice?: string) {
   const before = restFor(currentRecords()?.settings ?? [])
-  const rest: RestState = { sessionId, id: owner, label, at: Date.now() + seconds * 1000, alerts: 'pending', progress: progress ?? (before?.id === owner ? before.progress : undefined) }
+  const rest: RestState = { sessionId, id: owner, label, at: Date.now() + seconds * 1000, seconds, alerts: 'pending', progress: progress ?? (before?.id === owner ? before.progress : undefined) }
   saveSetting(setting, rest)
   queue(async () => {
     if (before) cancelRest(before.id)
@@ -90,6 +92,16 @@ export function useRestCountdown(rest: RestState | null) {
     return () => { clearTimeout(first); clearInterval(id) }
   }, [end])
   return end && clock.end === end ? Math.max(0, Math.ceil((end - clock.now) / 1000)) : null
+}
+
+/** 휴식 막대 시계(남은 초 · 끝난 뒤 지난 초). 끝난 뒤 5분이 지나면 null이고 시계를 멈춘다 — 새 휴식이면 그리는 쪽이 key로 다시 만든다 */
+export function useRestClock(at: number) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => { const next = Date.now(); setNow(next); if (!restClock(at, next)) clearInterval(id) }, 250)
+    return () => clearInterval(id)
+  }, [at])
+  return restClock(at, now)
 }
 
 /**

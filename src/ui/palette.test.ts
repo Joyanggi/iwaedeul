@@ -111,6 +111,17 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
   it('hero 흰 버튼: accent.fill 글자 vs onAccent 면 ≥ 4.5', () => {
     expect(ratio(solid(c.accent.fill), solid(c.onAccent))).toBeGreaterThanOrEqual(4.5)
   })
+  // ⑤b 휴식 막대: 어두운 면(inverse) 위 흰 글자·hero 보조 버튼 글자, 초과 시계(warning.fill 원 + inverse 시계)
+  it('휴식 막대: onAccent vs inverse·onAccentSoft(inverse 위) ≥ 4.5', () => {
+    expect(ratio(solid(c.onAccent), solid(c.inverse))).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(solid(c.onAccent), over(c.onAccentSoft, c.inverse))).toBeGreaterThanOrEqual(4.5)
+  })
+  it('휴식 막대: 초과 시계 원(warning.fill) vs inverse ≥ 3 (그래픽 — 원 위 시계도 같은 두 색)', () => {
+    expect(ratio(solid(c.warning.fill), solid(c.inverse))).toBeGreaterThanOrEqual(3)
+  })
+  it('휴식 막대 면(inverse)이 화면 바탕(bgBody)에서 떨어진다(≥ 1.25)', () => {
+    expect(ratio(solid(c.inverse), solid(c.bgBody))).toBeGreaterThanOrEqual(1.25)
+  })
   it('비활성 버튼 글자(textDisabled) vs fillNeutral·bgCard ≥ 4.5', () => {
     expect(ratio(solid(c.textDisabled), card(c.fillNeutral))).toBeGreaterThanOrEqual(4.5)
     expect(ratio(solid(c.textDisabled), solid(c.bgCard))).toBeGreaterThanOrEqual(4.5)
