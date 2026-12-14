@@ -220,13 +220,18 @@ describe('app-scans: 글자→그림 (v2.8 GR3)', () => {
   it('휴식 배지에 timer 아이콘이 있고 글자는 "휴식 m:ss" 그대로다', () => {
     expect(read('src/app/workout.tsx')).toContain('<Badge icon="timer" label={`휴식 ${mmss(line.restSec)}`} />')
   })
-  it('기록 달력 범례는 글자 기호 대신 달력 칸과 같은 도형(CalendarMark)을 쓴다', () => {
+  // v2.9 DS6: 범례 줄을 지우고(8절 "지우는 것") 부위 이름은 날 카드의 부위 칩(점 + 이름)이 말한다
+  it('기록 달력: 범례 줄이 없고, 칸마다 주 부위 점(dayParts)·유산소 점·식단 속 빈 점, 오늘은 강조 고리', () => {
     const src = read('src/app/(tabs)/history.tsx')
-    expect(src).not.toMatch(/━|•|□/)
-    expect(src.match(/<CalendarMark /g)?.length).toBeGreaterThanOrEqual(3)
-    expect(src).toMatch(/\{strength && <CalendarMark kind="strength"/)
-    expect(src).toMatch(/\{cardio && <CalendarMark kind="cardio"/)
-    expect(src).toMatch(/\[\['strength', '근력'\], \['cardio', '유산소'\], \['diet', '식단'\]\]/)
+    expect(src).not.toMatch(/━|•|□|CalendarMark|\['diet', '식단'\]/)
+    expect(src).toContain('const parts = dayParts(cell.sessions, routineOf)')
+    expect(src).toMatch(/\{parts\.map\(\(part\) => <Dot key=\{part\} color=\{chosen \? foreground : t\.colors\.part\[part\]\.fill\} \/>\)\}/)
+    expect(src).toMatch(/\{cardio && <Dot color=\{chosen \? foreground : t\.colors\.part\.cardio\.fill\} \/>\}/)
+    expect(src).toMatch(/\{diet && <Dot hollow color=\{chosen \? foreground : t\.colors\.success\.fill\} \/>\}/)
+    expect(src).toMatch(/borderColor: isToday && !chosen \? t\.colors\.accent\.fill : 'transparent'/)
+    expect(src).toMatch(/<Badge key=\{part\} dot label=\{PART_LABEL\[part\]\} tone=\{\{ part \}\} \/>/)
+    // 달력 아래 한 문장은 이미 있는 월 요약 값(운동한 날 수·끝낸 세트) — 날 수라 "n일"(지휘자 결정, "n번"이 아니다)
+    expect(src).toContain('월엔 ${trainedDays.length}일 운동했어요`, monthSets > 0 && `${monthSets}세트`')
   })
   it('플랜 카드 세 칸 머리에 calendar·timer·strength 아이콘이 있다', () => {
     const src = read('src/app/plans.tsx')

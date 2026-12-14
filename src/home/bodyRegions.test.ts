@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { regionLevels } from './bodyRegions'
+import { MUSCLE_SUGGESTIONS } from '../core/routineEdit'
+import { ROUTINE, completedSession } from '../core/testFixtures'
+import type { RoutineTemplate, Session } from '../core/types'
+import { dayParts, partOf, regionLevels } from './bodyRegions'
 
 describe('regionLevels — 볼륨·회복 보기가 같이 쓰는 영역 단계 (PLAN v2.8 GR2)', () => {
   it('운동 직후 가슴(회복 3단계)은 chest 3', () => {
@@ -42,6 +45,61 @@ describe('regionLevels — 볼륨·회복 보기가 같이 쓰는 영역 단계 
       const a = regionLevels(list)
       const b = regionLevels([...list].reverse())
       for (const r of regions) expect(a(r)).toBe(b(r))
+    }))
+  })
+})
+
+describe('partOf — 부위 이름 → 부위 색 키 (PLAN v2.9 DS3 검증)', () => {
+  const names = fc.constantFrom(...MUSCLE_SUGGESTIONS, '흉근', '전면 어깨', '전완', '허리', '승모', '엉덩이', '종아리', '복근', '전신', '스트레칭')
+  it('기본 부위 목록(MUSCLE_SUGGESTIONS)의 모든 이름이 부위 하나로 간다 — 빈 값 없음', () => {
+    for (const muscle of MUSCLE_SUGGESTIONS) expect(partOf(muscle), muscle).toBeDefined()
+  })
+  it('영역이 없는 이름("전신"·자유 입력)은 부위가 없다 — 점·칩을 그리지 않는다', () => {
+    expect([partOf('전신'), partOf('스트레칭')]).toEqual([undefined, undefined])
+  })
+  it('같은 입력은 같은 부위(결정적)', () => {
+    fc.assert(fc.property(fc.oneof(names, fc.string()), (muscle) => { expect(partOf(muscle)).toBe(partOf(muscle)) }))
+  })
+  it('근육 지도가 같은 영역으로 보내는 이름은 같은 부위', () => {
+    const regions = ['chest', 'upperChest', 'shoulders', 'frontShoulders', 'rearShoulders', 'biceps', 'triceps', 'arms', 'forearms', 'core',
+      'upperBack', 'lats', 'lowerBack', 'hips', 'quads', 'hamstrings', 'adductors', 'calves', 'legs'] as const
+    const lit = (muscle: string) => { const level = regionLevels([{ muscle, level: 1 }]); return regions.filter((r) => level(r) > 0).join() }
+    fc.assert(fc.property(names, names, (a, b) => { if (lit(a) === lit(b)) expect(partOf(a)).toBe(partOf(b)) }))
+  })
+})
+
+describe('dayParts — 기록 달력의 부위 점 (PLAN v2.9 DS6)', () => {
+  const routineOf = (id: string) => (id === ROUTINE.id ? ROUTINE : undefined)
+  it('Push 날(가슴 10·어깨 9·팔 3세트) → 세트 많은 순 가슴·어깨·팔', () => {
+    expect(dayParts([completedSession({ dayId: 'd1', date: '2026-12-01' })], routineOf)).toEqual(['chest', 'shoulders', 'arms'])
+  })
+  it('하루 두 번 운동하면 두 세션을 합쳐 센다 — Push + 하체(하체 12) → 하체·가슴·어깨', () => {
+    const sessions = [completedSession({ dayId: 'd1', date: '2026-12-01' }), completedSession({ dayId: 'd3', date: '2026-12-01' })]
+    expect(dayParts(sessions, routineOf)).toEqual(['legs', 'chest', 'shoulders'])
+  })
+  it('점은 최대 3개, 끝내지 않은 세트는 세지 않는다', () => {
+    const session = completedSession({ dayId: 'd1', date: '2026-12-01' })
+    const undone: Session = { ...session, entries: session.entries.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, done: false })) })) }
+    expect(dayParts([undone], routineOf)).toEqual([])
+  })
+  it('보조 부위만 겹치는 날은 점이 주 부위로만 — 광배 주·이두·후면어깨 보조인 랫풀다운만 한 날은 등 하나(⓪d 0.5 넣지 않음)', () => {
+    const routine: RoutineTemplate = { ...ROUTINE, days: ROUTINE.days.map((day) => ({ ...day,
+      exercises: day.exercises.map((ex) => ex.exerciseId === 'lat-pulldown' ? { ...ex, secondaryMuscles: ['이두', '후면어깨'] } : ex) })) }
+    const session = completedSession({ dayId: 'd2', date: '2026-12-02', onlyExercises: ['lat-pulldown'] })
+    expect(dayParts([session], () => routine)).toEqual(['back'])
+  })
+  it('대체 수행은 원 종목의 부위로 센다(T8) — 가슴 프레스 자리에서 다른 기구를 써도 가슴', () => {
+    const session = completedSession({ dayId: 'd1', date: '2026-12-01', onlyExercises: ['flat-chest-press'] })
+    const swapped: Session = { ...session, entries: session.entries.map((e) => ({ ...e, recordKey: 'dumbbell-press@d1', substituteFor: e.recordKey })) }
+    expect(dayParts([swapped], routineOf)).toEqual(['chest'])
+  })
+  it('루틴을 찾지 못한 세션은 점이 없다(지운 루틴)', () => {
+    expect(dayParts([completedSession({ dayId: 'd1', date: '2026-12-01' })], () => undefined)).toEqual([])
+  })
+  it('세션 순서를 바꿔도 같다', () => {
+    const all = (['d1', 'd2', 'd3', 'd4'] as const).map((dayId) => completedSession({ dayId, date: '2026-12-03' }))
+    fc.assert(fc.property(fc.subarray(all), fc.boolean(), (list, flip) => {
+      expect(dayParts(flip ? [...list].reverse() : list, routineOf)).toEqual(dayParts(list, routineOf))
     }))
   })
 })
