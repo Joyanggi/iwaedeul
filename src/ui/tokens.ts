@@ -6,6 +6,12 @@ const role = (fill: string, text: string, soft: string) => ({ fill, text, soft }
 /** 상태색. muted·onMuted는 옛 이름의 별칭 — 화면을 고치는 PR(②~⑧)에서 soft·text로 옮기고 ⑨에서 지운다 */
 const status = (fill: string, text: string, soft: string) => ({ ...role(fill, text, soft), muted: soft, onMuted: text })
 
+// 회복 지도 단계 색(PLAN v2.9 22절 MM3 빨강): 지도·범례·칩·부위 그림이 이 두 값 하나를 쓴다(두 테마 같다)
+const RECOVERING = '#EE7B22'
+const JUST = '#C0262E'
+// [0]은 recoveryLevel이 내지 않는 칸(그리지 않는다) — 같은 계열의 밝은 값으로만 채운다
+const recovery = ['#F5A04A', RECOVERING, JUST]
+
 const lightAccent = role('#2763EE', '#1F55D6', '#E6EEFF')
 const lightDanger = status('#E5484D', '#BE2A2F', '#FDECEC')
 
@@ -47,7 +53,8 @@ const light = {
   restRing: { fill: '#5CCDB9', track: '#FFFFFF24' },
   // 떠 있는 것만(3.2 shadow.float): 휴식 막대. RN boxShadow 문자열
   shadow: { float: '0px 8px 24px #2763EE47' },
-  part: {
+  // 부위 6색 + 유산소 — 부위끼리 견주는 그림(분석 › 부위 균형 막대·칩, 메달 리본)과 완료 꽃가루에만 쓴다(PLAN v2.9 22.7 MM4)
+  chartPart: {
     chest: role('#EE4F78', '#BD2652', '#FDE8EE'),
     back: role('#7B5CF0', '#5F3FD6', '#EFEAFE'),
     shoulders: role('#DB7200', '#9E5500', '#FEF1E2'),
@@ -63,12 +70,12 @@ const light = {
   },
   // past = accent.fill을 bgCard 위에 42% 섞은 값(palette.test.ts가 다시 계산해 맞춘다)
   chart: { past: '#A4BDF8' },
-  // 근육 볼륨 지도: 회색 몸 + 노랑→빨강 열 색(밝기도 함께 내려가 색약에서도 순서가 보인다).
-  // 몸은 카드(bgSurface)에서 떨어지도록 한 단계 어둡게(근육 지도 그림 교체 B1, 2026-12-10)
+  // 근육 지도 회색 몸. 카드(bgSurface)에서 떨어지도록 한 단계 어둡게(근육 지도 그림 교체 B1, 2026-12-10)
   muscleBase: '#C4C8D1',
-  heat: ['#FFC94D', '#FF9636', '#F25A2B', '#C81E3A'],
-  // 근육 회복 지도(PLAN v2.8 GR2): 볼륨 열 색과 다른 청록→남보라 계열. 진할수록 덜 회복됐고, 밝기도 내려가 순서가 보인다
-  recovery: ['#5CCDB9', '#2A8FB0', '#4A3FA6'],
+  // 근육 회복 지도(PLAN v2.8 GR2 → v2.9 #141 MM3): 회복 중 주황 → 방금 빨강. 진할수록 덜 회복됐고, 밝기도 내려가 순서가 보인다
+  recovery,
+  // 지도 아래 부위 칩(#141 MM3): 안 고른 칩 = soft 면 + text 글, 고른 칩 = text 면 + bgCard 글. fill은 지도 색과 같은 상수
+  recoveryTone: { recovering: role(RECOVERING, '#A84A00', '#FDEEE2'), just: role(JUST, '#A51D26', '#FCE7E8') },
   // 메달(PLAN v2.8 GR6): 면 PNG에 칠하는 금속·잠금 색, 가운데 그림(각인) 색.
   // 잠금은 은보다 어두운 회색 — 옅게 하면 흰 카드에서 윤곽이 사라진다(리본·빛이 없어서)
   // 리본(PLAN v2.9 DS11, 3.1 "메달 리본")은 src/records/Medal.tsx ribbonColor가 역할 색을 고른다 — 새 기록만 고유 보라. 부위 메달은 그 부위 색
@@ -114,7 +121,7 @@ const dark: typeof light = {
   inverse: '#2E3039',
   restRing: { fill: '#5CCDB9', track: '#FFFFFF24' },
   shadow: { float: '0px 8px 24px #00000066' },
-  part: {
+  chartPart: {
     chest: role('#FF6B92', '#FF9DB7', '#FF6B922E'),
     back: role('#9378FF', '#BDAEFF', '#9378FF33'),
     shoulders: role('#FF9A33', '#FFC27F', '#FF9A332E'),
@@ -129,10 +136,11 @@ const dark: typeof light = {
     fat: role('#2FCB9E', '#7FE6C8', '#2FCB9E2E'),
   },
   chart: { past: '#1F3977' },
-  // 근육 볼륨 지도: 회색 몸 + 노랑→빨강 열 색(밝기도 함께 내려가 색약에서도 순서가 보인다)
-  muscleBase: '#D3D4DA',
-  heat: ['#FFC94D', '#FF9636', '#F25A2B', '#C81E3A'],
-  recovery: ['#5CCDB9', '#2A8FB0', '#4A3FA6'],
+  // 근육 지도 회색 몸 — 라이트와 같은 값. #D3D4DA는 실기기 다크에서 카드 안 밝은 덩어리로 튀어 회색 단계 한 칸 아래로(사람 결정 2026-12-15, #141).
+  // 다음 칸 #A3A7B3(textSecondary)은 방금 빨강과 2.46이라 3:1(palette.test MM4 ①)에 못 미친다
+  muscleBase: '#C4C8D1',
+  recovery,
+  recoveryTone: { recovering: role(RECOVERING, '#FFB37A', '#EE7B222E'), just: role(JUST, '#FF9AA0', '#C0262E38') },
   // 메달(PLAN v2.8 GR6): 금속은 어두운 카드에서도 금속으로 읽히게 라이트와 비슷한 밝기, 잠금은 카드와 금속 사이 회색
   medal: { bronze: '#D19463', silver: '#C3CAD4', gold: '#EDC04A', locked: '#8A8D96', ink: '#231B13' },
   ribbon: { prs: '#9B66E6' },

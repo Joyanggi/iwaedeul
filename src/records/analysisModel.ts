@@ -9,6 +9,9 @@ import { PART_LABEL, partOf } from '../home/bodyRegions'
 import type { IconName } from '../ui/Icon'
 import type { ColorTone, PartKey } from '../ui/tones'
 
+/** 부위 세트 수 글자(DS3 ⑦, #141에서 오늘 탭 → 분석 목록으로 옮김): 보조 부위 0.5세트(⓪d) 때문에 소수가 나온다 — 정수면 정수, 아니면 소수 한 자리 그대로(반올림하지 않는다) */
+export const setCountText = (sets: number): string => (Number.isInteger(sets) ? String(sets) : sets.toFixed(1))
+
 // 같은 세트 수면 부위 색 순서(가슴·등·어깨·팔·하체·코어) — PART_LABEL이 그 순서다
 const partRank = (part: PartKey) => Object.keys(PART_LABEL).indexOf(part)
 

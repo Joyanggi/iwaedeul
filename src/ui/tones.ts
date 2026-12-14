@@ -3,24 +3,24 @@ import type { colors, size, type, weight } from './tokens'
 
 export type Colors = (typeof colors)['light']
 type Role = { fill: string; text: string; soft: string }
-export type PartKey = keyof Colors['part']
+export type PartKey = keyof Colors['chartPart']
 export type MacroKey = keyof Colors['macro']
-/** 칩·막대 색: 상태 키, 부위({ part }), 식단({ macro }) — 3.1 역할 이름 그대로 */
-export type ColorTone = 'neutral' | 'accent' | 'success' | 'streak' | 'warning' | 'danger' | { part: PartKey } | { macro: MacroKey }
+/** 칩·막대 색: 상태 키, 부위 차트({ chartPart } — 분석 › 부위 균형만, 22.7), 식단({ macro }) — 3.1 역할 이름 그대로 */
+export type ColorTone = 'neutral' | 'accent' | 'success' | 'streak' | 'warning' | 'danger' | { chartPart: PartKey } | { macro: MacroKey }
 
 /** 중립은 누르는 것의 면(fillNeutral) 위 보조 글자 */
 export function toneRole(c: Colors, tone: ColorTone): Role {
   if (tone === 'neutral') return { fill: c.textSecondary, text: c.textSecondary, soft: c.fillNeutral }
   if (typeof tone === 'string') return c[tone]
-  return 'part' in tone ? c.part[tone.part] : c.macro[tone.macro]
+  return 'chartPart' in tone ? c.chartPart[tone.chartPart] : c.macro[tone.macro]
 }
 
 /**
- * 칩 면·글자·점. hero 위에서는 흰 면 + accent.fill 글자(hero 흰 버튼과 같은 쌍 — 다크에서도 테마와 무관하게 읽힌다), 점은 그 색(PLAN v2.9 DS3, 지휘자 결정 2026-12-14)
+ * 칩 면·글자. hero 위에서는 흰 면 + accent.fill 글자(hero 흰 버튼과 같은 쌍 — 다크에서도 테마와 무관하게 읽힌다)(PLAN v2.9 DS3, 지휘자 결정 2026-12-14)
  */
-export function badgeLook(c: Colors, tone: ColorTone, surface: Surface = 'neutral'): { face: string; ink: string; dot: string } {
+export function badgeLook(c: Colors, tone: ColorTone, surface: Surface = 'neutral'): { face: string; ink: string } {
   const role = toneRole(c, tone)
-  return surface === 'hero' ? { face: c.onAccent, ink: c.accent.fill, dot: role.fill } : { face: role.soft, ink: role.text, dot: role.fill }
+  return surface === 'hero' ? { face: c.onAccent, ink: c.accent.fill } : { face: role.soft, ink: role.text }
 }
 
 /** 카드 세 종류(3.2): card(neutral), soft(accent·success·warning), hero(accent.fill 면 + 흰 글자 — 화면당 하나) */

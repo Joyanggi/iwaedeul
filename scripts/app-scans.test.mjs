@@ -234,33 +234,50 @@ describe('app-scans: 글자→그림 (v2.8 GR3)', () => {
 describe('app-scans: 근육 지도 (v2.8 GR2)', () => {
   const map = readFileSync(new URL('src/home/MuscleMap.tsx', ROOT), 'utf8')
   const home = readFileSync(new URL('src/app/(tabs)/index.tsx', ROOT), 'utf8')
-  it('섹션 "근육 지도"에 Segmented [회복, 이번 주 쓴 근육]이 있고 기본이 회복(0)이며 저장하지 않는다 (v2.9 DS2: 볼륨 → 이번 주 쓴 근육)', () => {
+  it('#141 MM1: 근육 지도에 Segmented가 없고 MuscleMap이 bars를 받지 않는다 — 회복 보기 하나, 저장하지 않는다', () => {
     expect(map).toContain('<Section title="근육 지도">')
-    expect(map).toContain("values={['회복', '이번 주 쓴 근육']}")
-    expect(map).toContain('useState(0)')
+    expect(map).not.toMatch(/Segmented|VolumeView|bars/)
+    expect(map).toContain('export function MuscleMap({ recovery, everWorked }: { recovery: MuscleRecovery[]; everWorked: boolean })')
     expect(map).not.toMatch(/AsyncStorage|writeSetting|SecureStore/)
   })
-  it('회복 보기는 recoveryLevel·recovery 색·regionLevels를 쓰고 볼륨 보기는 heat 색을 쓴다', () => {
+  it('회복 보기는 recoveryLevel·recovery 색·regionLevels를 쓴다', () => {
     expect(map).toMatch(/recoveryLevel\(stage\)/)
     expect(map).toContain('colors={t.colors.recovery}')
-    expect(map).toContain('colors={t.colors.heat}')
     expect(map).toContain('regionLevels(')
   })
-  it('문구가 10.1 확정 원문 그대로다', () => {
-    // v2.9 ⓪d: 회복 %·남은 시간 대신 단계 + '추정', 빈도 미달 대신 이번 주 N회 (사람 결정 2026-12-11)
-    for (const text of ['{RECOVERY_STAGE_LABEL[active.stage]}(추정) · 세트 수와 지난 시간으로 어림했어요', '모든 부위가 회복됐어요.',
-      '운동을 마치면 부위별 회복이 여기에 보여요.', '>회복(추정)</Text>', "['recovered', 'recovering', 'just']",
-      '세트 수와 지난 시간으로 어림한 추정이에요. 실제 회복은 사람마다 달라요.', 'description={`이번 주 ${exposures}회`}']) expect(map).toContain(text)
+  it('문구가 10.1 확정 원문 그대로다 — 회복 단계에 "(추정)"을 붙이지 않는다(#141 사람 결정 2026-12-14, 각주 한 곳이 말한다)', () => {
+    // v2.9 ⓪d: 회복 %·남은 시간 대신 단계, 빈도 미달 대신 이번 주 N회 (사람 결정 2026-12-11)
+    for (const text of ['{RECOVERY_STAGE_LABEL[active.stage]} · 세트 수와 지난 시간으로 어림했어요', '모든 부위가 회복됐어요.',
+      '운동을 마치면 부위별 회복이 여기에 보여요.', '>회복</Text>', "['recovered', 'recovering', 'just']",
+      '세트 수와 지난 시간으로 어림한 추정이에요. 실제 회복은 사람마다 달라요.']) expect(map).toContain(text)
+    expect(map).not.toContain('(추정)')
     expect(map).not.toMatch(/빈도 미달|percent|hoursLeft|지침/) // v2.9 DS3: 범례는 그라데이션("회복됨 … 지침")이 아니라 세 단계 칸
   })
   it('보이스오버: 그림은 묶음 하나의 label로, 비면 "모든 부위가 회복됐습니다"', () => {
-    expect(map).toContain("`${muscle} ${RECOVERY_STAGE_LABEL[stage]}(추정)`")
+    expect(map).toContain("`${muscle} ${RECOVERY_STAGE_LABEL[stage]}`")
+    expect(map).toContain("`${muscle} ${RECOVERY_STAGE_LABEL[stage]}, 설명 보기`")
+    expect(map).toContain('`회복 범례: ${')
     expect(map).toContain('모든 부위가 회복됐습니다')
     expect(map).toContain('accessibilityElementsHidden')
   })
   it('오늘 탭의 옛 "근육 회복" 글자 목록 섹션이 없고 MuscleMap에 recovery·everWorked를 넘긴다', () => {
     expect(home).not.toContain('title="근육 회복"')
     expect(home).toContain('recovery={m.recovery} everWorked={m.everWorked}')
+  })
+  it('#141 MM2: PartIcon·MuscleMap이 shade·light를 쓰지 않고, 지도는 glow·부위 미니 그림은 regions를 쓴다', () => {
+    const icon = readFileSync(new URL('src/ui/PartIcon.tsx', ROOT), 'utf8')
+    for (const src of [map, icon]) expect(src).not.toMatch(/\bshade\b|\blight\b/)
+    expect(map).toContain("const { body, glow } = muscleMap[back ? 'back' : 'front']")
+    expect(map).toContain('const drawn = drawOrder(Object.keys(glow) as (keyof typeof glow)[], level)')
+    expect(map).not.toContain('regions')
+    expect(icon).toContain('muscleMap.front.regions[r]')
+    expect(icon).not.toContain('glow')
+  })
+  it('#141 MM3: Chip이 accentMuted·textAccent·accent.fill을 쓰지 않고 recoveryTone을 쓴다(고른 칩 = text 면 + bgCard 글)', () => {
+    expect(map).not.toMatch(/accentMuted|textAccent|accent\.fill|onAccent/)
+    expect(map).toContain("const tone = t.colors.recoveryTone[stage === 'just' ? 'just' : 'recovering']")
+    expect(map).toContain('backgroundColor: selected ? tone.text : tone.soft')
+    expect(map).toContain('color: selected ? t.colors.bgCard : tone.text')
   })
   it('영역 규칙(bodyRegion)은 bodyRegions.ts 한 곳에만 있다', () => {
     expect(map).not.toMatch(/function bodyRegion|상부가슴/)
@@ -271,9 +288,9 @@ describe('app-scans: 근육 지도 (v2.8 GR2)', () => {
 describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
   const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
   const home = read('src/app/(tabs)/index.tsx')
-  it('hero는 Section tone="hero" 하나이고 부위 칩(점 + 이름)·계획 줄을 그린다 — 옛 Collapsible·Segmented·배너 카드 큐가 없다', () => {
+  it('hero는 Section tone="hero" 하나이고 부위 칩(이름만, 점 없음 — #141 MM4)·계획 줄을 그린다 — 옛 Collapsible·Segmented·배너 카드 큐가 없다', () => {
     expect(home.match(/<Section tone="hero">/g)).toHaveLength(1)
-    expect(home).toContain('<Badge key={part} dot tone={{ part }} label={PART_LABEL[part]} />')
+    expect(home).toContain('<Badge key={part} label={PART_LABEL[part]} />')
     expect(home).toContain('`${plan.exercises}가지 운동`, plan.sets > 0 && `${plan.sets}세트`, plan.minutes > 0 && `약 ${plan.minutes}분`')
     expect(home).not.toMatch(/Collapsible|Segmented|BannerCard|<Banner tone="accent"/)
   })
@@ -304,9 +321,9 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(home).toContain('<Badge large tone="streak" label={stackedActions ? `${streak}주` : `${streak}주 연속`} leading={<Flame size={t.size.streakBadge.flame} />} />')
     expect(home).toContain("subtitle={`${Number(month)}월 ${Number(day)}일 ${weekdayKo(today)}요일`}")
   })
-  it('회복 타일: 부위 미니 그림을 회복 단계 색으로, 문장 아래 "(추정)"', () => {
+  it('회복 타일: 부위 미니 그림을 회복 단계 색으로, 문장 아래 "(추정)" 줄이 없다(#141)', () => {
     expect(home).toContain('<PartIcon part={tiredPart} size={52} tint={tiredLevel ? t.colors.recovery[tiredLevel - 1] : undefined} />')
-    expect(home).toContain('>(추정)</Text>')
+    expect(home).not.toContain('>(추정)</Text>')
   })
   it('"왜 이 운동이에요?"는 글자 버튼 → 시트: 근거 한 문장·오래 안 한 Day 줄·Day별 점수 목록·각주', () => {
     expect(home).toContain('<PageSheet title="왜 이 운동이에요?"')
@@ -322,11 +339,6 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(week).toContain('backgroundColor: done ? t.colors.streak.soft')
     expect(week).toContain('maxWidth: t.size.weekDay')
     expect(week).toContain('borderColor: t.colors.accent.fill')
-  })
-  it('근육 지도 볼륨 보기의 세트 수는 setCountText(소수 한 자리)로만 쓴다', () => {
-    const map = read('src/home/MuscleMap.tsx')
-    expect(map).not.toMatch(/\$\{performed\}|\$\{max\}|\{active\.performed\}/)
-    expect(map.match(/setCountText\(/g)?.length).toBeGreaterThanOrEqual(5)
   })
   it('오늘 식단 타일: 식단 탭과 같은 탄단지 막대(열량 비율 칸)와 같은 값의 글자(점 + 이름 + g) — 이름은 한 곳(MACRO_LABEL)', () => {
     expect(home).toContain('const macros = diet.macros ? macroShares(diet.macros) : []')
@@ -384,12 +396,14 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
     expect(src).toMatch(/tintColor=\{lit \? t\.colors\.streak\.fill : t\.colors\.textDisabled\} accessible=\{false\}/)
     expect(src).toMatch(/lit && bounce && !reduced \? \{ effect: \{ type: 'bounce'/)
   })
-  it('PartIcon: 근육 지도 층(몸·음영·빛)에 부위 층만 부위 fill, 몸은 muscleBase, 크기 40/52, 보이스오버에서 빠진다', () => {
+  it('PartIcon: 근육 지도 층(몸·단단한 부위 층)에 부위 층 tint ?? recovery[2], 칸 bgSurface, 유산소 기호 recoveryTone.just.text, chartPart 없음 (#141 MM4)', () => {
     const src = read('src/ui/PartIcon.tsx')
     expect(src).toMatch(/size\?: 40 \| 52/)
     expect(src).toMatch(/tintColor: t\.colors\.muscleBase/)
-    expect(src).toMatch(/tintColor: tint \?\? role\.fill/) // v2.9 DS3: 오늘 회복 타일은 회복 단계 색(tint)
-    expect(src).toMatch(/<Image source=\{shade\} style=\{layer\} \/>\s+<Image source=\{light\} style=\{layer\} \/>/)
+    expect(src).toMatch(/tintColor: tint \?\? t\.colors\.recovery\[2\]/) // v2.9 DS3: 오늘 회복 타일은 회복 단계 색(tint)
+    expect(src).toContain("overflow: 'hidden' as const, backgroundColor: t.colors.bgSurface }")
+    expect(src).toContain('<Icon name="cardio" size={size / 2} color={t.colors.recoveryTone.just.text} />')
+    expect(src).not.toMatch(/chartPart|\.soft/)
     expect(src).toMatch(/accessible=\{false\} importantForAccessibility="no-hide-descendants"/)
   })
   it('Bubble: 마스코트 + 말풍선 카드, 안에 받아들이기·닫기 버튼이 없다(UI-STANDARD 7-1), onPress면 카드가 버튼', () => {
@@ -425,15 +439,16 @@ describe('app-scans: 운동 중 ① (v2.9 DS4 ⑤a)', () => {
   it('진행 막대·헤더 숫자·목록 시트가 같은 셈(workoutProgress) 하나에서 나온다 — 화면에서 세트를 따로 세지 않는다', () => {
     expect(src.match(/workoutProgress\(/g)).toHaveLength(1)
     expect(src).toContain('const { doneSets: completedWork, plannedSets: workSetCount, cardioDone: cardioCount, cardioTotal } = progress')
-    expect(src).toMatch(/<ProgressBar label="운동 진행" segments=\{progress\.rows\.map\(\(row, index\) => \(\{ value: fillOf\(row\), tone: toneOf\(partOfEntry\(workout\.entries\[index\]\)\) \}\)\)\} \/>/)
+    expect(src).toMatch(/<ProgressBar label="운동 진행" segments=\{progress\.rows\.map\(\(row\) => \(\{ value: fillOf\(row\), tone: 'accent' \}\)\)\} \/>/)
     expect(src).toMatch(/const row = progress\.rows\[index\]/)
     expect(src).toMatch(/description=\{statusOf\(row\)\}/)
-    expect(src).toMatch(/<ProgressRing value=\{fillOf\(row\)\} tone=\{toneOf\(part\)\} done=\{isFinished\(row\)\} \/>/)
+    expect(src).toMatch(/<ProgressRing value=\{fillOf\(row\)\} done=\{isFinished\(row\)\} \/>/) // 고리는 기본 accent(#141 MM4)
+    expect(src).not.toMatch(/toneOf/)
     expect(src).not.toMatch(/completedUnits|plannedUnits|cardioEntries/)
   })
-  it('칸·고리 색은 주 부위(partOf, 대체 수행은 routineExerciseOfEntry로 원 종목), 부위 색 옆에는 늘 부위 이름 칩', () => {
+  it('부위 칩은 주 부위(partOf, 대체 수행은 routineExerciseOfEntry로 원 종목) 이름만 — 점·부위 색 없음(#141 MM4)', () => {
     expect(src).toMatch(/const planned = shownRoutine && routineExerciseOfEntry\(shownRoutine, entry, workout\.dayId\)\n\s+return planned && !planned\.cardio \? partOf\(planned\.muscle\) : undefined/)
-    expect(src).toMatch(/control=\{part && <View><Badge dot tone=\{\{ part \}\} label=\{PART_LABEL\[part\]\} \/><\/View>\}/)
+    expect(src).toMatch(/control=\{part && <View><Badge label=\{PART_LABEL\[part\]\} \/><\/View>\}/)
   })
   it('진행 막대를 누르면 목록 시트 — 옛 보기 Segmented·"종목 목록 n/m" 큰 버튼·이전/다음 화살표가 없다', () => {
     expect(src).toMatch(/<Pressable accessibilityRole="button" accessibilityLabel=\{\['종목 목록 열기', statusLine, position\]/)
@@ -461,7 +476,7 @@ describe('app-scans: 운동 중 ① (v2.9 DS4 ⑤a)', () => {
     expect(src).toContain('onPress={() => { setFocusIndex(index); setFocus(true); setJumpOpen(false) }}')
   })
   it('유산소 카드(B11): 유산소 칩, 꽉 찬 large 완료, small 건너뛰기', () => {
-    expect(src).toContain('<Badge dot tone={{ part: \'cardio\' }} label={PART_LABEL.cardio} />')
+    expect(src).toContain('<Badge label={PART_LABEL.cardio} />')
     expect(src).toMatch(/<Button size="large" title=\{cardio\.done \? '완료 취소' : '완료'\}/)
     expect(src).toMatch(/<Button size="small" title="건너뛰기" variant="secondary"/)
   })
@@ -584,17 +599,17 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
 describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
   const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
   // v2.9 DS6: 범례 줄을 지우고(8절 "지우는 것") 부위 이름은 날 카드의 부위 칩(점 + 이름)이 말한다
-  it('기록 달력: 범례 줄이 없고, 칸마다 주 부위 점(dayParts)·유산소 점·식단 속 빈 점, 오늘은 강조 고리', () => {
+  it('기록 달력: 범례 줄이 없고, 운동한 날 채운 점 하나(strength || cardio, accent.fill)·식단 속 빈 점, 오늘은 강조 고리 (#141 MM4)', () => {
     const src = read('src/app/(tabs)/history.tsx')
     expect(src).not.toMatch(/━|•|□|CalendarMark|\['diet', '식단'\]/)
     expect(src).toContain('const parts = dayParts(cell.sessions, routineOf)')
-    expect(src).toMatch(/\{parts\.map\(\(part\) => <Dot key=\{part\} color=\{chosen \? foreground : t\.colors\.part\[part\]\.fill\} \/>\)\}/)
-    expect(src).toMatch(/\{cardio && <Dot color=\{chosen \? foreground : t\.colors\.part\.cardio\.fill\} \/>\}/)
+    expect(src).toContain('{(strength || cardio) && <Dot color={chosen ? foreground : t.colors.accent.fill} />}')
+    expect(src.match(/<Dot color=/g)).toHaveLength(1) // 채운 점은 하나 — 부위마다 찍지 않는다
+    expect(src).not.toMatch(/parts\.map\(\(part\) => <Dot/)
     expect(src).toMatch(/\{diet && <Dot hollow color=\{chosen \? foreground : t\.colors\.success\.fill\} \/>\}/)
-    // 부위를 못 고른 근력 날도 점이 있다 — 문장이 센 날과 점 있는 날이 어긋나지 않게(리뷰 반영)
-    expect(src).toContain('{strength && parts.length === 0 && <Dot color={chosen ? foreground : t.colors.textSecondary} />}')
+    // 부위를 못 고른 근력 날도 점이 있다(strength) — 문장이 센 날과 점 있는 날이 어긋나지 않게(리뷰 반영)
     expect(src).toMatch(/borderColor: isToday && !chosen \? t\.colors\.accent\.fill : 'transparent'/)
-    expect(src).toMatch(/<Badge key=\{part\} dot label=\{PART_LABEL\[part\]\} tone=\{\{ part \}\} \/>/)
+    expect(src).toMatch(/<Badge key=\{part\} label=\{PART_LABEL\[part\]\} \/>/)
     // 달력 아래 한 문장은 이미 있는 월 요약 값(운동한 날 수·끝낸 세트) — 날 수라 "n일"(지휘자 결정, "n번"이 아니다)
     expect(src).toContain('월엔 ${trainedDays.length}일 운동했어요`, monthSets > 0 && `${monthSets}세트`')
   })
@@ -742,7 +757,7 @@ describe('app-scans: 운동 중 ③ (v2.9 DS4 ⑤c)', () => {
     expect(card).toMatch(/<IconButton title=\{`\$\{name\} 종목 메모와 설정`\} icon="more" onPress=\{\(\) => setSheetKey\(key\)\} \/>/)
   })
   it('머리 칩 순서: 부위 → 방식(섞였을 때) → "○○ 대체" → "추가 종목" → 오늘 통증(danger "통증 있음")', () => {
-    expect(card).toMatch(/part && <Badge key="part" dot[\s\S]*mixedStyles && line && <Badge key="style"[\s\S]*<Badge key="sub" label=\{`\$\{origin\.shortName\} 대체`\} \/>[\s\S]*<Badge key="extra" label="추가 종목" \/>[\s\S]*hasPain\(entry\) && <Badge key="pain" tone="danger" label="통증 있음" \/>/)
+    expect(card).toMatch(/part && <Badge key="part" label=\{PART_LABEL\[part\]\} \/>[\s\S]*mixedStyles && line && <Badge key="style"[\s\S]*<Badge key="sub" label=\{`\$\{origin\.shortName\} 대체`\} \/>[\s\S]*<Badge key="extra" label="추가 종목" \/>[\s\S]*hasPain\(entry\) && <Badge key="pain" tone="danger" label="통증 있음" \/>/)
   })
   it('이번 메모는 이름 아래 한 줄(textSecondary, 한 줄에서 자름) — 카드에 메모 입력칸이 없다', () => {
     expect(card).toContain('<Text variant="footnote" tone="secondary" numberOfLines={1}>{entry.sensoryNote}</Text>')
@@ -811,5 +826,17 @@ describe('app-scans: 운동 중 ③ (v2.9 DS4 ⑤c)', () => {
     const summary = read('src/session/WorkoutSummary.tsx')
     expect(summary).toContain('leading={<VerdictMark kind={verdict.kind} spoken />}')
     expect(summary).toContain('description={verdictText(verdict, inverse(key))}')
+  })
+})
+
+// PLAN v2.9 22.7 MM4: 부위 색(chartPart)은 부위끼리 견주는 그림(분석 › 부위 균형, 메달 리본)과 완료 꽃가루에만
+describe('app-scans: 부위 색 자리 (#141 MM4)', () => {
+  const using = (dir) => nonTest(dir).filter((f) => f.text.includes('chartPart')).map((f) => f.path).sort()
+  it('src/app에서 chartPart가 나오는 파일은 analysis.tsx 하나, src/ui에서는 tokens.ts·tones.ts·Confetti.tsx와 테스트뿐이다(PartIcon·Badge에 없다)', () => {
+    expect(using('src/app/')).toEqual(['src/app/(tabs)/analysis.tsx'])
+    expect(using('src/ui/')).toEqual(['src/ui/Confetti.tsx', 'src/ui/tokens.ts', 'src/ui/tones.ts'])
+  })
+  it('Badge에 dot이 없다(부위 칩은 글자만)', () => {
+    expect(readFileSync(new URL('src/ui/Badge.tsx', ROOT), 'utf8')).not.toMatch(/\bdot\b/)
   })
 })

@@ -4,10 +4,8 @@ import { muscleRecovery, type MuscleRecovery, type RecoveryStage } from '../core
 import { bannerQueue, type BannerId } from '../core/bannerQueue'
 import {
   lastSessionOf,
-  muscleBars,
   strengthCountThisWeek,
   weekDots,
-  type MuscleBar,
   type WeekDot,
 } from '../core/dashboard'
 import { daysBetween, formatDateTimeLocal, localDateOf } from '../core/dates'
@@ -61,9 +59,6 @@ export type HomeBubble =
   /** 종목마다 한 줄(최대 3), 넘는 수는 more — "외 n가지" */
   | { kind: 'progression'; title: string; lines: { text: string; down: boolean }[]; more: number }
 
-/** 부위 세트 수 글자(DS3 ⑦): 보조 부위 0.5세트(⓪d) 때문에 소수가 나온다 — 정수면 정수, 아니면 소수 한 자리 그대로(반올림하지 않는다) */
-export const setCountText = (sets: number): string => (Number.isInteger(sets) ? String(sets) : sets.toFixed(1))
-
 /** 말풍선 증량·감량 줄은 3줄까지 */
 const BUBBLE_LINES = 3
 
@@ -98,7 +93,6 @@ export interface HomeModel {
   /** macros: 탄단지 막대 g(식단 탭과 같은 값) — 옛 식단표 끼니를 기록한 날은 탄수·지방을 몰라 null(막대 숨김) */
   diet: { kcal: number | null; proteinG: number | null; carbsG: number | null; fatG: number | null; goalKcal: number | null; macros: { carb: number; protein: number; fat: number } | null }
   week: { dots: WeekDot[]; target: number; strengthCount: number; streak: number }
-  volume: { bars: MuscleBar[] }
   /** 아직 덜 회복된 부위(덜 된 것부터). 다 회복됐으면 빈 배열 */
   recovery: MuscleRecovery[]
   /** 완료한 운동이 하나라도 있는가 — 회복 보기의 빈 문구를 가른다 */
@@ -136,7 +130,6 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const progressions = last && !weekly && progressionHintsOn(settings)
     ? progressionSuggestions(last, routine, sessions, buildScaleMap(exerciseSettings, routine.rules.weightIncrementKg), bundle.catalog)
     : []
-  const volume = muscleBars(sessions, routine, today)
   const done = completedSessions(sessions)
 
   // ── 카드 ──
@@ -259,7 +252,6 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       macros: known.macroGrams,
     },
     week: { dots: weekDots(sessions, today), target: routine.weeklySessions ?? routine.days.length, strengthCount: strengthCountThisWeek(sessions, today), streak: weekStreak(sessions, today) },
-    volume: { bars: volume.bars },
     recovery,
     everWorked: done.length > 0,
     recoveryTile: tired ? {

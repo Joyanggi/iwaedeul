@@ -25,7 +25,7 @@ import { buildScaleMap, describeScale, isInverseKey, scaleFor } from '../core/we
 import { celebrate, healthWorkoutStatus, tick, writeHealthWorkout } from '../platform/workoutDevice'
 import { changeSession, finishSession, removeSession, saveExerciseNote, useRecords } from '../state/store'
 import { Badge, Button, Collapsible, Icon, IconButton, ListRow, PageSheet, PartIcon, PopIn, ProgressBar, ProgressRing, Screen, Section, Segmented, Text, useTheme } from '../ui'
-import type { ColorTone, PartKey } from '../ui/tones'
+import type { PartKey } from '../ui/tones'
 import { ButtonRow, LabeledField, NumberField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
 import { SurfaceContext } from '../ui/theme'
@@ -231,7 +231,6 @@ export default function WorkoutScreen() {
     const planned = shownRoutine && routineExerciseOfEntry(shownRoutine, entry, workout.dayId)
     return planned && !planned.cardio ? partOf(planned.muscle) : undefined
   }
-  const toneOf = (part: PartKey | undefined): ColorTone => part ? { part } : 'neutral'
   const missing = finishing ? scheduledWork.filter((entry) => entry.cardio ? !entry.cardio.done : doneSets(entry).length === 0) : []
   const partial = finishing ? partialEntries(workout) : []
   const unfinishedIndex = workout.entries.findIndex(isPendingExercise)
@@ -387,7 +386,7 @@ export default function WorkoutScreen() {
           <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
             <Text variant="title2" strong accessibilityRole="header">{name}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
-              <Badge dot tone={{ part: 'cardio' }} label={PART_LABEL.cardio} />
+              <Badge label={PART_LABEL.cardio} />
               {entry.skipped ? <Badge label="건너뜀" /> : cardio.done ? <Badge tone="success" icon="done" label="완료" /> : null}
             </View>
           </View>
@@ -478,7 +477,7 @@ export default function WorkoutScreen() {
     const part = partOfEntry(entry)
     // 머리 칩: 부위 · 방식(섞였을 때) · "○○ 대체"·"추가 종목" · 오늘 통증
     const chips = [
-      part && <Badge key="part" dot tone={{ part }} label={PART_LABEL[part]} />,
+      part && <Badge key="part" label={PART_LABEL[part]} />,
       mixedStyles && line && <Badge key="style" icon={EXERCISE_STYLE[line.group].icon} label={EXERCISE_STYLE[line.group].label} />,
       entry.substituteFor && origin && <Badge key="sub" label={`${origin.shortName} 대체`} />,
       entry.extra && <Badge key="extra" label="추가 종목" />,
@@ -626,8 +625,8 @@ export default function WorkoutScreen() {
         <Button title="Apple 건강에 보내기" icon="health" variant="secondary" disabled={exportingHealth} onPress={() => { void exportHealth() }} />}
     </> : <Pressable accessibilityRole="button" accessibilityLabel={['종목 목록 열기', statusLine, position].filter(Boolean).join(', ')}
       onPress={() => setJumpOpen(true)} style={({ pressed }) => ({ gap: t.space[2], paddingVertical: t.space[2], opacity: pressed ? 0.6 : 1 })}>
-      {/* 칸 = 종목, 색 = 주 부위, 채움 = 끝낸 본세트/계획 본세트(유산소는 끝냄). 누르면 종목 목록 시트 */}
-      <ProgressBar label="운동 진행" segments={progress.rows.map((row, index) => ({ value: fillOf(row), tone: toneOf(partOfEntry(workout.entries[index])) }))} />
+      {/* 칸 = 종목, 색 = 강조 한 색(칸 사이 틈이 종목을 나눈다, #141 MM4), 채움 = 끝낸 본세트/계획 본세트(유산소는 끝냄). 누르면 종목 목록 시트 */}
+      <ProgressBar label="운동 진행" segments={progress.rows.map((row) => ({ value: fillOf(row), tone: 'accent' }))} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: t.space[2] }}>
         {/* 가볍게 하는 날·오랜만이라 가볍게는 헤더 제목이 잘려도 보이도록 여기 적는다 */}
         <Text variant="footnote" tone={workout.mode === 'normal' ? 'secondary' : 'accent'} numeric>{statusLine}</Text>
@@ -663,7 +662,7 @@ export default function WorkoutScreen() {
       {sessionDetails}
       {workout.cardio && <CardioFields cardio={workout.cardio} sessions={tables.sessions} onChange={(cardio) => save((s) => ({ ...s, cardio }))} />}
     </Panel></Collapsible></Section>}
-    {/* 종목 목록 시트(진행 막대를 누르면): 끝난 종목 ✓, 하는 중 부위 색 고리, 아직 빈 고리. 맨 아래 종목 추가는 같은 시트에서 내용만 바꾼다(시트를 겹쳐 띄우지 않게) */}
+    {/* 종목 목록 시트(진행 막대를 누르면): 끝난 종목 ✓, 하는 중 강조 고리, 아직 빈 고리. 맨 아래 종목 추가는 같은 시트에서 내용만 바꾼다(시트를 겹쳐 띄우지 않게) */}
     {!editing && jumpOpen && <PageSheet title={addKind === null ? `종목 ${workout.entries.length}가지` : '종목 추가'} close={() => { setJumpOpen(false); setAddKind(null) }}>
       {addKind === null ? <>
         {statusLine !== '' && <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
@@ -675,9 +674,9 @@ export default function WorkoutScreen() {
             const row = progress.rows[index]
             const part = partOfEntry(entry)
             return <ListRow key={entry.recordKey} title={exerciseName(entry.recordKey)} description={statusOf(row)}
-              leading={<ProgressRing value={fillOf(row)} tone={toneOf(part)} done={isFinished(row)} />}
+              leading={<ProgressRing value={fillOf(row)} done={isFinished(row)} />}
               value={row.cardio || row.skipped ? undefined : `${row.done}/${row.total}`}
-              control={part && <View><Badge dot tone={{ part }} label={PART_LABEL[part]} /></View>}
+              control={part && <View><Badge label={PART_LABEL[part]} /></View>}
               selected={focus && index === visibleIndex} divider={index < workout.entries.length - 1}
               onPress={() => { setFocusIndex(index); setFocus(true); setJumpOpen(false) }} />
           })}

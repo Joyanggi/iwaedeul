@@ -77,12 +77,9 @@ export default function HistoryScreen() {
                 backgroundColor: chosen ? t.colors.accent.fill : pressed ? t.colors.overlayPressed : 'transparent',
               })}>
               <Text numeric variant="footnote" strong={chosen || isToday} style={{ color: foreground }}>{Number(cell.date.slice(8))}</Text>
-              {/* 고른 날은 파란 면 위라 점을 모두 흰색으로 — 부위 이름은 아래 날 카드의 칩이 말한다 */}
+              {/* 운동한 날 점 하나(강조 한 색, #141 MM4 — 부위는 보이스오버 이름과 아래 날 카드의 칩이 말한다). 고른 날은 파란 면 위라 점을 흰색으로 */}
               <View style={{ height: t.space[1.5], flexDirection: 'row', gap: t.space[0.5] }}>
-                {parts.map((part) => <Dot key={part} color={chosen ? foreground : t.colors.part[part].fill} />)}
-                {/* 부위를 못 고른 근력 날(지운 루틴·"전신"·자유 입력 부위)도 운동한 날로 보이게 회색 점 하나 */}
-                {strength && parts.length === 0 && <Dot color={chosen ? foreground : t.colors.textSecondary} />}
-                {cardio && <Dot color={chosen ? foreground : t.colors.part.cardio.fill} />}
+                {(strength || cardio) && <Dot color={chosen ? foreground : t.colors.accent.fill} />}
                 {diet && <Dot hollow color={chosen ? foreground : t.colors.success.fill} />}
               </View>
             </Pressable>
@@ -99,7 +96,7 @@ export default function HistoryScreen() {
         <IconButton title="선택한 날의 식단 기록" icon="food" onPress={() => router.navigate({ pathname: '/diet', params: { date } })} />
       </View>
       {selectedParts.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1.5] }}>
-        {selectedParts.map((part) => <Badge key={part} dot label={PART_LABEL[part]} tone={{ part }} />)}
+        {selectedParts.map((part) => <Badge key={part} label={PART_LABEL[part]} />)}
       </View>}
       {selected.length === 0 && <EmptyState title={date > todayLocal() ? '아직 오지 않은 날이에요' : latest ? '이날은 운동 기록이 없어요' : '첫 운동을 시작해 볼까요?'}
         description={date > todayLocal() ? '그날 운동을 마치면 여기에 기록돼요.' : latest ? '쉬는 날도 운동의 일부예요.' : '첫 운동을 마치면 달력에 표시돼요.'}

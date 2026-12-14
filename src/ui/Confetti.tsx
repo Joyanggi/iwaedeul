@@ -16,7 +16,7 @@ export function Confetti({ progress, start, seed }: { progress: Animated.Value; 
   const anchor = useRef<ComponentRef<typeof View>>(null)
   const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null)
   const particles = useMemo(() => confettiParticles(seed, COUNT, width, height), [seed, width, height])
-  const palette = [...Object.values(t.colors.part).map((role) => role.fill), t.colors.streak.fill, t.colors.accent.fill]
+  const palette = [...Object.values(t.colors.chartPart).map((role) => role.fill), t.colors.streak.fill, t.colors.accent.fill]
   const inputRange = CONFETTI_FRAMES.map((u) => start + (1 - start) * u)
   const along = <T extends number | string>(outputRange: T[]) => progress.interpolate<T>({ inputRange, outputRange, extrapolate: 'clamp' })
   return <View ref={anchor} collapsable={false} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
