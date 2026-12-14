@@ -27,6 +27,8 @@ const deviceSettingKeys = new Set([
   'soundVolume',
   'duckOthers',
   'themePreference',
+  // v2.9 DS5 설정 › 화면 › 축하 연출 — 보기 취향이라 기기마다 다르다
+  'celebrations',
   'ignoreSilent',
   HABIT_REMINDERS_KEY,
   // 옛 기기 키(v2.7 전 짐박스 설치 표시) — 올라가지 않게 둔다. seededRoutineRevision과 같은 처리

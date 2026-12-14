@@ -632,8 +632,8 @@ describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
     // v2.9 DS3: 복귀 배너(title={MODE_SCREEN_NAME.return})는 말풍선이 됐다 — 제목은 homeModel이 MODE_SCREEN_NAME.return으로 만들고(homeModel.test), 화면은 동작 버튼 둘
     ['src/app/(tabs)/index.tsx', ["'하던 운동 이어 하기' : '오늘 할 운동'", 'title="다른 Day"', '<Button title="가볍게 하기" icon="lighter"', 'title={MODE_SCREEN_NAME.deload}', "'평소대로 할게요'", "'가볍게 할게요'", 'title="왜 이 운동이에요?"']],
     ['src/app/workout.tsx', ['MODE_SCREEN_NAME[workout.mode],', '세트 끝 · ${workSetCount}세트 중', "stat('끝낸 세트'", "stat('들어 올린 무게'", "const viewLabel = focus ? '전체 보기' : '하나씩 보기'", '지난번 {prefill.lastSets']],
-    // v2.9 DS7: 운동별 지표 Segmented를 지워 '가장 잘한 세트'·'최대 무게(추정)'는 추이 카드 ⓘ로 옮겼다
-    ['src/app/(tabs)/analysis.tsx', ["['한 주 요약', '운동별', '몸무게', '메달']", 'title="가장 잘한 세트가 뭔가요?"', "'최대 무게(추정)'", 'title="볼 루틴"', 'title="볼 운동"']],
+    // v2.9 DS7: 운동별 지표 Segmented를 지워 추이 선은 '최대 무게(추정)' 하나(사람 결정 2026-12-14), '가장 잘한 세트'는 그 ⓘ 안으로 옮겼다
+    ['src/app/(tabs)/analysis.tsx', ["['한 주 요약', '운동별', '몸무게', '메달']", "'최대 무게(추정)가 뭔가요?'", '가장 잘한 세트가 ${bestSetText(latest)}', 'title="볼 루틴"', 'title="볼 운동"']],
     ['src/app/(tabs)/settings.tsx', ["'끄면 지난 기록 무게·횟수를 그대로 채우고, 카드·홈·기록의 제안 문구를 숨겨요.'", "'오랜만이라 가볍게 추천'"]],
     ['src/home/WeekDots.tsx', ['근력 {strengthCount}번 · 유산소까지 {total}번']],
     ['src/diet/FoodLog.tsx', ["day.date === todayLocal() ? '오늘 먹은 것' : '먹은 것'"]],

@@ -101,6 +101,10 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
   it('success.text vs streak.soft(카드 위) ≥ 4.5 — 새 기록 칩의 "+2.5"', () => {
     expect(ratio(solid(c.success.text), card(c.streak.soft))).toBeGreaterThanOrEqual(4.5)
   })
+  // v2.9 DS5 완료 화면 연속 주 숫자 배지: 주황 동그라미 위 큰 굵은 숫자(title3 strong)는 바탕색 — 흰 글자는 다크 streak.fill 위 2.6이다
+  it('bgBody vs streak.fill ≥ 3 (완료 화면 연속 주 숫자 배지)', () => {
+    expect(ratio(solid(c.bgBody), solid(c.streak.fill))).toBeGreaterThanOrEqual(3)
+  })
   it('onAccent vs accent.fill ≥ 4.5 (강조 버튼과 선택 날짜의 글자)', () => {
     expect(ratio(solid(c.onAccent), solid(c.accent.fill))).toBeGreaterThanOrEqual(4.5)
   })
