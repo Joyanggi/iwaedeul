@@ -35,7 +35,7 @@ function ChartFocus({ label, detail, value, unit, index, count, setIndex }: {
 
 /**
  * 주별 막대(PLAN v2.9 DS7 6절): 마지막 칸(이번 주)만 accent.fill, 지난 주는 chart.past, 값은 막대 위 숫자, 0인 주는 낮은 회색 줄.
- * 세로축 없음, 목표는 점선과 그 왼쪽 위 칩 "목표 n번". 보이스오버는 차트 하나를 한 문장으로 읽는다
+ * 세로축 없음, 목표는 점선과 차트 왼쪽 위 칩 "목표 n번". 보이스오버는 차트 하나를 한 문장으로 읽는다
  */
 export function WeekBars({ rows, unit, target }: { rows: BarRow[]; unit: string; target?: number }) {
   const t = useTheme()
@@ -47,16 +47,16 @@ export function WeekBars({ rows, unit, target }: { rows: BarRow[]; unit: string;
   const labelEvery = Math.max(1, Math.ceil(rows.length / 5))
   const summary = rows.map(({ label, value }, index) => `${index === now ? '이번 주' : label} ${showValue(value)}${unit}`).join(', ')
   return <View accessible accessibilityRole="image" accessibilityLabel={`${summary}${target !== undefined ? `. 목표 ${target}${unit}` : ''}`} style={{ gap: t.space[2] }}>
+    {/* 목표 칩은 차트 왼쪽 위 자기 줄에 — 점선 바로 위에 두면 목표만큼 한 주의 막대 위 숫자를 가린다 */}
+    {target !== undefined && <Badge label={`목표 ${target}${unit}`} />}
     <View style={{ height: plotHeight, flexDirection: 'row', alignItems: 'flex-end', gap: t.space[1.5] }}>
       {rows.map(({ label, value }, index) => <View key={`${label}/${index}`} style={{ flex: 1, alignItems: 'center', gap: t.space[1] }}>
         {value > 0 && <Text variant="footnote" strong rounded numeric tone={index === now ? 'accent' : 'secondary'} numberOfLines={1}>{showValue(value)}</Text>}
         <View style={{ width: '100%', maxWidth: t.space[10], height: value > 0 ? Math.max(t.space[1.5], value / max * barMax) : t.space[1],
           borderRadius: t.radius.control, backgroundColor: value === 0 ? t.colors.borderEmphasized : index === now ? t.colors.accent.fill : t.colors.chart.past }} />
       </View>)}
-      {target !== undefined && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: target / max * barMax, gap: t.space[1] }}>
-        <View style={{ alignSelf: 'flex-start' }}><Badge label={`목표 ${target}${unit}`} /></View>
-        <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: t.colors.borderEmphasized }} />
-      </View>}
+      {target !== undefined && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: target / max * barMax,
+        borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: t.colors.borderEmphasized }} />}
     </View>
     <View style={{ flexDirection: 'row', gap: t.space[1.5] }}>
       {rows.map(({ label }, index) => <View key={`${label}/${index}`} style={{ flex: 1, alignItems: 'center' }}>

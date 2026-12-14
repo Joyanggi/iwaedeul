@@ -13,7 +13,7 @@ const partRank = (part: PartKey) => Object.keys(PART_LABEL).indexOf(part)
 
 /**
  * 부위 균형(DS7): 이번 주 끝낸 부위 세트(`weeklyVolume(...).sets` — ⓪d 보조 부위는 세트당 0.5)를 부위 색 키로 묶은 비율.
- * 많은 순(같으면 부위 색 순서), 반올림한 합이 100이 되게 가장 큰 칸이 나머지를 가진다. 부위가 없는 이름("전신")은 빼고, 비면 [] — 카드를 숨긴다
+ * 많은 순(같으면 부위 색 순서), 반올림한 합이 100이 되게 가장 큰 칸이 나머지를 가진다. 부위가 없는 이름("전신")과 0%로 반올림되는 칸은 빼고, 비면 [] — 카드를 숨긴다
  */
 export function partBalance(sets: Record<MuscleKey, number>): { part: PartKey; percent: number }[] {
   const byPart = new Map<PartKey, number>()
@@ -24,6 +24,8 @@ export function partBalance(sets: Record<MuscleKey, number>): { part: PartKey; p
   const total = [...byPart.values()].reduce((sum, n) => sum + n, 0)
   const rows = [...byPart].sort(([a, x], [b, y]) => y - x || partRank(a) - partRank(b))
     .map(([part, n]) => ({ part, percent: Math.round(n / total * 100) }))
+    // 반올림해 0%가 되는 칸(큰 주의 보조 0.5세트 하나)은 칩·막대를 그리지 않는다 — 그 몫은 가장 큰 칸이 가진다
+    .filter((row) => row.percent > 0)
   if (rows.length) rows[0].percent += 100 - rows.reduce((sum, row) => sum + row.percent, 0)
   return rows
 }
@@ -73,21 +75,27 @@ export function exerciseDays(sessions: Session[], recordKey: RecordKey, { invers
 
 /**
  * 운동별 보기의 고르는 목록(DS7): 기록이 있는 모든 종목(`allRecordKeys` — 유산소·대체 수행·루틴에서 빠진 종목 포함, 루틴 순서).
- * 추이 차트는 근력 추이를 그리던 종목(`strengthRecordKeys`)에만 — 나머지는 날짜별 기록만
+ * 추이 차트는 근력 추이를 그리던 종목(`strengthRecordKeys`)에만 — 나머지는 날짜별 기록만.
+ * 무게를 단 적이 없는 맨몸 종목도 목록만이다: 0kg 세트는 최대 무게(추정)가 모두 0이라 최고 세트를 고를 수 없고 선이 0에 붙는다
  */
 export function analysisExercises(sessions: Session[], routine: RoutineTemplate, isInverse: (recordKey: RecordKey) => boolean) {
   const charted = new Set(strengthRecordKeys(sessions, routine, { includeB: true, isInverse }).map((item) => item.recordKey))
-  return allRecordKeys(sessions, routine).map(({ recordKey }) => ({ recordKey, chart: charted.has(recordKey) }))
+  return allRecordKeys(sessions, routine).map(({ recordKey }) => ({
+    recordKey,
+    chart: charted.has(recordKey) && exerciseHistory(sessions, recordKey).some((point) => point.topWeight > 0),
+  }))
 }
 
 /**
  * 운동별 추이 카드 제목(DS7 6절 "제목은 결론 문장"): 선은 가장 잘한 세트(⓪d `strengthTrend`의 최고 세트)의 무게.
- * 처음 점보다 마지막 점 무게가 늘면 "…가 2.5kg 늘었어요", 무게가 같고 횟수가 늘면 "…가 2회 늘었어요", 그 밖(같음·줄음·점 하나)은 판단 없이 지금 세트
+ * "늘었다"는 최고 세트를 고른 잣대(최대 무게(추정))가 처음 점보다 마지막 점에서 클 때만 말한다 — 60kg × 12 → 62.5kg × 3은 무게는 올랐어도 나아진 게 아니다.
+ * 그때 무게가 늘었으면 "…가 2.5kg 늘었어요", 무게가 같고 횟수가 늘면 "…가 2회 늘었어요", 그 밖(같음·줄음·점 하나·무게를 내리고 횟수를 늘림)은 판단 없이 지금 세트
  */
-export function trendTitle(name: string, points: Pick<StrengthPoint, 'topWeight' | 'maxReps'>[]): string {
+export function trendTitle(name: string, points: Pick<StrengthPoint, 'topWeight' | 'maxReps' | 'e1rm'>[]): string {
   const first = points[0]
   const last = points[points.length - 1]
   if (!first || !last) return name
+  if (!(last.e1rm > first.e1rm)) return `${name} 가장 잘한 세트 ${last.topWeight > 0 ? `${formatWeight(last.topWeight)}kg × ` : ''}${last.maxReps}회`
   if (last.topWeight > first.topWeight) return `${name} 가장 잘한 세트가 ${formatWeight(last.topWeight - first.topWeight)}kg 늘었어요`
   if (last.topWeight === first.topWeight && last.maxReps > first.maxReps) return `${name} 가장 잘한 세트가 ${last.maxReps - first.maxReps}회 늘었어요`
   return `${name} 가장 잘한 세트 ${last.topWeight > 0 ? `${formatWeight(last.topWeight)}kg × ` : ''}${last.maxReps}회`

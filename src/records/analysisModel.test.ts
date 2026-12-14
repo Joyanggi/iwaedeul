@@ -43,6 +43,9 @@ describe('partBalance — 부위 균형 카드 (DS7)', () => {
     const { sets: done } = weeklyVolume([completedSession({ dayId: 'd2', date: '2026-12-02', onlyExercises: ['lat-pulldown'] })], routine, '2026-12-02')
     expect(partBalance(done)).toEqual([{ part: 'back', percent: 67 }, { part: 'arms', percent: 33 }])
   })
+  it('0%로 반올림되는 칸은 그리지 않는다 — 큰 주의 보조 0.5세트 하나(코어 0.49%)', () => {
+    expect(partBalance({ 가슴: 101.5, 코어: 0.5 })).toEqual([{ part: 'chest', percent: 100 }])
+  })
   it('반올림 나머지는 가장 큰 칸이 가진다 — 1:1:1 → 34·33·33', () => {
     expect(partBalance({ 가슴: 1, 광배: 1, 하체: 1 })).toEqual([{ part: 'chest', percent: 34 }, { part: 'back', percent: 33 }, { part: 'legs', percent: 33 }])
   })
@@ -131,6 +134,12 @@ describe('analysisExercises — 운동별 고르는 목록 넓히기 (DS7)', () 
     expect(list).toContainEqual({ recordKey: 'incline-chest-press@d1', chart: true })
     expect(list).toContainEqual({ recordKey: 'pec-deck-fly@d1', chart: true })
   })
+  it('무게를 단 적이 없는 맨몸 종목(모든 세트 0kg)은 차트 없이 목록만 — 최고 세트를 고를 잣대가 0뿐이다', () => {
+    const bodyweight = completedSession({ dayId: 'd1', date: '2026-12-03', weight: 0, onlyExercises: ['pushdown'] })
+    expect(analysisExercises([bodyweight], ROUTINE, never)).toEqual([{ recordKey: 'pushdown@d1', chart: false }])
+    expect(analysisExercises([bodyweight, completedSession({ dayId: 'd1', date: '2026-12-05', onlyExercises: ['pushdown'] })], ROUTINE, never))
+      .toEqual([{ recordKey: 'pushdown@d1', chart: true }])
+  })
   it('어시스티드(표시 무게가 클수록 쉬운) 종목은 차트 없이 목록만 — 추이가 거꾸로 그려진다(T8)', () => {
     expect(analysisExercises([push], ROUTINE, (k) => k === 'pec-deck-fly@d1')).toContainEqual({ recordKey: 'pec-deck-fly@d1', chart: false })
   })
@@ -140,9 +149,10 @@ describe('analysisExercises — 운동별 고르는 목록 넓히기 (DS7)', () 
 })
 
 describe('trendTitle — 운동별 추이 카드 제목은 결론 문장 (DS7 6절)', () => {
-  const p = (topWeight: number, maxReps: number) => ({ topWeight, maxReps })
+  // 점은 strengthTrend 모양: 최고 세트는 최대 무게(추정, e1rm)로 고른다(⓪d) — 제목도 같은 잣대로 "늘었다"를 판단한다
+  const p = (topWeight: number, maxReps: number) => ({ topWeight, maxReps, e1rm: maxReps === 1 ? topWeight : topWeight * (1 + maxReps / 30) })
   it('무게가 늘면 "벤치프레스 가장 잘한 세트가 2.5kg 늘었어요"', () => {
-    expect(trendTitle('벤치프레스', [p(60, 8), p(55, 10), p(62.5, 6)])).toBe('벤치프레스 가장 잘한 세트가 2.5kg 늘었어요')
+    expect(trendTitle('벤치프레스', [p(60, 8), p(55, 10), p(62.5, 8)])).toBe('벤치프레스 가장 잘한 세트가 2.5kg 늘었어요')
   })
   it('무게가 같고 횟수가 늘면 회로 말한다', () => {
     expect(trendTitle('벤치프레스', [p(60, 6), p(60, 8)])).toBe('벤치프레스 가장 잘한 세트가 2회 늘었어요')
@@ -151,6 +161,18 @@ describe('trendTitle — 운동별 추이 카드 제목은 결론 문장 (DS7 6�
     expect(trendTitle('벤치프레스', [p(60, 8), p(57.5, 8)])).toBe('벤치프레스 가장 잘한 세트 57.5kg × 8회')
     expect(trendTitle('벤치프레스', [p(60, 8)])).toBe('벤치프레스 가장 잘한 세트 60kg × 8회')
     expect(trendTitle('크런치', [p(0, 15)])).toBe('크런치 가장 잘한 세트 15회')
+  })
+  it('무게만 오르고 최대 무게(추정)는 준 날은 "늘었어요"라 하지 않는다 — 60kg × 12 → 62.5kg × 3', () => {
+    expect(trendTitle('벤치프레스', [p(60, 12), p(62.5, 3)])).toBe('벤치프레스 가장 잘한 세트 62.5kg × 3회')
+  })
+  it('무게를 내리고 횟수를 늘려 나아진 날은 kg·회 차이를 말하지 않고 지금 세트 — 100kg × 3 → 90kg × 10', () => {
+    expect(trendTitle('벤치프레스', [p(100, 3), p(90, 10)])).toBe('벤치프레스 가장 잘한 세트 90kg × 10회')
+  })
+  it('"늘었어요"는 언제나 최대 무게(추정)가 는 때만', () => {
+    const point = fc.record({ w: fc.integer({ min: 0, max: 80 }).map((n) => n * 2.5), r: fc.integer({ min: 1, max: 12 }) }).map(({ w, r }) => p(w, r))
+    fc.assert(fc.property(fc.array(point, { minLength: 1, maxLength: 12 }), (points) => {
+      if (trendTitle('x', points).endsWith('늘었어요')) expect(points[points.length - 1].e1rm).toBeGreaterThan(points[0].e1rm)
+    }))
   })
 })
 
