@@ -39,6 +39,8 @@ const light = {
   onAccentDim: '#FFFFFF99',
   // 오늘 hero 오른쪽 위 장식 원 — 흰색 7%(시안). 걸치는 흰 글자 4.53
   heroDecor: '#FFFFFF12',
+  // 완료 화면 불꽃 원 안쪽 주황 빛(시안 radial-gradient — 두 테마 같은 값, #145)
+  streakGlow: 'radial-gradient(circle at 50% 60%, #FFAA3C73, transparent 70%)',
   // 휴식 막대의 어두운 면(PLAN v2.9 8절 운동 중 ⑦, 지휘자 결정 ⑤b-6). 위 글자·버튼은 hero 면 규칙(onAccent 흰 글자) 그대로
   inverse: '#14161B',
   /** 휴식 막대 고리: 청록 채움 + 반투명 흰 바탕(막대 면 inverse 위 — 두 테마 같은 값, 시안 mock.html) */
@@ -108,6 +110,7 @@ const dark: typeof light = {
   onAccentFaint: '#FFFFFF0F',
   onAccentDim: '#FFFFFF99',
   heroDecor: '#FFFFFF12',
+  streakGlow: 'radial-gradient(circle at 50% 60%, #FFAA3C73, transparent 70%)',
   inverse: '#2E3039',
   restRing: { fill: '#5CCDB9', track: '#FFFFFF24' },
   shadow: { float: '0px 8px 24px #00000066' },
@@ -187,6 +190,10 @@ export const size = {
   weekFlame: { title: 38, day: 26 },
   /** 오늘 hero 오른쪽 위 장식 원(시안 180, 오른쪽 −30·위 −40에서 hero 밖으로 잘린다, #145) */
   heroDecor: { size: 180, right: -30, top: -40 },
+  /** 완료 화면 맨 위 그림(시안 celebrate): 칸·불꽃 원 170, 불꽃(과 먼저 나오는 마스코트) 124, 숫자 배지 52(오른쪽 14·아래 6), 안쪽 빛은 원 안쪽 18부터(#145) */
+  finishFigure: { box: 170, flame: 124, badge: 52, badgeRight: 14, badgeBottom: 6, glowInset: 18 },
+  /** 완료 화면 제목(시안 27, #145) */
+  finishTitle: 27,
   textField: 48,
   listRow: 52,
   weekDay: 44,

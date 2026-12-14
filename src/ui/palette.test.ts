@@ -139,6 +139,10 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
     expect(ratio(solid(c.restRing.fill), over(c.restRing.track, c.inverse))).toBeGreaterThanOrEqual(3)
   })
   // ⑤c 증량·감량 제안 칸(20절 H2 A): 증량 success.soft 면 위 글자, 감량 bgSurface 면 위 bgCard 원 안 ↓
+  // #145 완료 화면 노란 "새 기록" 칸: 제목·설명 글자와 트로피(warning.text, 그래픽 3 — 글자 4.5까지 넘는다)
+  it('새 기록 칸: textPrimary·textSecondary·warning.text vs warning.soft(카드 위) ≥ 4.5', () => {
+    for (const ink of [c.textPrimary, c.textSecondary, c.warning.text]) expect(ratio(solid(ink), over(c.warning.soft, c.bgCard))).toBeGreaterThanOrEqual(4.5)
+  })
   it('제안 칸: textPrimary vs success.soft(카드 위) ≥ 4.5, 감량 ↓ textSecondary vs bgCard ≥ 4.5', () => {
     expect(ratio(solid(c.textPrimary), over(c.success.soft, c.bgCard))).toBeGreaterThanOrEqual(4.5)
     expect(ratio(solid(c.textSecondary), solid(c.bgCard))).toBeGreaterThanOrEqual(4.5)

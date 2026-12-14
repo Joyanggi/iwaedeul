@@ -699,9 +699,10 @@ describe('app-scans: 도움말 (v2.9 DS9)', () => {
     expect(plans).not.toMatch(/`주 \$\{plan\.daysPerWeek\}번`/)
     expect(plans).not.toContain('처음이라면 좋아요\'')
   })
-  it('첫 완료(총 1번째)이고 다음 운동 카드가 있을 때만 "다음 운동은 오늘 탭에 있어요" 한 줄이 완료 버튼 위에 있다', () => {
+  // #145: 완료 버튼이 화면 아래 고정(workout.tsx Screen footer)으로 옮겨 이 한 줄은 다음 운동 카드 바로 아래, 스크롤 끝 안내 위
+  it('첫 완료(총 1번째)이고 다음 운동 카드가 있을 때만 "다음 운동은 오늘 탭에 있어요" 한 줄이 다음 운동 카드 아래에 있다', () => {
     const src = read('src/session/FinishReport.tsx')
-    expect(src).toMatch(/\{finish && next && total === 1 && <Text[^>]*>다음 운동은 오늘 탭에 있어요<\/Text>\}\s+\{finish && <Button size="large" title="완료"/)
+    expect(src).toMatch(/\{finish && next && total === 1 && <Text[^>]*>다음 운동은 오늘 탭에 있어요<\/Text>\}\s+\{finish && <Text variant="footnote" tone="secondary"[^>]*>기록을 고치려면/)
   })
   it('빈 상태는 다음 행동 하나(버튼)를 권한다 — 식단은 첫 끼니 음식 추가, 기록은 오늘 탭으로', () => {
     const diet = read('src/app/(tabs)/diet.tsx')

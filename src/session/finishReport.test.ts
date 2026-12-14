@@ -31,14 +31,16 @@ describe('DS5 완료 화면 연출', () => {
     // 리뷰 Important: 멈춘 네이티브 애니메이션이 중간 값을 늦게 돌려줘도 숫자는 최종 값(play false)
     // 리뷰 Important(2차): 멈춘 네이티브 값이 돌아온 뒤에 1로 — 늦게 온 중간 값이 JS에 남지 않게
     expect(finish).toMatch(/const skip = \(\) => \{ skipped\.current = true; setPlay\(false\); scene\.stopAnimation\(\(\) => scene\.setValue\(1\)\); fade\.stopAnimation\(\(\) => fade\.setValue\(1\)\) \}/)
-    expect(finish).toMatch(/<Button size="large" title="완료" onPress=\{onDone\} \/>/)
+    // #145: 완료 버튼은 화면 아래 고정(Screen footer) — 보고 안에는 없다
+    expect(read('src/app/workout.tsx')).toMatch(/<Button size="large" title="완료" onPress=\{\(\) => router\.back\(\)\} \/>/)
+    expect(finish).not.toMatch(/title="완료"/)
   })
 
   it('평범한 날 제목은 "n번째 운동을 마쳤어요"(숫자만 강조색)이고 그날은 칩 "누적 n번째"가 없다', () => {
     // 평범한 날 = 제목 사슬(새 기록 > 이정표 > 주 목표 > 연속 주)이 아무것도 고르지 않은 날 — 판단은 사슬 한 곳(리뷰 Nit)
     expect(finish).toMatch(/: streak >= 2 \? `\$\{streak\}주째 이어 가고 있어요!` : null/)
     expect(finish).toMatch(/const plainOrdinal = headline === null \? total : null/)
-    expect(finish).toMatch(/\{headline \?\? \(plainOrdinal === null \? '오늘 운동 완료!' : <><Text variant="title2" strong tone="accent">\{plainOrdinal\}<\/Text>번째 운동을 마쳤어요<\/>\)\}/)
+    expect(finish).toMatch(/\{headline \?\? \(plainOrdinal === null \? '오늘 운동 완료!' : <><Text variant="title2" strong tone="accent" style=\{\{ fontSize: t\.size\.finishTitle \}\}>\{plainOrdinal\}<\/Text>번째 운동을 마쳤어요<\/>\)\}/)
     expect(finish).toMatch(/!milestone && plainOrdinal === null && `누적 \$\{total\}번째`/)
   })
 
@@ -61,10 +63,10 @@ describe('DS5 완료 화면 연출', () => {
   it('맨 위 그림: 불꽃 날(finishFigure)만 마스코트가 사라지고 같은 자리에 불꽃 + 연속 주 숫자 배지, 아니면 마스코트가 남는다', () => {
     // ⑪(DS10): 레벨이 오른 날은 마스코트(힘자랑)가 남는다
     expect(finish).toMatch(/const flame = finishFigure\(\{ streak, levelUp \}\) === 'flame'/)
-    expect(finish).toMatch(/style=\{\[\{ position: 'absolute' \}, flame \? mascotInOut : mascotIn\]\}/)
+    expect(finish).toMatch(/style=\{\[\{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' \}, flame \? mascotInOut : mascotIn\]\}/)
     expect(finish).toMatch(/opacity: at\(\[\.\.\.SCENE\.mascot\.slice\(0, 2\), \.\.\.SCENE\.mascotOut\], \[0, 1, 1, 0\]\)/)
     expect(finish).toMatch(/\{flame && <Animated\.View style=\{\[\{ position: 'absolute', width: figure, height: figure,[^\n]*flameIn\]\}>/)
-    expect(finish).toMatch(/<Text variant="title3" strong rounded numeric style=\{\{ color: t\.colors\.bgBody \}\}>\{streak\}<\/Text>/)
+    expect(finish).toMatch(/<Text variant="title1" rounded numeric style=\{\{ color: t\.colors\.bgBody, fontWeight: t\.weight\.heavy \}\}>\{streak\}<\/Text>/)
     expect(finish).toMatch(/accessibilityLabel=\{flame \? `\$\{streak\}주 연속` : undefined\}/)
   })
 
@@ -75,7 +77,7 @@ describe('DS5 완료 화면 연출', () => {
 
   it('공유 카드 서명 줄은 앱 이름 글자만 — 마스코트는 맨 위 그림 한 곳(⑫ 리뷰: 파란 카드 위 24pt는 묻힌다, 4.1 44pt 하한)', () => {
     expect(finish.match(/<Mascot /g)).toHaveLength(1)
-    expect(finish).toMatch(/<Mascot size=\{figure\} /)
+    expect(finish).toMatch(/<Mascot size=\{t\.size\.finishFigure\.flame\} /)
   })
 
   it('"n주 연속" 칩은 숫자 배지와 겹쳐 없다(공유 카드 머리 글자에는 남는다)', () => {
@@ -196,5 +198,45 @@ describe('⑪b 레벨 그림 옵션 — 설정 행·고르는 화면·그림 (DS
     expect(bar).toMatch(/rise && i >= scene\.kept \? \{ opacity: rise, transform: \[\{ scale: rise \}\] \}/)
     expect(bar).toMatch(/plate\(slot, right, `o\$\{i\}`, \{ opacity: fade \}\)/)
     expect(bar).not.toMatch(/translateX|kg['`]|>\s*kg|킬로/)
+  })
+})
+
+// #145 시안 맞추기 — 완료 화면(시안 compare-celebrate-frames, 사람 결정: 화면 카드 = 흰 카드, 공유 카드 = 파란 카드 그대로)
+describe('#145 완료 화면 화면 카드와 공유 카드', () => {
+  const screen = read('src/app/workout.tsx')
+  it('화면 카드는 막 마친 운동에서만 흰 카드(bgCard): 주인공 숫자(44 굵게) + 비유·비교 한 줄 + 회색 칸 셋(bgSurface) + 노란 "새 기록" 칸(warning.soft)', () => {
+    expect(finish).toMatch(/\{finish \? <View style=\{\{ padding: t\.space\[5\], gap: t\.space\[4\], borderRadius: t\.radius\.card, backgroundColor: t\.colors\.bgCard,/)
+    expect(finish).toContain('style={{ fontSize: t.type.display, fontWeight: t.weight.heavy, letterSpacing: -1 }}')
+    expect(finish).toContain("[analogy && `이 운동으로 ${analogy}`, compare].filter(Boolean).join(' · ')")
+    expect(finish).toContain('borderRadius: t.radius.tile, backgroundColor: t.colors.bgSurface }}>')
+    expect(finish).toMatch(/\{hasPr && <View accessible style=\{\{[^}]*backgroundColor: t\.colors\.warning\.soft \}\}>/)
+    expect(finish).toContain('<Text variant="subhead" strong>새 기록 {prs.length}개</Text>')
+  })
+  it('공유 카드는 ShareCard 하나를 두 경로가 같이 쓴다 — 막 마친 운동은 화면 밖(보이스오버·누름에서 빠짐), 기록 탭 시트는 그대로 보임', () => {
+    expect(finish.match(/<ShareCard cardRef=\{card\} /g)).toHaveLength(2)
+    expect(finish).toMatch(/\{finish && <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"\s+style=\{\{ position: 'absolute', top: 0, left: -2 \* window\.width,/)
+    expect(finish).toMatch(/: <ShareCard cardRef=\{card\} /)
+    expect(finish).toMatch(/<View ref=\{cardRef\} collapsable=\{false\} style=\{\{[^}]*backgroundColor: t\.colors\.accent\.fill \}\}>/)
+    expect(finish).toMatch(/await captureRef\(card, /)
+  })
+  it('날짜 줄·Day 이름·종목별 줄·"이왜들" 서명은 공유 카드에만 있다', () => {
+    const shareCard = finish.slice(finish.indexOf('function ShareCard('), finish.indexOf('export function FinishReport('))
+    const report = finish.slice(finish.indexOf('export function FinishReport('))
+    for (const piece of ['>이왜들</Text>', '{date}{badges ?', 'numberOfLines={2}>{title}</Text>', 'shownRows.map((row)']) {
+      expect(shareCard).toContain(piece)
+      expect(report).not.toContain(piece)
+    }
+  })
+  it('맨 위 그림: 칸 170·불꽃 124·배지 52, 안쪽 주황 빛(streakGlow), 마스코트는 불꽃과 같은 124로 같은 자리, 제목 27', () => {
+    expect(finish).toContain('const figure = t.size.finishFigure.box')
+    expect(finish).toContain('<Flame size={t.size.finishFigure.flame} />')
+    expect(finish).toContain('backgroundImage: t.colors.streakGlow')
+    expect(finish).toContain('minWidth: t.size.finishFigure.badge')
+    expect(finish).toContain("fontSize: t.size.finishTitle }}")
+  })
+  it('머리줄은 가운데 제목 "운동 완료"만(뒤로 버튼·닫기 없음), 나가는 길은 아래 고정 "완료" 하나(사람 결정)', () => {
+    expect(screen).toContain("title: '운동 완료'")
+    expect(screen).toContain('headerBackVisible: false, headerLeft: () => null, unstable_headerLeftItems: () => [], headerRight: () => null, unstable_headerRightItems: () => []')
+    expect(screen).toMatch(/return <Screen footer=\{<SafeAreaView edges=\{\['bottom', 'left', 'right'\]\}[^>]*>\s+<Button size="large" title="완료" onPress=\{\(\) => router\.back\(\)\} \/>/)
   })
 })
