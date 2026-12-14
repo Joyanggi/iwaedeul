@@ -1818,3 +1818,114 @@ PLAN v2.9 10절 DS0, 3.1~3.7, 12절. 기준: `main`(#131·#132 머지 뒤). **�
 - `Badge.tsx`는 `main`과 같다(되돌림) — ④와 겹치지 않는다.
 - PR에 REVIEW.md 3절 "사람 필요"(동기화 키 목록·`src/db` 테스트 한 줄)를 적어야 한다.
 - 수정표 밖: `src/records/medalText.test.ts` "진동(celebrate)은 한 곳에서 한 번 — …"의 정규식(`const cheer = .*medals\.length > 0` → `finishCheer({ hasPr, milestone, weekDone, medals })`) — DS5가 `cheer`를 꺼내라고 한 기계적 결과(판정은 같다).
+
+## PR ⑫ 4.1 앱 아이콘·마스코트 그림
+
+기준 `main` `7c281f4`. `src/core`·판정 골든은 고치지 않았다(diff 0줄). 화면 파일(④·⑤b·⑥ 작업 중)도 고치지 않았다 — `src/`에서 바뀐 것은 `src/ui/Mascot.tsx` 하나.
+
+### 범위 표
+
+| 커밋 | 한 일 | 파일 |
+|---|---|---|
+| `ce1ea70` | 마스코트 포즈 3장 + `Mascot` `pose="level"` | `scripts/blender/mascot.py`(새), `assets/mascot.png`·`mascot-best.png`·`mascot-level.png`(새), `src/ui/Mascot.tsx` |
+| `b040e0b` | 앱 아이콘 라이트·다크·틴트·안드로이드 판, 미리보기, 앱 설정 | `scripts/blender/app_icon.py`, `assets/icon.png`·`icon-dark.png`(새)·`icon-tinted.png`(새)·`adaptive-icon.png`·`adaptive-icon-background.png`(새)·`splash-icon.png`, `app.config.ts`, `docs/screenshots/v2.9/pr12-icon-preview.png`(새) |
+| `4fa8746` | `/code-review high` 반영(아래) — 다시 구운 PNG 10장이 앞 커밋과 바이트까지 같다 | `mascot.py`, `app.config.ts` |
+| `d1f20e0` | DEV-RECORD PR ⑫ 절 | 문서 1 |
+| (합침) | `origin/main`(④ #140) 합침 — 이 기록만 충돌(두 절이 끝에 같이 붙음, ④ 절 다음에 ⑫ 절) | 문서 1 |
+| (이 기록 보강) | 지휘자 답(Important → ⑥) · 파란 면 위 마스코트 자리 목록 | 문서 1 |
+
+굽기(이 맥북, Blender 5.3.0): `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python scripts/blender/mascot.py -- assets`(약 40초) → `… app_icon.py -- assets docs/screenshots/v2.9/pr12-icon-preview.png`(약 20초). 같은 입력이면 바이트까지 같은 PNG가 나온다.
+
+### 만든 그림
+
+| 파일 | 형식 | 무엇 | 쓰는 곳 |
+|---|---|---|---|
+| `assets/mascot.png` | 1024 RGBA | 기본 포즈(A안 원본) | `<Mascot />` — 빈 상태·첫 실행·오늘 탭 말풍선 |
+| `assets/mascot-best.png` | 1024 RGBA | **환호** — 팔 바깥 위로, 웃는 반달 눈, 벌린 입(분홍 혀) | **`<Mascot pose="best" />`** — 완료 화면(⑥이 쓰는 포즈 이름은 `best`, 파일 이름 유지) |
+| `assets/mascot-level.png` | 1024 RGBA | **힘자랑** — 오른팔 알통, 오른쪽 윙크, 벌린 입 | **`<Mascot pose="level" />`** — 레벨 오름 카드(⑪) |
+| `assets/icon.png` | 1024 RGB | 번쩍이 기본 + 크림 `#FFF3DC`(왼쪽 위) → 하늘 `#DCEBFF`(오른쪽 아래) 대각선 그라데이션 | `ios.icon.light`, 위쪽 `icon` |
+| `assets/icon-dark.png` | 1024 RGBA | 배경 없는 번쩍이(그라데이션 없음) — iOS가 어두운 바탕을 깐다 | `ios.icon.dark` |
+| `assets/icon-tinted.png` | 1024 RGB | 흑백 판(몸 `#EDEDED`·팔 `#CFCFCF`·발 `#B8B8B8`·눈·입 `#1A1A1A`, 광택 60%) + **검은 바탕** | `ios.icon.tinted` |
+| `assets/adaptive-icon.png` | 1024 RGBA | 번쩍이 기본, 아이콘의 0.62배 — 66dp 안전 원 안(스크립트가 assert) | 안드로이드 `foregroundImage`, 시작 화면 마크(`launchMark`) |
+| `assets/adaptive-icon-background.png` | 1024 RGB | 아이콘과 같은 그라데이션 | 안드로이드 `backgroundImage` |
+| `assets/splash-icon.png` | 1024 RGBA(흰색 + 알파) | 흑백 판의 밝기를 알파로(단색) | 안드로이드 `monochromeImage`(테마 아이콘) |
+| `docs/screenshots/v2.9/pr12-icon-preview.png` | 600×800 | **29·40·60pt(@3x 87·120·180px) 미리보기** — 줄: 라이트 아이콘/밝은 배경화면, 라이트 아이콘/어두운 배경화면, 다크 아이콘, 틴트 아이콘(주황 틴트) | 지휘자 29pt 실기기 확인용 |
+
+### 정한 것 (PLAN 문장 → 구현)
+
+- **치수**: `mascot.py`가 A안 `bell()`(`.drafts/design-research/mock/mascot.html`)의 SVG `d` 문자열·`rect`·`ellipse` 값을 글자 그대로 옮기고, 작은 SVG 경로 해석기(M H V C Q A Z, 호는 SVG 1.1 F.6.5)로 읽는다. 1px = 200/1024 SVG 단위. 기존 `mascot.png`(외곽선 판)는 읽지 않는다.
+- **A안 시안과 같은 모양인지(4.1 검증)**: 구운 1024px을 512px로 면적 평균해 시안 초안 `docs/screenshots/v2.9/mascot-bell-*.png`(512, Chrome 렌더)와 비교 — 세 포즈 모두 알파 평균 차 0.0004~0.0005, 알파가 0.5 넘게 다른 픽셀 **0개**(덮인 픽셀 9.2만~9.7만 중), 색(미리 곱한 RGB) 평균 차 0.0004. 몸 픽셀 = `(39, 99, 238)` = `#2763EE`. 아이콘 왼쪽 위·오른쪽 아래 = `(255,243,220)`·`(220,235,255)`.
+- **아이콘 배치**: 시안 `iconMascot()`와 같다 — SVG 점 (100, 113)이 아이콘 52% 높이, 1단위 = 5.12px.
+- **틴트 판은 검은 바탕을 구워 넣는다**: Expo SDK 58 `withIosIcons`가 라이트·틴트 판의 투명을 **흰색**으로 채운다(`removeTransparency`, `backgroundColor: '#ffffff'`). 투명 틴트 판이면 아이콘 전체가 밝게 틴트된다. 시안 틴트 칸도 검은 바탕이다.
+- **안드로이드 테마 아이콘 = 같은 흑백 판, 안드로이드 형식으로**: 안드로이드는 `monochromeImage`의 알파만 읽고 테마 색으로 칠하며, 적응형 캔버스라 안전 영역 크기여야 한다 → iOS 틴트 파일을 그대로 쓸 수 없다. 흑백 판(같은 모양·같은 회색값)을 전경과 같은 크기로 그려 밝기를 알파로 옮긴 것이 `splash-icon.png`(PLAN의 "단색")다 — 눈·입(`#1A1A1A`)이 알파 0.1이라 테마 아이콘에서도 얼굴이 보인다.
+- **키 이름(SDK 58 확인)**: `ios.icon: { light, dark, tinted }`(`@expo/config-types` `IOSIcons`), `android.adaptiveIcon.backgroundImage`(있으면 `backgroundColor`를 덮어써 지웠다). `npx expo config --type prebuild`로 값이 그대로 나오는 것을 확인했다.
+- **시작 화면 바탕** `#2F6FE4` → `#FFF3DC`. 마크는 `adaptive-icon.png`라 함께 바뀌었다.
+- **`ios.buildNumber` 2 → 3**: 그 줄의 주석("아이콘을 바꾸면 올린다 — 빌드 번호가 같으면 알림에 예전 아이콘")대로. `package.json` 버전은 그대로.
+- **29pt·하늘 끝**: `#DCEBFF` 그대로 뒀다(PR ⑫ 할 일 1 — 실기기 29pt를 보고 정한다). 미리보기 87px에서 그라데이션은 거의 크림·흰색으로 보이고, 손잡이·몸·눈은 실루엣으로 읽힌다(자물쇠 인상 남음 — 4.1대로 모양은 바꾸지 않음).
+- **밴딩 노이즈 안 넣음**: G 채널이 243→235(8단계), R·B가 35단계라 1단계 차이의 넓은 띠뿐이다. 실기기에서 띠가 보이면 넣는다(PR ⑫ 할 일 2).
+- 파일 크기: `mascot.png` 79→52KB, `mascot-best.png` 93→53KB, `icon.png` 276→90KB(1024로 커져도 외곽선·질감이 없어 작아졌다).
+
+### 검증 — 결함 복원 (그림 스크립트의 assert)
+
+`mascot.py` `self_check()`(호 중심·경로 끝점·손잡이 꼭대기 38·몸 안팎·타원 경계)와 `app_icon.py`의 안전 영역 assert가 굽기 전에 돈다.
+
+| 되살린 결함 | 잡은 곳 | 원상복구 |
+|---|---|---|
+| 호 중심 방향 뒤집기(`large == sweep` 부호) | `self_check` 호 끝점 assert(`AssertionError`, PNG를 쓰지 않음) | `cp` 백업 → `cmp` 같음 |
+| 3차 곡선 조종점을 상대 좌표로 읽지 않기 | `self_check` 몸 안팎 assert | 같음 |
+| 안드로이드 전경을 0.75배로 키우기 | `app_icon.py` "mark leaves the safe zone" | 같음, `git status` 깨끗 |
+
+`Mascot.tsx`는 표 한 줄(포즈 → 그림)이라 결함 복원 대상이 없다(호출하는 화면이 아직 `level`을 쓰지 않는다 — ⑪이 쓴다). `grep -rn "assets/mascot" src` → `src/ui/Mascot.tsx` 세 줄뿐(4.1 "한 곳에서만").
+
+### `/code-review high` 지적과 처리
+
+| 지적 | 등급 | 처리 |
+|---|---|---|
+| 완료 카드 서명 줄 `FinishReport.tsx:195`의 `<Mascot size={t.space[6]} />`(24pt)가 `accent.fill`(#2763EE) 카드 위에서 몸이 묻힌다 — 새 그림은 외곽선이 없고 몸색이 카드와 같다. 4.1 "44pt보다 작은 자리에 두지 않는다"에도 어긋난다 | Important | **지휘자 결정 (a): 이 PR에서 고치지 않고 지휘자가 ⑥에 넘긴다**(⑥이 완료 카드를 다시 짓는 중). 아래 "파란 면 위 마스코트 자리" |
+| 다크 모드에서 시작 화면이 크림으로 번쩍인다 — `expo-splash-screen`은 `dark: { backgroundColor }`를 받는다 | Nit | PLAN 4.1대로 크림 하나로 뒀다. 주석의 "단색만 된다"를 "그라데이션이 안 된다"로 바로잡음(`4fa8746`). 다크 시작 화면 색은 사람이 정할 일 |
+| `ellipse()`가 타원 한가운데에서 0/0 → 0 | Nit | 고침(`4fa8746`) — 지금 배치에선 그 픽셀이 없어 그림은 같다 |
+| `flatten()`이 하위 경로 둘 이상을 잘못 닫는다 | Nit | 하위 경로 하나만 받도록 assert(`4fa8746`) — 시안 경로는 모두 하나 |
+
+### 실행 결과
+
+- `npm run check` 통과 — 흔적·경계·린트·knip·타입·테스트·번들(`expo export`) 모두 통과. `Test Files 109 passed (109)` / `Tests 1909 passed (1909)`.
+- `git rev-list --count main..HEAD` = 3(이 기록 커밋 전). `origin/main`(④) 합친 뒤 `npm run check` 다시 통과 — `Test Files 111 passed (111)` / `Tests 1960 passed (1960)`.
+
+### 실기기 확인 목록 (지휘자)
+
+**홈 화면 아이콘** — 새 빌드(`buildNumber` 3)를 깐 뒤:
+1. ★ 라이트 아이콘 60pt: 밝은 배경화면·어두운 배경화면에서 그라데이션(크림→하늘)과 가장자리가 보이는지.
+2. ★ 다크 아이콘(설정 › 홈 화면 › 어둡게): 배경 없는 번쩍이, 손잡이 위쪽이 시스템 어두운 바탕에 묻히지 않는지(시안 기준 2.8~3.8). 묻히면 다크 판만 몸색을 밝힐지 사람에게 묻는다(4.1 할 일 3).
+3. ★ 틴트 아이콘(색조): 검은 바탕에 밝은 몸, 검은 눈·입이 보이는지. 바탕이 하얗게 틴트되면 실패다(Expo가 투명을 흰색으로 채운 것).
+4. ★ 29pt — 설정 앱 목록·스포트라이트: 크림과 같아 보이는지 기록(4.1 할 일 1). 하늘 끝을 진하게 하려면 `#D2E4FF`(3.97)·`#C8DDFF`(3.71)까지만. 비교용 `docs/screenshots/v2.9/pr12-icon-preview.png`.
+5. 시작 화면: 크림 바탕 + 가운데 번쩍이(라이트·다크 모드 둘 다 — 다크에서 크림 번쩍임이 거슬리는지).
+6. 밴딩: 60pt 아이콘 그라데이션에 띠가 보이는지.
+
+**마스코트**(4.1 검증) — 라이트·다크·글자 최대:
+7. 빈 상태(`EmptyState`)·첫 실행(`GettingStarted`)·오늘 탭 말풍선(`Bubble`, 기본 포즈): 외곽선 없는 파란 몸이 흰 카드·다크 카드(`#1A1B21`, 3.36)에서 읽히는지.
+8. 완료 화면 환호(`pose="best"`) — ⑥ 머지 뒤 그 화면 그대로. 서명 줄 24pt 번쩍이(위 Important)가 파란 카드에서 어떻게 보이는지.
+9. 레벨 오름 힘자랑(`pose="level"`) — ⑪이 화면을 만든 뒤.
+
+### 파란 면 위 마스코트 자리 (지휘자 요청 — `origin/main` `44f771c` grep, 고치지 않음)
+
+`git grep -n "<Mascot" origin/main -- src` 다섯 자리의 바탕을 따라가 봤다. 몸 `#2763EE`·팔 `#1F55D6` 대비(WCAG, 그래픽 3:1 기준).
+
+| 자리 | 바탕 | 몸 / 팔 대비 | 판단 |
+|---|---|---|---|
+| `src/session/FinishReport.tsx:195` 완료 카드 서명 줄, 24pt | `accent.fill` `#2763EE`(라이트·다크 같음) | **1.00 / 1.23** | **묻힌다** — 위 Important, ⑥ |
+| `src/onboarding/GettingStarted.tsx:14` 첫 실행, 96pt | `Section tone="accent"` = `accent.soft` — 라이트 `#E6EEFF`, 다크 `#2763EE38`(bgBody 위 ≈ `#132143`) | 라이트 4.39 / 5.42 · **다크 3.10 / 2.51** | 파란 면은 아니지만 다크에서 팔이 3 아래 — 실기기 확인 목록 7에서 본다 |
+| `src/session/FinishReport.tsx:140` 완료 화면 위, 96pt | 화면 바탕 `bgBody` — 라이트 `#F2F4F8`, 다크 `#0E0F13` | 라이트 4.65 / 5.73 · 다크 3.74 / 3.04 | 문제 없음 |
+| `src/ui/Bubble.tsx:16` 오늘 탭 말풍선, 48pt | 말풍선 카드 바깥 = 화면 바탕(`index.tsx`에서 hero `Section` 다음 형제) | 같음 | 문제 없음. hero(`accent.fill`) 안에는 마스코트가 없다 |
+| `src/ui/EmptyState.tsx:11` 빈 상태(식단·기록), 64pt | 화면 바탕 | 같음 | 문제 없음 |
+
+### 규칙 정비자에게 넘길 문장
+
+- `agents/PLAN-REVIEWER.md`: "설계가 그림(마스코트·아이콘)의 색·외곽선을 바꾸면, 그 그림이 놓인 **모든 자리의 바탕색**과 크기를 `grep`으로 찾아 대비를 다시 본다 — v2.9 4.1에서 외곽선을 없앤 번쩍이가 완료 카드 서명 줄(파란 `accent.fill` 위 24pt)에서 묻혔다."
+- `agents/PLAN-REVIEWER.md`: "설계가 플랫폼마다 쓰는 그림 파일을 '같은 그림'으로 묶으면, 각 플랫폼이 그 파일을 어떻게 읽는지(iOS 틴트 = 밝기, Expo가 투명을 흰색으로 채움 / 안드로이드 테마 = 알파만, 안전 영역 크기) 확인하고 파일을 나눈다 — v2.9 4.1 '틴트 판 = monochromeImage'."
+
+### 하지 않은 것 · 남은 위험
+
+- 실기기 빌드·설치·확인(위 목록, 지휘자). 안드로이드 기기 확인은 없다.
+- **Important 하나를 고치지 않았다**: 완료 카드 서명 줄 24pt 번쩍이(⑥ 화면 파일) — 지휘자 결정 (a)로 ⑥에 넘김.
+- 마스코트 PNG가 512 → 1024px(4.1 "1024 RGBA")이라 화면에서 디코딩 메모리가 장당 커진다(가장 큰 자리 96pt).
+- 상표·디자인 검색은 하지 않았다(4.1 — 출시 전에 사람이 한 번).
