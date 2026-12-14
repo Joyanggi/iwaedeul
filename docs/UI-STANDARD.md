@@ -96,7 +96,7 @@
 | `footnote` | 13 | 400/600 | 라벨·칩 |
 | `caption` | 12 | 400/600 | 차트 축·요일 |
 
-- **둥근 글꼴(`t.font.rounded`)은 숫자와 큰 제목에만.** 숫자가 나란히 있거나 변하는 곳은 고정폭 숫자(`tabular-nums`).
+- **글꼴은 나눔스퀘어라운드 하나(`t.font.face`, 앱 굵기 400·600·700·800 → R·B·EB·EB).** `fontWeight`를 직접 쓰지 않고 굵기는 `face`로 고른다. 탭 바·`Segmented`·휴식 위젯도 같은 글꼴이고, 시스템이 그리는 곳(Alert·키보드·상태 막대·공유 시트 등 — PLAN v2.9 23.3 RF3)만 시스템 글꼴이다. 숫자가 나란히 있거나 변하는 곳은 고정폭 숫자(`tabular-nums`).
 - 한 카드에 글자 크기는 셋까지. 자간은 `largeTitle`·`display` −0.6, `title1·2` −0.3.
 - 글자 크기 설정을 따른다. `display`·`title1`은 `maxFontSizeMultiplier` 1.4. 글자가 커져도 입력과 주요 동작에 닿을 수 있어야 한다.
 

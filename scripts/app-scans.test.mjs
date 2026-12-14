@@ -932,6 +932,26 @@ describe('app-scans: 둥근 글꼴 (#152 RF)', () => {
     const seg = stripComments(readFileSync(new URL('src/ui/Segmented.tsx', ROOT), 'utf8'))
     expect(seg).toContain("fontStyle={{ fontFamily: t.font.face['400'] }} activeFontStyle={{ fontFamily: t.font.face['600'] }}")
   })
+  it('휴식 위젯: 글자(Text)는 .custom("NanumSquareRoundOTF…)만 쓰고 시스템 글 모양 굵기(.weight·.headline·.caption)가 남지 않는다, 아이콘 .font는 그대로', () => {
+    const swift = readFileSync(new URL('native/rest-widget/WorkoutRestWidget.swift', ROOT), 'utf8')
+    const fonts = [...swift.matchAll(/\.font\((\.custom\([^)]*\)|[^)]*)\)/g)].map((m) => m[1])
+    expect(fonts.filter((f) => f.startsWith('.custom(')).length).toBe(8)
+    for (const f of fonts.filter((f) => f.startsWith('.custom('))) expect(f).toMatch(/^\.custom\("NanumSquareRoundOTF(R|B)", size: \d+, relativeTo: \.\w+\)$/)
+    expect(fonts.filter((f) => !f.startsWith('.custom('))).toEqual(['.title2', '.title3'])
+  })
+  it('위젯 플러그인이 R·B 두 파일을 확장에 복사해 리소스 단계에 넣고, 위젯 Info.plist UIAppFonts가 같은 두 파일', () => {
+    const plugin = readFileSync(new URL('plugins/with-rest-widget.cjs', ROOT), 'utf8')
+    expect(plugin).toContain("const fonts = ['NanumSquareRoundOTFR.otf', 'NanumSquareRoundOTFB.otf']")
+    expect(plugin).toContain("for (const file of fonts) fs.copyFileSync(path.join(root, 'assets/fonts', file), path.join(directory, file))")
+    expect(plugin).toContain("project.addBuildPhase(fonts.map((file) => name + '/' + file), 'PBXResourcesBuildPhase', 'Resources', uuid)")
+    const plist = readFileSync(new URL('native/rest-widget/WorkoutRest-Info.plist', ROOT), 'utf8')
+    expect(plist).toMatch(/<key>UIAppFonts<\/key>\s*<array>\s*<string>NanumSquareRoundOTFR\.otf<\/string>\s*<string>NanumSquareRoundOTFB\.otf<\/string>\s*<\/array>/)
+  })
+  it('설정 맨 아래 "앱 정보" › 글꼴 라이선스 줄이 전문(FONT_LICENSE)을 전체 높이 시트로 연다', () => {
+    const settings = stripComments(readFileSync(new URL('src/app/(tabs)/settings.tsx', ROOT), 'utf8'))
+    expect(settings).toMatch(/<AccountDeletion \/>\s*<Section title="앱 정보">\s*<ListRow title="글꼴 라이선스" value="나눔스퀘어라운드" onPress=\{\(\) => setLicense\(true\)\} \/>\s*<\/Section>/)
+    expect(settings).toContain('{license && <PageSheet title="글꼴 라이선스" close={() => setLicense(false)}><Text variant="footnote" selectable>{FONT_LICENSE}</Text></PageSheet>}')
+  })
   it('뿌리 Stack 머리 제목은 B(600) — 머리를 켠 화면(루틴·플랜 찾기·운동 완료 등, 지휘자 결정)', () => {
     const root = stripComments(readFileSync(new URL('src/app/_layout.tsx', ROOT), 'utf8'))
     expect(root).toContain("headerTitleStyle: { fontFamily: t.font.face['600'] }")

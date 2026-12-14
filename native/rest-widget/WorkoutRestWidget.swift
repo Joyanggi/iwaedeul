@@ -5,6 +5,9 @@ import WidgetKit
 /// 운동 중 잠금 화면·다이나믹 아일랜드. 쉬는 중이면 남은 휴식(강조색), 휴식이 끝나면 초과 시간(+),
 /// 아니면 운동 경과 시간을 세고, 아래에는 늘 다음에 할 세트를 적는다.
 /// 색은 앱 팔레트(src/ui/tokens.ts)와 같다 — 잠금 화면은 밝게/어둡게 따라가고, 아일랜드는 늘 어두운 쪽을 쓴다.
+/// 글자는 앱과 같은 나눔스퀘어라운드(PLAN v2.9 23.3 RF2): 굵은 글(.semibold·.headline 자리)은 B, 나머지는 R.
+/// 크기는 그 글 모양의 기본 크기이고 글자 크기 설정을 따른다. 아이콘(SF Symbols)은 시스템 글꼴 그대로.
+/// 확장은 앱 묶음의 글꼴을 못 써서 plugins/with-rest-widget.cjs가 R·B 두 파일을 이 확장에 넣는다(UIAppFonts).
 @main
 struct WorkoutRestWidget: Widget {
   // accent.text(밝게 #1F55D6 / 어둡게 #8CB2FF) — 흰 바탕·검은 아일랜드 모두에서 읽히는 파랑
@@ -24,10 +27,10 @@ struct WorkoutRestWidget: Widget {
         Spacer(minLength: 4)
         VStack(alignment: .trailing, spacing: 2) {
           Text(status(context))
-            .font(.caption.weight(.semibold))
+            .font(.custom("NanumSquareRoundOTFB", size: 12, relativeTo: .caption))
             .foregroundStyle(tint(context))
           clock(context)
-            .font(.title2.weight(.semibold))
+            .font(.custom("NanumSquareRoundOTFB", size: 22, relativeTo: .title2))
             .multilineTextAlignment(.trailing)
             .frame(maxWidth: 112, alignment: .trailing)
         }
@@ -45,10 +48,10 @@ struct WorkoutRestWidget: Widget {
         DynamicIslandExpandedRegion(.trailing) {
           VStack(alignment: .trailing, spacing: 0) {
             Text(status(context))
-              .font(.caption2.weight(.semibold))
+              .font(.custom("NanumSquareRoundOTFB", size: 11, relativeTo: .caption2))
               .foregroundStyle(tint(context))
             clock(context)
-              .font(.title3.weight(.semibold))
+              .font(.custom("NanumSquareRoundOTFB", size: 20, relativeTo: .title3))
               .multilineTextAlignment(.trailing)
               .frame(maxWidth: 104, alignment: .trailing)
           }
@@ -62,13 +65,13 @@ struct WorkoutRestWidget: Widget {
         icon(context)
       } compactTrailing: {
         clock(context)
-          .font(.caption.weight(.semibold))
+          .font(.custom("NanumSquareRoundOTFB", size: 12, relativeTo: .caption))
           .multilineTextAlignment(.trailing)
           .frame(width: 48, alignment: .trailing)
       } minimal: {
         // 다른 라이브 액티비티와 같이 뜨면 이 작은 칸만 보이므로 아이콘보다 시간을 보여 준다(번핏과 같은 선택)
         clock(context)
-          .font(.caption2.weight(.semibold))
+          .font(.custom("NanumSquareRoundOTFB", size: 11, relativeTo: .caption2))
           .multilineTextAlignment(.center)
       }
       .widgetURL(workoutURL)
@@ -103,10 +106,10 @@ struct WorkoutRestWidget: Widget {
   private func next(_ context: ActivityViewContext<WorkoutRestAttributes>) -> some View {
     VStack(alignment: .leading, spacing: 3) {
       Text(context.state.title)
-        .font(.headline)
+        .font(.custom("NanumSquareRoundOTFB", size: 17, relativeTo: .headline))
         .lineLimit(1)
       Text(phase(context) == .working ? context.state.detail : "다음 · \(context.state.detail)")
-        .font(.caption)
+        .font(.custom("NanumSquareRoundOTFR", size: 12, relativeTo: .caption))
         .foregroundStyle(.secondary)
         .lineLimit(1)
     }

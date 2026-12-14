@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router'
+import { useState } from 'react'
 import { Alert, Switch, View } from 'react-native'
 import { BAR_OPTIONS_KG, PLATE_BAR_KEY, PLATE_KINDS_KEY, PLATES_KG, readPlateSetup } from '../../core/plates'
 import { LEVEL_ART_KEY, readLevelArt } from '../../core/level'
@@ -10,7 +11,8 @@ import { HabitRemindersPanel } from '../../settings/HabitRemindersPanel'
 import { AccountDeletion, AccountPanel } from '../../settings/AccountPanel'
 import { LEVEL_ART_CHOICES } from '../../records/levelText'
 import { saveSetting, useRecords } from '../../state/store'
-import { Button, Collapsible, Divider, ListRow, Screen, Section, Segmented, Text, useTheme } from '../../ui'
+import { Button, Collapsible, Divider, ListRow, PageSheet, Screen, Section, Segmented, Text, useTheme } from '../../ui'
+import { FONT_LICENSE } from '../../ui/fontLicense'
 import { Panel } from '../../ui/Panel'
 import type { ThemePreference } from '../../ui/theme'
 
@@ -20,6 +22,7 @@ const volumes = ['normal', 'loud', 'max'] as const
 export default function SettingsScreen() {
   const router = useRouter()
   const t = useTheme()
+  const [license, setLicense] = useState(false)
   const { tables } = useRecords()
   if (!tables) return <Screen title="설정"><Text>설정을 여는 중입니다.</Text></Screen>
   const { settings } = tables
@@ -106,5 +109,9 @@ export default function SettingsScreen() {
     </Section>
     <HealthPanel />
     <AccountDeletion />
+    <Section title="앱 정보">
+      <ListRow title="글꼴 라이선스" value="나눔스퀘어라운드" onPress={() => setLicense(true)} />
+    </Section>
+    {license && <PageSheet title="글꼴 라이선스" close={() => setLicense(false)}><Text variant="footnote" selectable>{FONT_LICENSE}</Text></PageSheet>}
   </Screen>
 }
