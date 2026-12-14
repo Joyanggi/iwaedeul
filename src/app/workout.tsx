@@ -11,6 +11,7 @@ import { targetRirText, weekShiftText } from '../core/weekly'
 import { doneSets, doneSetsAll, routineExerciseOfEntry, totalDoneSets, totalVolume, workSetRows } from '../core/derive'
 import { FREE_DAY_ID, sessionDayName, sessionDayOf } from '../core/freeWorkout'
 import { healthWorkoutFrom } from '../core/healthWorkout'
+import { directionParticle } from '../core/korean'
 import { exerciseHistory } from '../core/history'
 import { lastNote } from '../core/noteHistory'
 import { hasPain, lastPainChipText } from '../core/pain'
@@ -780,7 +781,7 @@ export default function WorkoutScreen() {
         divider={false} onPress={() => setRemap(true)} />
     </Section>}
     {editing && !viewing && shownRoutine && remap && <PageSheet title="기록의 Day 바꾸기" close={() => setRemap(false)}>
-      <Text tone="secondary">{title}로 시작했지만 다른 Day 운동을 했다면 바꿔요. 그 Day에 있는 종목은 그 Day 기록으로 옮기고, 없는 종목은 지금 기록에 그대로 둬요.</Text>
+      <Text tone="secondary">{title}{directionParticle(title)} 시작했지만 다른 Day 운동을 했다면 바꿔요. 그 Day에 있는 종목은 그 Day 기록으로 옮기고, 없는 종목은 지금 기록에 그대로 둬요.</Text>
       <Section>
         {dayChoices.map((candidate, index) => <ListRow key={candidate.id} title={candidate.name} description={candidate.subtitle}
           radio selected={candidate.id === workout.dayId} divider={index < dayChoices.length - 1} onPress={() => {

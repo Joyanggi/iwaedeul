@@ -749,17 +749,18 @@ describe('속성: 자유 운동은 과거 판정을 바꾸지 않는다 (PLAN v2
   const routine = planRoutine()
   const golden = goldenHistory(routine)
   const lastDate = golden.reduce((d, s) => (s.date > d ? s.date : d), '')
-  const lineDay = routine.days[0]
-  const line = lineDay.exercises.find((e) => !e.cardio)!
+  // 사이드 레터럴이 있는 Day의 근력 줄 전부 — 고립 종목(직전 기록을 보는 판정)이 있어야 미래 기록이 새어 들어가는 결함을 잡는다
+  const lineDay = routine.days.find((d) => d.exercises.some((e) => e.exerciseId === 'lateral-raise')) ?? routine.days[0]
+  const lines = lineDay.exercises.filter((e) => !e.cardio)
   const freeSession = (gap: number, setCount: number, weight: number, reps: number, minutes: number): Session => {
     const date = addDays(lastDate, gap)
     const at = `${date}T09:00:00.000Z`
     return {
       id: 'free-1', date, dayId: 'free', routineId: routine.id, mode: 'normal', startedAt: at, endedAt: `${date}T10:00:00.000Z`,
       entries: [
-        { recordKey: makeRecordKey(line.exerciseId, recordDayIdOf(lineDay)), plannedOrder: 1, performedOrder: 1, firstSetAt: at, extra: true, skipped: false,
-          sets: Array.from({ length: setCount }, () => ({ weight, reps, done: true, doneAt: at })) },
-        { recordKey: makeRecordKey('cardio-treadmill', 'free'), plannedOrder: 2, performedOrder: 2, extra: true, skipped: false, sets: [],
+        ...lines.map((line, i): SessionEntry => ({ recordKey: makeRecordKey(line.exerciseId, recordDayIdOf(lineDay)), plannedOrder: i + 1, performedOrder: i + 1, firstSetAt: at, extra: true, skipped: false,
+          sets: Array.from({ length: setCount }, () => ({ weight, reps, done: true, doneAt: at })) })),
+        { recordKey: makeRecordKey('cardio-treadmill', 'free'), plannedOrder: 99, performedOrder: 99, extra: true, skipped: false, sets: [],
           cardio: { type: '트레드밀', minutes, done: true } },
       ],
     }

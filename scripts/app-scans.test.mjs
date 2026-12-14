@@ -1061,7 +1061,8 @@ describe('app-scans: 지난 기록 보기·편집 HV2 (#156)', () => {
   it('기록의 Day 바꾸기(D1): 편집에서만 설명 줄 → 시트(같은 주차 + 짧은 운동일, 라디오) → 확인 창, 문구 원문', () => {
     expect(body).toContain('{editing && !viewing && shownRoutine && <Section>\n      <ListRow title="기록의 Day 바꾸기" description="다른 Day 운동을 했다면, 같은 종목 기록을 그 Day 쪽으로 옮겨 다음 무게 제안이 이어져요" value={title}')
     expect(body).toContain('{editing && !viewing && shownRoutine && remap && <PageSheet title="기록의 Day 바꾸기" close={() => setRemap(false)}>')
-    expect(body).toContain('<Text tone="secondary">{title}로 시작했지만 다른 Day 운동을 했다면 바꿔요. 그 Day에 있는 종목은 그 Day 기록으로 옮기고, 없는 종목은 지금 기록에 그대로 둬요.</Text>')
+    // 조사는 받침으로 고른다("자유 운동으로" — 지휘자 결정 2026-12-15, #155). 확인 창은 PLAN 24.5대로 "(으)로"
+    expect(body).toContain('<Text tone="secondary">{title}{directionParticle(title)} 시작했지만 다른 Day 운동을 했다면 바꿔요. 그 Day에 있는 종목은 그 Day 기록으로 옮기고, 없는 종목은 지금 기록에 그대로 둬요.</Text>')
     expect(body).toContain('radio selected={candidate.id === workout.dayId}')
     expect(body).toContain('Alert.alert(`${candidate.name}(으)로 바꿀까요?`, `${candidate.name} 기록으로 옮기는 종목 ${plan.remapped.length}개 · 지금 기록에 그대로 두는 종목 ${plan.kept.length + plan.unchanged.length}개`')
     expect(body).toContain("{ text: '바꾸기', onPress: () => {")
@@ -1113,7 +1114,7 @@ describe('app-scans: 자유 운동 FW2 (#155)', () => {
         const at = `${f.path}:${i + 1}`
         if (/\bfindDayForRecord\b/.test(line)) bad.push(`${at} findDayForRecord`)
         if (/\?\?\s*(\w+\.)?dayId\b/.test(line) && !line.includes('sessionDayOf(')) bad.push(`${at} ?? dayId`)
-        if (/\b(dayName|title)\b\s*[:=][^\n]*[:?]\s*(\w+\.)?dayId\b/.test(line)) bad.push(`${at} 제목에 dayId`)
+        if (/\b(dayName|title)\b\s*[:=]([^\n]*[:?])?\s*(\w+\.)?dayId\b/.test(line)) bad.push(`${at} 제목에 dayId`)
       })
     }
     expect(bad).toEqual([])
