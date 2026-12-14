@@ -8,7 +8,7 @@ import { e1rm, weeklyVolume } from '../core/derive'
 import { MUSCLE_SUGGESTIONS } from '../core/routineEdit'
 import { ROUTINE, completedSession } from '../core/testFixtures'
 import type { RoutineTemplate, Session } from '../core/types'
-import { DAY_PAGE, analysisExercises, bestSetText, exerciseDays, exerciseTrend, partBalance, setSummary, trendTitle, weekChange } from './analysisModel'
+import { DAY_PAGE, analysisExercises, bestSetText, coveredColumns, exerciseDays, exerciseTrend, goalChipBottom, partBalance, setSummary, trendTitle, weekChange } from './analysisModel'
 
 const never = () => false
 const sum = (rows: { percent: number }[]) => rows.reduce((n, row) => n + row.percent, 0)
@@ -283,7 +283,7 @@ describe('분석 화면 소스 (DS7)', () => {
   })
   it('WeekBars: 이번 주만 accent.fill, 지난 주와 0인 주는 chart.past(0인 주는 낮은 막대 6 — #145 시안), 값은 막대 위 숫자, 목표 칩 — 세로축 눈금이 없다', () => {
     expect(charts).toContain('backgroundColor: index === now && value > 0 ? t.colors.accent.fill : t.colors.chart.past')
-    expect(charts).toContain('height: Math.max(t.space[1.5], value / max * barMax)')
+    expect(charts).toContain('const barHeight = (value: number) => Math.max(t.space[1.5], value / max * barMax)')
     expect(charts).toMatch(/\{value > 0 && <Text [^>]*>\{showValue\(value\)\}<\/Text>\}/)
     expect(charts).toContain('목표 {target}{unit}</Text>')
     expect(charts).not.toMatch(/PlotGrid|ticks|showTick/)
@@ -308,7 +308,8 @@ describe('#145 분석 한 주 요약 시안', () => {
     expect(charts).toMatch(/const DASHES = 48\b/)
   })
   it('"목표 n번" 칩은 점선 바로 위 왼쪽, 흰 면 + 얇은 테두리, goal이면 누름 44 버튼(볼 루틴 고르기)', () => {
-    expect(charts).toContain("style={{ position: 'absolute', left: 0, bottom: line + t.space[1.5] }}")
+    expect(charts).toContain("style={{ position: 'absolute', left: 0, bottom: chipBottom }}")
+    expect(charts).toContain('const chipBottom = goalChipBottom({ line, gap, label: t.space[6], columns: rows.slice(0, covered)')
     expect(charts).toContain('backgroundColor: t.colors.bgCard, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: t.colors.border')
     expect(charts).toContain('hitSlop={(MIN_TOUCH - t.space[6]) / 2}')
     expect(screen).toContain("goal={{ label: `목표 주 ${target}번, ${routine.name}, 볼 루틴 바꾸기`, onPress: () => setChoosing('routine') }} />")
@@ -319,5 +320,30 @@ describe('#145 분석 한 주 요약 시안', () => {
   })
   it('기간 칩은 고른 것만 chosen(검정 면 + 흰 글자, 다크는 흰 면)', () => {
     expect(screen).toContain("variant={index === period ? 'chosen' : 'secondary'} selected={index === period}")
+  })
+})
+
+// #145 리뷰 Important: 점선 바로 위 목표 칩이 앞 칸의 막대 위 숫자를 가렸다(첫 주 횟수 = 목표일 때)
+describe('#145 목표 칩 높이 goalChipBottom·coveredColumns', () => {
+  const base = { line: 100, gap: 6, label: 24 }
+  it('덮는 칸이 없거나 숫자가 없는 칸(0)뿐이면 점선 바로 위(line + gap)', () => {
+    expect(goalChipBottom({ ...base, columns: [] })).toBe(106)
+    expect(goalChipBottom({ ...base, columns: [{ height: 6, value: 0 }] })).toBe(106)
+  })
+  it('첫 주 횟수 = 목표(막대 끝 = 점선)면 그 숫자 위로 올린다 — 칩이 숫자를 가리지 않는다', () => {
+    expect(goalChipBottom({ ...base, columns: [{ height: 100, value: 3 }, { height: 50, value: 1 }] })).toBe(130)
+  })
+  it('칩 아래 끝은 덮는 칸의 숫자 줄 위보다 늘 높다(속성)', () => {
+    fc.assert(fc.property(fc.array(fc.record({ height: fc.integer({ min: 6, max: 111 }), value: fc.integer({ min: 0, max: 7 }) }), { maxLength: 4 }), fc.integer({ min: 0, max: 111 }), (columns, line) => {
+      const bottom = goalChipBottom({ ...base, line, columns })
+      expect(bottom).toBeGreaterThanOrEqual(line + base.gap)
+      for (const column of columns) if (column.value > 0) expect(bottom).toBeGreaterThanOrEqual(column.height + base.label)
+    }))
+  })
+  it('칩이 덮는 앞 칸 수: 칩 폭 ÷ (칸 + 사이), 재기 전(0)은 0', () => {
+    expect(coveredColumns(0, 30, 6)).toBe(0)
+    expect(coveredColumns(70, 0, 6)).toBe(0)
+    expect(coveredColumns(70, 36, 6)).toBe(2)
+    expect(coveredColumns(30, 36, 6)).toBe(1)
   })
 })

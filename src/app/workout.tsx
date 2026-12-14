@@ -192,7 +192,7 @@ export default function WorkoutScreen() {
     const home = homeModel({ tables, today: todayLocal(), now: new Date(), applyReturn: false, dismissed: {} })
     const next = home.empty ? undefined : { name: home.card.dayName, detail: home.card.programDone ? '오늘 탭에서 다시 시작할 수 있어요' : home.card.subtitle || home.card.exerciseLine }
     // 나가는 길은 아래에 고정한 '완료' 하나(#145 사람 결정). 저장·Apple 건강은 마치기(finishSession)에서 끝나 밀어서 뒤로 가기와 같다
-    return <Screen footer={<SafeAreaView edges={['bottom', 'left', 'right']} style={{ paddingHorizontal: t.space.screen, paddingTop: t.space[2], backgroundColor: t.colors.bgBody }}>
+    return <Screen footer={<SafeAreaView edges={['bottom', 'left', 'right']} style={{ paddingHorizontal: t.space.screen, paddingVertical: t.space[2], backgroundColor: t.colors.bgBody }}>
       <Button size="large" title="완료" onPress={() => router.back()} />
     </SafeAreaView>}>
     {/* 운동 화면에서 넘어오면 머리 제목(Day 이름 + 운동한 시간)과 오른쪽 버튼(보기·휴식·마치기)이 남아 있어 비운다. 머리줄은 가운데 제목만 — 뒤로 버튼 없음(#145 사람 결정) */}

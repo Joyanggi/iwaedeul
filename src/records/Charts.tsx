@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { daysBetween } from '../core/dates'
+import { coveredColumns, goalChipBottom } from './analysisModel'
 import { IconButton, Text, useTheme } from '../ui'
 import { MIN_TOUCH } from '../ui/theme'
 
@@ -54,6 +55,8 @@ function DashedLine({ bottom }: { bottom: number }) {
  */
 export function WeekBars({ rows, unit, target, goal }: { rows: BarRow[]; unit: string; target?: number; goal?: { label: string; onPress: () => void } }) {
   const t = useTheme()
+  const [plotWidth, setPlotWidth] = useState(0)
+  const [chipWidth, setChipWidth] = useState(0)
   if (!rows.length) return null
   const max = Math.max(1, target ?? 0, ...rows.map((row) => row.value))
   // 막대 위 숫자 한 줄을 남긴 높이
@@ -62,23 +65,28 @@ export function WeekBars({ rows, unit, target, goal }: { rows: BarRow[]; unit: s
   const labelEvery = Math.max(1, Math.ceil(rows.length / 5))
   const summary = rows.map(({ label, value }, index) => `${index === now ? '이번 주' : label} ${showValue(value)}${unit}`).join(', ')
   const line = target !== undefined ? target / max * barMax : 0
+  const barHeight = (value: number) => Math.max(t.space[1.5], value / max * barMax)
+  // 칩은 점선 바로 위 — 덮는 앞 칸의 막대 위 숫자가 있으면 그 위로 올리고, 넘치면 차트 칸을 위로 늘린다(숫자를 가리지 않게)
+  const gap = t.space[1.5]
+  const covered = coveredColumns(chipWidth, (plotWidth - gap * (rows.length - 1)) / rows.length, gap)
+  const chipBottom = goalChipBottom({ line, gap, label: t.space[6], columns: rows.slice(0, covered).map(({ value }) => ({ height: barHeight(value), value })) })
   const chip = <View style={{ minHeight: t.space[6], justifyContent: 'center', paddingHorizontal: t.space[2], borderRadius: t.radius.pill,
     backgroundColor: t.colors.bgCard, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: t.colors.border }}>
     <Text variant="caption" strong tone="secondary">목표 {target}{unit}</Text>
   </View>
   return <View style={{ gap: t.space[2] }}>
-    <View style={{ height: plotHeight }}>
+    <View style={{ height: Math.max(plotHeight, chipBottom + t.space[6]) }} onLayout={(event) => setPlotWidth(event.nativeEvent.layout.width)}>
       <View accessible accessibilityRole="image" accessibilityLabel={`${summary}${target !== undefined ? `. 목표 ${target}${unit}` : ''}`}
         style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: t.space[1.5] }}>
         {rows.map(({ label, value }, index) => <View key={`${label}/${index}`} style={{ flex: 1, alignItems: 'center', gap: t.space[1] }}>
           {value > 0 && <Text variant="footnote" strong rounded numeric tone={index === now ? 'accent' : 'secondary'} numberOfLines={1}>{showValue(value)}</Text>}
-          <View style={{ width: '100%', maxWidth: t.space[10], height: Math.max(t.space[1.5], value / max * barMax),
+          <View style={{ width: '100%', maxWidth: t.space[10], height: barHeight(value),
             borderRadius: t.radius.control, backgroundColor: index === now && value > 0 ? t.colors.accent.fill : t.colors.chart.past }} />
         </View>)}
       </View>
       {target !== undefined && <DashedLine bottom={line} />}
       {/* 목표 칩은 점선 바로 위 왼쪽(시안) */}
-      {target !== undefined && <View style={{ position: 'absolute', left: 0, bottom: line + t.space[1.5] }}>
+      {target !== undefined && <View onLayout={(event) => setChipWidth(event.nativeEvent.layout.width)} style={{ position: 'absolute', left: 0, bottom: chipBottom }}>
         {goal ? <Pressable accessibilityRole="button" accessibilityLabel={goal.label} onPress={goal.onPress} hitSlop={(MIN_TOUCH - t.space[6]) / 2}
           style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>{chip}</Pressable> : <View accessible={false}>{chip}</View>}
       </View>}

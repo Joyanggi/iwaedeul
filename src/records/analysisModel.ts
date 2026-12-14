@@ -113,3 +113,15 @@ export function trendTitle(name: string, points: Pick<StrengthPoint, 'topWeight'
   if (kind === 'weight' && last.topWeight > first.topWeight) return `${name} 가장 잘한 세트 무게가 ${formatWeight(last.topWeight - first.topWeight)}kg 늘었어요`
   return `${name} ${bestSetText(last)}`
 }
+
+/**
+ * 한 주 막대의 "목표 n번" 칩 높이(#145, 막대 바닥에서 칩 아래 끝까지): 점선 바로 위(line + gap)가 기본이고, 칩이 덮는 앞 칸(columns)에
+ * 막대 위 숫자가 있으면 그 숫자 위로 올린다 — 숫자를 가리지 않게(리뷰 Important). label은 막대 위 숫자 줄 높이, 값 0인 칸은 숫자가 없다
+ */
+export function goalChipBottom({ line, gap, label, columns }: { line: number; gap: number; label: number; columns: { height: number; value: number }[] }): number {
+  return Math.max(line + gap, ...columns.filter((column) => column.value > 0).map((column) => column.height + label + gap))
+}
+
+/** 칩(폭 chipWidth)이 덮는 앞 칸 수 — 칸 폭 column, 칸 사이 gap. 아직 재지 않았으면(0) 0 */
+export const coveredColumns = (chipWidth: number, column: number, gap: number): number =>
+  chipWidth > 0 && column > 0 ? Math.ceil(chipWidth / (column + gap)) : 0
