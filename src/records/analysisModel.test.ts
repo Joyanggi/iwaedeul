@@ -262,7 +262,7 @@ describe('분석 화면 소스 (DS7)', () => {
     expect(screen).toContain('const exercises = analysisExercises(sessions, routine, isInverse)')
     expect(screen).toContain('const trend = picked.chart ? exerciseTrend(sessions, picked.recordKey) : undefined')
     expect(screen).toContain('date: point.date, value: byWeight ? point.topWeight : point.e1rm, detail: bestSetText(point),')
-    expect(screen).toContain("lines={['13회 넘게 한 세트만 있어 무게로 보여 줘요.']}")
+    expect(screen).toContain("lines={['12회 넘게 한 세트만 있어 무게로 보여 줘요.']}")
     expect(screen).not.toMatch(/point\[metric\.key\]|METRICS/)
     expect(screen).toContain("chips={['무게 × (1 + 횟수 ÷ 30)', '들어 올린 무게 = 세트 × 횟수 × 무게']}")
     expect(screen).toContain('가장 잘한 세트가 ${bestSetText(latest)}')
