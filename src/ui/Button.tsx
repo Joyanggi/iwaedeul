@@ -18,10 +18,12 @@ type Props = {
   leading?: ReactNode
   /** 선택 목록의 항목이면 고른 상태를 접근성 상태로 알린다(높이는 size로 정해져 고를 때 바뀌지 않는다) */
   selected?: boolean
+  /** small의 좌우 여백을 줄인다(14 → 8) — 버튼 셋이 고리·시간과 한 줄에 들어가야 하는 휴식 막대(375pt) */
+  tight?: boolean
 }
 
 // 아이콘만 있는 버튼은 IconButton이다(44 원)
-export function Button({ title, onPress, variant = 'primary', size = 'medium', disabled, accessibilityLabel, icon, leading, selected }: Props) {
+export function Button({ title, onPress, variant = 'primary', size = 'medium', disabled, accessibilityLabel, icon, leading, selected, tight }: Props) {
   const t = useTheme()
   const press = usePressScale()
   const { face, ink, border } = buttonLook(t.colors, variant, { surface: useSurface(), disabled })
@@ -41,7 +43,7 @@ export function Button({ title, onPress, variant = 'primary', size = 'medium', d
       onPress={onPress}
       hitSlop={slop ? { top: slop, bottom: slop } : undefined}
       style={{ minHeight: height, minWidth: MIN_TOUCH, borderRadius: t.radius.pill, backgroundColor: face, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row',
-        gap: small ? t.space[1] : t.space[2], paddingHorizontal: small ? t.size.smallButtonInset : t.space[4], paddingVertical: small ? t.space[1] : t.space[2],
+        gap: small ? t.space[1] : t.space[2], paddingHorizontal: small ? (tight ? t.space[2] : t.size.smallButtonInset) : t.space[4], paddingVertical: small ? t.space[1] : t.space[2],
         borderWidth: border ? 1.5 : 0, borderColor: border }}
     >
       {({ pressed }) => (

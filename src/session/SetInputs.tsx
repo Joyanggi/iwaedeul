@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import { Keyboard, Pressable, View, type TextInputInstance } from 'react-native'
 import { mmss } from '../core/dates'
 import type { SetRecord } from '../core/types'
@@ -6,6 +6,7 @@ import { formatWeight, stepDown, stepUp, type WeightScale } from '../core/weight
 import { Button, Icon, KeyboardBar, ProgressRing, SwipeToDelete, Text, useTheme } from '../ui'
 import { NumberField } from '../ui/Fields'
 import { MIN_TOUCH } from '../ui/theme'
+import { HelpButton } from '../help/HelpButton'
 import { useRestCountdown, type RestState } from './rest'
 
 function RestLeft({ rest }: { rest: RestState }) {
@@ -34,7 +35,7 @@ function KeyboardTools({ id, rest, next, done, doneLabel }: { id: string; rest: 
  * - row: 끝낸 세트(카드 면 + border 구분선, 값 굵게, 작은 초록 ✓ 원)·다음 세트(bgSurface 줄, ○) 한 줄. ✓/○는 체크박스(완료·완료 취소)
  * - edit: 기록 고치기 — 모든 줄이 숫자 칸, 완료 버튼 없이 머리 오른쪽 ✓ 원
  */
-export function SetInputs({ set, label, ordinal, mode, scale, patch, follow, toggle, remove, rir, previous, keyboard, touched, plates }: {
+export function SetInputs({ set, label, ordinal, mode, scale, patch, follow, toggle, remove, rir, previous, keyboard, touched, plates, below }: {
   set: SetRecord
   /** 보이스오버 이름 — "세트 3"·"워밍업 1" */
   label: string
@@ -55,6 +56,8 @@ export function SetInputs({ set, label, ordinal, mode, scale, patch, follow, tog
   touched?: { weight: boolean; reps: boolean }
   /** 바벨 종목 현재 세트의 원판 계산 한 줄(B8) */
   plates?: string | null
+  /** 한 줄 세트 아래(구분선 위)에 붙는 것 — 이 세트가 깬 새 기록 칩(시안 ★) */
+  below?: ReactNode
 }) {
   const t = useTheme()
   const id = useId()
@@ -95,16 +98,25 @@ export function SetInputs({ set, label, ordinal, mode, scale, patch, follow, tog
 
   let row
   if (mode === 'row') {
-    // 한 줄: 끝낸 세트는 카드 면 + 구분선·값 굵게, 다음 세트는 bgSurface 줄 — 손대지 않은 값은 흐리게
-    const value = (name: 'weight' | 'reps', text: string) => <Text strong={!faint(name)} numeric style={faint(name) ? faintStyle : undefined}>{text}</Text>
-    row = <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: MIN_TOUCH, paddingHorizontal: t.space[3],
-      ...(set.done ? { borderBottomWidth: 1, borderColor: t.colors.border } : { backgroundColor: t.colors.bgSurface, borderRadius: t.radius.tile }) }}>
-      <Text variant="footnote" tone="secondary" numeric>{set.warmup ? label : ordinal}</Text>
-      <Text numeric style={{ flex: 1, minWidth: 0 }}>
-        {set.weight > 0 && <>{value('weight', `${formatWeight(set.weight)}kg`)}{' × '}</>}{value('reps', `${set.reps}회`)}
+    // 한 줄: 끝낸 세트는 카드 면 + 구분선·값 굵게, 다음 세트는 bgSurface 줄 — 손대지 않은 값은 흐리게.
+    // 숫자는 크게(둥근 숫자), kg·회는 작은 textSecondary(시안 ★ "60 kg × 8 회") — 끝낸 줄이 다음 줄보다 한 단 크다
+    const big = set.done ? 'title3' : 'body'
+    const value = (name: 'weight' | 'reps', n: string, unit: string) => <>
+      <Text variant={big} rounded strong={!faint(name)} numeric style={faint(name) ? faintStyle : undefined}>{n}</Text>
+      <Text variant="footnote" tone="secondary">{` ${unit}`}</Text>
+    </>
+    const line = <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: MIN_TOUCH, paddingVertical: t.space[1] }}>
+      <Text variant="subhead" strong tone="secondary" numeric style={{ minWidth: t.space[4] }}>{set.warmup ? label : ordinal}</Text>
+      <Text variant={big} numeric style={{ flex: 1, minWidth: 0 }}>
+        {set.weight > 0 && <>{value('weight', formatWeight(set.weight), 'kg')}<Text variant={big}>{'  ×  '}</Text></>}{value('reps', String(set.reps), '회')}
         {showRir && set.rir !== undefined && <Text variant="footnote" tone="secondary">{` · 힘 ${set.rir}회 남김`}</Text>}
       </Text>
       {mark}
+    </View>
+    row = <View style={{ paddingHorizontal: t.space[3], paddingBottom: below ? t.space[2] : 0,
+      ...(set.done ? { borderBottomWidth: 1, borderColor: t.colors.border } : { backgroundColor: t.colors.bgSurface, borderRadius: t.radius.tile }) }}>
+      {line}
+      {below && <View style={{ paddingLeft: t.space[7] }}>{below}</View>}
     </View>
   } else {
     const current = mode === 'current'
@@ -126,9 +138,11 @@ export function SetInputs({ set, label, ordinal, mode, scale, patch, follow, tog
         {field('reps')}
       </View>
       {showRir && <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
-        <Text variant="subhead" tone="secondary" style={{ flex: 1, minWidth: 0 }}>
+        <Text variant="subhead" tone="secondary" style={{ flexShrink: 1 }}>
           힘이 <Text variant="subhead" strong numeric>{set.rir === undefined ? '– ' : set.rir}회</Text> 더 남았어요
         </Text>
+        <HelpButton topic="rir" inline />
+        <View style={{ flex: 1 }} />
         {rirStep(-1)}
         {rirStep(1)}
       </View>}

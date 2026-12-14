@@ -52,6 +52,7 @@ const symbols = {
   flame: { ios: 'flame.fill', android: 'local_fire_department' },
   figure: { ios: 'figure.strengthtraining.traditional', android: 'fitness_center' },
   lock: { ios: 'lock.fill', android: 'lock' },
+  warning: { ios: 'exclamationmark.triangle.fill', android: 'warning' },
 } satisfies Record<string, SymbolViewProps['name']>
 
 export type IconName = keyof typeof symbols

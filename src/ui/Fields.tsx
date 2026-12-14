@@ -89,7 +89,7 @@ export function NumberField({ label, value, onChange, onCommit, whole = false, b
   </View>
 }
 
-export function ButtonRow({ items }: { items: {
+export function ButtonRow({ items, size }: { size?: 'small'; items: {
   title: string
   onPress: () => void
   disabled?: boolean
@@ -100,6 +100,6 @@ export function ButtonRow({ items }: { items: {
 }[] }) {
   const t = useTheme()
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
-    {items.map(({ title, selected, ...item }) => <Button key={title} title={title} variant={selected ? 'primary' : 'secondary'} selected={selected} {...item} />)}
+    {items.map(({ title, selected, ...item }) => <Button key={title} title={title} variant={selected ? 'primary' : 'secondary'} selected={selected} size={size} {...item} />)}
   </View>
 }
