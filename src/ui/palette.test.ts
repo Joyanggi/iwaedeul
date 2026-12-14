@@ -223,9 +223,6 @@ describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 회복 지도 색 (
   it('이웃 단계끼리 구분된다(≥ 1.5)', () => {
     for (let i = 1; i < c.recovery.length; i++) expect(ratio(solid(c.recovery[i]), solid(c.recovery[i - 1]))).toBeGreaterThanOrEqual(1.5)
   })
-  it('볼륨 열 색과 같은 값을 쓰지 않는다(다른 색 계열)', () => {
-    for (const color of c.recovery) expect(c.heat).not.toContain(color)
-  })
 })
 
 // PLAN v2.8 GR6: 메달 색 — 라이트·다크 각각 잰다(R12). 가운데 그림(각인)은 금속·잠금 면 위에 그려진다

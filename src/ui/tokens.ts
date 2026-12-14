@@ -63,10 +63,8 @@ const light = {
   },
   // past = accent.fill을 bgCard 위에 42% 섞은 값(palette.test.ts가 다시 계산해 맞춘다)
   chart: { past: '#A4BDF8' },
-  // 근육 볼륨 지도: 회색 몸 + 노랑→빨강 열 색(밝기도 함께 내려가 색약에서도 순서가 보인다).
-  // 몸은 카드(bgSurface)에서 떨어지도록 한 단계 어둡게(근육 지도 그림 교체 B1, 2026-12-10)
+  // 근육 지도 회색 몸. 카드(bgSurface)에서 떨어지도록 한 단계 어둡게(근육 지도 그림 교체 B1, 2026-12-10)
   muscleBase: '#C4C8D1',
-  heat: ['#FFC94D', '#FF9636', '#F25A2B', '#C81E3A'],
   // 근육 회복 지도(PLAN v2.8 GR2): 볼륨 열 색과 다른 청록→남보라 계열. 진할수록 덜 회복됐고, 밝기도 내려가 순서가 보인다
   recovery: ['#5CCDB9', '#2A8FB0', '#4A3FA6'],
   // 메달(PLAN v2.8 GR6): 면 PNG에 칠하는 금속·잠금 색, 가운데 그림(각인) 색.
@@ -129,9 +127,8 @@ const dark: typeof light = {
     fat: role('#2FCB9E', '#7FE6C8', '#2FCB9E2E'),
   },
   chart: { past: '#1F3977' },
-  // 근육 볼륨 지도: 회색 몸 + 노랑→빨강 열 색(밝기도 함께 내려가 색약에서도 순서가 보인다)
+  // 근육 지도 회색 몸
   muscleBase: '#D3D4DA',
-  heat: ['#FFC94D', '#FF9636', '#F25A2B', '#C81E3A'],
   recovery: ['#5CCDB9', '#2A8FB0', '#4A3FA6'],
   // 메달(PLAN v2.8 GR6): 금속은 어두운 카드에서도 금속으로 읽히게 라이트와 비슷한 밝기, 잠금은 카드와 금속 사이 회색
   medal: { bronze: '#D19463', silver: '#C3CAD4', gold: '#EDC04A', locked: '#8A8D96', ink: '#231B13' },

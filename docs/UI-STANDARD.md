@@ -42,7 +42,7 @@
 | `part.*` 부위 6색 + 유산소 | 가슴·등·어깨·팔·하체·코어·유산소 — 칩·달력 점·진행 막대·운동 미니 그림. **항상 부위 이름과 같이** |
 | `macro.*` 식단 3색 | 탄수화물·단백질·지방 막대·고리 |
 | `chart.past` | 차트의 지난 것(이번 것은 `accent.fill`) |
-| 그림 색 `heat`·`recovery`·`muscleBase`·`medal`·`ribbon` | 근육 지도 열 색(양을 나타내는 예외)·회복 세 단계·메달 |
+| 그림 색 `recovery`·`muscleBase`·`medal`·`ribbon` | 회복 세 단계·메달 |
 
 - 대비 하한은 `src/ui/palette.test.ts`가 라이트·다크 모두 잰다: 본문 7, 글자 4.5, 그래픽 3, 막대 채움 2.5(같은 값을 글자로 같이 둘 때만 — 글자 없이 막대만 두는 자리는 3).
 - 예외 하나: 파란 면(hero·`accent.fill`) 위 **굵은(700 이상)** 버튼 글자는 3:1이다 — 근거는 Apple HIG Accessibility 대비 표의 "Text size All · Text weight Bold · 3:1"(Accessibility Inspector가 쓰는 WCAG AA 값). #145 사람 결정: 흰 16% 보조 버튼 3.86, 그래서 hero·휴식 막대 보조 버튼 글자는 700이다. 보통 굵기 글자와 버튼 밖 글자는 4.5 그대로다. 꺼진 버튼(hero 안 6% 면 + 흰 60% 글자)은 대비 기준 밖이다.

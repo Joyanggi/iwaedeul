@@ -133,7 +133,6 @@ function Home({ m, parts, applyReturn, setApplyReturn, dismiss, actions, stacked
             {tiredPart && <PartIcon part={tiredPart} size={52} tint={tiredLevel ? t.colors.recovery[tiredLevel - 1] : undefined} />}
             <Text variant="subhead" style={{ flex: 1, minWidth: 0 }}>{recoveryTile.text}</Text>
           </View>
-          <Text variant="caption1" tone="secondary">(추정)</Text>
         </Panel></Section></View>
         <View style={stacked ? undefined : { flex: 1 }}><Section><Panel>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
@@ -158,7 +157,7 @@ function Home({ m, parts, applyReturn, setApplyReturn, dismiss, actions, stacked
         </Panel></Section></View>
       </View>
 
-      <MuscleMap bars={m.volume.bars} recovery={m.recovery} everWorked={m.everWorked} />
+      <MuscleMap recovery={m.recovery} everWorked={m.everWorked} />
 
       {/* 가운데 회색 글자 + ⓘ(시안) — 누름 44 */}
       {openWhy && <Pressable accessibilityRole="button" accessibilityLabel="왜 이 운동이에요?" onPress={openWhy}

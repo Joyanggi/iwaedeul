@@ -3,7 +3,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { BackupTables } from '../core/backup'
 import { bannerQueue } from '../core/bannerQueue'
-import { lastSessionOf, muscleBars, strengthCountThisWeek, weekDots } from '../core/dashboard'
+import { lastSessionOf, strengthCountThisWeek, weekDots } from '../core/dashboard'
 import { formatDateTimeLocal } from '../core/dates'
 import { nextUnloggedSlot, summarizeDietDay } from '../core/diet'
 import { buildDietData, findPlan } from '../core/readModel'
@@ -19,7 +19,7 @@ import { suggestNextDay } from '../core/suggestNextDay'
 import { ROUTINE, DIET_PLANS, completedSession, maturedHistory } from '../core/testFixtures'
 import type { DietDay, Session, SettingRow } from '../core/types'
 import { buildScaleMap } from '../core/weightScale'
-import { homeModel, setCountText, type HomeModel } from './homeModel'
+import { homeModel, type HomeModel } from './homeModel'
 
 const TODAY = '2026-11-27' // 금요일
 const NOW = new Date('2026-11-27T09:00:00.000Z')
@@ -84,7 +84,6 @@ function webAnswer(t: BackupTables, applyReturn: boolean, dismissed: Record<stri
     staleLine: card.resuming ? undefined : staleDaysLine(lastDone, sessions, TODAY, displayed),
     dots: weekDots(sessions, TODAY),
     strengthWeek: strengthCountThisWeek(sessions, TODAY),
-    volume: muscleBars(sessions, routine, TODAY),
     queue: bannerQueue(
       {
         hasReturn: Boolean(suggestion.returnStep),
@@ -105,7 +104,6 @@ function expectSameAsWeb(t: BackupTables, applyReturn = true) {
   expect(m.card.staleLine).toBe(w.staleLine)
   expect(m.week.dots).toEqual(w.dots)
   expect(m.week.strengthCount).toBe(w.strengthWeek)
-  expect(m.volume.bars).toEqual(w.volume.bars)
   expect(m.queue).toEqual(w.queue)
   return m
 }
@@ -500,21 +498,5 @@ describe('DS3 회복 타일 문장 (⓪d 세 단계 — %·남은 시간 없음)
     for (const sessions of [[ended(1)], [ended(24)], [ended(1, ['incline-chest-press'])], [], [completedSession({ dayId: 'd1', date: '2026-11-01' })]]) {
       expect(tile(sessions).text).not.toMatch(/%|시간/)
     }
-  })
-})
-
-describe('DS3 볼륨 목록 세트 수 — 보조 부위 0.5세트(⓪d)는 소수 한 자리 그대로', () => {
-  it('정수면 정수, 아니면 소수 한 자리("4.5/10세트") — 반올림하지 않는다', () => {
-    expect([setCountText(4), setCountText(4.5), setCountText(0.5), setCountText(10), setCountText(0)]).toEqual(['4', '4.5', '0.5', '10', '0'])
-  })
-  it('0.5 단위 값은 글자를 다시 숫자로 읽으면 같은 값이다', () => {
-    fc.assert(fc.property(fc.integer({ min: 0, max: 400 }), (halves) => {
-      expect(Number(setCountText(halves / 2))).toBe(halves / 2)
-    }))
-  })
-  it('보조 부위가 든 주의 볼륨 값이 실제로 소수로 나온다 — 랫풀다운 4 + 컬 3세트 × 보조 0.5 = 광배 5.5', () => {
-    const routine = { ...ROUTINE, days: ROUTINE.days.map((d) => ({ ...d, exercises: d.exercises.map((e) => e.exerciseId === 'curl' ? { ...e, secondaryMuscles: ['광배'] } : e) })) }
-    const bars = model(tables({ routines: [routine], sessions: [done('d2', '2026-11-25', { onlyExercises: ['lat-pulldown', 'curl'] })] })).volume.bars
-    expect(setCountText(bars.find((b) => b.muscle === '광배')!.performed)).toBe('5.5')
   })
 })

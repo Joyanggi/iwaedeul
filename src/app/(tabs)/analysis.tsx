@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { weeklyWorkload } from '../../core/analysis'
+import { muscleBars } from '../../core/dashboard'
 import { volumeAnalogy } from '../../core/consistency'
 import { findDayForRecord, weeklyVolume } from '../../core/derive'
 import { calendarDayLabel, todayLocal } from '../../core/dates'
@@ -10,14 +11,14 @@ import { parseRecordKey } from '../../core/types'
 import { isInverseKey } from '../../core/weightScale'
 import { PART_LABEL } from '../../home/bodyRegions'
 import { Achievements } from '../../records/Achievements'
-import { DAY_PAGE, analysisExercises, bestSetText, exerciseDays, exerciseTrend, otherRoutineInPeriod, partBalance, trendTitle, weekChange } from '../../records/analysisModel'
+import { DAY_PAGE, analysisExercises, bestSetText, exerciseDays, exerciseTrend, otherRoutineInPeriod, partBalance, setCountText, trendTitle, weekChange } from '../../records/analysisModel'
 import { BodyWeight } from '../../records/BodyWeight'
 import { TrendChart, WeekBars } from '../../records/Charts'
 import { ExerciseDays } from '../../records/ExerciseDays'
 import { Footprint } from '../../records/Footprint'
 import { HELP_TOPICS } from '../../help/helpTopics'
 import { useRecords } from '../../state/store'
-import { Badge, Button, HelpSheet, IconButton, ListRow, PageSheet, Screen, Section, Segmented, StatTile, Text, TextField, useTheme } from '../../ui'
+import { Badge, Button, Collapsible, HelpSheet, IconButton, ListRow, PageSheet, Screen, Section, Segmented, StatTile, Text, TextField, useTheme } from '../../ui'
 import { Panel } from '../../ui/Panel'
 
 const PERIODS = [4, 8, 12]
@@ -68,7 +69,11 @@ export default function AnalysisScreen() {
     const volume = Math.round(now.volume)
     const countChange = weekChange(now.count, before.count, (diff) => `지난주보다 ${diff}번 더`)
     const analogy = volumeAnalogy(volume)
-    const parts = partBalance(weeklyVolume(sessions, routine, today).sets)
+    const week = weeklyVolume(sessions, routine, today)
+    const parts = partBalance(week.sets)
+    // 부위가 없는 이름("전신")만 한 주는 합이 0보다 커서 빈 주 문장이 틀린다 — 그 주는 카드가 없다
+    const strengthSets = Object.values(week.sets).reduce((sum, n) => sum + n, 0)
+    const bars = muscleBars(sessions, routine, today).bars
     body = <>
       <Section><Panel>
         <View style={{ gap: t.space[1] }}>
@@ -94,7 +99,7 @@ export default function AnalysisScreen() {
         <StatTile grow={1.35} label="들어 올린 무게" value={volume.toLocaleString()} unit="kg" change={weekChange(volume, Math.round(before.volume), (diff) => `${diff}kg`)}
           note={analogy} info={{ title: '들어 올린 무게가 뭔가요?', onPress: () => setHelp('week') }} />
       </View>
-      {parts.length > 0 && <Section><Panel>
+      {parts.length > 0 ? <Section><Panel>
         <Text variant="title3" accessibilityRole="header">{PART_LABEL[parts[0].part]} 운동을 가장 많이 했어요</Text>
         <View accessible accessibilityRole="image" accessibilityLabel={parts.map(({ part, percent }) => `${PART_LABEL[part]} ${percent}%`).join(', ')}
           style={{ flexDirection: 'row', gap: t.space[0.5], height: t.space[3], borderRadius: t.radius.pill, overflow: 'hidden' }}>
@@ -104,7 +109,16 @@ export default function AnalysisScreen() {
           {/* 점 없이 이름 + %(글자가 있어 색만으로 말하지 않는다, 시안·#145) */}
           {parts.map(({ part, percent }) => <Badge key={part} tone={{ part }} label={`${PART_LABEL[part]} ${percent}%`} />)}
         </View>
+      </Panel></Section> : strengthSets === 0 && <Section><Panel>
+        {/* 근력 세트 0인 주도 자리를 남긴다(#141 MM1) — 빈 막대는 ProgressBar 빈 칸 색, 보이스오버는 제목만 */}
+        <Text variant="title3" accessibilityRole="header">이번 주엔 근력 운동이 없어요</Text>
+        <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ height: t.space[3], borderRadius: t.radius.pill, backgroundColor: t.colors.bgSurface }} />
       </Panel></Section>}
+      {/* 근육별 주간 목표(#141 V1, 옛 오늘 탭 볼륨 보기) — 부위 균형과 같은 범위(볼 루틴의 세션). 세트 0인 주에도 목표를 보인다 */}
+      {bars.length > 0 && <Section><Collapsible title="부위별 세트와 목표"><Panel style={{ padding: 0, gap: 0 }}>
+        {bars.map(({ muscle, performed, target, exposures }, index) => <ListRow key={muscle} title={muscle} value={`${setCountText(performed)}/${target}세트`}
+          description={`이번 주 ${exposures}회`} divider={index < bars.length - 1} />)}
+      </Panel></Collapsible></Section>}
       <Section><Panel><Footprint sessions={tables.sessions} today={today} /></Panel></Section>
     </>
   } else if (!picked) {

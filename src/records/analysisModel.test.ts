@@ -4,11 +4,12 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { e1rmTrend, strengthTrend } from '../core/analysis'
 import { exerciseHistory } from '../core/history'
+import { muscleBars } from '../core/dashboard'
 import { e1rm, weeklyVolume } from '../core/derive'
 import { MUSCLE_SUGGESTIONS } from '../core/routineEdit'
 import { ROUTINE, completedSession } from '../core/testFixtures'
 import type { RoutineTemplate, Session } from '../core/types'
-import { DAY_PAGE, analysisExercises, bestSetText, coveredColumns, exerciseDays, exerciseTrend, goalChipBottom, otherRoutineInPeriod, partBalance, setSummary, trendTitle, weekChange } from './analysisModel'
+import { DAY_PAGE, analysisExercises, bestSetText, coveredColumns, exerciseDays, exerciseTrend, goalChipBottom, otherRoutineInPeriod, partBalance, setCountText, setSummary, trendTitle, weekChange } from './analysisModel'
 
 const never = () => false
 const sum = (rows: { percent: number }[]) => rows.reduce((n, row) => n + row.percent, 0)
@@ -255,10 +256,11 @@ describe('분석 화면 소스 (DS7)', () => {
     expect(screen).toContain("note={analogy} info={{ title: '들어 올린 무게가 뭔가요?', onPress: () => setHelp('week') }} />")
     expect(screen).not.toMatch(/<IconButton title="들어 올린 무게가 뭔가요\?"/)
   })
-  it('부위 균형은 이번 주 끝낸 세트(weeklyVolume(...).sets)에서 — 루틴의 계획 muscleSets가 아니다. 비면 카드를 숨긴다', () => {
-    expect(screen).toContain('partBalance(weeklyVolume(sessions, routine, today).sets)')
+  it('부위 균형은 이번 주 끝낸 세트(weeklyVolume(...).sets)에서 — 루틴의 계획 muscleSets가 아니다', () => {
+    expect(screen).toContain('const week = weeklyVolume(sessions, routine, today)')
     expect(screen).not.toMatch(/muscleSets/)
-    expect(screen).toContain('{parts.length > 0 && <Section>')
+    expect(screen).toContain('const parts = partBalance(week.sets)')
+    expect(screen).toContain('{parts.length > 0 ? <Section><Panel>')
     // #145: 부위 칩은 점 없이 이름 + %(시안)
     expect(screen).toMatch(/<Badge key=\{part\} tone=\{\{ part \}\} label=\{`\$\{PART_LABEL\[part\]\} \$\{percent\}%`\} \/>/)
   })
@@ -361,5 +363,41 @@ describe('#145 한 주 요약 머리 루틴 이름 otherRoutineInPeriod', () => 
   it('화면은 이 값으로 "이번 주 · 루틴 이름"(한 줄 말줄임) 또는 "이번 주"', () => {
     const screen = readFileSync('src/app/(tabs)/analysis.tsx', 'utf8')
     expect(screen).toContain("numberOfLines={1}>{otherRoutineInPeriod(tables.sessions, routine.id, weekly[0].weekStart) ? `이번 주 · ${routine.name}` : '이번 주'}</Text>")
+  })
+})
+
+describe('분석 "부위별 세트와 목표" 세트 수 — 보조 부위 0.5세트(⓪d)는 소수 한 자리 그대로 (#141 MM1: 오늘 탭에서 옮김)', () => {
+  it('정수면 정수, 아니면 소수 한 자리("4.5/10세트") — 반올림하지 않는다', () => {
+    expect([setCountText(4), setCountText(4.5), setCountText(0.5), setCountText(10), setCountText(0)]).toEqual(['4', '4.5', '0.5', '10', '0'])
+  })
+  it('0.5 단위 값은 글자를 다시 숫자로 읽으면 같은 값이다', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 400 }), (halves) => {
+      expect(Number(setCountText(halves / 2))).toBe(halves / 2)
+    }))
+  })
+  it('보조 부위가 든 주의 목록 값이 실제로 소수로 나온다 — 랫풀다운 4 + 컬 3세트 × 보조 0.5 = 광배 5.5', () => {
+    const routine = { ...ROUTINE, days: ROUTINE.days.map((d) => ({ ...d, exercises: d.exercises.map((e) => e.exerciseId === 'curl' ? { ...e, secondaryMuscles: ['광배'] } : e) })) }
+    const bars = muscleBars([completedSession({ dayId: 'd2', date: '2026-11-25', onlyExercises: ['lat-pulldown', 'curl'] })], routine, '2026-11-25').bars
+    expect(setCountText(bars.find((b) => b.muscle === '광배')!.performed)).toBe('5.5')
+  })
+})
+
+describe('#141 MM1 분석 — 근력 0인 주의 부위 균형 카드와 "부위별 세트와 목표" 목록', () => {
+  const screen = readFileSync('src/app/(tabs)/analysis.tsx', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+  it('근력 세트 합이 0인 주엔 카드를 남긴다: 제목 "이번 주엔 근력 운동이 없어요" + 회색 막대(보이스오버에서 빠짐), 칩 없음. 부위 없는 세트만 한 주는 카드가 없다', () => {
+    expect(screen).toContain('const strengthSets = Object.values(week.sets).reduce((sum, n) => sum + n, 0)')
+    expect(screen).toContain("</Panel></Section> : strengthSets === 0 && <Section><Panel>")
+    expect(screen).toContain('<Text variant="title3" accessibilityRole="header">이번 주엔 근력 운동이 없어요</Text>')
+    expect(screen).toContain('<View accessible={false} importantForAccessibility="no-hide-descendants" style={{ height: t.space[3], borderRadius: t.radius.pill, backgroundColor: t.colors.bgSurface }} />')
+  })
+  it('목록은 볼 루틴의 sessions로 muscleBars(sessions, routine, today) — 새 전체 조회 없음(R17), 루틴에 목표 부위가 있을 때만, 접힌 Collapsible', () => {
+    expect(screen).toContain('const bars = muscleBars(sessions, routine, today).bars')
+    expect(screen).toContain('{bars.length > 0 && <Section><Collapsible title="부위별 세트와 목표"><Panel style={{ padding: 0, gap: 0 }}>')
+    expect(screen).toContain('description={`이번 주 ${exposures}회`}')
+    expect(screen).not.toContain('루틴에 등록된 목표 부위가 없습니다.')
+  })
+  it('목록의 세트 수는 setCountText(소수 한 자리)로만 쓴다', () => {
+    expect(screen).toContain('value={`${setCountText(performed)}/${target}세트`}')
+    expect(screen).not.toMatch(/\$\{performed\}/)
   })
 })

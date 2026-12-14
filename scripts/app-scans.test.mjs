@@ -234,27 +234,29 @@ describe('app-scans: 글자→그림 (v2.8 GR3)', () => {
 describe('app-scans: 근육 지도 (v2.8 GR2)', () => {
   const map = readFileSync(new URL('src/home/MuscleMap.tsx', ROOT), 'utf8')
   const home = readFileSync(new URL('src/app/(tabs)/index.tsx', ROOT), 'utf8')
-  it('섹션 "근육 지도"에 Segmented [회복, 이번 주 쓴 근육]이 있고 기본이 회복(0)이며 저장하지 않는다 (v2.9 DS2: 볼륨 → 이번 주 쓴 근육)', () => {
+  it('#141 MM1: 근육 지도에 Segmented가 없고 MuscleMap이 bars를 받지 않는다 — 회복 보기 하나, 저장하지 않는다', () => {
     expect(map).toContain('<Section title="근육 지도">')
-    expect(map).toContain("values={['회복', '이번 주 쓴 근육']}")
-    expect(map).toContain('useState(0)')
+    expect(map).not.toMatch(/Segmented|VolumeView|bars/)
+    expect(map).toContain('export function MuscleMap({ recovery, everWorked }: { recovery: MuscleRecovery[]; everWorked: boolean })')
     expect(map).not.toMatch(/AsyncStorage|writeSetting|SecureStore/)
   })
-  it('회복 보기는 recoveryLevel·recovery 색·regionLevels를 쓰고 볼륨 보기는 heat 색을 쓴다', () => {
+  it('회복 보기는 recoveryLevel·recovery 색·regionLevels를 쓴다', () => {
     expect(map).toMatch(/recoveryLevel\(stage\)/)
     expect(map).toContain('colors={t.colors.recovery}')
-    expect(map).toContain('colors={t.colors.heat}')
     expect(map).toContain('regionLevels(')
   })
-  it('문구가 10.1 확정 원문 그대로다', () => {
-    // v2.9 ⓪d: 회복 %·남은 시간 대신 단계 + '추정', 빈도 미달 대신 이번 주 N회 (사람 결정 2026-12-11)
-    for (const text of ['{RECOVERY_STAGE_LABEL[active.stage]}(추정) · 세트 수와 지난 시간으로 어림했어요', '모든 부위가 회복됐어요.',
-      '운동을 마치면 부위별 회복이 여기에 보여요.', '>회복(추정)</Text>', "['recovered', 'recovering', 'just']",
-      '세트 수와 지난 시간으로 어림한 추정이에요. 실제 회복은 사람마다 달라요.', 'description={`이번 주 ${exposures}회`}']) expect(map).toContain(text)
+  it('문구가 10.1 확정 원문 그대로다 — 회복 단계에 "(추정)"을 붙이지 않는다(#141 사람 결정 2026-12-14, 각주 한 곳이 말한다)', () => {
+    // v2.9 ⓪d: 회복 %·남은 시간 대신 단계, 빈도 미달 대신 이번 주 N회 (사람 결정 2026-12-11)
+    for (const text of ['{RECOVERY_STAGE_LABEL[active.stage]} · 세트 수와 지난 시간으로 어림했어요', '모든 부위가 회복됐어요.',
+      '운동을 마치면 부위별 회복이 여기에 보여요.', '>회복</Text>', "['recovered', 'recovering', 'just']",
+      '세트 수와 지난 시간으로 어림한 추정이에요. 실제 회복은 사람마다 달라요.']) expect(map).toContain(text)
+    expect(map).not.toContain('(추정)')
     expect(map).not.toMatch(/빈도 미달|percent|hoursLeft|지침/) // v2.9 DS3: 범례는 그라데이션("회복됨 … 지침")이 아니라 세 단계 칸
   })
   it('보이스오버: 그림은 묶음 하나의 label로, 비면 "모든 부위가 회복됐습니다"', () => {
-    expect(map).toContain("`${muscle} ${RECOVERY_STAGE_LABEL[stage]}(추정)`")
+    expect(map).toContain("`${muscle} ${RECOVERY_STAGE_LABEL[stage]}`")
+    expect(map).toContain("`${muscle} ${RECOVERY_STAGE_LABEL[stage]}, 설명 보기`")
+    expect(map).toContain('`회복 범례: ${')
     expect(map).toContain('모든 부위가 회복됐습니다')
     expect(map).toContain('accessibilityElementsHidden')
   })
@@ -304,9 +306,9 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(home).toContain('<Badge large tone="streak" label={stackedActions ? `${streak}주` : `${streak}주 연속`} leading={<Flame size={t.size.streakBadge.flame} />} />')
     expect(home).toContain("subtitle={`${Number(month)}월 ${Number(day)}일 ${weekdayKo(today)}요일`}")
   })
-  it('회복 타일: 부위 미니 그림을 회복 단계 색으로, 문장 아래 "(추정)"', () => {
+  it('회복 타일: 부위 미니 그림을 회복 단계 색으로, 문장 아래 "(추정)" 줄이 없다(#141)', () => {
     expect(home).toContain('<PartIcon part={tiredPart} size={52} tint={tiredLevel ? t.colors.recovery[tiredLevel - 1] : undefined} />')
-    expect(home).toContain('>(추정)</Text>')
+    expect(home).not.toContain('>(추정)</Text>')
   })
   it('"왜 이 운동이에요?"는 글자 버튼 → 시트: 근거 한 문장·오래 안 한 Day 줄·Day별 점수 목록·각주', () => {
     expect(home).toContain('<PageSheet title="왜 이 운동이에요?"')
@@ -322,11 +324,6 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(week).toContain('backgroundColor: done ? t.colors.streak.soft')
     expect(week).toContain('maxWidth: t.size.weekDay')
     expect(week).toContain('borderColor: t.colors.accent.fill')
-  })
-  it('근육 지도 볼륨 보기의 세트 수는 setCountText(소수 한 자리)로만 쓴다', () => {
-    const map = read('src/home/MuscleMap.tsx')
-    expect(map).not.toMatch(/\$\{performed\}|\$\{max\}|\{active\.performed\}/)
-    expect(map.match(/setCountText\(/g)?.length).toBeGreaterThanOrEqual(5)
   })
   it('오늘 식단 타일: 식단 탭과 같은 탄단지 막대(열량 비율 칸)와 같은 값의 글자(점 + 이름 + g) — 이름은 한 곳(MACRO_LABEL)', () => {
     expect(home).toContain('const macros = diet.macros ? macroShares(diet.macros) : []')
