@@ -277,10 +277,11 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
   it('아이콘만 있는 버튼은 IconButton이다 — Button iconOnly와 outline 변형이 어디에도 없다', () => {
     expect(SRC_FILES.filter((f) => /\biconOnly\b|variant="outline"|'outline'/.test(stripComments(f.text))).map((f) => f.path)).toEqual([])
   })
-  it('IconButton은 44 원(size.iconButton·radius.pill)이고 bgCard 면, hero 안에서는 6% 흰 면', () => {
+  it('IconButton은 44 원(size.iconButton·radius.pill)이고 bgCard 면, hero 안에서는 보조 버튼 모양(6% 흰 면 + 흰 테두리)', () => {
     const src = read('src/ui/IconButton.tsx')
     expect(src).toMatch(/width: t\.size\.iconButton, height: t\.size\.iconButton, borderRadius: t\.radius\.pill/)
-    expect(src).toMatch(/backgroundColor: onHero \? t\.colors\.onAccentSoft : t\.colors\.bgCard/)
+    expect(src).toMatch(/surface === 'hero' \? buttonLook\(t\.colors, 'secondary', \{ surface, disabled \}\)/)
+    expect(src).toMatch(/backgroundColor: hero\?\.face \?\? t\.colors\.bgCard/)
   })
   it('Button small은 보이는 36에 누름 44(hitSlop), 반경은 알약', () => {
     const src = read('src/ui/Button.tsx')
@@ -288,20 +289,26 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
     expect(src).toMatch(/hitSlop=\{slop \? \{ top: slop, bottom: slop \} : undefined\}/)
     expect(src).toMatch(/borderRadius: t\.radius\.pill/)
   })
-  it('Section hero는 OnHeroContext로 안의 Text·Icon·Button을 흰 글자로 바꾸고, 반경 hero(28)·card(22)를 쓴다', () => {
+  it('Section은 자기 톤을 면 문맥(SurfaceContext)으로 알리고(hero면 안의 Text·Icon·Button이 흰 글자), 반경 hero(28)·card(22)를 쓴다', () => {
     const src = read('src/ui/Section.tsx')
-    expect(src).toMatch(/<OnHeroContext\.Provider value=\{hero\}>/)
+    expect(src).toMatch(/<SurfaceContext\.Provider value=\{tone\}>/)
     expect(src).toMatch(/borderRadius: hero \? t\.radius\.hero : t\.radius\.card/)
-    for (const part of ['Text', 'Icon', 'Button', 'IconButton']) expect(read(`src/ui/${part}.tsx`), part).toMatch(/useOnHero\(\)/)
+    for (const part of ['Text', 'Icon', 'Button', 'IconButton']) expect(read(`src/ui/${part}.tsx`), part).toMatch(/useSurface\(\)/)
   })
-  it('세트 숫자 칸(NumberField onStep): 높이 64·반경 18·fillNeutral, 기호만 20, 누름 44 × 칸 높이, 숫자 title1 둥근', () => {
+  it('시트는 새 면이다 — PageSheet가 면 문맥을 끊는다(hero 안에서 연 시트의 글자가 흰색이 되지 않게)', () => {
+    const src = read('src/ui/PageSheet.tsx')
+    expect(src).toMatch(/<SurfaceContext\.Provider value="neutral">/)
+    expect(src).toMatch(/<SurfaceContext\.Provider value="body">/)
+  })
+  // SetInputs는 ⑤b(결정 20 — 완료 버튼을 칸 아래로)에서 이 칸을 쓴다. 지금 줄(완료 원이 오른쪽)에서는 숫자 자리가 31pt라 넘친다(리뷰 반영)
+  it('세트 숫자 칸(NumberField onStep): 높이 64 이상·반경 18·fillNeutral, 기호만 20, 누름 44 × 칸 높이, 숫자 title1 둥근, 증감하면 입력 중 글을 버린다', () => {
     const src = read('src/ui/Fields.tsx')
-    expect(src).toMatch(/height: t\.size\.setField\.height/)
+    expect(src).toMatch(/minHeight: t\.size\.setField\.height/)
+    expect(src).toMatch(/onPress=\{\(\) => \{ setDraft\(null\); onStep\(dir\) \}\}/)
     expect(src).toMatch(/borderRadius: t\.size\.setField\.radius, backgroundColor: t\.colors\.fillNeutral/)
     expect(src).toMatch(/width: MIN_TOUCH, alignSelf: 'stretch'/)
     expect(src).toMatch(/size=\{t\.size\.stepGlyph\.field\} color=\{t\.colors\.textPrimary\}/)
     expect(src).toMatch(/fontSize: t\.type\.title1, fontWeight: t\.weight\.bold, fontFamily: t\.font\.rounded/)
-    expect(read('src/session/SetInputs.tsx')).toMatch(/onStep=\{step\} unit=\{weight \? 'kg' : '회'\}/)
   })
   it('Flame: 켜짐 = flame.fill 여러 색, 꺼짐 = flame 외곽선 textDisabled, 튀기는 동작 줄이기면 끈다, 보이스오버에서 빠진다', () => {
     const src = read('src/ui/Flame.tsx')

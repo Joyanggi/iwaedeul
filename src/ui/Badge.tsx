@@ -9,7 +9,7 @@ export function Badge({ label, tone = 'neutral', icon, dot }: { label: string; t
   const t = useTheme()
   const colors = toneRole(t.colors, tone)
   return (
-    <View style={{ alignSelf: 'flex-start', maxWidth: '100%', flexShrink: 1, minHeight: t.size.badge, backgroundColor: colors.soft, borderRadius: t.radius.pill, paddingHorizontal: t.space[3], flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] }}>
+    <View style={{ alignSelf: 'flex-start', maxWidth: '100%', flexShrink: 1, minHeight: t.size.badge, paddingVertical: t.space[0.5], backgroundColor: colors.soft, borderRadius: t.radius.pill, paddingHorizontal: t.space[3], flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] }}>
       {dot && <View style={{ width: t.space[2], height: t.space[2], borderRadius: t.radius.pill, backgroundColor: colors.fill }} />}
       {icon && <Icon name={icon} size={t.type.footnote} color={colors.text} />}
       <Text variant="footnote" strong style={{ color: colors.text, flexShrink: 1 }}>

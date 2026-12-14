@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Text } from './Text'
 import { sectionFace, type SectionTone } from './tones'
-import { OnHeroContext, useTheme } from './theme'
+import { SurfaceContext, useTheme } from './theme'
 
 /**
  * 카드(PLAN v2.9 3.2). 안쪽 여백(space.card)은 Panel이 맡는다 — ListRow 목록은 카드 끝까지 닿아야 해서.
@@ -20,7 +20,7 @@ export function Section({ title, children, tone = 'neutral' }: { title?: string;
       )}
       <View style={{ backgroundColor: sectionFace(t.colors, tone), borderRadius: hero ? t.radius.hero : t.radius.card, overflow: 'hidden',
         borderWidth: t.scheme === 'dark' && !hero ? StyleSheet.hairlineWidth : 0, borderColor: t.colors.cardEdge }}>
-        <OnHeroContext.Provider value={hero}>{children}</OnHeroContext.Provider>
+        <SurfaceContext.Provider value={tone}>{children}</SurfaceContext.Provider>
       </View>
     </View>
   )

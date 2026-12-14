@@ -1,5 +1,5 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
-import { useOnHero, useTheme } from './theme'
+import { useSurface, useTheme } from './theme'
 
 const symbols = {
   add: { ios: 'plus', android: 'add' },
@@ -52,6 +52,6 @@ export type IconName = keyof typeof symbols
 
 export function Icon({ name, color, size }: { name: IconName; color?: string; size?: number }) {
   const t = useTheme()
-  const onHero = useOnHero()
+  const onHero = useSurface() === 'hero'
   return <SymbolView name={symbols[name]} size={size ?? t.type.body} tintColor={color ?? (onHero ? t.colors.onAccent : t.colors.textSecondary)} accessible={false} />
 }

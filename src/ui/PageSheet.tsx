@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { IconButton } from './IconButton'
 import { Divider } from './Divider'
 import { Text } from './Text'
-import { useTheme } from './theme'
+import { SurfaceContext, useTheme } from './theme'
 import { useReduceMotion } from './useReduceMotion'
 
 /** compact: 화면 아래에서 내용 높이만큼만 올라온다(입력란 없는 짧은 선택용) */
@@ -17,7 +17,8 @@ export function PageSheet({ title, close, children, footer, compact }: {
     <IconButton title={`${title} 닫기`} icon="close" onPress={close} />
     <Text variant="title3" accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{title}</Text>
   </View>
-  if (compact) return <Modal visible transparent animationType={reduced ? 'none' : 'fade'} onRequestClose={close}>
+  // 시트는 새 면이다 — 부른 자리(hero 카드 등)의 면 문맥을 끊는다
+  if (compact) return <Modal visible transparent animationType={reduced ? 'none' : 'fade'} onRequestClose={close}><SurfaceContext.Provider value="neutral">
     <Pressable accessibilityLabel={`${title} 닫기`} onPress={close} style={{ flex: 1, backgroundColor: t.colors.scrim }} />
     <SafeAreaView edges={['bottom', 'left', 'right']} accessibilityViewIsModal
       style={{ backgroundColor: t.colors.bgCard, borderTopLeftRadius: t.radius.card, borderTopRightRadius: t.radius.card }}>
@@ -25,8 +26,8 @@ export function PageSheet({ title, close, children, footer, compact }: {
       <View style={{ paddingHorizontal: t.space[5], paddingBottom: t.space[4], gap: t.space[4] }}>{children}</View>
       {footer && <View style={{ gap: t.space[2], paddingHorizontal: t.space[5], paddingBottom: t.space[2] }}>{footer}</View>}
     </SafeAreaView>
-  </Modal>
-  return <Modal visible animationType={reduced ? 'none' : 'slide'} presentationStyle="pageSheet" onRequestClose={close}>
+  </SurfaceContext.Provider></Modal>
+  return <Modal visible animationType={reduced ? 'none' : 'slide'} presentationStyle="pageSheet" onRequestClose={close}><SurfaceContext.Provider value="body">
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.colors.bgBody }} accessibilityViewIsModal>
       {header}
       <Divider />
@@ -36,5 +37,5 @@ export function PageSheet({ title, close, children, footer, compact }: {
       </ScrollView>
       {footer && <View style={{ gap: t.space[2], paddingHorizontal: t.space[5], paddingTop: t.space[3], paddingBottom: t.space[2], backgroundColor: t.colors.bgBody }}>{footer}</View>}
     </SafeAreaView>
-  </Modal>
+  </SurfaceContext.Provider></Modal>
 }

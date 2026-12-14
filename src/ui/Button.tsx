@@ -4,7 +4,7 @@ import { Icon, type IconName } from './Icon'
 import { Text } from './Text'
 import { usePressScale } from './motion'
 import { buttonLook, type ButtonSize, type ButtonVariant } from './tones'
-import { MIN_TOUCH, useOnHero, useTheme } from './theme'
+import { MIN_TOUCH, useSurface, useTheme } from './theme'
 
 type Props = {
   title: string
@@ -23,9 +23,8 @@ type Props = {
 // 아이콘만 있는 버튼은 IconButton이다(44 원)
 export function Button({ title, onPress, variant = 'primary', size = 'medium', disabled, accessibilityLabel, icon, leading, selected }: Props) {
   const t = useTheme()
-  const onHero = useOnHero()
   const press = usePressScale()
-  const { face, ink, border } = buttonLook(t.colors, variant, { onHero, disabled })
+  const { face, ink, border } = buttonLook(t.colors, variant, { surface: useSurface(), disabled })
   const height = t.size.button[size]
   const small = size === 'small'
   // small은 보이는 높이 36, 누름 영역은 위아래로 늘려 44

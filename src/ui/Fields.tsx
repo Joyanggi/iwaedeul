@@ -64,11 +64,11 @@ export function NumberField({ label, value, onChange, onCommit, whole = false, b
     }, style]} />
   if (!onStep) return field
   const side = (dir: 1 | -1) => <Pressable accessibilityRole="button" accessibilityLabel={`${label} ${dir > 0 ? '올리기' : '줄이기'}`}
-    onPress={() => onStep(dir)} style={({ pressed }) => ({ width: MIN_TOUCH, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center',
+    onPress={() => { setDraft(null); onStep(dir) }} style={({ pressed }) => ({ width: MIN_TOUCH, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center',
       backgroundColor: pressed ? t.colors.overlayPressed : 'transparent' })}>
     <Icon name={dir > 0 ? 'add' : 'remove'} size={t.size.stepGlyph.field} color={t.colors.textPrimary} />
   </Pressable>
-  return <View style={{ flex: 1, minWidth: 0, height: t.size.setField.height, flexDirection: 'row', alignItems: 'center', overflow: 'hidden',
+  return <View style={{ flex: 1, minWidth: 0, minHeight: t.size.setField.height, flexDirection: 'row', alignItems: 'center', overflow: 'hidden',
     borderRadius: t.size.setField.radius, backgroundColor: t.colors.fillNeutral }}>
     {side(-1)}
     <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>

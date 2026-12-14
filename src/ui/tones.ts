@@ -17,6 +17,8 @@ export function toneRole(c: Colors, tone: ColorTone): Role {
 
 /** 카드 세 종류(3.2): card(neutral), soft(accent·success·warning), hero(accent.fill 면 + 흰 글자 — 화면당 하나) */
 export type SectionTone = 'neutral' | 'accent' | 'hero' | 'success' | 'warning'
+/** 부품이 놓인 면: 화면 바탕(body) 또는 카드 톤 */
+export type Surface = 'body' | SectionTone
 export const sectionFace = (c: Colors, tone: SectionTone): string =>
   tone === 'neutral' ? c.bgCard : tone === 'hero' ? c.accent.fill : c[tone].soft
 
@@ -50,9 +52,11 @@ export type ButtonSize = keyof typeof size.button
 /**
  * 버튼 면·글자·테두리. hero 안에서는 흰 면(primary)과 흰색 6% 면 + 흰 테두리(그 밖)로 바뀐다 — 6%가 흰 글자 4.5를 지키는
  * 최대치라 모양은 테두리로 낸다(PR ② 지휘자 결정, 시안은 16%). 꺼진 hero 버튼은 테두리 없이 같은 흰 글자.
+ * 보조(secondary) 면은 카드(bgCard) 위에서만 fillNeutral이고 화면 바탕·옅은 색 카드 위에서는 bgCard다 — fillNeutral은
+ * bgBody·accent.soft와 1.0~1.1:1이라 버튼 면이 사라진다(지운 outline의 흰 면 자리).
  */
-export function buttonLook(c: Colors, variant: ButtonVariant, { onHero = false, disabled = false } = {}): { face: string; ink: string; border?: string } {
-  if (onHero) {
+export function buttonLook(c: Colors, variant: ButtonVariant, { surface = 'neutral', disabled = false }: { surface?: Surface; disabled?: boolean } = {}): { face: string; ink: string; border?: string } {
+  if (surface === 'hero') {
     if (disabled) return { face: c.onAccentSoft, ink: c.onAccent }
     if (variant === 'primary') return { face: c.onAccent, ink: c.accent.fill }
     if (variant === 'secondary') return { face: c.onAccentSoft, ink: c.onAccent, border: c.onAccent }
@@ -60,7 +64,7 @@ export function buttonLook(c: Colors, variant: ButtonVariant, { onHero = false, 
   }
   const look = {
     primary: { face: disabled ? c.fillNeutral : c.accent.fill, ink: c.onAccent },
-    secondary: { face: c.fillNeutral, ink: c.textPrimary },
+    secondary: { face: surface === 'neutral' ? c.fillNeutral : c.bgCard, ink: c.textPrimary },
     plain: { face: 'transparent', ink: c.accent.text },
     destructive: { face: 'transparent', ink: c.danger.text },
   }[variant]

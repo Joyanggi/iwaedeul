@@ -67,18 +67,24 @@ describe.each(['light', 'dark'] as const)('DS1 Button 모양 — %s', (mode) => 
     expect(buttonLook(c, 'plain').ink).toBe(c.accent.text)
     expect(buttonLook(c, 'destructive').ink).toBe(c.danger.text)
   })
+  // 리뷰 반영(PR ②): outline을 secondary로 옮기자 accent.soft 카드·화면 바탕 위에서 fillNeutral 면이 1.0~1.1:1로 사라졌다
+  it('보조 면은 카드(neutral) 위에서만 fillNeutral, 화면 바탕·옅은 색 카드 위에서는 bgCard', () => {
+    expect(buttonLook(c, 'secondary').face).toBe(c.fillNeutral)
+    expect(buttonLook(c, 'secondary', { surface: 'neutral' }).face).toBe(c.fillNeutral)
+    for (const surface of ['body', 'accent', 'success', 'warning'] as const) expect(buttonLook(c, 'secondary', { surface }).face).toBe(c.bgCard)
+  })
   it('꺼진 버튼은 textDisabled 글자, 꺼진 primary는 fillNeutral 면', () => {
     expect(buttonLook(c, 'primary', { disabled: true })).toEqual({ face: c.fillNeutral, ink: c.textDisabled })
     expect(buttonLook(c, 'secondary', { disabled: true }).ink).toBe(c.textDisabled)
   })
   it('hero 안(onHero): primary = 흰 면 + accent.fill 글자, secondary = 흰색 6% 면 + 흰 글자 + 흰 테두리', () => {
-    expect(buttonLook(c, 'primary', { onHero: true })).toEqual({ face: c.onAccent, ink: c.accent.fill })
-    expect(buttonLook(c, 'secondary', { onHero: true })).toEqual({ face: c.onAccentSoft, ink: c.onAccent, border: c.onAccent })
-    expect(buttonLook(c, 'plain', { onHero: true }).ink).toBe(c.onAccent)
+    expect(buttonLook(c, 'primary', { surface: 'hero' })).toEqual({ face: c.onAccent, ink: c.accent.fill })
+    expect(buttonLook(c, 'secondary', { surface: 'hero' })).toEqual({ face: c.onAccentSoft, ink: c.onAccent, border: c.onAccent })
+    expect(buttonLook(c, 'plain', { surface: 'hero' }).ink).toBe(c.onAccent)
   })
   it('hero 안에서 꺼진 버튼은 테두리 없는 6% 면 + 흰 글자(4.5를 지킨다 — palette.test)', () => {
-    expect(buttonLook(c, 'secondary', { onHero: true, disabled: true })).toEqual({ face: c.onAccentSoft, ink: c.onAccent })
-    expect(buttonLook(c, 'primary', { onHero: true, disabled: true }).border).toBeUndefined()
+    expect(buttonLook(c, 'secondary', { surface: 'hero', disabled: true })).toEqual({ face: c.onAccentSoft, ink: c.onAccent })
+    expect(buttonLook(c, 'primary', { surface: 'hero', disabled: true }).border).toBeUndefined()
   })
 })
 

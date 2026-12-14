@@ -1,13 +1,17 @@
 import { createContext, useContext } from 'react'
 import { useColorScheme } from 'react-native'
 import { colors, duration, font, motion, radius, size, space, type, weight } from './tokens'
+import type { Surface } from './tones'
 
 export type Scheme = 'light' | 'dark'
 export type ThemePreference = Scheme | 'system'
 export const ThemePreferenceContext = createContext<ThemePreference>('system')
-/** hero 카드(accent.fill 면) 안이면 true — 안의 Text·Icon·Button이 흰 글자·흰 면으로 바뀐다(PLAN v2.9 DS1 Section) */
-export const OnHeroContext = createContext(false)
-export const useOnHero = () => useContext(OnHeroContext)
+/**
+ * 부품이 놓인 면 — Section이 자기 톤을, PageSheet가 시트 면을 알린다(기본은 화면 바탕). hero 안이면 Text·Icon·Button이
+ * 흰 글자·흰 면으로, 카드가 아닌 면에서는 보조 버튼이 bgCard 면으로 바뀐다(PLAN v2.9 DS1)
+ */
+export const SurfaceContext = createContext<Surface>('body')
+export const useSurface = () => useContext(SurfaceContext)
 export type Theme = {
   scheme: Scheme
   colors: (typeof colors)[Scheme]
