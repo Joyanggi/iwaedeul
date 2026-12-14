@@ -9,7 +9,7 @@ import { achievements, achievementTiers, MEDAL_GROUP, medalMetal, newlyEarned, t
 import { isMilestone, weekStreak, workoutOrdinal } from './consistency'
 import { dietDayRecorded } from './diet'
 import { recoveryLevel, recoveryStage } from './recovery'
-import { completedCount, levelOf, stackWindow } from './level'
+import { BARBELL_KG, barbellPlates, completedCount, kettlebellStage, levelOf, stackWindow } from './level'
 import { addDays, daysBetween, parseDateStr, weekDates, weekStart } from './dates'
 import { STEP_PRESETS, snapDownToScale, stepBelow, stepDown, stepUp } from './weightScale'
 import { deletableRoutineIds, pickActiveRoutine, pickOpenSession } from './readModel'
@@ -643,6 +643,28 @@ describe('속성: 내 레벨 (PLAN v2.9 DS10)', () => {
       expect(w).toHaveLength(10)
       expect(w.every((n, i) => n === w[0] + i)).toBe(true)
       expect(w.indexOf(level)).toBe(Math.min(level, 7) - 1)
+    }))
+  })
+
+  it('barbellPlates: 합 = min(1.25×(레벨−1), 200), 큰 판부터, 국제 원판만, 레벨이 오르면 합이 줄지 않는다', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: 400 }), (level) => {
+      const plates = barbellPlates(level)
+      expect(plates.reduce((a, b) => a + b, 0)).toBe(Math.min(1.25 * (level - 1), 200))
+      expect([...plates].sort((a, b) => b - a)).toEqual(plates)
+      expect(plates.every((kg) => (BARBELL_KG as readonly number[]).includes(kg))).toBe(true)
+      expect(barbellPlates(level + 1).reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(plates.reduce((a, b) => a + b, 0))
+    }))
+  })
+
+  it('kettlebellStage: 레벨이 오르면 크기·다 키운 수가 줄지 않고, 다 키운 케틀벨이 있으면 크기는 최대(12)다', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: 2000 }), (level) => {
+      const a = kettlebellStage(level)
+      const b = kettlebellStage(level + 1)
+      expect(b.size >= a.size && b.done >= a.done).toBe(true)
+      expect(a.size).toBeGreaterThanOrEqual(1)
+      expect(a.size).toBeLessThanOrEqual(12)
+      if (a.done > 0) expect(a.size).toBe(12)
+      expect(a.done).toBe(Math.floor((level - 1) / 12))
     }))
   })
 })

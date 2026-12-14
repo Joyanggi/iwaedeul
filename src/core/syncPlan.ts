@@ -1,6 +1,7 @@
 import { SYNC_BOOKKEEPING_KEYS, type BackupTables } from './backup'
 import { HABIT_REMINDERS_KEY } from './habitReminders'
 import { isLegacyRoutine } from './legacyData'
+import { LEVEL_ART_KEY } from './level'
 import { routineExerciseIds, usedKeys } from './routineEdit'
 import { isSecretSettingKey } from './secrets'
 import { BUNDLED_EXERCISES } from './seed'
@@ -29,6 +30,8 @@ const deviceSettingKeys = new Set([
   'themePreference',
   // v2.9 DS5 설정 › 화면 › 축하 연출 — 보기 취향이라 기기마다 다르다
   'celebrations',
+  // v2.9 DS10 설정 › 화면 › 레벨 그림 — 그림만 고르는 보기 취향(레벨 숫자는 기록에서 센다)
+  LEVEL_ART_KEY,
   'ignoreSilent',
   HABIT_REMINDERS_KEY,
   // 옛 기기 키(v2.7 전 짐박스 설치 표시) — 올라가지 않게 둔다. seededRoutineRevision과 같은 처리

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { completedCount, levelOf, stackPlates, stackWindow } from './level'
+import { barbellPlates, completedCount, kettlebellStage, levelOf, levelRise, readLevelArt, stackPlates, stackWindow } from './level'
 import { completedSession } from './testFixtures'
 
 describe('내 레벨 (PLAN v2.9 DS10)', () => {
@@ -52,5 +52,37 @@ describe('내 레벨 (PLAN v2.9 DS10)', () => {
     const { plates, pinRow } = stackPlates(1, 0)
     expect(pinRow).toBe(0)
     expect(plates[1]).toEqual({ n: 2, lit: false, lighting: false, next: 0 })
+  })
+})
+
+describe('레벨 그림 옵션 (PLAN v2.9 DS10, 사람 결정 11)', () => {
+  it('kettlebellStage: 1 → 1·0, 12 → 12·0, 13 → 12·1, 24 → 12·1, 25 → 12·2, 100 → 12·8', () => {
+    expect([1, 12, 13, 24, 25, 100].map((lv) => kettlebellStage(lv))).toEqual([
+      { size: 1, done: 0 }, { size: 12, done: 0 }, { size: 12, done: 1 }, { size: 12, done: 1 }, { size: 12, done: 2 }, { size: 12, done: 8 },
+    ])
+  })
+  it('barbellPlates: 1 → 없음, 5 → [5], 7 → [5, 2.5], 13 → [15], 40 → [25, 20, 2.5, 1.25], 100 → [25×4, 20, 2.5, 1.25], 161 → [25×8], 300 → [25×8]', () => {
+    expect(barbellPlates(1)).toEqual([])
+    expect(barbellPlates(5)).toEqual([5])
+    expect(barbellPlates(7)).toEqual([5, 2.5])
+    expect(barbellPlates(13)).toEqual([15])
+    expect(barbellPlates(40)).toEqual([25, 20, 2.5, 1.25])
+    expect(barbellPlates(100)).toEqual([25, 25, 25, 25, 20, 2.5, 1.25])
+    expect(barbellPlates(161)).toEqual(Array(8).fill(25))
+    expect(barbellPlates(300)).toEqual(Array(8).fill(25))
+  })
+  it("readLevelArt: 'kettlebell'·'barbell'은 그대로, undefined·'pixel'·숫자·null → 'stack'", () => {
+    expect([readLevelArt('kettlebell'), readLevelArt('barbell'), readLevelArt('stack')]).toEqual(['kettlebell', 'barbell', 'stack'])
+    expect([undefined, 'pixel', 3, null].map(readLevelArt)).toEqual(['stack', 'stack', 'stack', 'stack'])
+  })
+  it('levelRise 케틀벨: 2~12 커짐, 13·25·37 하나를 다 키움, 14~24·26 숫자만(크기 최대, 지휘자 결정 2)', () => {
+    expect([2, 12].map((lv) => levelRise('kettlebell', lv))).toEqual(['grow', 'grow'])
+    expect([13, 25, 37].map((lv) => levelRise('kettlebell', lv))).toEqual(['done', 'done', 'done'])
+    expect([14, 24, 26].map((lv) => levelRise('kettlebell', lv))).toEqual(['number', 'number', 'number'])
+  })
+  it('levelRise 바벨: 판이 합쳐지는 4→5도 원판을 더 끼움, 161까지 more, 162부터 봉이 차서 full(지휘자 결정 3) · 웨이트 스택은 pin', () => {
+    expect([2, 5, 161].map((lv) => levelRise('barbell', lv))).toEqual(['more', 'more', 'more'])
+    expect([162, 300].map((lv) => levelRise('barbell', lv))).toEqual(['full', 'full'])
+    expect(levelRise('stack', 8)).toBe('pin')
   })
 })

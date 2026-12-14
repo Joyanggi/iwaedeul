@@ -44,3 +44,50 @@ export function stackPlates(level: number, inLevel: number, rising = false) {
     })),
   }
 }
+
+/** 레벨 그림(사람 결정 11) — 기기 설정 levelArt. 그림만 고르고 레벨 숫자·규칙은 셋이 같다 */
+export const LEVEL_ART_KEY = 'levelArt'
+export type LevelArtKind = 'stack' | 'kettlebell' | 'barbell'
+/** 모르는 값(옛 값·다른 형식)은 기본 웨이트 스택 */
+export const readLevelArt = (value: unknown): LevelArtKind => value === 'kettlebell' || value === 'barbell' ? value : 'stack'
+
+/** 케틀벨 단계 수 — 레벨 1~12는 한 단계씩 커지고 13부터는 최대 크기에서 멈춘다 */
+export const KETTLEBELL_STAGES = 12
+/** size = 1~12 크기 단계, done = 옆에 놓인 다 키운 케틀벨 수 ⌊(레벨−1)÷12⌋ */
+export function kettlebellStage(level: number) {
+  const lv = Math.max(1, Math.floor(level))
+  return { size: Math.min(lv, KETTLEBELL_STAGES), done: Math.floor((lv - 1) / KETTLEBELL_STAGES) }
+}
+
+/** 국제 원판(kg, 큰 판부터) */
+export const BARBELL_KG = [25, 20, 15, 10, 5, 2.5, 1.25] as const
+/** 봉 한쪽에 들어가는 무게 — 25kg 8장(레벨 161)에서 봉이 찬다 */
+const BARBELL_FULL_STEPS = 160
+/**
+ * 바벨 한쪽 원판(kg, 큰 판부터 = 안쪽부터). 레벨마다 한쪽 1.25kg어치를 실제로 끼우는 조합(큰 판부터 채움).
+ * 그림에만 쓰고 kg 글자는 어디에도 쓰지 않는다(PLAN 1.7 — 레벨이 무게로 읽히지 않게)
+ */
+export function barbellPlates(level: number) {
+  // 1.25kg을 한 칸으로 정수로 센다 — 소수 뺄셈 오차 없이
+  let steps = Math.min(Math.max(0, Math.floor(level) - 1), BARBELL_FULL_STEPS)
+  const plates: number[] = []
+  for (const kg of BARBELL_KG) {
+    const size = kg / 1.25
+    while (steps >= size) { plates.push(kg); steps -= size }
+  }
+  return plates
+}
+
+/**
+ * 레벨이 막 올랐을 때 그림에서 바뀌는 것(오름 연출·문구). pin = 핀이 내려감, grow = 케틀벨이 한 단계 커짐,
+ * done = 케틀벨 하나를 다 키워 옆 줄로, number = 케틀벨 숫자만 바뀜(14~24 등, 크기는 최대), more = 원판을 더 끼움, full = 봉이 차서 숫자만
+ */
+export function levelRise(art: LevelArtKind, level: number) {
+  if (art === 'kettlebell') {
+    const now = kettlebellStage(level)
+    const before = kettlebellStage(level - 1)
+    return now.done > before.done ? 'done' : now.size > before.size ? 'grow' : 'number'
+  }
+  if (art === 'barbell') return barbellPlates(level).join() === barbellPlates(level - 1).join() ? 'full' : 'more'
+  return 'pin'
+}
