@@ -177,7 +177,7 @@ def main(out_dir, shape='circle'):
     studio()
     px = render(f'{bpy.app.tempdir}/medal.png')
     alpha = px[..., 3]
-    lum = px[..., :3] @ np.array([0.2126, 0.7152, 0.0722])  # straight alpha, as in muscle_map.py
+    lum = px[..., :3] @ np.array([0.2126, 0.7152, 0.0722])  # loaded PNGs are straight alpha: no division
     y, x = np.mgrid[0:N, 0:N] + 0.5
     r = np.hypot(x - N / 2, y - (N / 2 + CY * PX)) / (R * PX)  # rows bottom-up: CY is already in that frame
     # the plate centre shows the pure tint; 0.5 * PLATE stays inside every shape's plate (the shield top is at 0.8)

@@ -21,6 +21,7 @@ const ZOOM = 1.3
 
 /**
  * 부위 미니 그림(PLAN v2.9 4절): 근육 지도 층을 그 부위 높이로 잘라 부위만 부위 색(fill)으로, 나머지는 몸 색. 유산소는 달리기 기호.
+ * 부위는 번짐 없는 단단한 층(regions)이다 — 40·52 칸에서 번짐은 부위를 흐린다(#141 MM2).
  * 꾸밈 그림이라 보이스오버에서 빠진다 — 부위 이름은 옆 칩·글자가 말한다. tint를 주면 부위 층을 그 색으로(오늘 회복 타일 = 회복 단계 색, DS3)
  */
 export function PartIcon({ part, size = 40, tint }: { part: PartKey; size?: 40 | 52; tint?: string }) {
@@ -29,7 +30,7 @@ export function PartIcon({ part, size = 40, tint }: { part: PartKey; size?: 40 |
   const tile = { width: size, height: size, borderRadius: t.radius.control, overflow: 'hidden' as const, backgroundColor: part === 'cardio' ? role.soft : t.colors.bgSurface }
   if (part === 'cardio') return <View accessible={false} style={[tile, { alignItems: 'center', justifyContent: 'center' }]}><Icon name="cardio" size={size / 2} color={role.fill} /></View>
   const crop = CROP[part]
-  const { body, shade, light } = muscleMap[crop.side]
+  const { body } = muscleMap[crop.side]
   const tinted = crop.side === 'front' ? crop.regions.map((r) => muscleMap.front.regions[r]) : crop.regions.map((r) => muscleMap.back.regions[r])
   const width = size * ZOOM
   const height = width / MAP_ASPECT
@@ -38,8 +39,6 @@ export function PartIcon({ part, size = 40, tint }: { part: PartKey; size?: 40 |
     <View style={{ position: 'absolute', width, height, left: (size - width) / 2, top: size / 2 - crop.center * height }}>
       <Image source={body} style={[layer, { tintColor: t.colors.muscleBase }]} />
       {tinted.map((source, index) => <Image key={index} source={source} style={[layer, { tintColor: tint ?? role.fill }]} />)}
-      <Image source={shade} style={layer} />
-      <Image source={light} style={layer} />
     </View>
   </View>
 }

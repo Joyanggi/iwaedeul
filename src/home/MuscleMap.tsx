@@ -13,18 +13,16 @@ function Figure({ back, skinWidth, level, colors }: {
   colors: string[]
 }) {
   const t = useTheme()
-  const { body, shade, light, regions } = muscleMap[back ? 'back' : 'front']
+  const { body, glow } = muscleMap[back ? 'back' : 'front']
+  // 단계가 낮은 것부터 그린다(같은 단계는 키 순서 — 안정 정렬): 번짐이 겹치면 덜 회복된 쪽이 위에 온다(regionLevels와 같은 규칙)
+  const drawn = Object.entries(glow).map(([region, asset]) => ({ region, asset, value: level(region as Region) }))
+    .filter(({ value }) => value > 0).sort((a, b) => a.value - b.value)
   const layer = { position: 'absolute' as const, width: '100%' as const, height: '100%' as const }
   return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
     style={{ alignItems: 'center', gap: t.space[1] }}>
     <View style={{ width: skinWidth, aspectRatio: MAP_ASPECT }}>
       <Image source={body} style={[layer, { tintColor: t.colors.muscleBase }]} />
-      {Object.entries(regions).map(([region, asset]) => {
-        const value = level(region as Region)
-        return value > 0 ? <Image key={region} source={asset} style={[layer, { tintColor: colors[value - 1] }]} /> : null
-      })}
-      <Image source={shade} style={layer} />
-      <Image source={light} style={layer} />
+      {drawn.map(({ region, asset, value }) => <Image key={region} source={asset} style={[layer, { tintColor: colors[value - 1] }]} />)}
     </View>
     <Text variant="footnote" tone="secondary">{back ? '뒤' : '앞'}</Text>
   </View>

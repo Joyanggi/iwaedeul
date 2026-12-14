@@ -264,6 +264,15 @@ describe('app-scans: 근육 지도 (v2.8 GR2)', () => {
     expect(home).not.toContain('title="근육 회복"')
     expect(home).toContain('recovery={m.recovery} everWorked={m.everWorked}')
   })
+  it('#141 MM2: PartIcon·MuscleMap이 shade·light를 쓰지 않고, 지도는 glow·부위 미니 그림은 regions를 쓴다', () => {
+    const icon = readFileSync(new URL('src/ui/PartIcon.tsx', ROOT), 'utf8')
+    for (const src of [map, icon]) expect(src).not.toMatch(/\bshade\b|\blight\b/)
+    expect(map).toContain("const { body, glow } = muscleMap[back ? 'back' : 'front']")
+    expect(map).toContain('.filter(({ value }) => value > 0).sort((a, b) => a.value - b.value)')
+    expect(map).not.toContain('regions')
+    expect(icon).toContain('muscleMap.front.regions[r]')
+    expect(icon).not.toContain('glow')
+  })
   it('영역 규칙(bodyRegion)은 bodyRegions.ts 한 곳에만 있다', () => {
     expect(map).not.toMatch(/function bodyRegion|상부가슴/)
   })
@@ -381,12 +390,11 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
     expect(src).toMatch(/tintColor=\{lit \? t\.colors\.streak\.fill : t\.colors\.textDisabled\} accessible=\{false\}/)
     expect(src).toMatch(/lit && bounce && !reduced \? \{ effect: \{ type: 'bounce'/)
   })
-  it('PartIcon: 근육 지도 층(몸·음영·빛)에 부위 층만 부위 fill, 몸은 muscleBase, 크기 40/52, 보이스오버에서 빠진다', () => {
+  it('PartIcon: 근육 지도 층(몸·단단한 부위 층)에 부위 층만 부위 fill, 몸은 muscleBase, 크기 40/52, 보이스오버에서 빠진다', () => {
     const src = read('src/ui/PartIcon.tsx')
     expect(src).toMatch(/size\?: 40 \| 52/)
     expect(src).toMatch(/tintColor: t\.colors\.muscleBase/)
     expect(src).toMatch(/tintColor: tint \?\? role\.fill/) // v2.9 DS3: 오늘 회복 타일은 회복 단계 색(tint)
-    expect(src).toMatch(/<Image source=\{shade\} style=\{layer\} \/>\s+<Image source=\{light\} style=\{layer\} \/>/)
     expect(src).toMatch(/accessible=\{false\} importantForAccessibility="no-hide-descendants"/)
   })
   it('Bubble: 마스코트 + 말풍선 카드, 안에 받아들이기·닫기 버튼이 없다(UI-STANDARD 7-1), onPress면 카드가 버튼', () => {
