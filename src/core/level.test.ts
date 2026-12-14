@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { completedCount, levelOf, stackWindow } from './level'
+import { completedCount, levelOf, stackPlates, stackWindow } from './level'
 import { completedSession } from './testFixtures'
 
 describe('내 레벨 (PLAN v2.9 DS10)', () => {
@@ -26,5 +26,31 @@ describe('내 레벨 (PLAN v2.9 DS10)', () => {
     const done = completedSession({ dayId: 'd1', date: '2026-12-01' })
     const open = { ...completedSession({ dayId: 'd1', date: '2026-12-02' }), endedAt: undefined }
     expect(completedCount([done, open, done])).toBe(2)
+  })
+
+  it('stackPlates: 레벨 7·3칸 → 1~7번 켬, 8번 3/7, 9·10번 빈 판, 핀은 위에서 7번째, 창은 그대로', () => {
+    const { plates, pinRow, shifted } = stackPlates(7, 3)
+    expect(plates.filter((p) => p.lit).map((p) => p.n)).toEqual([1, 2, 3, 4, 5, 6, 7])
+    expect(plates.map((p) => p.next)).toEqual([0, 0, 0, 0, 0, 0, 0, 3 / 7, 0, 0])
+    expect([pinRow, shifted, plates.some((p) => p.lighting)]).toEqual([6, false, false])
+  })
+  it('stackPlates 오름: 레벨 8 → 판 11장(1~11, 창이 한 칸 내려감), 8번은 다 찬 다음 판에서 켜지고 핀은 7번째 칸에 머문다', () => {
+    const { plates, pinRow, shifted } = stackPlates(8, 0, true)
+    expect(plates.map((p) => p.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+    expect(plates.filter((p) => p.lit).map((p) => p.n)).toEqual([1, 2, 3, 4, 5, 6, 7])
+    expect(plates.filter((p) => p.lighting).map((p) => [p.n, p.next])).toEqual([[8, 1]])
+    expect(plates.filter((p) => p.next > 0).map((p) => p.n)).toEqual([8])
+    expect([pinRow, shifted]).toEqual([6, true])
+  })
+  it('stackPlates 오름: 레벨 3 → 창은 1~10 그대로, 핀은 3번 판(앞 장면은 한 칸 위 2번 판)', () => {
+    const { plates, pinRow, shifted } = stackPlates(3, 0, true)
+    expect(plates).toHaveLength(10)
+    expect([pinRow, shifted]).toEqual([2, false])
+    expect(plates.filter((p) => p.lit).map((p) => p.n)).toEqual([1, 2])
+  })
+  it('stackPlates 기록 0: 레벨 1 — 핀은 1번 판, 2번 판은 빈 칸', () => {
+    const { plates, pinRow } = stackPlates(1, 0)
+    expect(pinRow).toBe(0)
+    expect(plates[1]).toEqual({ n: 2, lit: false, lighting: false, next: 0 })
   })
 })

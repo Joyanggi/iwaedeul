@@ -32,6 +32,8 @@ describe('내 레벨 글자 (DS10, 시안 compare-medals)', () => {
   it('레벨 오름은 7의 배수 번째 운동에서만(첫 운동은 아니다)', () => {
     const ups = Array.from({ length: 50 }, (_, i) => i + 1).filter((n) => finishLevel(n).up)
     expect(ups).toEqual([7, 14, 21, 28, 35, 42, 49])
+    // 0번째(있을 수 없는 입력)도 오르지 않는다 — levelOf가 음수를 0으로 본다
+    expect(finishLevel(0).up).toBe(false)
   })
   it('주격 조사: 레벨 4·5·9·12 → 가, 3·6·10·11 → 이', () => {
     expect([4, 5, 9, 12].map((n) => finishLevel(n * 7 - 7).upTitle.replace(/^레벨 \d+(.) 됐어요$/, '$1'))).toEqual(['가', '가', '가', '가'])

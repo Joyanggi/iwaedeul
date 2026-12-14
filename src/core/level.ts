@@ -23,3 +23,24 @@ export function stackWindow(level: number) {
   const first = Math.max(1, level - 6)
   return Array.from({ length: STACK_ROWS }, (_, i) => first + i)
 }
+
+/**
+ * 웨이트 스택 판의 모양(그림은 records/LevelArt). lit = 켠 판(1~레벨), next = 다음 판에 찬 비율(0~1), pinRow = 핀이 있는 칸(위에서 0부터).
+ * rising이면 레벨이 막 오른 장면: 앞 장면은 지금 판이 다음 판으로 다 찬 모습이고 lighting 판이 켜진다.
+ * 레벨 8부터는 창이 한 칸 내려가 판 11장을 주고(shifted — 그리는 쪽이 한 칸 위에서 올려 보낸다), 아니면 핀이 한 칸 내려간다
+ */
+export function stackPlates(level: number, inLevel: number, rising = false) {
+  const shown = stackWindow(level)
+  const shifted = rising && stackWindow(level - 1)[0] < shown[0]
+  const numbers = shifted ? [shown[0] - 1, ...shown] : shown
+  return {
+    shifted,
+    pinRow: shown.indexOf(level),
+    plates: numbers.map((n) => ({
+      n,
+      lit: n < level || (n === level && !rising),
+      lighting: rising && n === level,
+      next: rising ? Number(n === level) : n === level + 1 ? inLevel / LEVEL_STEP : 0,
+    })),
+  }
+}

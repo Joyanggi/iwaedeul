@@ -27,7 +27,7 @@ export function myLevelText(count: number) {
  */
 export function finishLevel(total: number) {
   const now = levelOf(total)
-  const up = total > 0 && now.level > levelOf(total - 1).level
+  const up = now.level > levelOf(total - 1).level
   const next = now.level + 1
   return {
     ...now,

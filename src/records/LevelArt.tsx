@@ -1,5 +1,5 @@
 import { Animated, View } from 'react-native'
-import { LEVEL_STEP, STACK_ROWS, stackWindow } from '../core/level'
+import { LEVEL_STEP, STACK_ROWS, stackPlates } from '../core/level'
 import { Text, useTheme } from '../ui'
 
 // 웨이트 스택 모양 값(PLAN v2.9 3절 "그림 모양 값은 그 부품 안에" · DS10 132×168 안). 단위 pt
@@ -31,10 +31,7 @@ type Progress = Animated.AnimatedInterpolation<number>
 export function LevelArt({ level, inLevel, rise }: { level: number; inLevel: number; rise?: Progress }) {
   const t = useTheme()
   const c = t.colors
-  const window = stackWindow(level)
-  const shifted = rise !== undefined && stackWindow(level - 1)[0] < window[0]
-  const plates = shifted ? [window[0] - 1, ...window] : window
-  const pinRow = window.indexOf(level)
+  const { plates, pinRow, shifted } = stackPlates(level, inLevel, rise !== undefined)
   const move = (from: number) => rise ? rise.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) : 0
   const guide = { backgroundColor: c.textSecondary, opacity: GUIDE_OPACITY }
   return <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden
@@ -44,16 +41,14 @@ export function LevelArt({ level, inLevel, rise }: { level: number; inLevel: num
     <View style={[guide, { position: 'absolute', left: ROD + PLATE_WIDTH + t.space[0.5] * 2, top: 0, bottom: 0, width: ROD }]} />
     <View style={{ position: 'absolute', top: HEAD, left: ROD + t.space[0.5], width: PLATE_WIDTH, height: PITCH * STACK_ROWS, overflow: 'hidden' }}>
       <Animated.View style={{ transform: [{ translateY: shifted ? move(PITCH) : 0 }], marginTop: shifted ? -PITCH : 0 }}>
-        {plates.map((n) => {
-          // rise 중 지금 판은 앞 장면(다음 판이 다 참) 위에 켠 판이 겹쳐 나타난다
-          const lit = n < level || (n === level && rise === undefined)
-          const next = n === level + 1 && rise === undefined ? inLevel / LEVEL_STEP : n === level && rise !== undefined ? 1 : 0
+        {plates.map(({ n, lit, lighting, next }) => {
+          // 켜지는 판은 앞 장면(다음 판이 다 참) 위에 켠 판이 겹쳐 나타난다
           return <View key={n} style={{ height: PLATE, marginBottom: PITCH - PLATE, borderRadius: ROD, overflow: 'hidden', backgroundColor: lit ? c.accent.fill : c.bgSurface }}>
             {next > 0 && <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${next * 100}%`, backgroundColor: c.accent.fill, opacity: NEXT_OPACITY }} />}
-            {n === level && rise !== undefined && <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.accent.fill, opacity: rise }} />}
+            {lighting && <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.accent.fill, opacity: rise }} />}
             {lit && <View style={{ height: ROD, backgroundColor: c.onAccent, opacity: SHINE_OPACITY }} />}
             <Text allowFontScaling={false} numeric rounded strong
-              style={{ position: 'absolute', right: t.space[1], top: 0, bottom: 0, fontSize: PLATE_NUMBER, lineHeight: PLATE, color: lit || n === level ? c.onAccent : c.textSecondary }}>{n}</Text>
+              style={{ position: 'absolute', right: t.space[1], top: 0, bottom: 0, fontSize: PLATE_NUMBER, lineHeight: PLATE, color: lit || lighting ? c.onAccent : c.textSecondary }}>{n}</Text>
           </View>
         })}
       </Animated.View>
