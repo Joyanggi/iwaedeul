@@ -43,7 +43,7 @@ function BubbleBody({ bubble, applyReturn, setApplyReturn, stacked }: {
   </>
   return <>
     <Text strong>{bubble.title}</Text>
-    {bubble.lines.map((line) => <View key={line.text} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+    {bubble.lines.map((line, i) => <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
       {/* 증량 = success.soft + ↑, 감량 = bgSurface + ↓(의미색 없음 — UI-STANDARD 7-2) */}
       <View accessible={false} style={{ width: t.space[5], height: t.space[5], borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center',
         backgroundColor: line.down ? t.colors.bgSurface : t.colors.success.soft }}>
@@ -93,7 +93,7 @@ function Home({ m, parts, applyReturn, setApplyReturn, dismiss, actions, stacked
             {parts.map((part) => <Badge key={part} dot tone={{ part }} label={PART_LABEL[part]} />)}
           </View>}
           <Text variant="subhead">
-            {plan ? [`${plan.exercises}가지 운동`, `${plan.sets}세트`, plan.minutes > 0 && `약 ${plan.minutes}분`].filter(Boolean).join(' · ') : card.subtitle}
+            {plan ? [`${plan.exercises}가지 운동`, plan.sets > 0 && `${plan.sets}세트`, plan.minutes > 0 && `약 ${plan.minutes}분`].filter(Boolean).join(' · ') : card.subtitle}
           </Text>
           {actions}
         </Panel>
@@ -131,10 +131,10 @@ function Home({ m, parts, applyReturn, setApplyReturn, dismiss, actions, stacked
             <Text variant="footnote" tone="secondary" strong accessibilityRole="header" style={{ flex: 1 }}>오늘 식단</Text>
             <IconButton title="음식 기록" icon="add" onPress={openDiet} />
           </View>
-          <Text variant="title1" rounded numeric accessibilityLabel={`${diet.kcal} kcal${diet.goalKcal ? `, 목표 ${diet.goalKcal} kcal` : ''}`}>
-            {diet.kcal.toLocaleString()}<Text variant="footnote" tone="secondary"> {diet.goalKcal ? `/ ${diet.goalKcal.toLocaleString()} kcal` : 'kcal'}</Text>
+          <Text variant="title1" rounded numeric tone={diet.kcal === null ? 'secondary' : undefined} accessibilityLabel={diet.kcal === null ? '칼로리 미입력' : `${diet.kcal} kcal${diet.goalKcal ? `, 목표 ${diet.goalKcal} kcal` : ''}`}>
+            {diet.kcal === null ? '–' : diet.kcal.toLocaleString()}<Text variant="footnote" tone="secondary"> {diet.goalKcal ? `/ ${diet.goalKcal.toLocaleString()} kcal` : 'kcal'}</Text>
           </Text>
-          <Text variant="footnote" tone="secondary">단백질 {diet.proteinG} g</Text>
+          <Text variant="footnote" tone="secondary">단백질 {diet.proteinG === null ? '–' : `${diet.proteinG} g`}</Text>
         </Panel></Section></View>
       </View>
 
@@ -263,7 +263,7 @@ export default function Index() {
         <View style={{ gap: t.space[6] }}>
           <Home m={model} parts={heroDay ? dayPlanParts(heroDay) : []} stacked={stackedActions} openDiet={() => router.navigate({ pathname: '/diet', params: { date: today } })}
             openAccount={() => router.navigate('/settings')} openHistory={() => router.navigate('/history')}
-            openWhy={why.length > 0 || model.scores.length > 0 ? () => setSheet('why') : undefined}
+            openWhy={!model.card.programDone && (why.length > 0 || model.scores.length > 0) ? () => setSheet('why') : undefined}
             openRoutines={() => router.push('/routines')} applyReturn={applyReturn} setApplyReturn={setApplyReturn} dismiss={(id) => setDismissed((d) => ({ ...d, [id]: true }))}
             actions={<>
               {model.card.programDone

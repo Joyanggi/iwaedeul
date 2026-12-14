@@ -13,7 +13,7 @@ import {
 import { daysBetween, formatDateTimeLocal, localDateOf } from '../core/dates'
 import { homeCardState, returnChoiceReason } from '../core/dayChoice'
 import { dayGapNotice, dayLastDone, staleDaysLine } from '../core/dayGap'
-import { summarizeDietDay } from '../core/diet'
+import { slotsFor, summarizeDietDay } from '../core/diet'
 import { DIET_GOALS_KEY, readDietGoals } from '../core/dietGoals'
 import { PERSONAL_DIET_PLAN } from '../core/dietMeals'
 import { completedEntryCardio } from '../core/cardio'
@@ -94,7 +94,8 @@ export interface HomeModel {
   /** 계정 백업 작은 카드(DS3 ⑤) — 큐에 백업이 있을 때만 */
   backup: BannerView | null
   /** 오늘 식단 타일: 먹은 열량·단백질과 열량 목표(없으면 null). 탄단지 막대는 PR ⑦ 머지 뒤(지휘자 결정 2026-12-14) */
-  diet: { kcal: number; proteinG: number; goalKcal: number | null }
+  /** 모르는 값(기록 없음, 영양값 없는 직접 기록뿐)은 null — 식단 탭처럼 0 대신 대시로 보인다 */
+  diet: { kcal: number | null; proteinG: number | null; goalKcal: number | null }
   week: { dots: WeekDot[]; target: number; strengthCount: number; streak: number }
   volume: { bars: MuscleBar[] }
   /** 아직 덜 회복된 부위(덜 된 것부터). 다 회복됐으면 빈 배열 */
@@ -121,6 +122,9 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   const stored = diet.days.find((day) => day.date === today)
   const plan = diet.plans.find((item) => item.id === stored?.planId)
   const summary = summarizeDietDay(plan ?? PERSONAL_DIET_PLAN, stored)
+  // 식단 탭(diet.tsx)과 같은 판단: 플랜 끼니를 하나라도 기록했거나, 직접 기록에 그 값이 있으면 아는 값이다
+  const planLogged = plan && stored ? slotsFor(plan, stored.isTrainingDay).some((slot) => stored.slots[slot.id]) : false
+  const known = (key: 'kcal' | 'proteinG') => planLogged || stored?.log?.some((entry) => entry[key] !== undefined) === true
 
   // ── 대시보드 (웹 dash) ──
   const last = lastSessionOf(sessions)
@@ -247,7 +251,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     banners,
     bubbles,
     backup: banners.find((b) => b.id === 'backup') ?? null,
-    diet: { kcal: summary.kcal, proteinG: summary.proteinG, goalKcal: readDietGoals(settingValue(settings, DIET_GOALS_KEY, null)).kcal },
+    diet: { kcal: known('kcal') ? summary.kcal : null, proteinG: known('proteinG') ? summary.proteinG : null, goalKcal: readDietGoals(settingValue(settings, DIET_GOALS_KEY, null)).kcal },
     week: { dots: weekDots(sessions, today), target: routine.weeklySessions ?? routine.days.length, strengthCount: strengthCountThisWeek(sessions, today), streak: weekStreak(sessions, today) },
     volume: { bars: volume.bars },
     recovery,

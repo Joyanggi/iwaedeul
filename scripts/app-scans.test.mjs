@@ -279,7 +279,7 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
   it('hero는 Section tone="hero" 하나이고 부위 칩(점 + 이름)·계획 줄을 그린다 — 옛 Collapsible·Segmented·배너 카드 큐가 없다', () => {
     expect(home.match(/<Section tone="hero">/g)).toHaveLength(1)
     expect(home).toContain('<Badge key={part} dot tone={{ part }} label={PART_LABEL[part]} />')
-    expect(home).toContain('`${plan.exercises}가지 운동`, `${plan.sets}세트`, plan.minutes > 0 && `약 ${plan.minutes}분`')
+    expect(home).toContain('`${plan.exercises}가지 운동`, plan.sets > 0 && `${plan.sets}세트`, plan.minutes > 0 && `약 ${plan.minutes}분`')
     expect(home).not.toMatch(/Collapsible|Segmented|BannerCard|<Banner tone="accent"/)
   })
   it('말풍선: 첫째만 마스코트, 둘째부터 "다른 알림 n개"로 펼친다. 복귀 선택은 동작 버튼 둘이고 고른 쪽이 선택 상태(R11)', () => {

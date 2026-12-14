@@ -209,8 +209,8 @@ describe('VV8 카드 줄·식단 줄·제안 근거 — 글이 그대로 나온�
     expect(model(tables({ sessions: week })).card.exerciseLine).toBe('뉴트럴 랫풀 · 인클라인 프레스 · 레터럴 레이즈 · 리어델트 · 시티드 로우 · 컬 · 푸쉬다운')
   })
   // v2.9 DS3: 식단 줄 → 오늘 식단 타일(kcal 큰 숫자·단백질·열량 목표). 값은 같은 summarizeDietDay 합계다
-  it('식단 타일 — 기록이 없으면 0 kcal·0 g, 열량 목표가 설정돼 있으면 같이', () => {
-    expect(model(tables({ sessions: week })).diet).toEqual({ kcal: 0, proteinG: 0, goalKcal: null })
+  it('식단 타일 — 기록이 없으면 모르는 값(null, 식단 탭처럼 대시), 열량 목표가 설정돼 있으면 같이', () => {
+    expect(model(tables({ sessions: week })).diet).toEqual({ kcal: null, proteinG: null, goalKcal: null })
     expect(model(tables({ settings: [{ key: 'dietGoals', value: { kcal: 2200, proteinG: 150 } }] })).diet.goalKcal).toBe(2200)
   })
   it('식단 타일 — 해당 날짜에 쓴 기존 플랜의 열량·단백질 합계', () => {
@@ -224,10 +224,17 @@ describe('VV8 카드 줄·식단 줄·제안 근거 — 글이 그대로 나온�
     const plan = DIET_PLANS.find((p) => p.id === 'cut-1500-u')!
     const slots = Object.fromEntries(plan.slots.map((s) => [s.id, { checkedItemIds: s.items.map((i) => i.id) }]))
     const m = model(tables({ sessions: week, dietDays: [dietDay({ date: '2026-11-26', planId: 'cut-1500-u', slots: slots as never })] }))
-    expect(m.diet).toEqual({ kcal: 0, proteinG: 0, goalKcal: null })
+    expect(m.diet).toEqual({ kcal: null, proteinG: null, goalKcal: null })
   })
   it('식단 플랜 없이도 개인 식단을 열 수 있다', () => {
-    expect(model(tables({ dietPlans: [] })).diet).toEqual({ kcal: 0, proteinG: 0, goalKcal: null })
+    expect(model(tables({ dietPlans: [] })).diet).toEqual({ kcal: null, proteinG: null, goalKcal: null })
+  })
+  it('식단 타일 — 영양값 없이 직접 기록한 음식만 있으면 0이 아니라 모르는 값, 값이 있는 칸만 숫자', () => {
+    const entry = { id: 'a', time: '12:00', name: '김밥', qty: '1줄', count: 1 }
+    const bare = model(tables({ sessions: week, dietDays: [dietDay({ planId: 'personal-meals', log: [entry] })] }))
+    expect(bare.diet).toEqual({ kcal: null, proteinG: null, goalKcal: null })
+    const kcalOnly = model(tables({ sessions: week, dietDays: [dietDay({ planId: 'personal-meals', log: [entry, { ...entry, id: 'b', kcal: 300 }] })] }))
+    expect(kcalOnly.diet).toEqual({ kcal: 300, proteinG: null, goalKcal: null })
   })
   it('제안 근거는 코어 점수 순서 그대로, 이름·기여 부위·★·점수 한 자리', () => {
     const m = model(tables({ sessions: week }))
