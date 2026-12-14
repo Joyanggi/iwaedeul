@@ -457,15 +457,15 @@ describe('KK2', () => {
 
   describe('sessionReturnRirText', () => {
     const run = (i: number) => build('return', { step: STEPS[i] })
-    it('KK 1단계 → 복귀 — 힘 3회 남기기 · 3단계 → 힘 4회 (v2.9 DS2 쉬운 말)', () => {
+    it('KK 1단계 → 오랜만이라 가볍게 — 힘 3회 남기기 · 3단계 → 힘 4회 (v2.9 DS2 쉬운 말)', () => {
       const s = run(0)
-      expect(sessionReturnRirText(s, s.entries[0])).toBe('복귀 — 힘 3회 남기기')
+      expect(sessionReturnRirText(s, s.entries[0])).toBe('오랜만이라 가볍게 — 힘 3회 남기기')
       const s3 = run(2)
-      expect(sessionReturnRirText(s3, s3.entries[0])).toBe('복귀 — 힘 4회 남기기')
+      expect(sessionReturnRirText(s3, s3.entries[0])).toBe('오랜만이라 가볍게 — 힘 4회 남기기')
     })
     it('대체 entry는 붙고 얹은 종목(extra)은 undefined', () => {
       const s = run(0)
-      expect(sessionReturnRirText(s, { ...s.entries[0], substituteFor: K_INCLINE })).toBe('복귀 — 힘 3회 남기기')
+      expect(sessionReturnRirText(s, { ...s.entries[0], substituteFor: K_INCLINE })).toBe('오랜만이라 가볍게 — 힘 3회 남기기')
       expect(sessionReturnRirText(s, { ...s.entries[0], extra: true })).toBeUndefined()
     })
     it('step 없음·v1.12 복귀·normal·deload → undefined', () => {

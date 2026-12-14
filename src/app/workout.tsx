@@ -17,7 +17,7 @@ import { buildPrefill } from '../core/prefill'
 import { progressionHintsOn, verdictText } from '../core/progression'
 import { buildRoutineBundle, exerciseLabel, pickOpenSession, settingValue } from '../core/readModel'
 import { applyAddExercise, applyAddSet, applyCardio, applyEditSet, applyPain, applyPatchSet, applyRemoveSet, applySensoryNote, applySkipped, applySubstitute, applyToggleDone } from '../core/sessionOps'
-import { partialEntries, resolveSessionAdjust, returnRepsFor, returnWeightFor, sessionAdjustText, sessionReturnRirText, sessionSetPlan } from '../core/setPlan'
+import { MODE_SCREEN_NAME, partialEntries, resolveSessionAdjust, returnRepsFor, returnWeightFor, sessionAdjustText, sessionReturnRirText, sessionSetPlan } from '../core/setPlan'
 import { zeroWeightHint } from '../core/setRowState'
 import { availableSubstituteKeys, previewSubstitutes, routineSubstitutes } from '../core/substitute'
 import { isCompound, makeRecordKey, parseRecordKey, recordDayIdOf, type Session, type SessionEntry, type SetRecord } from '../core/types'
@@ -160,7 +160,7 @@ export default function WorkoutScreen() {
   const completedUnits = completedWork + cardioCount
   const plannedUnits = workSetCount + cardioEntries.length
   const statusLine = [
-    workout.mode === 'deload' ? '가볍게 하는 날' : workout.mode === 'normal' ? '' : '오랜만이라 가볍게',
+    MODE_SCREEN_NAME[workout.mode],
     workSetCount > 0 && `${completedWork}세트 끝 · ${workSetCount}세트 중`,
     cardioEntries.length > 0 && `유산소 ${cardioCount}/${cardioEntries.length}`,
   ].filter(Boolean).join(' · ')

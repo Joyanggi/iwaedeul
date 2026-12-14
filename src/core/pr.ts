@@ -161,6 +161,7 @@ export function topPrPerRecord(hits: PrHit[]): PrHit[] {
 
 export const PR_LABEL: Record<PrKind, string> = {
   weight: '최고 무게',
-  e1rm: '한 번에 들 수 있는 무게(추정)', // PLAN v2.9 DS2 쉬운 말
+  // PLAN v2.9 DS2: 용어집 말은 "한 번에 들 수 있는 무게(추정)"인데 칩·카드 줄·요약 값이 좁아 짧은 꼴을 쓴다(지휘자 결정 2026-12-14)
+  e1rm: '최대 무게(추정)',
   reps: '최다 반복',
 }

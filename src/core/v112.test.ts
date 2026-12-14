@@ -575,7 +575,7 @@ describe('JJ3', () => {
       // KK1(PLAN-v1.13): base()는 buildSession 산출 — 1단계 무게 유지(weightPct 0)
       // KK2(PLAN-v1.13): buildSession 산출 1단계는 KK 문구로 말한다
       expect(line(base())).toBe(
-        '오랜만이라 가볍게: 세트 −30% · 무게 유지 · 힘 3회 남기기 — 계획 22세트 → 15세트 생성 · 완료 15세트',
+        '오랜만이라 가볍게: 세트 −30% · 무게 유지 · 힘 3회 남기기 — 계획 22세트 → 15세트 생성 · 15세트 끝',
       )
     })
     it('normal → undefined', () => {

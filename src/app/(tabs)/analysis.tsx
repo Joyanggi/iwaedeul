@@ -23,7 +23,7 @@ const WEEK_METRICS = [
 const METRICS = [
   { label: '가장 잘한 세트', key: 'topLoad', unit: 'kg·회' },
   { label: '들어 올린 무게', key: 'volume', unit: 'kg' },
-  { label: '한 번에 들 수 있는 무게(추정)', key: 'e1rm', unit: 'kg' },
+  { label: '최대 무게(추정)', key: 'e1rm', unit: 'kg' }, // 세 칸 Segmented라 짧은 꼴(UI-STANDARD 7절 용어집)
 ] as const
 
 export default function AnalysisScreen() {

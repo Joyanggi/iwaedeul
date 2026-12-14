@@ -19,7 +19,7 @@ import { completedSessions, doneSetsAll, findDayForRecord } from '../core/derive
 import { progressionHintsOn, progressionSuggestions } from '../core/progression'
 import { buildDietData, buildRoutineBundle, exerciseLabel, pickActiveRoutine, pickOpenSession, settingValue } from '../core/readModel'
 import { applyReturnPreference, readReturnPreference } from '../core/returnPreference'
-import { returnStepText } from '../core/setPlan'
+import { MODE_SCREEN_NAME, returnStepText } from '../core/setPlan'
 import { suggestNextDay } from '../core/suggestNextDay'
 import { dayTitle, isWeeklyRoutine } from '../core/weekly'
 import { weekStreak } from '../core/consistency'
@@ -162,7 +162,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       id: 'return',
       tone: 'accent',
       title: `${suggestion.gapDays}일 공백 — ${returnStep ? `${returnStepText(returnStep)}로` : '조정 없이'} 복귀할까요?`,
-      message: '오랜만이라 가볍게는 이번 운동에만 적용돼요',
+      message: `${MODE_SCREEN_NAME.return}는 이번 운동에만 적용돼요`,
       actions: ['returnChoice'],
     },
     backup: {

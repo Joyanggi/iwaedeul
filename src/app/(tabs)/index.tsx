@@ -8,6 +8,7 @@ import { pickedIdFor } from '../../core/dayChoice'
 import { dayTitle } from '../../core/weekly'
 import { todayLocal } from '../../core/dates'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
+import { MODE_SCREEN_NAME } from '../../core/setPlan'
 import { stopRest } from '../../session/rest'
 import { startWorkout } from '../../session/startWorkout'
 import { currentRecords, finishSession, removeSession, saveRoutine, startFresh, useRecords } from '../../state/store'
@@ -84,8 +85,8 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
       </Section>
 
       {returnChoice && <Section>
-        <Banner tone="accent" title="오랜만이라 가볍게" message={returnChoice.title}>
-          <Segmented label="오랜만이라 가볍게" values={['적용', '안 함']} selectedIndex={applyReturn ? 0 : 1} onChange={(i) => setApplyReturn(i === 0)} />
+        <Banner tone="accent" title={MODE_SCREEN_NAME.return} message={returnChoice.title}>
+          <Segmented label={MODE_SCREEN_NAME.return} values={['적용', '안 함']} selectedIndex={applyReturn ? 0 : 1} onChange={(i) => setApplyReturn(i === 0)} />
         </Banner>
       </Section>}
       <WeekDots dots={m.week.dots} target={m.week.target} strengthCount={m.week.strengthCount} streak={m.week.streak} openHistory={openHistory} />
@@ -242,7 +243,7 @@ export default function Index() {
               setPicked(next === null ? null : { routineId: routine.id, dayId: next })
               setSheet(null)
             }} />}
-          {sheet === 'deload' && <PageSheet title="가볍게 하는 날" close={() => setSheet(null)}
+          {sheet === 'deload' && <PageSheet title={MODE_SCREEN_NAME.deload} close={() => setSheet(null)}
             footer={<Button size="large" title="가벼운 운동 시작" icon="play" onPress={() => { setSheet(null); begin(true) }} />}>
             <Section><Panel>
               <Text variant="title2" strong>{model.card.dayName}</Text>

@@ -360,9 +360,9 @@ describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
     expect(read('src/app/routine-import.tsx')).not.toMatch(/`RIR \$/)
   })
   it.each([
-    ['src/app/(tabs)/index.tsx', ["'하던 운동 이어 하기' : '오늘 할 운동'", 'title="다른 Day"', '<Button title="가볍게 하기" icon="lighter"', 'title="가볍게 하는 날"', 'title="오랜만이라 가볍게"', 'title="왜 이 운동이에요?"']],
-    ['src/app/workout.tsx', ["'가볍게 하는 날'", "'오랜만이라 가볍게'", '세트 끝 · ${workSetCount}세트 중', "stat('끝낸 세트'", "stat('들어 올린 무게'", "['전체 보기', '하나씩 보기']", '지난번 {prefill.lastSets']],
-    ['src/app/(tabs)/analysis.tsx', ["['한 주 요약', '운동별', '몸무게', '메달']", "'가장 잘한 세트'", "'한 번에 들 수 있는 무게(추정)'", 'title="볼 루틴"', 'title="볼 운동"']],
+    ['src/app/(tabs)/index.tsx', ["'하던 운동 이어 하기' : '오늘 할 운동'", 'title="다른 Day"', '<Button title="가볍게 하기" icon="lighter"', 'title={MODE_SCREEN_NAME.deload}', 'title={MODE_SCREEN_NAME.return}', 'title="왜 이 운동이에요?"']],
+    ['src/app/workout.tsx', ['MODE_SCREEN_NAME[workout.mode],', '세트 끝 · ${workSetCount}세트 중', "stat('끝낸 세트'", "stat('들어 올린 무게'", "['전체 보기', '하나씩 보기']", '지난번 {prefill.lastSets']],
+    ['src/app/(tabs)/analysis.tsx', ["['한 주 요약', '운동별', '몸무게', '메달']", "'가장 잘한 세트'", "'최대 무게(추정)'", 'title="볼 루틴"', 'title="볼 운동"']],
     ['src/app/(tabs)/settings.tsx', ["'끄면 지난 기록 무게·횟수를 그대로 채우고, 카드·홈·기록의 제안 문구를 숨겨요.'", "'오랜만이라 가볍게 추천'"]],
     ['src/home/WeekDots.tsx', ['근력 {strengthCount}번 · 유산소까지 {total}번']],
     ['src/diet/FoodLog.tsx', ["day.date === todayLocal() ? '오늘 먹은 것' : '먹은 것'"]],
