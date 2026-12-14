@@ -41,3 +41,24 @@ it('follows the exercise the user last checked, like the workout screen does aft
   entries[2].sets = entries[2].sets.map((set, i) => ({ ...set, done: true, doneAt: `2026-12-05T10:0${i}:00.000Z` }))
   expect(nextSetOf(entries)).toMatchObject({ recordKey: entries[3].recordKey, ordinal: 1 })
 })
+
+it('본세트를 다 끝냈으면 남은 워밍업이 있어도 끝 — 진행 막대 칸·목록 시트 "끝"과 같은 규칙 (v2.9 DS4, 지휘자 결정 (가))', () => {
+  const { session } = buildSession({ routine: ROUTINE, day: ROUTINE.days[0], mode: 'normal', sessions: [], today: '2026-12-05' })
+  const entries = session.entries.slice(0, 3).map((entry) => ({ ...entry, skipped: false, cardio: undefined }))
+  const base = entries[0].sets[0]
+  entries[0].sets = [{ ...base, warmup: true, done: false }, { ...base, done: true }, { ...base, done: true }]
+  expect(isPendingExercise(entries[0])).toBe(false)
+  // 마지막 본세트를 끝낸 뒤 워밍업으로 돌아가지 않고 다음 종목으로 넘어간다
+  expect(nextPendingExercise(entries, 2)).toBe(1)
+  entries[0].sets[1] = { ...base, done: false }
+  expect(isPendingExercise(entries[0])).toBe(true)
+})
+
+it('워밍업뿐인 종목은 워밍업을 다 끝내야 끝이다', () => {
+  const { session } = buildSession({ routine: ROUTINE, day: ROUTINE.days[0], mode: 'normal', sessions: [], today: '2026-12-05' })
+  const entry = { ...session.entries[0], skipped: false, cardio: undefined }
+  entry.sets = [{ ...entry.sets[0], warmup: true, done: true }, { ...entry.sets[0], warmup: true, done: false }]
+  expect(isPendingExercise(entry)).toBe(true)
+  entry.sets[1] = { ...entry.sets[1], done: true }
+  expect(isPendingExercise(entry)).toBe(false)
+})

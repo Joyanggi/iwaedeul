@@ -17,6 +17,7 @@ const symbols = {
   pause: { ios: 'pause.fill', android: 'pause' },
   timer: { ios: 'timer', android: 'timer' },
   routine: { ios: 'list.bullet', android: 'list' },
+  single: { ios: 'rectangle.portrait', android: 'crop_portrait' },
   previous: { ios: 'chevron.left', android: 'chevron_left' },
   next: { ios: 'chevron.right', android: 'chevron_right' },
   calendar: { ios: 'calendar', android: 'calendar_today' },

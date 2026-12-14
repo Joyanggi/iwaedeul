@@ -151,6 +151,8 @@ export const size = {
   textField: 48,
   listRow: 52,
   weekDay: 44,
+  /** 끝낸 표시 원(초록 ✓)·진행 고리 — 결정 20의 작은 초록 원, 고리 두께 3 */
+  doneMark: { size: 26, stroke: 3 },
 } as const
 
 /** 움직임(PLAN v2.9 3.5). 곡선 EASE_OUT은 react-native가 필요해 motion.ts에 있다 */

@@ -339,6 +339,64 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
   })
 })
 
+// ── PLAN v2.9 DS4 ①(PR ⑤a): 운동 중 진행 막대·헤더·종목 목록 시트·유산소 카드 ──
+describe('app-scans: 운동 중 ① (v2.9 DS4 ⑤a)', () => {
+  const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
+  const src = read('src/app/workout.tsx')
+  it('진행 막대·헤더 숫자·목록 시트가 같은 셈(workoutProgress) 하나에서 나온다 — 화면에서 세트를 따로 세지 않는다', () => {
+    expect(src.match(/workoutProgress\(/g)).toHaveLength(1)
+    expect(src).toContain('const { doneSets: completedWork, plannedSets: workSetCount, cardioDone: cardioCount, cardioTotal } = progress')
+    expect(src).toMatch(/<ProgressBar label="운동 진행" segments=\{progress\.rows\.map\(\(row, index\) => \(\{ value: fillOf\(row\), tone: toneOf\(partOfEntry\(workout\.entries\[index\]\)\) \}\)\)\} \/>/)
+    expect(src).toMatch(/const row = progress\.rows\[index\]/)
+    expect(src).toMatch(/description=\{statusOf\(row\)\}/)
+    expect(src).toMatch(/<ProgressRing value=\{fillOf\(row\)\} tone=\{toneOf\(part\)\} done=\{isFinished\(row\)\} \/>/)
+    expect(src).not.toMatch(/completedUnits|plannedUnits|cardioEntries/)
+  })
+  it('칸·고리 색은 주 부위(partOf, 대체 수행은 routineExerciseOfEntry로 원 종목), 부위 색 옆에는 늘 부위 이름 칩', () => {
+    expect(src).toMatch(/const planned = shownRoutine && routineExerciseOfEntry\(shownRoutine, entry, workout\.dayId\)\n\s+return planned && !planned\.cardio \? partOf\(planned\.muscle\) : undefined/)
+    expect(src).toMatch(/control=\{part && <View><Badge dot tone=\{\{ part \}\} label=\{PART_LABEL\[part\]\} \/><\/View>\}/)
+  })
+  it('진행 막대를 누르면 목록 시트 — 옛 보기 Segmented·"종목 목록 n/m" 큰 버튼·이전/다음 화살표가 없다', () => {
+    expect(src).toMatch(/<Pressable accessibilityRole="button" accessibilityLabel=\{\['종목 목록 열기', statusLine, position\]/)
+    expect(src).toMatch(/onPress=\{\(\) => setJumpOpen\(true\)\}/)
+    expect(src).not.toMatch(/label="운동 화면"|종목 목록 \$\{|title="이전 종목"|title="다음 종목"|운동할 종목 선택|'마지막 종목'/)
+  })
+  it('헤더: 보기 전환(종목이 둘 이상일 때)·휴식 직접 시작(근력 세트가 있을 때)·마치기(small primary), 제목은 Day 이름 + 운동한 시간', () => {
+    expect(src).toMatch(/\{workout\.entries\.length > 1 && <IconButton title=\{viewLabel\} icon=\{focus \? 'routine' : 'single'\} onPress=\{toggleView\} \/>\}/)
+    expect(src).toMatch(/\.\.\.\(workout\.entries\.length > 1 \? \[\{ type: 'button' as const, label: viewLabel,/)
+    expect(src).toMatch(/\{workSetCount > 0 && <IconButton title="휴식 직접 시작" icon="timer"/)
+    expect(src).toMatch(/\.\.\.\(workSetCount > 0 \? \[\{ type: 'button' as const, label: '휴식 직접 시작'/)
+    expect(src).toContain('<Button title="마치기" size="small" onPress={() => setFinishing(true)} />')
+    expect(src).toContain('headerTitle: editing ? undefined : () => <WorkoutTitle title={title} startedAt={workout.startedAt} />')
+    // 마친 뒤·운동이 없을 때는 남은 제목(옵션은 합쳐진다)을 비운다 — 리뷰 지적
+    expect(src).toContain("title: '운동 완료', headerTitle: undefined,")
+    expect(src).toContain("title: '운동', headerTitle: undefined }")
+  })
+  it('종목 추가는 목록 시트 맨 아래 하나뿐이고, 추가 흐름은 같은 시트 안에서 열린다(시트를 겹쳐 띄우지 않는다)', () => {
+    expect(src.match(/title="종목 추가"/g)).toHaveLength(1)
+    expect(src).toMatch(/\{addKind === null \? <>[\s\S]*<Button title="종목 추가" icon="add" variant="secondary" onPress=\{\(\) => setAddKind\(0\)\} \/>\n\s+<\/> : <>/)
+    expect(src.match(/<PageSheet title=\{addKind === null/g)).toHaveLength(1)
+    expect(src).not.toMatch(/addKind !== null && <PageSheet/)
+  })
+  it('목록 시트에서 줄을 누르면 하나씩 보기로 그 종목을 연다(지휘자 결정)', () => {
+    expect(src).toContain('onPress={() => { setFocusIndex(index); setFocus(true); setJumpOpen(false) }}')
+  })
+  it('유산소 카드(B11): 유산소 칩, 꽉 찬 large 완료, small 건너뛰기', () => {
+    expect(src).toContain('<Badge dot tone={{ part: \'cardio\' }} label={PART_LABEL.cardio} />')
+    expect(src).toMatch(/<Button size="large" title=\{cardio\.done \? '완료 취소' : '완료'\}/)
+    expect(src).toMatch(/<Button size="small" title="건너뛰기" variant="secondary"/)
+  })
+  it('다음 운동 카드(8절 ⑥): 하나씩 보기에서만, 누르면 그 종목으로', () => {
+    expect(src).toContain('const nextEntry = focus && upcoming !== null ? workout.entries[upcoming] : undefined')
+    expect(src).toMatch(/description="다음 운동" divider=\{false\}\n\s+onPress=\{\(\) => \{ setFocusIndex\(upcoming\); setScrollReset/)
+  })
+  it('진행 고리는 꾸밈 그림(보이스오버에서 빠짐)이고 크기는 doneMark 토큰 하나에서 온다', () => {
+    const ring = read('src/ui/ProgressRing.tsx')
+    expect(ring.match(/accessible=\{false\}/g)).toHaveLength(2)
+    expect(ring).toContain('const { size: s, stroke } = t.size.doneMark')
+  })
+})
+
 describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
   const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
   // v2.9 DS6: 범례 줄을 지우고(8절 "지우는 것") 부위 이름은 날 카드의 부위 칩(점 + 이름)이 말한다
@@ -410,7 +468,7 @@ describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
   })
   it.each([
     ['src/app/(tabs)/index.tsx', ["'하던 운동 이어 하기' : '오늘 할 운동'", 'title="다른 Day"', '<Button title="가볍게 하기" icon="lighter"', 'title={MODE_SCREEN_NAME.deload}', 'title={MODE_SCREEN_NAME.return}', 'title="왜 이 운동이에요?"']],
-    ['src/app/workout.tsx', ['MODE_SCREEN_NAME[workout.mode],', '세트 끝 · ${workSetCount}세트 중', "stat('끝낸 세트'", "stat('들어 올린 무게'", "['전체 보기', '하나씩 보기']", '지난번 {prefill.lastSets']],
+    ['src/app/workout.tsx', ['MODE_SCREEN_NAME[workout.mode],', '세트 끝 · ${workSetCount}세트 중', "stat('끝낸 세트'", "stat('들어 올린 무게'", "const viewLabel = focus ? '전체 보기' : '하나씩 보기'", '지난번 {prefill.lastSets']],
     ['src/app/(tabs)/analysis.tsx', ["['한 주 요약', '운동별', '몸무게', '메달']", "'가장 잘한 세트'", "'최대 무게(추정)'", 'title="볼 루틴"', 'title="볼 운동"']],
     ['src/app/(tabs)/settings.tsx', ["'끄면 지난 기록 무게·횟수를 그대로 채우고, 카드·홈·기록의 제안 문구를 숨겨요.'", "'오랜만이라 가볍게 추천'"]],
     ['src/home/WeekDots.tsx', ['근력 {strengthCount}번 · 유산소까지 {total}번']],
