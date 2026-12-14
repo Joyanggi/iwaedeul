@@ -2921,7 +2921,7 @@ build99(`784cdc7`): 통증 줄 중복이 사라진 것을 확인했다. 지적 1
 
 | 파일 | 점수 | 죽음 / 시간 초과 / 생존 |
 |---|---|---|
-| `src/core/level.ts` | 100% | 149 / 6 / 0 (리뷰 반영 전 커밋 `9190f4f` 기준 — `a547fdb`는 `oldNumber` 조건을 줄였고 같은 테스트가 잡는다) |
+| `src/core/level.ts` | 100% | 143 / 6 / 0 (리뷰 반영 `a547fdb` 뒤 다시 돌림. 반영 전 `9190f4f`는 149 / 6 / 0 — `oldNumber` 조건이 줄어 변이가 6개 줄었다) |
 
 ### `/code-review high` (main 판본 REVIEW.md) — Important 0 · Nit 4
 
