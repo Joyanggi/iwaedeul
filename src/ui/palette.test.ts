@@ -126,6 +126,10 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
   it('막대·점·고리 채움(모든 fill) vs 막대 바탕 bgSurface ≥ 2.5', () => {
     expect(all.filter(([, r]) => ratio(solid(r.fill), card(c.bgSurface)) < 2.5).map(([n]) => n)).toEqual([])
   })
+  // 역할 fill은 위에서 잰다. 곧 받을 메달 막대는 리본 색이라(Medal.tsx ribbonColor) 역할 밖의 고정 색 ribbon.prs만 따로
+  it('메달 리본 고정 색(ribbon.prs) 막대 채움 vs bgSurface ≥ 2.5', () => {
+    expect(ratio(solid(c.ribbon.prs), card(c.bgSurface))).toBeGreaterThanOrEqual(2.5)
+  })
   it('chart.past = accent.fill을 bgCard 위에 42% 섞은 값', () => {
     const a = solid(c.accent.fill)
     const b = solid(c.bgCard)

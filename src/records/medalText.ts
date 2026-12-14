@@ -33,10 +33,10 @@ export function medalLabel(a: Pick<Achievement, 'kind' | 'muscle' | 'value'>, ti
     : `${title}, 아직 못 받음, ${tierText(a.kind, tier - a.value, true)} 남음`
 }
 
-/** "{다음 단계 조건}까지 {남은 양}" — 부위는 줄 제목이 부위라 단계만 */
-export function nextText(a: Achievement) {
-  return a.next === null ? '모든 단계를 받았어요'
-    : `${a.kind === 'muscle' ? tierText(a.kind, a.next) : achievementLabel(a, a.next)}까지 ${tierText(a.kind, a.next - a.value, true)}`
+/** "{다음 단계 조건}까지 {남은 양}" — 부위는 줄 제목이 부위라 단계만. 상세에서 고른 잠긴 단계면 그 단계까지(막대와 같은 목표) */
+export function nextText(a: Achievement, tier: number | null = a.next) {
+  return tier === null ? '모든 단계를 받았어요'
+    : `${a.kind === 'muscle' ? tierText(a.kind, tier) : achievementLabel(a, tier)}까지 ${tierText(a.kind, tier - a.value, true)}`
 }
 
 /** "2주 남았어요" — 곧 받을 메달 줄(남은 양은 올림) */

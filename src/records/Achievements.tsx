@@ -25,13 +25,13 @@ const MEANING: Partial<Record<Achievement['kind'], string>> = {
   cardio: '유산소 시간은 마친 유산소 운동의 시간을 모두 더한 값이에요.',
   diet: '식단 기록한 날은 음식이나 끼니를 하나라도 적은 날이에요.',
 }
-/** 칸 셋이 한 줄(시안) */
+/** 칸 셋이 한 줄(시안) — 33.33%라 Panel의 gap을 가로에서 빼야(columnGap: 0) 셋이 들어간다 */
 const COLUMN = '33.33%'
 
 type Chosen = { a: Achievement; tier: number }
 
 /**
- * 메달 한 칸 = 버튼 하나: 메달 + 이름 + 조건(이름과 같으면 생략) + 받은 날·등급("11월 28일 · 동"). 잠금은 셋째 줄 대신 진행 막대.
+ * 메달 한 칸 = 버튼 하나: 메달 + 이름 + 조건(이름과 같으면 생략) + 받은 날·등급("11월 28일 · 동", 시안처럼 accent). 잠금은 셋째 줄 대신 진행 막대 + 남은 양.
  * width를 주지 않으면 글자 폭만큼(부위 줄의 진열)
  */
 function Cell({ a, tier, date, onPress, width }: { a: Achievement; tier: number; date: string | null; onPress: () => void; width?: typeof COLUMN }) {
@@ -48,7 +48,11 @@ function Cell({ a, tier, date, onPress, width }: { a: Achievement; tier: number;
     {condition !== name && <Text variant="caption" tone="secondary" numeric style={{ textAlign: 'center' }}>{condition}</Text>}
     {earned
       ? <Text variant="caption" tone="accent" strong numeric style={{ textAlign: 'center' }}>{earnedText(a.kind, tier, date)}</Text>
-      : <View style={{ alignSelf: 'stretch', paddingHorizontal: t.space[3], paddingTop: t.space[1] }}><ProgressBar value={a.value / tier} thin /></View>}
+      // 막대는 같은 값을 글자로 같이 둔다(UI-STANDARD 막대 하한 2.5) — 곧 받을 메달 칸과 같은 "2주 남았어요"
+      : <>
+        <View style={{ alignSelf: 'stretch', paddingHorizontal: t.space[3], paddingTop: t.space[1] }}><ProgressBar value={a.value / tier} thin /></View>
+        <Text variant="caption" tone="secondary" numeric style={{ textAlign: 'center' }}>{remainText(a)}</Text>
+      </>}
   </Pressable>
 }
 
@@ -95,8 +99,8 @@ function Detail({ pick, close }: { pick: Chosen; close: () => void }) {
       {got && <Text tone="secondary" numeric>{calendarDayLabel(got.date)}에 받았어요</Text>}
     </View>
     {!got && <View style={{ gap: t.space[2] }}>
-      <ProgressBar value={a.value / tier} label={nextText(a)} />
-      <Text tone="secondary" numeric>{nextText(a)}</Text>
+      <ProgressBar value={a.value / tier} label={nextText(a, tier)} />
+      <Text tone="secondary" numeric>{nextText(a, tier)}</Text>
     </View>}
     <View style={{ gap: t.space[2] }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.space[2] }}>
@@ -141,14 +145,14 @@ export function Achievements({ tables }: { tables: Tables }) {
       <Flame size={t.type.title2} />
       <Text style={{ flex: 1 }}><Text strong numeric>{streak}</Text><Text tone="secondary"> · 꾸준함이 쌓이고 있어요</Text></Text>
     </Panel></Section>}
-    {upcoming.length > 0 && <Section title="곧 받을 메달"><Panel style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+    {upcoming.length > 0 && <Section title="곧 받을 메달"><Panel style={{ flexDirection: 'row', alignItems: 'flex-start', columnGap: 0 }}>
       {upcoming.map((a) => <Upcoming key={`${a.kind}${a.muscle ?? ''}`} a={a} open={setPick} />)}
     </Panel></Section>}
     {GROUPS.map((group) => {
       const inGroup = list.filter((a) => MEDAL_GROUP[a.kind] === group)
       const count = inGroup.reduce((n, a) => n + a.earned.length, 0)
       return <Section key={group} title={GROUP_TITLE[group]} trailing={<Text variant="footnote" tone="secondary" numeric>받은 메달 {count}개</Text>}>
-        <Panel style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', rowGap: t.space[3] }}>
+        <Panel style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 0, rowGap: t.space[3] }}>
           {inGroup.filter((a) => a.kind !== 'muscle').map((a) => {
             const { tier, date } = representative(a)
             return <Cell key={a.kind} a={a} tier={tier} date={date} width={COLUMN} onPress={() => setPick({ a, tier })} />

@@ -47,6 +47,14 @@ describe('진열장 (v2.8 GR4)', () => {
     expect(nextText(a)).toBe('모든 단계를 받았어요')
     expect(shelfRest(a)).toBe(0)
   })
+
+  it('상세에서 고른 잠긴 단계는 그 단계까지 남은 양을 말한다(막대 a.value / tier와 같은 목표)', () => {
+    const sessions = Array.from({ length: 35 }, (_, i) => completedSession({ dayId: 'd1', date: addDays('2026-01-01', i), onlyExercises: ['incline-chest-press'] }))
+    const a = achievements(sessions, CATALOG, addDays('2026-01-01', 34), never, NO_DIET).find((x) => x.kind === 'workouts')!
+    expect(a.next).toBe(50)
+    expect(nextText(a)).toBe('운동 50번까지 15번')
+    expect(nextText(a, 300)).toBe('운동 300번까지 265번')
+  })
 })
 
 describe('완료 보고 새 메달 (v2.8 GR4)', () => {
@@ -153,6 +161,12 @@ describe('메달 그림·진열장 소스 (PLAN v2.9 DS11)', () => {
     expect(shelf).toMatch(/trailing=\{<Text[^>]*>받은 메달 \{count\}개<\/Text>\}/)
     expect(shelf).toMatch(/achievementTiers\(a\.kind\)\.map\(\(step\)/)
     expect(shelf).toMatch(/<ProgressBar value=\{a\.value \/ tier\} color=\{ribbonColor\(t\.colors, a\.kind, a\.muscle\)\}/)
+    // 33.33% 칸 셋 + Panel gap 12는 100%를 넘는다 — 칸을 까는 Panel 둘 다 가로 gap 0
+    expect(shelf.match(/<Panel style=\{\{ flexDirection: 'row'[^}]*columnGap: 0/g)).toHaveLength(2)
+    // 상세 막대(a.value / tier)와 글자가 같은 단계를 말한다
+    expect(shelf.match(/nextText\(a, tier\)/g)).toHaveLength(2)
+    // 잠금 칸의 막대도 같은 값을 글자로("2주 남았어요")
+    expect(shelf.match(/\{remainText\(a\)\}/g)).toHaveLength(2)
   })
   it('진열장: 주 연속 줄 → 곧 받을 메달 → 묶음 넷(꾸준함·힘·몸·식단), 새 전체 조회 없이 tables에서', () => {
     expect(shelf.indexOf('{streak &&')).toBeLessThan(shelf.indexOf('title="곧 받을 메달"'))
