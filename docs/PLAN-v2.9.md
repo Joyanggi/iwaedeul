@@ -1461,3 +1461,296 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 - 결함 복원: `PartIcon.tsx`에 `t.colors.chartPart`를 다시 넣거나 `history.tsx`의 `parts.map(… <Dot`을 되살려 검사가 빨갛게 되는지 한 번 보고 `cp` 백업으로 되돌린다.
 - 화면 검증 더하기(라이트·다크): 기록 달력 — 근력만·유산소만·둘 다·식단만·운동 + 식단·고른 날·오늘 테두리 칸(채운 점 하나 + 빈 점 하나까지). 운동 중 — 진행 막대 한 색, 유산소 카드의 기호·칩, 종목 목록 시트의 고리·칩. 오늘 hero 칩(점 없음). 분석 › 부위 균형 막대·칩은 지금 색 그대로.
 - 실기기: 다크에서 유산소 기호가 회색 칸 위에서 읽히는가, 라이트에서 부위 빨강이 몸 위에서 또렷한가.
+
+## 23. #149 가볍게 하는 날 시트 · #150 플랜 찾기 · #152 Wanted Sans — 시안과 설계 (2026-12-15)
+
+작성 2026-12-15, Claude Opus 5.5(설계자). 근거: 이슈 #149·#150·#152, 지휘자 `task_a256e48fdac0`. 기준 `main` `f0f27de`(#141 머지 뒤).
+작업 ID **LS1**(#149), **PF1~PF4**(#150), **WS1~WS3**(#152). 시안 그림은 23.8, 고를 것은 **23.9 — 사람이 고르기 전에는 구현을 시작하지 않는다.**
+이 절은 안마다 구현 방법을 적고, 설계자 추천 안(★)은 구현자가 바로 시작할 수 있게 자세히 적는다.
+
+**지키는 것.** 저장 구조·백업 형식·`APP_ID`, 과거 판정(볼륨·e1RM·디로드·회복), 세션을 만드는 세트 수(`adjustedSetCount`·`DELOAD_SET_PCT`)는 그대로다. 새로 저장하는 것은 없다.
+"분"은 저장하지 않는 어림이라(세션·루틴 어디에도 없다) PF4로 숫자가 바뀌어도 과거 기록은 바뀌지 않는다. 그림은 레포에 있는 것(근육 지도 층·`PartIcon`·번쩍이·SF Symbols)만 쓴다 — 새 그림 없음.
+글꼴 파일은 시안을 찍을 때 임시 폴더에서만 읽었고 레포에 넣지 않았다(WS1이 넣는다).
+
+### 23.1 #149 가볍게 하는 날 시트 (LS1)
+
+**진단.**
+
+| 무엇 | 코드 근거 |
+|---|---|
+| "가볍게 하기"가 여는 시트는 `PageSheet`(compact 아님) = iOS `pageSheet` — 화면 거의 전체 높이에 Day 이름 한 줄·설명 한 줄뿐이라 가운데가 빈다 | `src/app/(tabs)/index.tsx:307-316` |
+| 시트는 Day 수와 상관없이 **오늘 Day 하나만** 보인다(다른 Day를 가볍게 하려면 "다른 Day"를 먼저 누른다). 그래서 지금 구조에서 시트 높이는 Day 수에 따라 바뀌지 않는다 | `index.tsx:297-298·307`, `model.card.dayId` |
+| 짧은 시트 부품이 이미 있다: `PageSheet compact`(투명 `Modal` + 어두운 막 + 아래 카드, 내용 높이) — ⓘ 시트(`HelpSheet`)·휴식 시간 시트가 쓴다 | `src/ui/PageSheet.tsx:10-21`, `src/ui/HelpSheet.tsx:14` |
+| 시트가 "가볍게"가 얼마인지 숫자로 말하지 않는다. 같은 계산이 이미 있다: `dayPlanSummary(day, DELOAD_SET_PCT)` — 세션을 만들 때와 같은 `adjustedSetCount` | `src/core/setPlan.ts:41-45·59` |
+
+**iOS에서 되는 모양(확인한 것).** ① RN `Modal` `presentationStyle="formSheet"`는 아이폰에서 `pageSheet`와 같은 높이라 **뺐다**. ② RN `Modal`에는 detent(높이 단계)가 없다. ③ expo-router 58.0.33 + react-native-screens 4.30.1의 native-stack `presentation: 'formSheet'` + `sheetAllowedDetents: 'fitToContents'` + `sheetGrabberVisible`은 내용 높이 시트·손잡이·끌어 닫기를 준다 — 단 **경로(route)여야** 한다. ④ `PageSheet compact`는 지금도 쓰는 모양이다.
+
+**안.**
+
+| 안 | 모양 | 장점 | 단점 |
+|---|---|---|---|
+| 지금 | `PageSheet` 전체 높이 | — | 가운데가 텅 빈다 |
+| **A ★** | `PageSheet compact` — Day 이름 · 오늘 세트·분 한 줄 · 설명 + ⓘ · 큰 버튼 | 바꾸는 줄이 적다(`compact` + 숫자 한 줄). ⓘ 시트·휴식 시간 시트와 같은 모양 | 손잡이·끌어 닫기가 없다(바깥을 누르거나 ×) |
+| B | 경로 `formSheet` `fitToContents` + 손잡이. Day가 둘 이상이면 "어느 Day를 가볍게 할까요?" 고르기 줄(라디오) | iOS 시트 그대로, 다른 Day를 바로 가볍게 | 시트를 경로로 옮기고 시작 흐름(`begin`)을 나눠야 해 가장 크다. 그 위에 ⓘ 시트(`Modal`)를 띄우는 것은 실기기로 먼저 봐야 한다 |
+| C | 시트 없음 — 누르면 오늘 카드가 "가볍게 하는 날"로 바뀌고 큰 버튼이 "가벼운 운동 시작", 옆 버튼이 "평소대로 하기" | 한 번 덜 누른다 | 잘못 눌렀을 때 바뀐 것이 칩·버튼 글뿐이라 놓치기 쉽다 |
+
+**A ★ 구현.**
+
+| 자리 | 지금 | 바뀐 뒤 | 부품 |
+|---|---|---|---|
+| 시트 | `<PageSheet title={MODE_SCREEN_NAME.deload} …>` | `<PageSheet compact title={MODE_SCREEN_NAME.deload} …>` — 제목·`close`·`footer`(큰 버튼 "가벼운 운동 시작")는 그대로 | `PageSheet` |
+| 본문 | `Section` > `Panel` > Day 이름(`title2`) + 설명 + ⓘ | `Section`·`Panel`을 벗기고(compact 시트는 카드 면 위다 — `HelpSheet`와 같다) ① Day 이름 `title2` ② **숫자 한 줄**: `<Text strong numeric>{n}세트 · 약 {m}분</Text>` + 옆에 `footnote` `secondary` "평소 {N}세트" ③ 설명 + `HelpButton topic="lighter"`는 지금 문장 그대로 | `Text`·`HelpButton` |
+| 숫자 | — | `day = routine.days.find((d) => d.id === model.card.dayId)` — `begin(true)`가 시작하는 그 Day(R9). `{n, m} = dayPlanSummary(day, DELOAD_SET_PCT)`, `N = dayPlanSummary(day, 0).sets`. 화면에서 부른다(`homeModel`에 칸을 더하지 않는다 — WK0 골든이 그대로다). 유산소만 있는 Day(`n === 0`)는 숫자 줄을 숨긴다 | `dayPlanSummary` |
+
+- **시안과 다른 곳**: 시안의 "오늘" 파랑 배지는 뺀다(원칙 3 — 파랑은 누를 것·지금 여기). 시안의 줄인 설명 "평소 무게로 세트를 절반만 해요."는 쓰지 않는다 — 세트가 홀수면 `adjustedSetCount`가 반올림해 "절반만"이 틀린다. 지금 문장("평소 중량으로 세트 수를 절반 정도로 줄여요.")을 둔다.
+- B를 고르면: `src/app/lighter.tsx` 경로(`Stack.Screen name="lighter"` `presentation: 'formSheet'`, `sheetAllowedDetents: 'fitToContents'`, `sheetGrabberVisible: true`), Day 고르기는 `ListRow radio`(기본 = `model.card.dayId`, Day 하나면 줄 없음), 시작은 `startWorkout(…, 고른 dayId, true, applyReturn)` 뒤 `router.replace('/workout')`. `index.tsx`의 `begin`에 있는 열린 세션 확인을 같이 옮긴다. **먼저 실기기 시험 하나**: formSheet 위에서 `HelpButton` → `HelpSheet`가 뜨고 닫히는가. 안 되면 ⓘ를 빼고 설명 문장만 둔다.
+- C를 고르면: `index.tsx`에 `lighter` 상태(Day를 바꾸거나 화면을 떠나면 끈다), 켜지면 hero 칩 줄에 `Badge icon="lighter" label="가볍게 하는 날"` + `HelpButton topic="lighter" inline`, hero 숫자 줄은 `dayPlanSummary(day, DELOAD_SET_PCT)`, 큰 버튼 "가벼운 운동 시작" → `begin(true)`, 옆 버튼 "평소대로 하기" → 끈다. 시트(`sheet === 'deload'`)는 지운다.
+
+**검증(LS1).**
+- `scripts/app-scans.test.mjs:671` 줄(`'title={MODE_SCREEN_NAME.deload}'`)은 A에서 그대로 통과한다. 더하는 줄: "가볍게 하는 날 시트는 `PageSheet compact`이고 숫자는 `dayPlanSummary(…, DELOAD_SET_PCT)`에서 온다"(A). B·C는 671 줄을 그 안에 맞게 고친다.
+- 결함 복원: `compact`를 지우거나 숫자를 `DELOAD_SET_PCT` 대신 `0`으로 바꿔 검사가 빨갛게 되는지 보고 `cp` 백업으로 되돌린다.
+- 화면 검증(라이트·다크): Day 1개 루틴·Day 3개 루틴, 유산소만 있는 Day(숫자 줄 없음), 글자 최대(시트가 화면을 넘으면 본문이 스크롤되고 큰 버튼이 보이는가), ⓘ → 도움말 시트 → 닫기 → 가볍게 시트가 남아 있는가, 바깥 누르기·×로 닫기, 동작 줄이기(페이드 없음).
+- 실기기: 위 + "가벼운 운동 시작" 뒤 운동 화면의 세트 수가 시트 숫자와 같은가(R7·R9).
+
+### 23.2 #150 플랜 찾기 (PF1 목록 · PF2 결과 · PF3 질문과 말 · PF4 시간 어림)
+
+**진단.**
+
+| 무엇 | 코드 근거 |
+|---|---|
+| 목록은 한 카드 안 줄마다 이름 · 장소와 Day 이름 · 설명 문장 · "약 N분" — 글자만 쌓인다 | `src/app/plans.tsx:72-84` |
+| 결과는 제목 카드 → 바꾸기(Segmented 셋) → 이유 문장 → Day마다 종목 줄(휴식 초·메모) → 질문 세 문단 → 시작 버튼. **시작 버튼은 끝까지 내려야 보인다** | `plans.tsx:86-132` |
+| 질문 셋은 세 문단으로 늘 펼쳐져 목록·결과 둘 다에 있다 | `src/onboarding/PlanFaq.tsx:14`, `plans.tsx:83·125` |
+| **시간 어림에 워밍업이 없다**: 준비 5분 + 종목마다 (넘어가기 60초 + 세트 × 40초 + (세트 − 1) × 쉬는 시간). 5×5(무거운 3×5)가 "약 30분"으로 나온다 | `src/core/plans.ts:233-241` |
+| 같은 식을 세 곳이 쓴다: 플랜을 "N분 안"으로 맞추는 루프, Day별 분, 오늘 hero "약 N분" | `plans.ts:296·305`, `src/core/setPlan.ts:44` |
+| **목록 칩과 결과가 다르다(지금 있는 버그)**: 칩은 지금 답(기본 근비대)으로 `buildPlan`을 부르는데, 5×5를 누르면 목표를 근력으로 바꿔(`set({ …goal: 'strength' })`) 결과가 다른 값이다 — 칩 "약 30분", 결과 "약 35분" | `plans.tsx:28-30·75-80` |
+
+**안 — 목록(PF1).**
+
+| 안 | 모양 | 장점 | 단점 |
+|---|---|---|---|
+| 지금 | 글 목록 | — | 훑기 어렵다(첫 화면 4개 반) |
+| A | 줄 그대로, 앞에 장소 아이콘 칸, 설명 한 줄, 칩 "n가지 날 · 약 N분"(아이콘) | 바꾸는 부품이 적다 | 여전히 목록 느낌 |
+| **B ★** | 플랜마다 카드: 이름 + 한 줄 + **Day 그림 띠**(Day마다 몸 앞·뒤, 목표 근육 빨강) + 칩 셋. 맨 위 번쩍이 말풍선이 질문 길을 연다 | 나누는 방식이 한눈에 보인다 | 길다(첫 화면 2개 반), 그림 부품 하나를 새로 내보낸다 |
+| C | 장소를 먼저 고르고(Segmented) 그 장소 플랜만 B 카드로 | 한 번에 2~4개 | 한 번 더 누른다, 다른 장소를 보려면 칸을 바꾼다 |
+
+**안 — 결과(PF2).** **A ★** 지금 순서 그대로 + 이유를 아이콘 줄로 + Day 머리에 몸 그림과 "약 N분 · n가지 운동" + 휴식 "쉬기 2분" + **"이 플랜으로 시작"을 아래 고정 큰 버튼**(`Screen footer`) + "답 바꾸기·다른 플랜 보기"는 글자 버튼. / B hero(플랜 이름·Day 그림 띠·칩 셋) + 바꾸기 한 줄(누르면 지금 Segmented 셋을 짧은 시트로) + 종목 줄은 "2×8~12"만 + 질문은 접기 + 아래 고정 큰 버튼. B는 첫 사용자가 목표를 바꾸는 길이 한 단계 숨는다.
+
+**안 — 질문(PF3).** **A ★** 질문만 `ListRow`(앞 `info` 아이콘, 끝 화살표), 누르면 `HelpSheet`(compact)에 답 — 앱의 "~가 뭔가요?"와 같은 조작. / B `Collapsible`로 그 자리에서 펼친다 — UI-STANDARD 1-5("접기는 가끔 쓰는 기록 도구에만")를 고쳐야 한다.
+
+**줄인 말(PF3, 고를 것 5).** 질문 세 줄은 그대로다(`app-scans:718`이 잠근 글).
+
+| 자리 | 지금 | 줄인 말 |
+|---|---|---|
+| 목록 위 안내 | 설문 없이 바로 고를 수 있어요. 목표와 경험은 다음 화면에서 바꿔요. | 골라 보고, 목표는 다음 화면에서 바꿔요. |
+| 플랜 한 줄(새 칸 `short`, `why`는 결과 이유에 그대로) | `why` 문장 | 전신 A/B "매번 전신, 자세를 빨리 익혀요" · 상체·하체 분할 "상체·하체 번갈아, 부위마다 주 2번" · 밀기·당기기·하체 "밀기 · 당기기 · 하체를 하루씩" · 5×5 "큰 바벨 3개를 무겁게, 조금씩 올려요" · 덤벨 전신 "덤벨 한 쌍으로 전신" · 덤벨 상·하체 "덤벨로 상체·하체 번갈아" · 맨몸 전신 "기구 없이 큰 근육부터" · 맨몸 A/B/C "기구 없이, 세 가지 날을 돌려요" |
+| 답 "못 지킨 날이 있어도 돼요" | 그럼요. 오늘 탭은 요일이 아니라 마지막으로 한 운동 다음 순서를 골라 줘요. 오래 쉬었다 오면 첫 운동을 가볍게 하자고 권해요. | 그럼요. 요일이 아니라 지난번 다음 순서로 골라 줘요. 오래 쉬었으면 가볍게 시작하자고 해요. |
+| 답 "플랜과 루틴은 뭐가 달라요" | 플랜은 질문에 맞춰 짜 둔 시작 구성이에요. 시작하면 내 루틴이 되고, 그 뒤에는 루틴 화면에서 종목과 세트를 마음대로 고칠 수 있어요. | 플랜은 시작용 구성이에요. 시작하면 내 루틴이 되고, 루틴 화면에서 마음대로 고쳐요. |
+| 답 "무게는 어떻게 정해요" | 첫 무게는 비워 두고 시작해요. 가볍게 해 보며 맞추면 다음부터 지난 기록 무게를 채워 주고, 목표 횟수를 다 채우면 오늘 탭이 올릴 무게를 제안해요. | 첫 무게는 비워 두고 가볍게 맞춰요. 다음부터 지난 무게를 채우고, 다 채우면 올릴 무게를 알려 줘요. |
+
+이유 문장(`buildPlan().reasons`)은 줄이지 않는다 — `plans.test`가 문장으로 잠그고 있고, 조심할 곳·시간 맞추기 이유가 정확해야 한다. 시안의 줄인 이유 셋은 모양 예시다.
+
+**PF1 B ★ 구현.**
+
+| 자리 | 바뀐 뒤 | 부품 |
+|---|---|---|
+| 맨 위 | `Bubble`(번쩍이) — 굵게 "뭘 고를지 모르겠으면" + "질문 6개에 답하면 맞는 플랜을 골라 줘요." + `Button size="small" variant="secondary" title="질문에 답하기"`(지금 맨 아래 "질문에 답하고 찾기"를 옮긴다 — 화면에 같은 길 둘을 두지 않는다) | `Bubble`·`Button` |
+| 플랜 카드 | `Section` > `Panel`(누르면 지금 `onPress` 그대로): 이름 `title3` + `short` `subhead secondary` + 끝 화살표 / Day 그림 띠 / 칩 셋 `Badge` — 장소(`strength`·**`home` 새 SF Symbol `house`**·`figure`) "헬스장"·"집 · 덤벨"·"맨몸", `calendar` "n가지 날", `timer` "약 N분" | `Section`·`Panel`·`Badge icon` |
+| Day 그림 띠 | Day마다 몸 앞·뒤(높이 70) + 아래 `caption` Day 이름. 목표 근육 = 그 Day 줄의 `muscle`, 색 `recovery[2]` 한 색(22.7 MM4 — 운동 카드 그림과 같은 규칙), 몸 `muscleBase`, 칸 바탕 없음 | **새로 내보내기**: `MuscleMap.tsx`의 `FigurePair`·`Figure`를 크기를 받게 해 `DayBodyPair({ muscles, height, label })`로 내보낸다. 단계는 `regionLevels(muscles.map((m) => ({ muscle: m, level: 2 })))` |
+| 칩 "약 N분" | — | **PF4의 칩 버그 고침과 함께**: `browseAnswers(template, answers)`(= `onPress`가 `set`하는 값)를 한 곳에 두고 칩·누르기가 같이 쓴다 |
+| 질문 | PF3 A ★ — `ListRow`(`info`) 셋 → `HelpSheet` | `ListRow`·`HelpSheet` |
+| 보이스오버 | 카드는 한 덩어리: "전신 A/B, 매번 전신, 자세를 빨리 익혀요, 전신 A: 하체·가슴·등, 전신 B: …, 헬스장, 2가지 날, 약 45분" | — |
+
+**PF2 A ★ 구현.**
+
+| 자리 | 바뀐 뒤 | 부품 |
+|---|---|---|
+| 시작 버튼 | `Screen footer={<Button size="large" icon="play" title="이 플랜으로 시작" …/>}` — `workout.tsx`의 완료 버튼(#145)과 같은 아래 고정. "답 바꾸기·다른 플랜 보기"는 본문 맨 끝 `variant="plain"` 두 개 | `Screen footer` |
+| 이유 | `reasons`를 줄마다 앞 아이콘 + 글. `buildPlan().reasons`를 `{ kind, text }[]`로 바꾼다 — kind `plan`(`calendar`)·`note`(`info`)·`goal`(`target`)·`sets`(`strength`)·`time`(`timer`)·`caution`(`swap`). 글은 지금 문장 그대로. **시안과 다른 곳**: 시안은 목표 줄에 `timer`를 그렸다 — `target`이 맞다 | `Icon`·`Text` |
+| Day 머리 | `DayBodyPair`(높이 60) + `title3` Day 이름 + `subhead secondary` "약 N분 · n가지 운동"(`Section` 제목 "Day · 약 N분"을 대신한다) | `DayBodyPair` |
+| 종목 줄 | `description` "휴식 120초" → "쉬기 2분"(120초 이상이고 60의 배수면 분, 아니면 초 — 이유 문장 `rest`와 같은 규칙) + 메모. 값 "2세트 · 8~12회" 그대로 | `ListRow` |
+| 질문 | PF3 A ★ | — |
+
+**PF4 — 시간 어림에 워밍업 세트를 센다.**
+
+규칙: 지금 식 + **쉬는 시간이 2분 이상인 줄**(이 앱에서 무거운 다관절 줄 — 처방표가 큰 동작에만 120·180초를 준다)마다 워밍업 세트 — **`repMax` 6 이하(무겁게)면 2세트, 그 밖은 1세트**, 한 세트 = 40초 + 쉬기 60초. 유산소 줄·쉬는 시간 120초 미만 줄은 그대로.
+
+```ts
+/** 워밍업 세트 수 — PLAN v2.9 23.2 PF4 근거 표. 쉬는 시간 2분 이상인 줄만 */
+export function warmupSets(line: Pick<PlanLine, 'restSec' | 'repMax' | 'cardio'>): number {
+  if (line.cardio || line.restSec < 120) return 0
+  return line.repMax <= 6 ? 2 : 1
+}
+// estimateDayMinutes: seconds += 60 + sets × 40 + (sets − 1) × restSec + warmupSets(line) × (40 + 60)
+```
+
+`Pick`에 `repMax`가 더해진다 — 부르는 곳 셋(`buildPlan` 줄·`dayPlanSummary`의 `RoutineExercise`)은 이미 `repMax`가 있다. 시안 계산은 `docs/screenshots/v2.9/mock-149-150-152/minutes.ts`(`npx tsx`로 돌린다).
+
+| 값 | 근거 | 세기 |
+|---|---|---|
+| 무거운 다관절은 세트 사이 2~3분 쉰다 → "쉬는 시간 ≥ 120초"를 무거운 줄의 표지로 쓴다 | ACSM Position Stand 2009(Ratamess 외, MSSE 41(3):687–708) — 무거운 핵심 동작은 적어도 2~3분 | 있음(지침) |
+| 무거운 세트(6회 이하) 앞 워밍업 **2세트** | NSCA 1RM 측정 절차(가볍게 5~10회 → 1분 → 3~5회 → 2분 → …; Haff·Triplett 편 *Essentials of Strength Training and Conditioning* — 원문은 못 보고 미 국방부 HPRC 요약으로 확인). Ribeiro B 외 2020(IJERPH 17(18):6882, PMID 32971729): 40%·80% 두 세트 점진 워밍업 | 있음(측정 절차·소규모 실험) |
+| 중간 무게(8~12회) 앞 워밍업 **1세트** | Ribeiro AS 외 2014(Percept Mot Skills 119(1):133–145): 중간 무게에서는 특정 워밍업이 수행을 바꾸지 않았다 — 0세트도 말이 된다. 1세트는 헬스장 관례 | **약함**(관례) |
+| 워밍업 한 세트 40초 | 본 세트 어림(지금 식의 40초)을 그대로 쓴다 | **근거 없음**(관찰값) |
+| 워밍업 뒤 쉬기 60초 | NSCA 절차의 첫 쉬기 1분. 두 번째(2분)보다 짧게 잡아 아래쪽 어림 | 일부 |
+| 준비 5분·넘어가기 60초 | 지금 값 그대로 — 이번에 근거를 찾지 않았다 | **근거 없음** |
+| 다른 출처 | Enes 외 프리프린트는 워밍업 세트 수가 분명하지 않아 쓰지 않았다 | — |
+
+플랜별 값(`minutes.ts` 출력, 분):
+
+| 플랜 | Day별 지금 | Day별 제안 | 목록 칩(기본 답 "처음") 지금 → 제안 | 1년 이상 · 60분: 지금 → 제안(60분에 맞추려 뺀 종목) |
+|---|---|---|---|---|
+| 전신 A/B | 30 · 38 | 36 · 44 | 40 → 45 | 55 → 55 (2 → 4) |
+| 상체·하체 분할 | 34 · 29 · 34 · 29 | 41 · 32 · 41 · 34 | 35 → 40 | 55 → 55 (2 → 4) |
+| 밀기·당기기·하체 | 26 · 26 · 29 | 31 · 31 · 34 | 30 → 35 | 50 → 55 (0 → 0) |
+| 5×5 스트렝스(누른 뒤 = 목표 근력) | 35 · 28 | 45 · 38 | 30 → 45 (칩 버그 고친 값) | 60 → 60 (0 → 1, 스쿼트 5×5 → 4×5) · (나)면 65 · 55 |
+| 덤벨 전신 | 30 · 29 | 36 · 34 | 30 → 35 | 55 → 55 (0 → 1) |
+| 덤벨 상·하체 | 33 · 25 | 38 · 30 | 35 → 40 | 60 → 55 (0 → 1) |
+| 맨몸 전신 | 23 · 24 | 23 · 24 | 25 → 25 | 45 → 45 |
+| 맨몸 전신 A/B/C | 23 · 24 · 23 | 23 · 24 · 23 | 25 → 25 | 45 → 45 |
+
+- **PF4 안**: ① ★ 표시 + 맞추기 — 한 식을 세 곳이 다 쓴다(지금 구조 그대로, 바꾸는 곳은 식 하나). 1년 이상 60분은 작은 동작이 더 빠진다(위 표 마지막 칸). ② 표시만 — 맞추기 루프는 옛 식(`estimateDayMinutes(lines, { warmup: false })`), 화면은 새 식. 빠지는 종목은 그대로지만 "60분"을 고르고 "약 70분"(5×5 1년 이상)을 보게 된다. 지금 — 바꾸지 않는다.
+- **5×5 세트(①일 때)**: (가) 깎음 — 지금 루프 그대로, 1년 이상 60분이면 스쿼트가 5×5 → 4×5. (나) ★ 안 깎음 — 세트 줄이기 루프에서 `templateId === 'strength-5x5' && kind === 'compound'`를 건너뛴다(이름이 5×5다, `lineFor` 주석과 같은 뜻). 그래도 넘으면 이유 한 줄 "5×5는 세트를 줄이지 않아 {minutes}분을 조금 넘어요."(kind `time`)를 더한다.
+- **칩 버그 고침(어느 안이든)**: `browseAnswers(template, answers)`를 칩과 `onPress`가 같이 쓴다. `app-scans:722-723`의 문자열 두 줄을 새 모양에 맞춘다.
+- **오늘 hero "약 N분"도 같이 바뀐다**(①·②). 쉬는 시간 2분 이상 종목이 있는 루틴은 몇 분 늘어난다. 세트 수·시작되는 세션은 그대로다(R7).
+
+**검증(PF).**
+- 테스트(`src/core`): `warmupSets` 경계(쉬기 119 → 0, 120·repMax 6 → 2, 120·repMax 7 → 1, 유산소 → 0). `estimateDayMinutes` 성질(fast-check — 레포의 기존 성질 테스트 방식): 새 값 ≥ 옛 식 값, 쉬기 120 미만 줄만 있으면 옛 식과 같다, 세트 수에 단조 증가, 유산소 줄은 분만 더한다. 5×5 (나): 1년 이상·60분에서 5×5 줄 세트가 5 그대로. 칩 = 누른 뒤 결과 분(8 플랜 × 기본 답).
+- 고칠 기대값: `src/core/dayPlanSummary.test.ts:51`(`{ exercises: 2, sets: 3, minutes: 30 }`), `src/home/homeModel.test.ts:397`(`{ exercises: 7, sets: 13, minutes: 32 }`), 더하는 손셈 테스트: 5×5 스트렝스 A(처음·근력) 45분을 줄마다 셈한 주석과 함께 — **기대값을 식을 다시 불러 만들지 않는다**. `plans.test.ts:44-51`(시간 맞추기)은 식을 다시 불러 비교해 그대로 통과한다. PF2로 `reasons`가 `{ kind, text }`가 되면 `plans.test.ts:49·59·60·77`의 문자열 비교를 `.text`로 고친다.
+- `app-scans`: 716(`<PlanFaq />` 두 번 — 질문 줄 모양이 바뀌어도 부품 이름을 지키면 그대로), 718(질문 셋 글 — 그대로), 722-723(칩 — 고친다). 더하는 줄: "결과 화면 시작 버튼은 `Screen footer`", "플랜 그림은 `DayBodyPair`이고 색은 `recovery[2]`(`chartPart` 없음, 22.7)".
+- 결함 복원: `warmupSets`의 `<= 6`을 `< 6`으로 바꿔 경계 테스트가, 칩을 다시 `answers`로 돌려 칩 = 결과 테스트가 빨갛게 되는지 보고 `cp` 백업으로 되돌린다.
+- 변이 테스트(`npm run mutation`, 바뀐 `src/core/plans.ts`·`setPlan.ts`): 살아남은 변이를 표로 적는다.
+- 화면 검증(라이트·다크): 목록 끝까지(8 카드), Day 4개(상체·하체 분할) 띠가 좁은 폭(375pt)에서 줄바꿈 없이 들어가는가(안 되면 그림 높이를 56으로), 글자 최대, 결과의 아래 고정 버튼이 마지막 질문 줄을 가리지 않는가, 질문 → 시트 → 닫기, 보이스오버(카드 한 덩어리, 그림은 읽지 않고 이름만).
+- 실기기: 목록 스크롤이 매끄러운가(근육 그림 20쌍 — 23.6 위험), 오늘 hero 분이 결과 화면 Day 분과 같은가.
+
+### 23.3 #152 Wanted Sans (WS1 파일 · WS2 적용 · WS3 문서)
+
+**진단.**
+
+| 무엇 | 코드 근거 |
+|---|---|
+| 글꼴 지정은 `Text` 한 곳 + 숫자 칸 하나: `rounded`일 때만 `fontFamily: 'ui-rounded'`(SF Pro Rounded), 나머지는 시스템(SF Pro + Apple SD 산돌고딕 Neo) | `src/ui/Text.tsx:20-21`, `src/ui/tokens.ts:180`, `src/ui/Fields.tsx:73` |
+| `display`·`largeTitle`은 기본이 둥근 글꼴인데 Day 이름·탭 제목처럼 **한글이 섞인다** — 한글은 산돌고딕으로 떨어진다(iOS 글꼴 대체는 시스템 목록을 탄다. RN은 글자마다 사용자 글꼴로 떨어뜨릴 수 없다) | `src/ui/tones.ts:49-50` |
+| `rounded`를 직접 쓰는 곳 10파일 | `Fields`·`StatTile`·`Text`·`Medal`·`Achievements`·`Charts`·`LevelArt`·`(tabs)/index`·`FinishReport`·`SetInputs` |
+| 앱이 쓰는 굵기는 400·600·700·800뿐 — `weight.medium`(500)은 쓰는 곳이 없다 | `tokens.ts:175`, `tones.ts:49-59` |
+| 입력 칸(`TextInput`)은 `TextField`·`Fields` 두 곳 | `src/ui/TextField.tsx:9`, `Fields.tsx:73` |
+| 시스템 부품: `NativeTabs`(라벨 `labelStyle`에 `fontFamily`를 받는다), `Segmented`(`fontStyle`·`activeFontStyle`), `Alert`·키보드·날짜 고르기(바꿀 수 없다). Stack 머리는 숨겨져 있다(`headerShown: false`, 제목은 `Screen`이 `Text`로 그린다) | `src/app/(tabs)/_layout.tsx:17`, `src/ui/Segmented.tsx`, `src/app/_layout.tsx:37-38` |
+
+**글꼴 파일(Wanted Sans v1.0.3, github.com/wanteddev/wanted-sans 릴리스 `WantedSans-1.0.3.zip`, SIL OFL 1.1).** 굵기 이름: OTF `WantedSans-Regular`(400)·`-SemiBold`(600)·`-Bold`(700)·`-ExtraBold`(800), 묶음 이름(typographic family) "Wanted Sans". 주의: 옛 묶음 이름(name ID 1)은 SemiBold·ExtraBold가 "Wanted Sans SemiBold"·"Wanted Sans ExtraBold"로 따로다. `WantedSansStd`는 **한글이 없다**(라틴 전용) — 쓸 수 없다. 글꼴 파일 안(name ID 0·13·14)에 저작권과 OFL 고지가 들어 있다.
+
+| 넣을 것 | 바이트 | gzip | 메모 |
+|---|---|---|---|
+| **OTF 4굵기 ★** | **5,389,100 (+5.4 MB)** | 3,783,128 | 굵기 400·600·700·800과 1:1, 한글 11,172자 |
+| TTF 4굵기 | 9,443,448 | 4,082,253 | OTF보다 크다 |
+| 가변 TTF 1개 | 4,669,352 | 1,877,324 | RN iOS가 굵기마다 이름을 찾는 방식이라 가변 축 연결을 실기기로 먼저 봐야 한다 |
+| OTF 4굵기 · KS X 1001 2,350자 | 1,411,392 | — | 음식·종목 이름의 드문 글자가 시스템 글꼴로 섞인다 |
+
+SHA-256(OTF, DEV-RECORD에 옮긴다): Regular `1944767d…2fd2fb`, SemiBold `b17b0a59…f65fc`, Bold `bf29dc54…a5c7`, ExtraBold `9289a057…bea1`.
+
+**안.**
+
+| 안 | 무엇 | 장점 | 단점 |
+|---|---|---|---|
+| 지금 | 시스템 글꼴 + 숫자·큰 제목 SF Rounded | 앱 크기 그대로 | 이슈가 바꾸자고 한 것 |
+| 1안 | Wanted Sans + **숫자만 SF Rounded**(`rounded`가 붙은 순수 숫자). `display`·`largeTitle`의 기본 둥근 글꼴은 끈다(한글이 섞여서) | 지금 둥근 숫자 느낌을 지킨다 | `rounded` 글에 한글이 한 자라도 섞이면 산돌고딕으로 떨어진다 — 숫자·한글을 글마다 떼고 검사로 지켜야 한다 |
+| **2안 ★** | **전부 Wanted Sans**, 숫자도 Wanted Sans 고정폭(tnum). `font.rounded`·`rounded`를 지운다 | 이슈의 사람 결정("한글·영문·숫자 모두")과 같다. 숫자 옆 한글("12주")이 어긋나지 않는다. 시안에서 잰 고정폭: 1111 = 0000 = 106.3, 1:11 = 0:00(700, 40px) | 둥근 숫자 느낌이 사라진다 |
+
+**WS1 — 파일과 연결(1안·2안 같다).**
+- `assets/fonts/WantedSans-{Regular,SemiBold,Bold,ExtraBold}.otf` + `assets/fonts/OFL.txt`(릴리스의 것 그대로). `gh release download v1.0.3 -R wanteddev/wanted-sans -p 'WantedSans-1.0.3.zip'` → `otf/`에서 넷. 해시를 위 값과 맞춘다.
+- `npx expo install expo-font`(지금 `expo`의 의존성으로 58.0.12가 이미 있다 — 직접 의존성으로 올린다). `app.config.ts` `plugins`에 `['expo-font', { fonts: [네 파일] }]`(iOS는 빌드 때 `UIAppFonts`로 넣는다 — 실행 중 내려받기 없음, 첫 화면 깜빡임 없음). 안드로이드는 같은 플러그인의 `android.fonts`에 `fontFamily: 'Wanted Sans'`, `fontDefinitions` 넷(`weight` 400·600·700·800).
+- **네이티브를 다시 빌드한다**(설정 플러그인) — JS만 바꾼 업데이트로는 안 들어간다. DEV-RECORD에 빌드 크기 전·후(`.ipa` 또는 앱 묶음 크기)를 적는다.
+
+**WS2 — 적용(2안 ★ 기준).**
+
+| 자리 | 지금 | 바뀐 뒤 |
+|---|---|---|
+| `tokens.ts` | `font = { rounded: 'ui-rounded' }`, `weight.medium` | `font = { family: 'Wanted Sans' }`, `weight.medium` 지운다(파일이 없는 굵기는 400으로 떨어진다) |
+| `Text.tsx` | `rounded`면 `fontFamily: font.rounded` | 늘 `fontFamily: theme.font.family` + 지금처럼 `fontWeight`. `rounded` 속성을 지운다 |
+| `tones.ts` `textLook` | `display`·`largeTitle`에 `rounded: true` | 지운다 — `tones.test.ts:48-49` 기대값도 |
+| `rounded`를 쓰는 10파일 | `rounded` 속성 | 지운다(`numeric`·`tabular-nums`는 그대로) |
+| `TextField`·`Fields.tsx:73` | 시스템 / `fontFamily: t.font.rounded` | `fontFamily: t.font.family` — `app-scans:391` 문자열을 고친다 |
+| 굵기 연결 | — | **실기기로 먼저 본다**: `fontFamily: 'Wanted Sans'` + `fontWeight: '600'`·`'800'`이 SemiBold·ExtraBold를 찾는가(옛 묶음 이름이 달라서 묶음으로 안 잡힐 수 있다). 안 되면 `font.face = { 400: 'WantedSans-Regular', 600: 'WantedSans-SemiBold', 700: 'WantedSans-Bold', 800: 'WantedSans-ExtraBold' }`로 굵기마다 PostScript 이름을 `fontFamily`에 넣고 `fontWeight`는 넣지 않는다(`Text`·입력 두 곳에서만 고른다) |
+
+1안을 고르면: `font = { family: 'Wanted Sans', rounded: 'ui-rounded' }`, `Text`는 `rounded`면 `font.rounded` 아니면 `font.family`, `textLook`의 `display`·`largeTitle` `rounded: true`는 지운다. 새 검사: "`rounded`가 붙은 `Text`의 글에 한글이 없다"(정적으로 못 보는 곳은 `numeric`과 함께만 쓰게 한다).
+
+**WS3 — 시스템 부품·문서.**
+- 탭 바·`Segmented`·`Alert`·키보드는 **시스템 글꼴 그대로**(설계자 추천, 원칙 1 "시스템 부품은 손대지 않는다". `Alert`·키보드는 어차피 못 바꿔 바꾸면 섞인다). 사람이 "바꾼다"를 고르면 `NativeTabs labelStyle.default/selected`에 `fontFamily`, `Segmented`에 `fontStyle`·`activeFontStyle` `{ fontFamily }`.
+- `docs/UI-STANDARD.md` 6절: "둥근 글꼴(`t.font.rounded`)은 숫자와 큰 제목에만." → "글꼴은 Wanted Sans 하나(`t.font.family`, 굵기 400·600·700·800). 시스템 부품(탭 바·Segmented·Alert·키보드)은 시스템 글꼴. 숫자가 나란히 있거나 변하는 곳은 고정폭 숫자(`tabular-nums`)."
+- 라이선스: OFL 1.1은 고지를 글꼴 파일의 메타데이터에 두는 것을 허락한다(파일에 들어 있다). 레포에는 `assets/fonts/OFL.txt`를 둔다. 앱 안 "오픈소스 고지" 화면은 지금 없고 이 일에서 만들지 않는다(23.5).
+
+**검증(WS).**
+- 새 스캔: "`src`에 `ui-rounded`·`font.rounded`·`rounded` 속성이 없다"(2안), "`fontFamily`를 쓰는 곳은 `Text.tsx`·`TextField.tsx`·`Fields.tsx`뿐", "`app.config.ts`에 `expo-font` 플러그인과 네 파일", "`assets/fonts`에 OTF 넷과 `OFL.txt`". 결함 복원: `Fields.tsx`에 `fontFamily: 'ui-rounded'`를 다시 넣어 빨갛게 되는지 보고 `cp`로 되돌린다.
+- 변이 테스트: 바뀐 `src/core` 없음 — "대상 없음".
+- 화면 검증(라이트·다크, 오늘·운동 중·분석·기록·식단·설정·플랜 찾기): 줄바꿈이 새로 생긴 곳(Wanted Sans가 SF보다 약간 넓다 — 버튼 글, 칩, 표 값), 글자 최대에서 잘림, 굵기 넷이 서로 다르게 보이는가(600과 700).
+- 실기기: ① 굵기 연결(위 표) ② 휴식 타이머·세트 숫자 칸이 바뀌는 동안 폭이 흔들리지 않는가(tnum) ③ 입력 칸 글꼴 ④ 드문 글자(음식 이름) ⑤ 첫 실행에 글꼴이 늦게 붙지 않는가 ⑥ 앱 크기 전·후.
+
+### 23.4 구현 순서와 검증
+
+순서 **LS1 → PF4 → PF1·PF2·PF3 → WS1 → WS2 → WS3**. PR은 이슈마다 하나(#149·#150·#152 — 리뷰 단위 **작업별**: 셋이 서로 다른 파일 묶음이고, WS는 네이티브 빌드가 따로 필요하다). 작업마다 커밋 하나.
+PF4를 PF1·2보다 먼저 하는 까닭: 칩·Day 분이 새 식의 값으로 그려져야 화면 검증이 한 번에 끝난다.
+
+- `npm run check` 출력 끝부분 · 커밋 개수 실행 출력 복사(PR마다).
+- 과거 판정 불변: `adjustedSetCount`·`DELOAD_SET_PCT`·`buildSession`·볼륨·e1RM·회복을 고치지 않는다. 골든이 골든 파일을 고치지 않고 통과한다. "분"은 저장하지 않는 어림이다 — 화면 값만 바뀐다(R18: 범위를 PR에 적는다).
+- 완료 후 `docs/DEV-RECORD-v2.9.md`에 #149·#150·#152 절(PF4 셈 표, 글꼴 해시·앱 크기 전·후, 굵기 연결 결과, 실기기 목록 결과).
+- `package.json` 버전은 올리지 않는다.
+- RELIABILITY(main 판본): **R7**(시트·hero 숫자가 깎은 세트를 "계획"으로 만들지 않는다 — 표시만), **R9**(시트 숫자의 Day = 시작되는 Day, B면 고른 Day), **R12**(다크에서 Day 그림 빨강·글꼴 굵기가 읽히는가), **R18**(시간 어림 규칙이 바뀐다 — 저장 안 함, 화면 값만).
+
+**실기기 확인**(`verify-device`, USB 아이폰) — 23.1·23.2·23.3의 실기기 줄을 한 번에 돈다. 글꼴(WS)은 다시 빌드한 앱으로.
+
+### 23.5 범위 밖
+
+- 워밍업 세트를 세션에 만들거나 기록하지 않는다 — 시간 어림에만 센다.
+- 이유 문장(`reasons`)의 글은 줄이지 않는다(모양만 바꾼다).
+- 앱 안 "오픈소스 고지" 화면(글꼴 파일 메타데이터로 OFL 조건을 채운다 — 필요하면 따로 이슈).
+- 안드로이드 실기기 확인(설정은 넣되 확인은 iOS 기준, v2.0 원칙).
+- README: 바꿀 줄 없음("핵심 설계 결정"에 분 어림·글꼴 줄이 없다).
+
+### 23.6 위험
+
+| 위험 | 대응 |
+|---|---|
+| PF4로 오늘 hero "약 N분"이 늘어 "갑자기 길어졌다"로 읽힐 수 있다 | 늘어나는 것은 쉬는 시간 2분 이상 종목이 있는 루틴뿐이고 워밍업을 세는 쪽이 실제에 가깝다. DEV-RECORD에 전·후를 적는다 |
+| PF4 ①에서 1년 이상 60분 플랜은 작은 동작이 1~2개 더 빠진다 | 23.2 표 마지막 칸에 그대로 보였다. 결과 화면 이유 줄("60분 안에 끝나게 작은 동작 n개를 뺐어요.")이 말한다 |
+| 워밍업 1세트(중간 무게)·40초·준비 5분은 근거가 약하거나 없다 | 근거 표에 세기를 적었다. 어림이라 화면은 "약"을 붙인다 |
+| PF1 B 목록에 근육 그림이 20쌍(8 플랜의 Day 합) — 스크롤이 무거울 수 있다 | 그림은 지금 근육 지도 층을 다시 쓴다(새 그림 없음). 실기기에서 끊기면 목록의 띠만 `PartIcon` 줄로 바꾼다(결과 화면 그림은 그대로) |
+| 글꼴로 앱이 +5.4 MB(OTF 4굵기) | 사람이 고를 것 9. KS X 1001로 줄이면 1.4 MB지만 드문 글자가 섞인다 |
+| 굵기 600·800이 묶음 이름으로 안 잡힐 수 있다 | WS2 표의 PostScript 이름 대안. 실기기 ①을 첫 커밋 전에 본다 |
+| Wanted Sans가 SF보다 약간 넓어 줄바꿈이 생긴다 | 화면 검증 목록. 글 크기·여백 토큰은 바꾸지 않고 줄바꿈된 곳만 본다 |
+| LS1 B·PF2의 시트 위 시트(formSheet·compact 위 ⓘ) | B는 실기기 시험을 먼저(23.1). A는 지금도 같은 구조다(시트 위 ⓘ) |
+
+### 23.7 시안과 다른 곳 (구현이 따르는 것은 이 PLAN)
+
+- 149 A: "오늘" 파랑 배지를 뺀다, 설명 문장은 지금 것(23.1).
+- 150 결과 A: 목표 이유 줄 아이콘은 `target`(시안 `timer`). 목록 B 시안의 질문은 접기로 그렸다 — 질문 A를 고르면 줄 → 시트.
+- 150 시간 표의 칩 "약 45분*"(5×5)은 칩 버그를 고친 값이다.
+- 152 시안은 탭 바·Segmented를 시스템 글꼴로 그렸다(WS3 추천과 같다).
+
+### 23.8 시안 그림
+
+| 그림 | 무엇 |
+|---|---|
+| `docs/screenshots/v2.9/compare-149-sheet.png` | #149 지금 · A · B · C, Day 1개·3개 루틴, 라이트·다크 |
+| `docs/screenshots/v2.9/compare-150-plans.png` | #150 목록 지금 · A · B · C(라이트 끝까지·다크 첫 화면), 질문 지금 · A · B, 줄인 말 표 |
+| `docs/screenshots/v2.9/compare-150-result.png` | #150 결과 지금 · A · B, 시간 어림 표(PF4) |
+| `docs/screenshots/v2.9/compare-152-font.png` · `compare-152-font-dark.png` | #152 오늘 · 운동 중 · 분석 × 지금 · 1안 · 2안, 고정폭 숫자 폭, 파일 크기 표 |
+
+시안 소스: `docs/screenshots/v2.9/mock-149-150-152/` — `render.sh [149|150|152]`로 다시 찍는다(토큰은 `tokens.ts`가 `src/ui/tokens.ts`에서 `tokens.css`를 만든다, #152는 글꼴을 공식 릴리스에서 임시 폴더로 받는다). `minutes.ts`가 PF4 표를 낸다.
+
+참고한 것: ACSM Position Stand 2009 <https://pubmed.ncbi.nlm.nih.gov/19204579/> · Ribeiro B 외 2020 <https://pubmed.ncbi.nlm.nih.gov/32971729/> · Ribeiro AS 외 2014, *Perceptual and Motor Skills* 119(1):133–145 · NSCA *Essentials of Strength Training and Conditioning*(1RM 절차, HPRC 요약으로 확인) · Wanted Sans <https://github.com/wanteddev/wanted-sans> v1.0.3(OFL 1.1) · react-native-screens 4.30.1 `formSheet`·`sheetAllowedDetents` · expo-font 58 설정 플러그인.
+
+### 23.9 사람이 고를 것
+
+| # | 이슈 | 고를 것 | 안 | 설계자 추천 |
+|---|---|---|---|---|
+| 1 | #149 | 가볍게 하는 날 시트 | 지금 / **A 짧은 시트** / B 네이티브 시트 + Day 고르기 / C 시트 없음 | **A** — 줄 몇 개로 빈 화면이 사라지고 앱의 다른 짧은 시트와 같다 |
+| 2 | #150 | 플랜 목록 | 지금 / A 아이콘 목록 / **B 그림 카드** / C 장소 먼저 | **B** — 이슈가 말한 "한눈에"를 그림이 한다, 있는 그림만 쓴다 |
+| 3 | #150 | 결과(플랜 상세) | 지금 / **A 지금 구조 + 그림·아이콘** / B hero 요약 | **A** — 시작 버튼이 늘 보이고 목표 바꾸기가 숨지 않는다 |
+| 4 | #150 | 자주 묻는 질문 | 지금 / **A 줄 → 짧은 시트** / B 접기 | **A** — 규칙(UI-STANDARD 1-5)을 바꾸지 않는다 |
+| 5 | #150 | 줄인 말(23.2 표) | **쓴다** / 안 쓴다 | **쓴다** — 질문 글은 그대로 |
+| 6 | #150 | 시간 어림 PF4 | **① 표시 + 맞추기** / ② 표시만 / 지금 | **①** — 식이 하나라 칩·결과·오늘이 어긋나지 않는다 |
+| 7 | #150 | 5×5 세트(①일 때) | (가) 깎는다 / **(나) 깎지 않는다** | **(나)** — 이름이 5×5다. 1년 이상 60분이면 약 65분이라고 말한다 |
+| 8 | #152 | 글꼴 | 지금 / 1안 숫자만 SF Rounded / **2안 전부 Wanted Sans** | **2안** — 사람 결정("모두")과 같고 한글 섞인 숫자가 어긋나지 않는다 |
+| 9 | #152 | 넣을 파일 | **OTF 4굵기(+5.4 MB)** / 가변 1개(+4.7 MB, 실기기 먼저) / KS X 1001(+1.4 MB) | **OTF 4굵기** |
+| 10 | #152 | 시스템 부품(탭 바·Segmented) 글꼴 | **시스템 그대로** / Wanted Sans로 | **그대로** — 원칙 1, Alert·키보드는 못 바꾼다 |
+
+어느 안이든 하는 것: 목록 칩 = 누른 뒤 결과 분(지금 버그, 23.2).

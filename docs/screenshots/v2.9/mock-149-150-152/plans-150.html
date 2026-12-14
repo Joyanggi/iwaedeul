@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>#150 플랜 찾기 — 목록·자주 묻는 질문</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="common.css">
+<style>
+  .grp { display: flex; flex-direction: column; gap: 8px; width: 500px; }
+  .grp .phones { display: flex; gap: 22px; zoom: .62; align-items: flex-start; }
+  .cap { font: 700 24px -apple-system; color: #3F4450; padding: 0 0 4px 10px; }
+</style></head>
+<body><div id="app"></div>
+<script src="common.js"></script><script src="plans.js"></script>
+<script>
+const opt = (tag, title, note, phones, w = 500) => `<div class="grp" style="width:${w}px"><div class="tag"><b class="${tag === '지금' ? 'now' : ''}">${tag}</b><span>${title}</span></div><div class="note">${note}</div><div class="phones">${phones.join('')}</div></div>`
+const P = (s, body, opts = {}) => phone({ scheme: s, nav, body, ...opts })
+const full = (s, body) => P(s, body, { h: 'auto', fold: 932 })
+const first = (s, body) => P(s, body)
+const faqOnly = (s, sec, overlay = '') => phone({ scheme: s, nav, h: 560, body: `${GAP_TOP}<div class="scr" style="padding-top:4px"><div style="opacity:.35">${section(listRow({ title: '맨몸 전신 A/B/C', description: '…', divider: false }))}</div>${sec}</div>`, overlay })
+
+const N = {
+  now: '한 카드 안 줄마다 이름 · 장소와 Day 이름 · 설명 문장 · "약 N분" — 글자만 쌓인다. 첫 화면에 플랜 4개 반.',
+  a: '<b>줄은 그대로, 덜어 낸다.</b> 앞에 장소 아이콘 칸, 설명은 한 줄, Day 수·분은 아이콘 칩. Day 이름은 결과 화면에서. <span class="pro">바뀌는 부품이 적다(ListRow chips에 아이콘).</span> <span class="con">그림은 아이콘뿐 — 여전히 목록 느낌.</span> 첫 화면에 플랜 6개.',
+  b: '<b>플랜마다 카드 + Day 그림 띠.</b> Day마다 몸 앞·뒤 그림(근육 지도 층, 목표 근육 빨강 — 운동 카드 그림과 같은 규칙)으로 나누는 방식이 한눈에 보인다. 위 말풍선(번쩍이)이 질문 길을 연다. <span class="pro">훑어보기 가장 좋다.</span> <span class="con">길다(첫 화면 2개 반). 새 부품 하나(몸 앞·뒤 그림).</span>',
+  c: '<b>장소를 먼저 고른다</b>(Segmented) — 그 장소 플랜만 B 카드로. <span class="pro">한 번에 2~4개라 짧다.</span> <span class="con">한 번 더 누른다. 다른 장소 플랜을 보려면 칸을 바꿔야 한다.</span>',
+}
+const listRowFor = (s, mk) => `<div class="opts">
+  ${opt('지금', 'plans.tsx 목록', N.now, [mk(s, listNow())])}
+  ${opt('A', '아이콘 목록', N.a, [mk(s, listA())])}
+  ${opt('B', '그림 카드', N.b, [mk(s, listB())])}
+  ${opt('C', '장소 먼저 + 그림 카드', N.c, [mk(s, listC())])}
+</div>`
+const faqRow = `<div class="opts">
+  ${opt('지금', '세 문단', '질문(굵게)과 긴 답이 이어진다.', [faqOnly('light', faqNowSection()), faqOnly('dark', faqNowSection())], 560)}
+  ${opt('A', '질문 줄 → 짧은 시트', '질문만 줄로, 누르면 ⓘ 시트(HelpSheet)와 같은 짧은 시트에 답. <span class="pro">앱의 "~가 뭔가요?"와 같은 조작.</span> 답은 줄인 말. (목록 A·C, 결과 A)', [faqOnly('light', faqRowsSection()), faqOnly('light', faqRowsSection(), faqSheet(FAQ_SHORT[0])), faqOnly('dark', faqRowsSection(), faqSheet(FAQ_SHORT[0]))], 820)}
+  ${opt('B', '접기', '줄을 누르면 그 자리에서 펼친다(Collapsible). <span class="con">UI-STANDARD 1-5 "접기는 가끔 쓰는 기록 도구에만"을 고쳐야 한다.</span> (목록 B, 결과 B)', [faqOnly('light', faqCollapseSection()), faqOnly('dark', faqCollapseSection())], 560)}
+</div>`
+const words = [['목록 위 안내', INTRO_NOW, INTRO_SHORT], ...PLANS.map((p) => [`${p.name} 설명`, p.why, p.short]), ...FAQ_NOW.map(([q, a], i) => [`질문 "${q}"`, a, FAQ_SHORT[i][1]]),
+  ['결과 요약', '처음이에요 — 전신 A, 전신 B를 돌려 가며 해요.', '전신 A·B를 돌려 가며 해요 (경험은 hero 위 작은 글)'],
+  ['결과 아래 작은 글', '첫 무게는 비워 두고 시작해요. 목표 횟수를 다 채우면 오늘 탭이 다음 무게를 제안해요. 날마다 할 운동일은 오늘 탭이 골라 줘요.', '뺀다 — 질문 "무게는 어떻게 정해요"·"못 지킨 날"과 같은 말'],
+  ['결과 이유 줄', '근비대가 목표라 큰 동작은 8~12회, 2~3회 더 할 수 있을 만큼 남기고 끝내요.', '큰 동작 8~12회, 2~3회 남기고 끝내요']]
+
+document.getElementById('app').innerHTML = streakCss + `
+<h1>#150 플랜 찾기 — 목록 · 자주 묻는 질문 — 고를 것: 지금 · A · B · C</h1>
+<p class="lead">설문 없이 목록에서 고르기(plans.tsx browse). 430pt, 라이트는 끝까지(빨간 점선 = 첫 화면 끝), 다크는 첫 화면. 그림은 앱에 있는 것만: 근육 지도 층(assets/muscle-map — 몸 앞·뒤를 통째로 쓰는 새 자르기, 새 그림 아님)·마스코트·SF Symbols. 분 숫자는 지금 값(<code>estimateDayMinutes</code>, 고칠 값은 결과 그림 아래 표). 문구는 A·B·C 모두 아래 "줄인 말".</p>
+<h2>목록 — 라이트</h2>${listRowFor('light', full)}
+<h2>목록 — 다크 (첫 화면)</h2>${listRowFor('dark', first)}
+<h2>자주 묻는 질문 — 목록과 결과 화면 맨 아래 (안끼리 섞어 골라도 된다)</h2>${faqRow}
+<h2>줄인 말 (A·B·C 공통)</h2>
+<table class="t"><tr><th>자리</th><th>지금</th><th>줄인 안</th></tr>${words.map(([k, a, b]) => `<tr><td>${k}</td><td style="max-width:640px">${a}</td><td style="max-width:520px"><b>${b}</b></td></tr>`).join('')}</table>
+<div class="verdict"><b>설계자 추천: 목록 B + 질문 A</b> — 이슈가 바란 "그림·아이콘·칩·여백으로 훑어보기"에 가장 가깝고, 그림은 이미 있는 근육 지도 층을 그대로 쓴다. Day 그림 띠가 "전신 / 상체·하체 / 밀기·당기기·하체"의 차이를 글 없이 보인다.
+질문은 접기(B) 대신 짧은 시트(A) — 앱의 ⓘ와 같은 조작이고 UI-STANDARD를 고치지 않는다. 길이가 걱정이면 목록 C(장소 먼저)가 대안이다.</div>
+`
+done()
+</script></body></html>

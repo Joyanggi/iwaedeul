@@ -1,0 +1,140 @@
+/* #149·#150·#152 시안 공용. 색·여백·글자 크기는 tokens.css(= src/ui/tokens.ts)만 쓴다 */
+@font-face { font-family: 'SFR'; src: url('file:///System/Library/Fonts/SFNSRounded.ttf'); font-weight: 100 1000; }
+:root {
+  /* 지금 글꼴: 시스템(SF Pro + Apple SD Gothic Neo), 둥근 숫자 SF Pro Rounded — 한글은 산돌고딕으로 떨어진다(Text.tsx 주석) */
+  --f-text: -apple-system, 'Apple SD Gothic Neo', sans-serif;
+  --f-round: 'SFR', 'Apple SD Gothic Neo', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #DADDE4; color: #14161B; font-family: -apple-system, 'Apple SD Gothic Neo', sans-serif; -webkit-font-smoothing: antialiased; padding: 28px 32px 36px; }
+
+/* 시안 종이(폰 밖) */
+h1 { font-size: 30px; letter-spacing: -.4px; }
+.lead { font-size: 17px; color: #4A4F5A; margin: 8px 0 0; line-height: 1.5; max-width: 1900px; }
+h2 { font-size: 23px; margin: 34px 0 4px; letter-spacing: -.3px; }
+.sub { font-size: 15px; color: #4A4F5A; line-height: 1.5; max-width: 1900px; }
+.opts { display: flex; gap: 26px; margin-top: 14px; align-items: flex-start; flex-wrap: nowrap; }
+.opt { display: flex; flex-direction: column; gap: 10px; flex: none; }
+.tag { display: flex; align-items: baseline; gap: 8px; min-height: 30px; }
+.tag b { font-size: 22px; font-weight: 800; padding: 1px 10px; border-radius: 8px; background: #14161B; color: #fff; }
+.tag b.now { background: #8A8E97; }
+.tag span { font-size: 16px; font-weight: 700; }
+.tag .star { color: #E0480A; font-weight: 800; }
+.note { font-size: 14px; color: #3F4450; line-height: 1.45; max-width: 430px; }
+.note.wide { max-width: none; }
+.pro { color: #0E7A42; } .con { color: #BE2A2F; }
+.verdict { margin-top: 18px; background: #fff; border-radius: 18px; padding: 16px 20px; font-size: 15px; line-height: 1.6; color: #2A2E36; max-width: 1900px; }
+.verdict b { color: #14161B; }
+table.t { border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; font-size: 14px; margin-top: 12px; }
+table.t th, table.t td { padding: 7px 12px; border-bottom: 1px solid #E3E6ED; text-align: left; vertical-align: top; }
+table.t th { background: #F2F4F8; font-weight: 700; }
+table.t td.n { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* 폰 */
+.phone { position: relative; width: 430px; border-radius: 52px; overflow: hidden; background: var(--bgBody); color: var(--textPrimary);
+  box-shadow: 0 0 0 9px #111316, 0 0 0 10px #3A3D44; margin: 10px; font-family: var(--f-text); flex: none; }
+.phone .status { height: 59px; display: flex; align-items: center; justify-content: space-between; padding: 6px 34px 0 46px; font-weight: 600; font-size: 17px; position: relative; z-index: 3; }
+.phone .island { position: absolute; left: 50%; top: 11px; width: 126px; height: 37px; margin-left: -63px; border-radius: 20px; background: #000; z-index: 5; }
+.phone .sicons { display: flex; gap: 6px; align-items: center; }
+.phone .home { position: absolute; left: 50%; bottom: 8px; width: 140px; height: 5px; margin-left: -70px; border-radius: 3px; background: var(--textPrimary); z-index: 9; }
+.phone .fold { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed #E5484D; z-index: 20; }
+.phone .fold span { position: absolute; right: 8px; top: 2px; font: 700 12px -apple-system; color: #fff; background: #E5484D; padding: 2px 6px; border-radius: 6px; }
+
+/* 화면(Screen): 좌우 20, 위 16, 묶음 사이 24 */
+.scr { padding: var(--sp-4) var(--sp-screen) var(--sp-8); display: flex; flex-direction: column; gap: var(--sp-section); }
+.col { display: flex; flex-direction: column; }
+.row { display: flex; align-items: center; }
+.g1{gap:4px}.g1h{gap:6px}.g2{gap:8px}.g3{gap:12px}.g4{gap:16px}.g5{gap:20px}.g6{gap:24px}
+.f1 { flex: 1; min-width: 0; }
+
+/* 글자(Text.tsx · tones.ts textLook) */
+.tx { font-size: var(--t-body); font-weight: 400; }
+.largeTitle { font-size: var(--t-largeTitle); font-weight: 800; letter-spacing: -.6px; font-family: var(--f-round); }
+.largeTitle.k { font-family: var(--f-roundk, var(--f-round)); }
+.display { font-size: var(--t-display); font-weight: 800; letter-spacing: -.6px; font-family: var(--f-round); }
+.title1 { font-size: var(--t-title1); font-weight: 700; letter-spacing: -.3px; }
+.title2 { font-size: var(--t-title2); font-weight: 700; letter-spacing: -.3px; }
+.title3 { font-size: var(--t-title3); font-weight: 700; }
+.body { font-size: var(--t-body); }
+.subhead { font-size: var(--t-subhead); }
+.footnote { font-size: var(--t-footnote); }
+.caption { font-size: var(--t-caption); }
+.strong { font-weight: 600; }
+.bold { font-weight: 700; }
+.heavy { font-weight: 800; }
+.rd { font-family: var(--f-round); }
+.num { font-variant-numeric: tabular-nums; }
+.sec { color: var(--textSecondary); }
+.acc { color: var(--accent-text); }
+.onacc { color: var(--onAccent); }
+
+/* 카드(Section·Panel) */
+.section { display: flex; flex-direction: column; gap: var(--sp-2); }
+.section > .stitle { padding: 0 var(--sp-1); font-size: var(--t-title3); font-weight: 700; letter-spacing: -.2px; display: flex; align-items: baseline; gap: 8px; }
+.card { background: var(--bgCard); border-radius: var(--r-card); overflow: hidden; position: relative; }
+.dark .card { box-shadow: inset 0 0 0 .5px var(--cardEdge); }
+.card.hero { background: var(--accent-fill); border-radius: var(--r-hero); color: var(--onAccent); box-shadow: none; }
+.panel { padding: var(--sp-card); display: flex; flex-direction: column; gap: var(--sp-3); }
+
+/* ListRow */
+.lr { min-height: 52px; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4); position: relative; }
+.lr.div::after { content: ''; position: absolute; left: var(--sp-4); right: 0; bottom: 0; height: .5px; background: var(--border); }
+.lr .lt { display: flex; flex-direction: column; gap: var(--sp-1); flex: 1; min-width: 0; }
+.lr .val { color: var(--textSecondary); font-variant-numeric: tabular-nums; text-align: right; }
+
+/* Badge(칩) 28 알약 */
+.badge { display: inline-flex; align-items: center; gap: var(--sp-1_5); min-height: 28px; padding: 2px var(--sp-3); border-radius: 999px; font-size: var(--t-footnote); font-weight: 600;
+  background: var(--fillNeutral); color: var(--textSecondary); align-self: flex-start; white-space: nowrap; }
+.badge.accent { background: var(--accent-soft); color: var(--accent-text); }
+.badge.success { background: var(--success-soft); color: var(--success-text); }
+.badge.onhero { background: var(--onAccent); color: var(--accent-fill); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--sp-1_5); }
+
+/* Button */
+.btn { min-height: 48px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4);
+  font-size: var(--t-body); font-weight: 600; background: var(--accent-fill); color: var(--onAccent); white-space: nowrap; }
+.btn.large { min-height: 56px; }
+.btn.small { min-height: 36px; padding: 4px 14px; font-size: var(--t-subhead); gap: 4px; }
+.btn.secondary { background: var(--fillNeutral); color: var(--textPrimary); }
+.btn.secondary.onbody { background: var(--bgCard); }
+.btn.plain { background: transparent; color: var(--accent-text); }
+.btn.chosen { background: var(--textPrimary); color: var(--bgCard); }
+.btn.hero1 { background: var(--onAccent); color: var(--accent-fill); }
+.btn.hero2 { background: var(--onAccentSoft); color: var(--onAccent); font-weight: 700; }
+.ibtn { width: 44px; height: 44px; border-radius: 999px; display: flex; align-items: center; justify-content: center; background: var(--bgCard); color: var(--textPrimary); flex: none; }
+.ibtn.flat { background: transparent; }
+
+/* 부위 그림(PartIcon): bgSurface 칸 + 몸 muscleBase + 부위 recovery[2] */
+.pi { position: relative; overflow: hidden; background: var(--bgSurface); border-radius: var(--r-control); flex: none; }
+.pi .ly { position: absolute; -webkit-mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; }
+
+/* 탭 바(NativeTabs, iOS 26 떠 있는 막대 — 대략) */
+.tabbar { position: absolute; left: 20px; right: 20px; bottom: 26px; height: 64px; border-radius: 32px; background: var(--bgCard); display: flex; align-items: center; justify-content: space-around;
+  box-shadow: 0 6px 24px rgba(0,0,0,.12), inset 0 0 0 .5px rgba(0,0,0,.06); z-index: 8; padding: 0 8px; }
+.dark .tabbar { box-shadow: 0 6px 24px rgba(0,0,0,.5), inset 0 0 0 .5px rgba(255,255,255,.1); }
+.tabbar .tab { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 500; color: var(--textSecondary); font-family: -apple-system, 'Apple SD Gothic Neo'; width: 62px; }
+.tabbar .tab.on { color: var(--textAccent); }
+
+/* 헤더(하위 화면 내비게이션) */
+.navbar { height: 52px; display: flex; align-items: center; justify-content: center; position: relative; font: 600 17px -apple-system, 'Apple SD Gothic Neo'; }
+.navbar .back { position: absolute; left: 16px; top: 4px; width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: var(--bgCard);
+  box-shadow: 0 1px 6px rgba(0,0,0,.08); }
+
+/* 시트 */
+.scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 10; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 11; }
+.sheet.page { top: 66px; background: var(--bgBody); border-radius: 38px 38px 0 0; }
+.sheet.compact { background: var(--bgCard); border-radius: var(--r-card) var(--r-card) 0 0; padding-bottom: 34px; }
+.sheet.form { left: 8px; right: 8px; bottom: 8px; background: var(--bgCard); border-radius: 40px; padding-bottom: 26px; }
+.grab { width: 36px; height: 5px; border-radius: 3px; background: var(--borderEmphasized); opacity: .45; margin: 6px auto 0; }
+.sheethead { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4); }
+.divider { height: .5px; background: var(--border); }
+.behind { position: absolute; inset: 0; }
+.behind.shrunk { transform: scale(.92) translateY(14px); transform-origin: 50% 0; border-radius: 38px; overflow: hidden; filter: brightness(.82); }
+
+/* 접기 · 말풍선 */
+.coll { display: flex; align-items: center; min-height: 44px; }
+.coll .ct { flex: 1; padding: 8px 8px 8px 16px; font-weight: 600; }
+.coll .cc { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+.bubble { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-radius: 4px 18px 18px 18px; background: var(--bgCard); }
+.dark .bubble { box-shadow: inset 0 0 0 .5px var(--cardEdge); }

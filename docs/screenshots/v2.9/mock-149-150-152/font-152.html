@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>#152 Wanted Sans</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="common.css">
+<style>
+  .grid { display: grid; grid-template-columns: 120px repeat(3, 372px); gap: 14px 26px; margin-top: 14px; align-items: start; }
+  .grid .ph { zoom: .8; }
+  .rowlab { font: 800 20px -apple-system; padding-top: 40px; }
+  .colhead { display: flex; flex-direction: column; gap: 6px; }
+  /* 글꼴 세 벌 — 지금은 common.css 기본값 */
+  .m1 { --f-text: 'WS', sans-serif; --f-round: 'SFR', 'WS', sans-serif; }
+  .m2 { --f-text: 'WS', sans-serif; --f-round: 'WS', sans-serif; }
+  /* 1안: 둥근 글꼴은 숫자 글에만 — 큰 제목(한글이 섞인다)은 Wanted Sans(RN iOS는 글자마다 다른 글꼴로 대체하지 못한다) */
+  .m1 .largeTitle, .m1 .display, .m1 .ttl { font-family: 'WS', sans-serif; }
+  .sample { background: #fff; border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; color: #14161B; font-family: var(--f-text); }
+  .sample .k { font: 600 12px -apple-system; color: #5A5F6B; }
+</style></head>
+<body><div id="app"></div>
+<script src="common.js"></script>
+<script>
+const q = new URLSearchParams(location.search)
+const FONTS = q.get('fonts') ?? ''
+const S = q.get('scheme') ?? 'light'
+document.head.insertAdjacentHTML('beforeend', `<style>${[[400, 'Regular'], [600, 'SemiBold'], [700, 'Bold'], [800, 'ExtraBold']]
+  .map(([w, n]) => `@font-face { font-family: 'WS'; src: url('${FONTS}WantedSans-${n}.otf'); font-weight: ${w}; }`).join('\n')}</style>`)
+
+// ─── 오늘 ───
+const weekCard = () => section(panel(`<div class="row g2"><span class="title3 f1">이번 주</span>${ic.flame(26, 'w1')}<span class="title2 rd num">2<span class="subhead sec">/3번</span></span></div>
+  <div class="row" style="justify-content:space-between">${['월', '화', '수', '목', '금', '토', '일'].map((d, i) => `<div class="col" style="align-items:center;gap:4px"><span class="caption sec">${d}</span>
+  <div style="width:44px;height:44px;border-radius:99px;display:flex;align-items:center;justify-content:center;${i === 0 || i === 2 ? 'background:var(--streak-soft)' : i === 1 ? 'box-shadow:inset 0 0 0 2px var(--accent-fill)' : 'background:var(--bgSurface)'}">${i === 0 || i === 2 ? ic.flame(26, 'w' + i) : `<span class="subhead rd num ${i === 1 ? 'acc strong' : 'sec'}">${15 + i - 1}</span>`}</div></div>`).join('')}</div>`))
+const bubbleUp = () => `<div class="row" style="align-items:flex-start;gap:8px">${mascot(64)}<div class="bubble"><span class="tx strong">무게를 올려 볼까요?</span>
+  <div class="row g2"><span style="width:20px;height:20px;border-radius:99px;background:var(--success-soft);display:flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24"><path fill="none" stroke="var(--success-text)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></span><span class="tx num">벤치 프레스 60 → 62.5kg</span></div></div></div>`
+const tiles = () => `<div class="row g3" style="align-items:stretch">
+  <div class="f1">${section(panel(`<span class="subhead strong">근육 회복</span><div class="row g2">${partIcon('chest', 52)}<span class="subhead f1">가슴은 아직 회복 중이에요</span></div>`))}</div>
+  <div class="f1">${section(panel(`<div class="row"><span class="subhead strong f1">오늘 식단</span><span style="width:28px;height:28px;border-radius:99px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center">${ic.add(15, 'var(--accent-text)')}</span></div>
+    <span class="title1 rd num">1,240<span class="footnote sec" style="font-family:var(--f-text);font-weight:400;letter-spacing:0"> / 2,000 kcal</span></span>
+    <div style="display:flex;gap:2px;height:8px;border-radius:9px;overflow:hidden"><div style="flex:5;background:var(--macro-carb-fill)"></div><div style="flex:3;background:var(--macro-protein-fill)"></div><div style="flex:2;background:var(--macro-fat-fill)"></div></div>`))}</div></div>`
+const today = (s) => phone({ scheme: s, tab: '오늘', body: `<div class="scr" style="padding-top:8px">${todayTop().replace(/^<div class="scr"[^>]*>/, '').replace(/<\/div>\s*$/, '')}${bubbleUp()}${weekCard()}${tiles()}</div>` })
+
+// ─── 운동 중 ───
+const doneRow = (n, w, r, rir) => `<div class="row g3" style="min-height:44px;padding:4px 12px;border-bottom:1px solid var(--border)"><span class="subhead strong sec num" style="min-width:16px">${n}</span>
+  <span class="f1 title3 num" style="font-weight:400"><span class="rd strong" style="font-weight:600">${w}</span><span class="footnote sec"> kg</span><span>  ×  </span><span class="rd" style="font-weight:600">${r}</span><span class="footnote sec"> 회</span><span class="footnote sec"> · 힘 ${rir}회 남김</span></span>
+  <span style="width:26px;height:26px;border-radius:99px;background:var(--success-fill);display:flex;align-items:center;justify-content:center">${ic.check(14, '#fff', 3)}</span></div>`
+const field = (v, unit) => `<div class="f1 row" style="min-height:64px;border-radius:18px;background:var(--fillNeutral);overflow:hidden"><span style="width:44px;display:flex;justify-content:center">${ic.remove(20, 'var(--textPrimary)')}</span>
+  <div class="f1 col" style="align-items:center"><span class="title1 rd num" style="letter-spacing:0">${v}</span><span class="caption sec">${unit}</span></div><span style="width:44px;display:flex;justify-content:center">${ic.add(20, 'var(--textPrimary)')}</span></div>`
+const workout = (s) => phone({ scheme: s, body: `<div class="row" style="padding:2px 16px 6px;gap:8px"><span class="ibtn">${ic.close(17, 'var(--textPrimary)')}</span><div class="f1 col" style="align-items:center"><span class="subhead strong">Day 1 — Push</span><span class="caption sec num">32:10</span></div><span class="ibtn">${ic.next(15, 'var(--textPrimary)')}</span></div>
+  <div class="row" style="gap:4px;padding:0 20px 12px">${[1, 1, .5, 0, 0, 0].map((f) => `<div class="f1" style="height:8px;border-radius:9px;background:var(--bgSurface);overflow:hidden"><div style="height:8px;width:${f * 100}%;background:var(--accent-fill)"></div></div>`).join('')}</div>
+  <div class="scr" style="padding-top:0;gap:12px">${section(panel(`<div class="row g3">${partIcon('chest', 52)}<div class="col f1 g1"><span class="title2">바벨 벤치 프레스</span>${badge('가슴')}</div></div>
+    <div>${doneRow(1, 60, 8, 2)}${doneRow(2, 60, 8, 1)}</div>
+    <div class="col g2" style="padding:12px;border-radius:16px;box-shadow:inset 0 0 0 1.5px var(--accent-fill)"><div class="row g2"><span class="footnote strong acc f1">3세트째</span><span class="footnote sec num">지난번 60kg × 8회</span></div>
+      <div class="row g2">${field('60', 'kg')}${field('8', '회')}</div>
+      <div class="row g1"><span class="subhead f1">힘이 <b class="rd num">2</b>회 더 남았어요 ${ic.info(15, 'var(--textSecondary)')}</span>${ic.remove(16, 'var(--textPrimary)')}<span class="title3 rd num" style="width:28px;text-align:center">2</span>${ic.add(16, 'var(--textPrimary)')}</div></div>
+    ${button('3세트 완료', 'large', ic.check(18, '#fff', 3))}`))}
+    ${section(listRow({ leading: partIcon('shoulders', 40), overline: '다음 운동', title: '오버헤드 프레스', titleCls: 'strong', chevron: true, divider: false }))}</div>`,
+  overlay: `<div style="position:absolute;left:16px;right:16px;bottom:40px;z-index:7;border-radius:999px;background:var(--inverse);padding:8px 10px 8px 8px;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow-float);color:#fff">
+    <div style="width:44px;height:44px;border-radius:99px;background:conic-gradient(var(--restRing-fill) 0 62%, var(--restRing-track) 62% 100%);display:flex;align-items:center;justify-content:center"><div style="width:34px;height:34px;border-radius:99px;background:var(--inverse);display:flex;align-items:center;justify-content:center">${ic.timer(15, '#fff')}</div></div>
+    <div class="col f1"><span class="title2 num" style="color:#fff">1:45</span><span class="caption" style="color:#fff;opacity:.8">벤치 프레스 · 남은 세트 2/4</span></div>
+    <div class="btn small hero2" style="padding:4px 8px">−10초</div><div class="btn small hero2" style="padding:4px 8px">+10초</div><div class="btn small" style="padding:4px 8px">그만 쉬기</div></div>` })
+
+// ─── 분석 ───
+const bars = [[1, '11.24', 2], [2, '12.1', 3], [3, '12.8', 2], [4, '이번 주', 3]]
+const analysis = (s) => phone({ scheme: s, tab: '분석', body: `<div class="scr" style="padding-top:8px;gap:16px"><span class="largeTitle">분석</span>
+  <div style="display:flex;background:var(--fillNeutral);border-radius:9px;padding:2px;min-height:36px">${['한 주 요약', '운동별'].map((v, i) => `<div style="flex:1;display:flex;align-items:center;justify-content:center;border-radius:7px;font:${i ? 500 : 600} 13px -apple-system,'Apple SD Gothic Neo';${i ? '' : 'background:var(--bgCard);box-shadow:0 1px 4px rgba(0,0,0,.12)'}">${v}</div>`).join('')}</div>
+  ${section(panel(`<div class="col g1"><span class="subhead strong sec">이번 주</span><div class="row g2" style="flex-wrap:wrap"><span class="title2">3번 운동했어요</span>${badge('지난주보다 1번 더', 'success')}</div><span class="footnote sec">4주 동안 목표(주 3번)를 2번 채웠어요</span></div>
+    <div class="row" style="align-items:flex-end;gap:14px;height:132px;padding:0 6px;position:relative"><div style="position:absolute;left:0;right:0;bottom:${22 + 3 * 28}px;border-top:1.5px dashed var(--borderEmphasized)"></div>
+    ${bars.map(([, l, v], i) => `<div class="f1 col" style="align-items:center;gap:4px"><span class="footnote strong rd num ${i === 3 ? 'acc' : 'sec'}">${v}</span><div style="width:100%;height:${v * 28}px;border-radius:8px;background:${i === 3 ? 'var(--accent-fill)' : 'var(--chart-past)'}"></div><span class="caption strong rd num ${i === 3 ? 'acc' : 'sec'}">${l}</span></div>`).join('')}</div>
+    <div class="row g2">${button('4주', 'small chosen')}${button('8주', 'small secondary')}${button('12주', 'small secondary')}</div>`))}
+  <div class="row g3" style="align-items:stretch">${[['끝낸 세트', '42', '', '+6세트', ''], ['들어 올린 무게', '12,340', ' kg', '+1,200kg', '소형차 열 대쯤이에요']].map(([l, v, u, ch, note], i) =>
+    `<div class="col g1" style="flex:${i ? 1.35 : 1};min-width:0;padding:18px;border-radius:22px;background:var(--bgCard)"><div class="row g1"><span class="footnote strong sec">${l}</span>${i ? ic.info(13, 'var(--textSecondary)') : ''}</div>
+     <span class="title1 rd num" style="white-space:nowrap">${v}<span class="subhead strong">${u}</span></span>${badge(ch, 'success')}${note ? `<span class="footnote sec">${note}</span>` : ''}</div>`).join('')}</div>
+  ${section(panel(`<span class="title3">하체 운동을 가장 많이 했어요</span><div style="display:flex;gap:2px;height:12px;border-radius:99px;overflow:hidden">${[['legs', 34], ['chest', 24], ['back', 22], ['shoulders', 12], ['arms', 8]].map(([k, p]) => `<div style="flex:${p};background:var(--chartPart-${k}-fill)"></div>`).join('')}</div>
+    <div class="chips">${[['legs', '하체', 34], ['chest', '가슴', 24], ['back', '등', 22], ['shoulders', '어깨', 12], ['arms', '팔', 8]].map(([k, n, p]) => `<span class="badge" style="background:var(--chartPart-${k}-soft);color:var(--chartPart-${k}-text)">${n} ${p}%</span>`).join('')}</div>`))}</div>` })
+
+const MODES = [['', '지금', '시스템 글꼴: SF Pro + Apple SD 산돌고딕 Neo. 큰 제목·숫자는 SF Pro Rounded(한글은 산돌고딕으로 떨어진다).', 'now'],
+  ['m1', '1안', '<b>Wanted Sans + 숫자만 SF Rounded.</b> 한글·영문은 Wanted Sans, <code>rounded</code> 숫자는 지금 둥근 숫자 그대로. 큰 제목(Day 이름·탭 제목)은 한글이 섞여 Wanted Sans로 바꾼다.'],
+  ['m2', '2안', '<b>전부 Wanted Sans.</b> 숫자도 Wanted Sans(고정폭 숫자 tnum). 둥근 글꼴을 쓰지 않는다 — 이슈의 사람 결정("한글·영문·숫자 모두")과 같다.']]
+const cell = (m, inner) => `<div class="ph ${m}">${inner}</div>`
+const lab = (t) => `<div class="rowlab">${t}</div>`
+// 같은 굵기 700·40px에서 1111과 0000 폭(고정폭 숫자) — 이 브라우저가 그 글꼴로 잰 값
+const probe = (m, family) => { const el = document.createElement('span'); el.className = m; el.style.cssText = `position:absolute;visibility:hidden;font:700 40px ${family};font-variant-numeric:tabular-nums;white-space:nowrap`; document.body.append(el)
+  const w = (s) => { el.textContent = s; return el.getBoundingClientRect().width.toFixed(1) }; const out = [w('1111'), w('0000'), w('1:11'), w('0:00')]; el.remove(); return out }
+
+function render() {
+  const nums = MODES.map(([m]) => probe(m, m === '' ? "'SFR'" : m === 'm1' ? "'SFR'" : "'WS'"))
+  document.getElementById('app').innerHTML = streakCss + `
+<h1>#152 앱 글꼴 Wanted Sans — 고를 것: 지금 · 1안 · 2안 (${S === 'dark' ? '다크' : '라이트'})</h1>
+<p class="lead">오늘 · 운동 중 · 분석, 430pt. 크기·굵기·색은 지금 토큰 그대로(굵기 400·600·700·800만 쓴다), 글꼴만 바꿨다. Wanted Sans v1.0.3 OTF(공식 배포처 github.com/wanteddev/wanted-sans, SIL OFL 1.1)를 찍을 때만 임시 폴더에서 읽었다 — 레포에 넣지 않았다. 탭 바·내비게이션 제목·Segmented·Alert는 시스템 부품이라 지금 글꼴 그대로다(구현 범위 WS3 참고).</p>
+<div class="grid ${S}">
+  <div></div>${MODES.map(([m, t, note, now]) => `<div class="colhead"><div class="tag"><b class="${now ? 'now' : ''}">${t}</b></div><div class="note">${note}</div></div>`).join('')}
+  ${lab('오늘')}${MODES.map(([m]) => cell(m, today(S))).join('')}
+  ${lab('운동 중')}${MODES.map(([m]) => cell(m, workout(S))).join('')}
+  ${lab('분석')}${MODES.map(([m]) => cell(m, analysis(S))).join('')}
+  ${lab('가까이')}${MODES.map(([m, t], i) => `<div class="sample ${m}"><span class="k">${t} — 큰 제목·숫자</span>
+    <span class="ttl" style="font-family:var(--f-round);font-weight:800;font-size:34px;letter-spacing:-.6px">Day 1 — Push · 스트렝스 A</span>
+    <span style="font-size:17px">오늘 할 운동 · 평소 무게로 세트를 절반만 해요.</span>
+    <span style="font-family:var(--f-round);font-weight:700;font-size:28px;font-variant-numeric:tabular-nums">12,340 kg · 1:45 · 62.5</span>
+    <span class="k">고정폭 숫자 폭(700, 40px): 1111 = ${nums[i][0]} · 0000 = ${nums[i][1]} · 1:11 = ${nums[i][2]} · 0:00 = ${nums[i][3]} ${nums[i][0] === nums[i][1] ? '→ 같음' : '→ 다름!'}</span></div>`).join('')}
+</div>
+<h2>넣을 파일과 늘어나는 앱 크기 (Wanted Sans v1.0.3, 실제 파일 크기)</h2>
+<table class="t"><tr><th>무엇을 넣나</th><th>파일</th><th>바이트</th><th>gzip(내려받기 어림)</th><th>메모</th></tr>
+<tr><td><b>OTF 4굵기 ★</b></td><td>Regular · SemiBold · Bold · ExtraBold</td><td class="n"><b>5,389,100 (5.4 MB)</b></td><td class="n">3,783,128 (3.8 MB)</td><td>앱이 쓰는 굵기 400·600·700·800과 1:1. 한글 11,172자 전부</td></tr>
+<tr><td>TTF 4굵기</td><td>같은 넷</td><td class="n">9,443,448 (9.4 MB)</td><td class="n">4,082,253 (4.1 MB)</td><td>OTF보다 크다 — 쓸 까닭 없음</td></tr>
+<tr><td>가변 TTF 1개</td><td>WantedSansVariable.ttf</td><td class="n">4,669,352 (4.7 MB)</td><td class="n">1,877,324 (1.9 MB)</td><td>RN iOS가 굵기마다 이름을 찾는 방식이라 가변 축 연결을 실기기로 확인해야 한다</td></tr>
+<tr><td>OTF 4굵기 · KS X 1001 2,350자만</td><td>pyftsubset으로 줄임</td><td class="n">1,411,392 (1.4 MB)</td><td class="n">—</td><td>음식·종목 이름의 드문 글자(예: 똠·햏)가 시스템 글꼴로 섞인다</td></tr>
+<tr><td>(참고) WantedSansStd</td><td>Std 7굵기</td><td class="n">131,040~136,996 / 개</td><td class="n">—</td><td><b>한글이 없다</b>(라틴 전용, 한글 0자) — 쓸 수 없다</td></tr></table>
+<div class="verdict"><b>설계자 추천: 2안 · OTF 4굵기(앱 +5.4 MB)</b> — 사람 결정("한글·영문·숫자 모두 Wanted Sans")과 같고, 한 글꼴이라 숫자 옆 한글(“12주”, “3번”)이 섞여도 어긋나지 않는다. 고정폭 숫자는 위 "가까이" 줄에서 잰 대로 1111 = 0000이라 휴식 타이머가 흔들리지 않는다.
+1안은 지금의 둥근 숫자 느낌을 지키지만, <code>rounded</code>가 붙은 글에 한글이 섞이면 iOS가 Wanted Sans가 아니라 산돌고딕으로 떨어져(글꼴 대체는 시스템 목록을 탄다) 글마다 숫자·한글을 떼어야 한다.</div>
+`
+  done()
+}
+document.fonts.load("700 40px 'WS'").then(() => document.fonts.load("700 40px 'SFR'")).then(render, render)
+</script></body></html>
