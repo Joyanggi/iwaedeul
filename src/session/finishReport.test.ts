@@ -98,8 +98,8 @@ describe('DS5 완료 화면 연출', () => {
 })
 
 describe('DS10 완료 화면 내 레벨', () => {
-  it('막 마친 운동에서만(다시 보기 onDone 없음에는 없다) — 이 운동까지 센 수(workoutOrdinal)로 finishLevel', () => {
-    expect(finish).toMatch(/const level = finish && total !== null \? finishLevel\(total\) : null/)
+  it('막 마친 운동에서만(다시 보기 onDone 없음에는 없다) — 분석 카드와 같은 completedCount로 finishLevel(시작 시각 순 workoutOrdinal을 쓰지 않는다, 리뷰 Important)', () => {
+    expect(finish).toMatch(/const level = finish && total !== null \? finishLevel\(completedCount\(sessions\)\) : null/)
     expect(finish).toMatch(/const levelUp = level\?\.up \?\? false/)
   })
   it('평범한 날은 한 줄 + 7칸 점(오늘 칸이 연출 시계로 찬다), 오른 날은 웨이트 스택 카드(핀이 연출 시계로 내려간다)', () => {

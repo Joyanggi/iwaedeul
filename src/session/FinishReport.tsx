@@ -4,6 +4,7 @@ import { captureRef } from 'react-native-view-shot'
 import { completedCardio } from '../core/cardio'
 import { isMilestone, monthOrdinal, previousSameDay, reachedWeekGoal, volumeAnalogy, weekStreak, workoutOrdinal } from '../core/consistency'
 import { calendarDayLabel } from '../core/dates'
+import { completedCount } from '../core/level'
 import { doneSets, totalDoneSets, totalVolume } from '../core/derive'
 import { detectPrs, PR_LABEL, topPrPerRecord, type PrHit } from '../core/pr'
 import { exerciseLabel, settingValue } from '../core/readModel'
@@ -94,8 +95,8 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
   // 막 마친 운동에서만 새 메달을 센다(newlyEarned는 achievements를 두 번 부른다 — 렌더마다 돌리지 않는다). 운동 횟수 메달은 누적 이정표 하나로 판단한다
   const medals = useMemo(() => finishMedals(sessions, session, catalog, finish), [finish, sessions, session, catalog])
   // 색종이·성공 진동은 특별한 순간만(9.1) — 연속 주만으로는 나지 않는다
-  // 내 레벨(DS10): 막 마친 운동에서만 — 이 운동까지 센 수와 이 운동을 뺀 수를 비교한다. 다시 보기(onDone 없음)에는 없다
-  const level = finish && total !== null ? finishLevel(total) : null
+  // 내 레벨(DS10): 막 마친 운동에서만 — 분석 › 메달 카드와 같은 셈(마친 운동 전부, 시작 시각을 쓰지 않는다). 이 운동을 뺀 수와 비교한다. 다시 보기(onDone 없음)에는 없다
+  const level = finish && total !== null ? finishLevel(completedCount(sessions)) : null
   const levelUp = level?.up ?? false
   const cheer = finishCheer({ hasPr, milestone, weekDone, medals, levelUp })
   useEffect(() => {

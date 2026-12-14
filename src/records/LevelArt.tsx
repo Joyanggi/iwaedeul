@@ -45,7 +45,10 @@ export function LevelArt({ level, inLevel, rise }: { level: number; inLevel: num
           // 켜지는 판은 앞 장면(다음 판이 다 참) 위에 켠 판이 겹쳐 나타난다
           return <View key={n} style={{ height: PLATE, marginBottom: PITCH - PLATE, borderRadius: ROD, overflow: 'hidden', backgroundColor: lit ? c.accent.fill : c.bgSurface }}>
             {next > 0 && <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${next * 100}%`, backgroundColor: c.accent.fill, opacity: NEXT_OPACITY }} />}
-            {lighting && <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.accent.fill, opacity: rise }} />}
+            {/* 켜지는 판은 흰 줄까지 같이 나타나 마지막 장면이 켠 판과 같다 */}
+            {lighting && <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.accent.fill, opacity: rise }}>
+              <View style={{ height: ROD, backgroundColor: c.onAccent, opacity: SHINE_OPACITY }} />
+            </Animated.View>}
             {lit && <View style={{ height: ROD, backgroundColor: c.onAccent, opacity: SHINE_OPACITY }} />}
             <Text allowFontScaling={false} numeric rounded strong
               style={{ position: 'absolute', right: t.space[1], top: 0, bottom: 0, fontSize: PLATE_NUMBER, lineHeight: PLATE, color: lit || lighting ? c.onAccent : c.textSecondary }}>{n}</Text>
