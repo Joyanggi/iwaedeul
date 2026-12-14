@@ -1,0 +1,62 @@
+// PLAN v2.9 DS5 — 완료 화면 축하 연출(RTL이 없어 소스 스캔으로 잠근다. 계산은 src/ui/celebrate.test.ts·src/records/medalText.test.ts)
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+const strip = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+const read = (file: string) => strip(readFileSync(file, 'utf8'))
+const finish = read('src/session/FinishReport.tsx')
+
+describe('DS5 완료 화면 연출', () => {
+  it('연출은 막 마친 운동 + 설정 축하 연출 켬일 때만 — 기록 탭 다시 보기(onDone 없음)·설정 끔은 처음부터 마지막 장면', () => {
+    expect(finish).toMatch(/const animate = finish && settingValue\(tables\?\.settings \?\? \[\], 'celebrations', true\)/)
+    expect(finish).toMatch(/new Animated\.Value\(animate \? 0 : 1\)/)
+    expect(finish).toMatch(/useState<boolean \| null>\(animate \? null : false\)/)
+  })
+
+  it('동작 줄이기 값이 온 뒤에 시작한다(useReduceMotion 첫 값 true를 쓰지 않는다), 동작 줄이기면 마지막 장면 + 200ms 페이드', () => {
+    expect(finish).toMatch(/AccessibilityInfo\.isReduceMotionEnabled\(\)/)
+    expect(finish).not.toMatch(/useReduceMotion/)
+    expect(finish).toMatch(/const moving = !reduced && !skipped\.current/)
+    expect(finish).toMatch(/duration: celebrateMotion\.maxDuration/)
+    expect(finish).toMatch(/fade\.setValue\(0\); Animated\.timing\(fade, \{ toValue: 1, duration: quick\.duration/)
+  })
+
+  it('색종이는 특별한 순간(cheer)에 연출이 켜졌을 때만, 숫자 세기는 연출 시계를 따른다', () => {
+    expect(finish).toMatch(/\{cheer && play === true && <Confetti progress=\{scene\}/)
+    expect(finish).toMatch(/<CountUp value=\{hero\.amount\}[^\n]*progress=\{scene\} range=\{SCENE\.count\} play=\{play\}/)
+  })
+
+  it('화면 어디를 눌러도 바로 마지막 장면 — 누른 버튼(완료)은 그대로 눌린다(onTouchStart는 응답자를 가로채지 않는다)', () => {
+    expect(finish).toMatch(/onTouchStart=\{finish \? skip : undefined\}/)
+    expect(finish).toMatch(/const skip = \(\) => \{ skipped\.current = true; scene\.setValue\(1\); fade\.setValue\(1\) \}/)
+    expect(finish).toMatch(/<Button size="large" title="완료" onPress=\{onDone\} \/>/)
+  })
+
+  it('평범한 날 제목은 "n번째 운동을 마쳤어요"(숫자만 강조색)이고 그날은 칩 "누적 n번째"가 없다', () => {
+    expect(finish).toMatch(/const plainOrdinal = !hasPr && !milestone && !weekDone && streak < 2 \? total : null/)
+    expect(finish).toMatch(/<Text variant="title2" strong tone="accent">\{plainOrdinal\}<\/Text>번째 운동을 마쳤어요/)
+    expect(finish).toMatch(/!milestone && plainOrdinal === null && `누적 \$\{total\}번째`/)
+  })
+
+  it('숫자 이름은 "이 운동에서 들어 올린 무게", 비유는 "이 운동으로 …"', () => {
+    expect(finish).toMatch(/label: '이 운동에서 들어 올린 무게'/)
+    expect(finish).toMatch(/이 운동으로 \{analogy\}/)
+  })
+
+  it('연속 주 칩은 불꽃(Flame) 칩이고, 불꽃은 연출이 켜졌을 때만 튄다', () => {
+    expect(finish).toMatch(/<Badge label=\{`\$\{streak\}주 연속`\} tone="streak" leading=\{<Flame size=\{t\.type\.footnote\} bounce=\{play === true\} \/>\} \/>/)
+  })
+
+  it('증량·감량 제안은 완료 화면에 없다(20절 H3 가)', () => {
+    expect(finish).not.toMatch(/progression|verdictText|judgeProgression|무게 올리기/)
+  })
+
+  it('운동 화면에는 전체 화면 움직임(색종이)이 없다', () => {
+    expect(read('src/app/workout.tsx')).not.toMatch(/Confetti/)
+  })
+
+  it('설정 › 화면 묶음에 "축하 연출" 스위치(기본 켬, 기기 설정 celebrations)', () => {
+    const settings = read('src/app/(tabs)/settings.tsx')
+    expect(settings).toMatch(/<Section title="화면">[\s\S]*toggle\('축하 연출', settingValue\(settings, 'celebrations', true\), \(v\) => set\('celebrations', v\)[\s\S]*<\/Section>\s*<Section title="운동 중 소리">/)
+  })
+})

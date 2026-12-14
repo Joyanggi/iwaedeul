@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
-import { AccessibilityInfo, Alert, Animated, Share, View } from 'react-native'
+import { AccessibilityInfo, Alert, Animated, Easing, Share, View } from 'react-native'
 import { captureRef } from 'react-native-view-shot'
 import { completedCardio } from '../core/cardio'
 import { isMilestone, monthOrdinal, previousSameDay, reachedWeekGoal, volumeAnalogy, weekStreak, workoutOrdinal } from '../core/consistency'
 import { calendarDayLabel } from '../core/dates'
 import { doneSets, totalDoneSets, totalVolume } from '../core/derive'
 import { detectPrs, PR_LABEL, topPrPerRecord, type PrHit } from '../core/pr'
-import { exerciseLabel } from '../core/readModel'
+import { exerciseLabel, settingValue } from '../core/readModel'
 import { parseRecordKey, type Exercise, type Session, type SessionEntry } from '../core/types'
 import { formatWeight, isInverseKey } from '../core/weightScale'
 import { celebrate } from '../platform/workoutDevice'
 import { Medal } from '../records/Medal'
-import { finishCaption, finishMedals, medalLabel } from '../records/medalText'
-import { Badge, Button, Icon, Mascot, PopIn, Text, useTheme } from '../ui'
+import { finishCaption, finishCheer, finishMedals, medalLabel } from '../records/medalText'
+import { useRecords } from '../state/store'
+import { Badge, Button, Confetti, CountUp, Flame, Icon, Mascot, PopIn, Text, useTheme } from '../ui'
+import { SCENE } from '../ui/celebrate'
+import { EASE_OUT } from '../ui/motion'
 
 function durationText(session: Session) {
   if (!session.endedAt) return '-'
@@ -55,9 +58,9 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
   onDone?: () => void
 }) {
   const t = useTheme()
+  const { tables } = useRecords()
   const card = useRef<ComponentRef<typeof View>>(null)
   const [sharing, setSharing] = useState(false)
-  const [pop] = useState(() => new Animated.Value(0))
   const name = (key: string) => exerciseLabel(catalog, parseRecordKey(key).exerciseId)
   const prs = topPrPerRecord(detectPrs(sessions, session, (key) => isInverseKey(catalog, key)))
   const worked = session.entries.filter((entry) => doneSets(entry).length > 0 || entry.cardio?.done)
@@ -84,18 +87,46 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
   rows.sort((a, b) => Number(prOf.has(b.key)) - Number(prOf.has(a.key)))
   const shownRows = rows.slice(0, 6)
 
-  // 화면이 열릴 때 한 번: 새 기록이면 성공 진동, 카드는 톡 튀어나온다(동작 줄이기면 바로 보인다)
   const hasPr = prs.length > 0
   const finish = onDone !== undefined
   // 막 마친 운동에서만 새 메달을 센다(newlyEarned는 achievements를 두 번 부른다 — 렌더마다 돌리지 않는다). 운동 횟수 메달은 누적 이정표 하나로 판단한다
   const medals = useMemo(() => finishMedals(sessions, session, catalog, finish), [finish, sessions, session, catalog])
-  const cheer = hasPr || milestone || weekDone || medals.length > 0
+  // 색종이·성공 진동은 특별한 순간만(9.1) — 연속 주만으로는 나지 않는다
+  const cheer = finishCheer({ hasPr, milestone, weekDone, medals })
   useEffect(() => {
     if (cheer && finish) celebrate()
-    AccessibilityInfo.isReduceMotionEnabled().then(
-      (reduced) => reduced ? pop.setValue(1) : Animated.spring(pop, { toValue: 1, useNativeDriver: true, friction: 6, tension: 80 }).start(),
-      () => pop.setValue(1))
-  }, [cheer, finish, pop])
+  }, [cheer, finish])
+
+  // 축하 연출(PLAN v2.9 9.1): 막 마친 운동 + 설정 '축하 연출' 켬 + 동작 줄이기 끔일 때만 움직인다. 기록 탭에서 다시 열면(onDone 없음) 마지막 장면만
+  const animate = finish && settingValue(tables?.settings ?? [], 'celebrations', true)
+  // null = 동작 줄이기 값이 아직 안 옴 — 그동안 연출 층(색종이·숫자 세기)을 그리지 않는다(9.3, useReduceMotion의 첫 값 true를 피한다)
+  const [play, setPlay] = useState<boolean | null>(animate ? null : false)
+  // 연출 시계 하나(0→1, motion.celebrate). 1이 마지막 장면이다
+  const [scene] = useState(() => new Animated.Value(animate ? 0 : 1))
+  const [fade] = useState(() => new Animated.Value(1))
+  const skipped = useRef(false)
+  const { celebrate: celebrateMotion, quick } = t.motion
+  useEffect(() => {
+    if (!animate) return
+    let active = true
+    void AccessibilityInfo.isReduceMotionEnabled().catch(() => true).then((reduced) => {
+      if (!active) return
+      const moving = !reduced && !skipped.current
+      setPlay(moving)
+      if (moving) { Animated.timing(scene, { toValue: 1, duration: celebrateMotion.maxDuration, easing: Easing.linear, useNativeDriver: true }).start(); return }
+      scene.setValue(1)
+      // 동작 줄이기: 0ms에 마지막 장면, 200ms 페이드(9.1)
+      if (reduced && !skipped.current) { fade.setValue(0); Animated.timing(fade, { toValue: 1, duration: quick.duration, useNativeDriver: true }).start() }
+    })
+    return () => { active = false }
+  }, [animate, scene, fade, celebrateMotion, quick])
+  // 화면 어디를 눌러도 바로 마지막 장면(9.1) — 누른 것(완료·공유)은 그대로 눌린다
+  const skip = () => { skipped.current = true; scene.setValue(1); fade.setValue(1) }
+  const along = (range: readonly number[], outputRange: number[]) => scene.interpolate({ inputRange: [...range], outputRange, extrapolate: 'clamp', easing: EASE_OUT })
+  const rise = { opacity: along(SCENE.title, [0, 1]), transform: [{ translateY: along(SCENE.title, [t.space[4], 0]) }] }
+  const cardIn = { opacity: along(SCENE.card, [0, 1]), transform: [{ scale: along(SCENE.card, [0.92, 1]) }] }
+  // ① 0ms 마스코트가 작게 나타나 스프링처럼 커진다(400ms)
+  const grow = { opacity: along(SCENE.mascot.slice(0, 2), [0, 1]), transform: [{ scale: scene.interpolate({ inputRange: [...SCENE.mascot], outputRange: [0.5, 1.08, 0.97, 1], extrapolate: 'clamp' }) }] }
 
   async function share() {
     setSharing(true)
@@ -111,9 +142,10 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
   const onAccent = { color: t.colors.onAccent }
   const faint = [onAccent, { opacity: 0.8 }]
   // 주인공 숫자 하나(들어 올린 무게, 유산소만 했으면 시간) + 작은 지표 셋 — Planfit 공유 카드의 위계
-  const hero = volume > 0 ? { value: volume.toLocaleString(), unit: 'kg', label: '들어 올린 무게' }
-    : cardio > 0 ? { value: String(cardio), unit: '분', label: '유산소' }
-    : { value: String(sets), unit: '세트', label: '끝낸 세트' }
+  // 숫자 이름은 무엇의 숫자인지 적는다 — 기록 탭에서 다시 열어도 맞게 '오늘'이 아니라 '이 운동'(DS5)
+  const hero = volume > 0 ? { amount: volume, unit: 'kg', label: '이 운동에서 들어 올린 무게' }
+    : cardio > 0 ? { amount: cardio, unit: '분', label: '유산소' }
+    : { amount: sets, unit: '세트', label: '끝낸 세트' }
   const stats: [string, string][] = [
     ['시간', durationText(session)],
     ...(hero.unit === '세트' ? [] : [['세트', `${sets}`] as [string, string]]),
@@ -124,42 +156,52 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
     : milestone ? (total === 1 ? '첫 운동을 완료했어요!' : `${total}번째 운동을 완료했어요!`)
     : weekDone ? `이번 주 목표 ${weekGoal}회 달성!`
     : streak >= 2 ? `${streak}주째 이어 가고 있어요!` : '오늘 운동 완료!'
+  // 평범한 날 제목은 누적 횟수 — "12번째 운동을 마쳤어요"(숫자만 강조색, DS5). 그날은 칩 '누적 n번째'를 뺀다
+  const plainOrdinal = !hasPr && !milestone && !weekDone && streak < 2 ? total : null
   const subline = hasPr ? '꾸준함이 숫자로 보이기 시작했어요'
     : milestone ? '여기까지 온 것만으로 대단해요'
     : weekDone ? '계획한 만큼 해냈어요. 남은 날은 편하게 쉬어도 돼요'
     : streak >= 2 ? '이번 주도 해냈어요. 다음 주에도 만나요' : '기록했어요. 다음에도 이어 가요'
   const chips = [
     // 제목이 이미 말한 것은 칩으로 되풀이하지 않는다
-    total !== null && total > 1 && !milestone && `누적 ${total}번째`,
+    total !== null && total > 1 && !milestone && plainOrdinal === null && `누적 ${total}번째`,
     weekDone && (hasPr || milestone) && '이번 주 목표 달성',
-    streak >= 2 && `${streak}주 연속`,
   ].filter((chip): chip is string => typeof chip === 'string')
   const badges = [ordinal && (ordinal === 1 ? '이번 달 첫 운동' : `이번 달 ${ordinal}번째 운동`), streak >= 2 && `${streak}주 연속`].filter(Boolean).join(' · ')
-  return <View style={{ gap: t.space[4] }}>
+  return <Animated.View style={{ gap: t.space[4], opacity: fade }} onTouchStart={finish ? skip : undefined}>
     {finish && <View style={{ alignItems: 'center', gap: t.space[1], paddingTop: t.space[2] }}>
-      <Mascot size={t.space[12] * 2} pose={cheer || streak >= 2 ? 'best' : 'base'} />
-      <Text variant="title2" strong accessibilityRole="header" style={{ textAlign: 'center' }}>{headline}</Text>
-      <Text tone="secondary" variant="footnote" style={{ textAlign: 'center' }}>{subline}</Text>
-      {medals.length > 0 && <View style={{ alignItems: 'center', gap: t.space[2], paddingTop: t.space[2] }}>
-        <Text variant="footnote" strong tone="secondary">새 메달</Text>
-        <PopIn>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3] }}>
-            {medals.slice(0, 3).map((m) => <View key={`${m.kind}${m.muscle ?? ''}${m.tier}`} accessible accessibilityLabel={medalLabel({ ...m, value: m.tier }, m.tier, session.date)}
-              style={{ width: t.space[12] * 2, alignItems: 'center', gap: t.space[1] }}>
-              <Medal kind={m.kind} tier={m.tier} earned size={t.space[12] * 1.5} />
-              {/* 접근성 이름은 늘 남고, 헤드라인과 겹치는 아래 글자만 빠진다 */}
-              {finishCaption(m, hasPr) !== null && <Text variant="footnote" numeric style={{ textAlign: 'center' }}>{finishCaption(m, hasPr)}</Text>}
-            </View>)}
-          </View>
-        </PopIn>
-        {medals.length > 3 && <Text variant="footnote" tone="secondary">외 {medals.length - 3}개</Text>}
-      </View>}
-      {chips.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: t.space[2], paddingTop: t.space[2] }}>
-        {chips.map((chip) => <Badge key={chip} label={chip} tone="accent" />)}
-      </View>}
+      <Animated.View style={grow}>
+        <Mascot size={t.space[12] * 2} pose={cheer || streak >= 2 ? 'best' : 'base'} />
+      </Animated.View>
+      {/* ③ 250ms 제목이 위로 떠오른다 */}
+      <Animated.View style={[{ alignItems: 'center', gap: t.space[1] }, rise]}>
+        <Text variant="title2" strong accessibilityRole="header" style={{ textAlign: 'center' }}>
+          {plainOrdinal === null ? headline : <><Text variant="title2" strong tone="accent">{plainOrdinal}</Text>번째 운동을 마쳤어요</>}
+        </Text>
+        <Text tone="secondary" variant="footnote" style={{ textAlign: 'center' }}>{subline}</Text>
+        {medals.length > 0 && <View style={{ alignItems: 'center', gap: t.space[2], paddingTop: t.space[2] }}>
+          <Text variant="footnote" strong tone="secondary">새 메달</Text>
+          <PopIn>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3] }}>
+              {medals.slice(0, 3).map((m) => <View key={`${m.kind}${m.muscle ?? ''}${m.tier}`} accessible accessibilityLabel={medalLabel({ ...m, value: m.tier }, m.tier, session.date)}
+                style={{ width: t.space[12] * 2, alignItems: 'center', gap: t.space[1] }}>
+                <Medal kind={m.kind} tier={m.tier} earned size={t.space[12] * 1.5} />
+                {/* 접근성 이름은 늘 남고, 헤드라인과 겹치는 아래 글자만 빠진다 */}
+                {finishCaption(m, hasPr) !== null && <Text variant="footnote" numeric style={{ textAlign: 'center' }}>{finishCaption(m, hasPr)}</Text>}
+              </View>)}
+            </View>
+          </PopIn>
+          {medals.length > 3 && <Text variant="footnote" tone="secondary">외 {medals.length - 3}개</Text>}
+        </View>}
+        {(chips.length > 0 || streak >= 2) && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: t.space[2], paddingTop: t.space[2] }}>
+          {chips.map((chip) => <Badge key={chip} label={chip} tone="accent" />)}
+          {/* 불꽃은 연출이 켜졌을 때만 한 번 튄다(동작 줄이기·설정 끔·다시 보기는 그대로) */}
+          {streak >= 2 && <Badge label={`${streak}주 연속`} tone="streak" leading={<Flame size={t.type.footnote} bounce={play === true} />} />}
+        </View>}
+      </Animated.View>
     </View>}
-    {/* 이 카드가 그대로 공유 이미지가 된다 */}
-    <Animated.View style={{ transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }], opacity: pop }}>
+    {/* ④ 450ms 숫자 카드와 아래 묶음 — 이 카드가 그대로 공유 이미지가 된다 */}
+    <Animated.View style={[{ gap: t.space[4] }, cardIn]}>
       <View ref={card} collapsable={false} style={{ padding: t.space[5], gap: t.space[4], borderRadius: t.radius.container, backgroundColor: t.colors.accent.fill }}>
         <View style={{ gap: t.space[1] }}>
           <Text variant="footnote" strong style={faint}>{calendarDayLabel(session.date)}{badges ? ` · ${badges}` : ''}</Text>
@@ -167,11 +209,13 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
         </View>
         <View style={{ gap: t.space[1] }}>
           <Text variant="caption1" style={faint}>{hero.label}</Text>
-          <Text numeric style={[onAccent, { fontSize: t.type.largeTitle * 1.35, fontWeight: t.weight.bold, letterSpacing: -1 }]}>
-            {hero.value}<Text variant="title3" strong style={onAccent}> {hero.unit}</Text>
-          </Text>
+          <CountUp value={hero.amount} format={(n) => n.toLocaleString()} progress={scene} range={SCENE.count} play={play}
+            accessibilityLabel={`${hero.amount.toLocaleString()}${hero.unit}`}
+            numeric style={[onAccent, { fontSize: t.type.largeTitle * 1.35, fontWeight: t.weight.bold, letterSpacing: -1 }]}>
+            <Text variant="title3" strong style={onAccent}> {hero.unit}</Text>
+          </CountUp>
           {compare && <Text variant="footnote" strong numeric style={onAccent}>{compare}</Text>}
-          {analogy && <Text variant="footnote" style={faint}>{analogy}</Text>}
+          {analogy && <Text variant="footnote" style={faint}>이 운동으로 {analogy}</Text>}
         </View>
         <View style={{ flexDirection: 'row' }}>
           {stats.map(([label, value]) => <View key={label} style={{ flex: 1, gap: t.space[1] }}>
@@ -196,21 +240,23 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
           <Text variant="caption1" strong style={faint}>이왜들</Text>
         </View>
       </View>
+      {healthSaved && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space[1] }}>
+        <Icon name="health" color={t.colors.textSecondary} size={t.type.footnote} />
+        <Text variant="footnote" tone="secondary">Apple 건강에 저장했어요</Text>
+      </View>}
+      <Button title="이미지로 공유" icon="share" variant="secondary" disabled={sharing} onPress={() => { void share() }} />
+      {finish && next && <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], padding: t.space[4], borderRadius: t.radius.container, backgroundColor: t.colors.bgCard }}>
+        <Icon name="calendar" color={t.colors.textAccent} />
+        <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
+          <Text variant="footnote" tone="secondary">다음 운동</Text>
+          <Text strong numberOfLines={1}>{next.name}</Text>
+          {next.detail !== '' && <Text variant="footnote" tone="secondary" numberOfLines={1}>{next.detail}</Text>}
+        </View>
+      </View>}
+      {finish && <Button size="large" title="완료" onPress={onDone} />}
+      {finish && <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>기록을 고치려면 기록 탭에서 이 운동을 열어 주세요.</Text>}
     </Animated.View>
-    {healthSaved && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space[1] }}>
-      <Icon name="health" color={t.colors.textSecondary} size={t.type.footnote} />
-      <Text variant="footnote" tone="secondary">Apple 건강에 저장했어요</Text>
-    </View>}
-    <Button title="이미지로 공유" icon="share" variant="secondary" disabled={sharing} onPress={() => { void share() }} />
-    {finish && next && <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], padding: t.space[4], borderRadius: t.radius.container, backgroundColor: t.colors.bgCard }}>
-      <Icon name="calendar" color={t.colors.textAccent} />
-      <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
-        <Text variant="footnote" tone="secondary">다음 운동</Text>
-        <Text strong numberOfLines={1}>{next.name}</Text>
-        {next.detail !== '' && <Text variant="footnote" tone="secondary" numberOfLines={1}>{next.detail}</Text>}
-      </View>
-    </View>}
-    {finish && <Button size="large" title="완료" onPress={onDone} />}
-    {finish && <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>기록을 고치려면 기록 탭에서 이 운동을 열어 주세요.</Text>}
-  </View>
+    {/* ② 150ms 아래 모서리에서 색종이 — 특별한 순간에만, 맨 위 층이지만 누르는 것을 막지 않는다 */}
+    {cheer && play === true && <Confetti progress={scene} start={SCENE.confetti} seed={Date.parse(session.startedAt)} />}
+  </Animated.View>
 }
