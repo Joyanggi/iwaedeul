@@ -277,6 +277,14 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(home).toContain('`${plan.exercises}가지 운동`, plan.sets > 0 && `${plan.sets}세트`, plan.minutes > 0 && `약 ${plan.minutes}분`')
     expect(home).not.toMatch(/Collapsible|Segmented|BannerCard|<Banner tone="accent"/)
   })
+  it('#145 hero: 장식 원(heroDecor 크기·색, 보이스오버·누름에서 빠짐), "오늘 할 운동" 15pt 보통, 루틴 칩 끝 ›, 식단 + = 작은 원(IconButton small)', () => {
+    expect(home).toMatch(/<View accessible=\{false\} importantForAccessibility="no-hide-descendants" pointerEvents="none" style=\{\{ position: 'absolute', width: t\.size\.heroDecor\.size,/)
+    expect(home).toContain('backgroundColor: t.colors.heroDecor }} />')
+    expect(home).toMatch(/<Text variant="subhead" style=\{\{ flex: 1 \}\}>\s+\{card\.resuming \? '하던 운동 이어 하기' : '오늘 할 운동'\}/)
+    expect(home).toContain('<Button size="small" variant="secondary" chevron title={header.routineName}')
+    expect(home).toContain('<IconButton small title="음식 기록" icon="add" onPress={openDiet} />')
+    expect(home).toContain('marginStart: t.size.bubbleMascot + t.space[2]')
+  })
   it('말풍선: 첫째만 마스코트, 둘째부터 "다른 알림 n개"로 펼친다. 복귀 선택은 동작 버튼 둘이고 고른 쪽이 선택 상태(R11)', () => {
     expect(home).toContain('<Bubble key={bubble.kind} mascot={i === 0}>')
     expect(home).toContain('`다른 알림 ${bubbles.length - 1}개`')
