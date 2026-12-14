@@ -1,4 +1,4 @@
-# v2.9 개발 기록 (PR ⓪: 템포 가이드 삭제 · PR ⓪b: 기능 정리 삭제 · PR ⓪c: 운동 단계 삭제와 증량·감량 제안 · PR ⓪d: 운동학 보정 · PR ①: DS0 토큰)
+# v2.9 개발 기록 (PR ⓪: 템포 가이드 삭제 · PR ⓪b: 기능 정리 삭제 · PR ⓪c: 운동 단계 삭제와 증량·감량 제안 · PR ⓪d: 운동학 보정 · PR ①: DS0 토큰 · PR ②: DS1 부품)
 
 사람 결정(2026-12-11): 템포 가이드를 삭제한다 — "구현 완성도가 매우 낮았다". v2.9 디자인 시안에도 템포 버튼이 없다. v2.9 PR ①(토큰) 전에 먼저 머지해 운동 중 화면(⑤) 작업을 가볍게 한다.
 **실기기 빌드·설치·조작은 하지 않았다** — 확인 목록만 아래에 있다.
@@ -618,3 +618,136 @@ PLAN v2.9 10절 DS0, 3.1~3.7, 12절. 기준: `main`(#131·#132 머지 뒤). **�
 
 - `CLAUDE.md:70`·`agents/DESIGNER.md:27`·`agents/IMPLEMENTER.md:35`: "(웹·Astryx는 `WEB_FINAL`에만 있다)" → "(웹 화면은 `WEB_FINAL`에만 있다)" + "값은 `src/ui/tokens.ts`".
 - `docs/RELIABILITY.md` R12 방아쇠: "`scripts/theme-tokens.mjs`, `src/ui/palette.generated.ts` — PR 2에서 생김" → "`src/ui/tokens.ts`(v2.9 DS0)". 지운 두 파일이 방아쇠라 그대로 두면 토큰 변경에서 R12가 걸리지 않는다.
+
+## PR ② DS1 부품을 새 모양으로
+
+기준 `main` `abb97a4`(① #133 머지 뒤). 설계서 PLAN v2.9 10절 DS1, 3.1 "지우는 것", 3.2~3.4, 11절 ②. 20절 H1~H4는 추천안(B·A·가·가)으로 확정. **실기기 빌드·설치·조작은 하지 않았다** — 확인 목록만 아래에 있다.
+
+### 범위 표
+
+| 커밋 | 한 일 | 파일 |
+|---|---|---|
+| `515258c` | 부품을 새 모양으로: `Button size`·outline 지움·hero 모양, `IconButton`(새, `iconOnly` 30곳 옮김), `Section` 톤·반경, `Panel` 18, `Text` 3.3 위계·`rounded`, `Badge` 28·부위·식단 키·점, `ProgressBar segments`, `NumberField onStep`(세트 숫자 칸), 토큰 `info`·`accessoryTint`·`borderAccent` 지움, 부품이 새 이름(`accent.*`·`danger`·`radius.*`), 3.4 `large` 자리 7곳 | `src/ui` 22, 화면 14, 테스트 4 |
+| `b80152a` | 새 부품 `Flame`·`PartIcon`·`StatTile`·`Bubble`·`HelpSheet`(화면에서는 ③~⑫가 쓴다) | `src/ui` 6, `app-scans` |
+| `64ffb7f` | 리뷰 반영(아래) — `SurfaceContext`, 보조 면, 세트 칸은 ⑤b까지 옛 증감 칸, 시트가 면 문맥을 끊음 | `src/ui` 10, `SetInputs`, 테스트 2 |
+| (이 기록) | DEV-RECORD PR ② 절, `UI-STANDARD.md` 4절 버튼 줄(outline 지움·보조 면·hero 버튼) | 문서 2 |
+
+`git diff --stat main...HEAD -- src scripts`: 46 files changed, 638 insertions(+), 179 deletions(-). `src/core`는 테스트 기대값 한 줄(`v27Seed.test.ts`)만 — 판정 함수·골든 파일은 건드리지 않았다.
+
+### PLAN에 없어 정한 것 · 지휘자 결정
+
+| 자리 | 정한 것 | 이유 |
+|---|---|---|
+| hero 안 보조 버튼(`onHero` 반투명 면) | **흰 1.5pt 테두리 + 흰색 6% 면**(`onAccentSoft #FFFFFF0F`) — 지휘자 결정 | **시안과 다르다**: 시안은 흰색 약 16%인데 그 위 흰 글자 대비가 3.86이라 3.1 "어떤 글자도 4.5"를 어긴다. 6%(4.61)가 최대치라 면이 옅어 모양은 테두리로 낸다. `palette.test.ts`에 두 줄(6% 면 위 `onAccent` ≥ 4.5, 흰 면 위 `accent.fill` ≥ 4.5) |
+| `onHero` 변형 | prop이 아니라 **면 문맥**(`SurfaceContext`): `Section tone="hero"` 안의 `Button`·`IconButton`·`Text`·`Icon`이 스스로 흰 글자·흰 면이 된다 | 잘못 쓸 수 없고 hero 카드 하나에 버튼마다 적을 필요가 없다. 시트(`PageSheet`)는 문맥을 끊는다(리뷰 Nit) |
+| `Section` 안쪽 여백 `space.card` | `Panel`이 맡는다(16 → 18) | `Section` 안에 `ListRow` 목록이 카드 끝까지 닿아야 한다 — `Section`에 여백을 주면 모든 `<Section><Panel>`이 두 겹이 된다 |
+| `NumberField` 64 칸 | `onStep`을 줄 때만 세트 숫자 칸(64·`title1` 둥근·양 끝 기호). 다른 숫자 입력은 `TextField` 48 그대로 | 3.4가 "세트 숫자 칸"과 `TextField`를 나눈다. 루틴 목표·유산소 시간 같은 칸까지 64로 키우지 않는다 |
+| `SetInputs`가 새 칸을 쓰는 시점 | **⑤b**(리뷰 Important 1) | 새 칸의 누름 44 × 2는 결정 20(완료 버튼을 칸 아래로)과 같이 와야 숫자 자리가 75pt다. 지금 줄(완료 원이 오른쪽)에서는 31pt라 "102.5"가 넘친다. 그래서 이 PR의 `SetInputs`는 옛 증감 칸(반경만 `tile` 16)이고 `NumberField onStep`은 ⑤b가 처음 쓴다 |
+| 보조(`secondary`) 버튼 면 | 카드(`bgCard`) 위 `fillNeutral`, 화면 바탕·옅은 색 카드 위 `bgCard`(리뷰 Important 3) | outline을 secondary로 옮기자 `accent.soft` 카드·`bgBody` 위에서 `fillNeutral` 면이 1.0~1.1:1로 사라졌다. 지운 outline의 흰 면 자리다 |
+| `Text` 굵기 | 3.3 표대로 제목 다섯은 고정(display·largeTitle 800, title1~3 700), 나머지는 `strong` 400/600. display·largeTitle은 둥근 글꼴 기본, 숫자는 `rounded`로 | 3.3 "글꼴" 칸. 한글은 시스템 글꼴로 떨어져 탭 제목 모양은 굵기만 바뀐다 |
+| 새 토큰 키 | `weight.heavy` 800, `size.smallButtonInset` 14, `colors.onAccentSoft` | 3.3·3.4에 값은 있는데 이름이 없었다(PR ①이 "DS1에서 쓰는 부품과 같이"로 미룸) |
+| `Badge` 상태 키 | 3.1 이름(`danger`·`streak` 등). `Text`·`Banner`의 `error` 톤 이름은 그대로(색은 `danger`) | 화면 호출부를 바꾸지 않으려고. 별칭 정리(⑨) 때 같이 바꿀 수 있다 |
+| `Flame` 색 | `type="multicolor"`(9.3의 첫째 안) | 시스템 불꽃이 주황 + 노란 속불로 시안과 같다. 테마 색을 따르지 않는다 |
+| `PartIcon` 자르기 | 그림을 칸의 1.3배로, 창 가운데 = 부위 층 알파 범위의 가운데(PNG를 읽어 잰 값: 가슴 0.23·등 0.30·어깨 0.21·팔 0.36·코어 0.38·하체 0.67). 유산소는 달리기 기호 | 몸 레이어에 유산소 층이 없다. `src/ui`가 `src/home/muscleMapAssets`를 import한다(근육 지도 층을 한 곳에서) |
+| `large` 자리 | 오늘 "운동 시작"·"다시 시작"·가볍게 시트 "가벼운 운동 시작", 운동 중 휴식 시트 확인·"운동 저장" 시트, 식단 담은 음식 기록 시트, 완료 화면 "완료" | 3.4 "운동 시작, 완료 화면 확인, 시트의 저장". 그 밖의 primary는 52 → 48(`medium`) |
+| `Badge`를 hero 위에 | 넣지 않았다(④) | 시안의 흰 칩 + 어두운 글자는 다크에서 테마와 무관한 어두운 글자 색이 필요하다 — hero 화면 PR에서 |
+
+### 테스트 ↔ 항목
+
+| PLAN DS1 항목 | 테스트 |
+|---|---|
+| `Section` 톤·hero 흰 글자 | `tones.test.ts` "DS1 Section 톤"(라이트·다크), `app-scans` "Section은 자기 톤을 면 문맥…", "시트는 새 면이다…" |
+| `Button` size·outline 지움·`onHero` | `tones.test.ts` "DS1 Button 모양"(5 + 보조 면 1), "DS1 크기 고정표", `app-scans` "아이콘만 있는 버튼은 IconButton이다…", "Button small은 보이는 36에 누름 44…", GR3 "선택은 ✓ 글자 대신…"(높이는 size로만) |
+| `IconButton` | `app-scans` "IconButton은 44 원…" |
+| `Badge` | `tones.test.ts` "DS1 Badge 색"(부위·식단·상태·중립, `info` 지움), `app-scans` "Badge의 아이콘은 글자 크기·글자 색…" |
+| `Text` | `tones.test.ts` "DS1 Text 위계(3.3)" |
+| `Flame`·`PartIcon`·`StatTile`·`Bubble`·`HelpSheet` | `app-scans` 각 한 줄 |
+| `ProgressBar segments` | `tones.test.ts` "DS1 ProgressBar 값" |
+| `NumberField` 세트 칸 | `app-scans` "세트 숫자 칸(NumberField onStep)…" |
+| hero 대비 | `palette.test.ts` "hero 보조 버튼…", "hero 흰 버튼…" |
+| 부품이 옛 이름을 안 쓴다 | `app-scans` "부품은 옛 색·반경 이름…을 쓰지 않는다" |
+
+### 결함 복원 (백업 → 결함 → 해당 테스트만 → 되돌리고 `cmp`)
+
+| 되살린 결함 | 실패한 테스트 | 원상복구 |
+|---|---|---|
+| `toneRole`이 `{ part }`를 무시(가슴으로) | "부위·식단·상태 키를 받는다…"(라이트·다크) | `cmp` 일치 |
+| `sectionFace` hero = `bgCard` | "neutral = bgCard, hero = accent.fill…" | 일치 |
+| largeTitle 굵기 700 | "display·largeTitle은 800…" | 일치 |
+| hero 보조 버튼 테두리 없음 | "hero 안(onHero): primary = 흰 면…" | 일치 |
+| `size.button.large` 52 | "버튼 large 56 · medium 48 · small 36…" | 일치 |
+| `clampRatio`가 NaN을 통과 | "0~1로 자르고 NaN·무한은 0" | 일치 |
+| `onAccentSoft` 흰색 16%(시안 값) | "hero 보조 버튼: onAccent vs onAccentSoft ≥ 4.5"(라이트) | 일치 |
+| `Charts.tsx`에 `<Button iconOnly` | "아이콘만 있는 버튼은 IconButton이다…" | 일치 |
+| `Section`이 문맥에 늘 false | "Section … 면 문맥…"(리뷰 반영 전 이름으로 확인) | 일치 |
+| 세트 칸 기호 크기 `type.body` | "세트 숫자 칸…" | 일치 |
+| `Flame`이 동작 줄이기에서도 튐 | "Flame: …튀기는 동작 줄이기면 끈다…" | 일치 |
+| `Bubble` 안에 닫기 버튼 | "Bubble: …버튼이 없다…" | 일치 |
+
+12건 모두 잡혔고 `git status` 변화 없음. 리뷰 반영(`64ffb7f`)의 새 줄(보조 면·시트 문맥)은 같은 describe에 들어가 결함 복원을 다시 하지 않았다.
+
+### 변이 테스트
+
+대상 없음 — `src/core`는 `v27Seed.test.ts` 기대값 한 줄만 바뀌었다(코드 0줄).
+
+### `/code-review high` 지적과 처리
+
+| 지적 | 처리 |
+|---|---|
+| Important: `SetInputs`가 새 64 칸을 쓰면 지금 줄에서 숫자 자리 31pt — "102.5"가 넘친다 | 위 표 "SetInputs가 새 칸을 쓰는 시점". ⑤b까지 옛 증감 칸 |
+| Important: 세트 칸 `height: 64` + `overflow: hidden`이 큰 글자에서 단위를 자른다 | `minHeight`로 |
+| Important: outline → secondary 버튼이 `accent.soft` 카드(오늘 "운동 변경"·"가볍게 시작", 첫 실행 "루틴 직접 만들기") 위에서 면이 사라진다 | 위 표 "보조 버튼 면". `tones.test.ts` 한 줄 |
+| Pre-existing: 입력 중에 −/+를 누르면 입력하던 글이 남는다 | 새 `NumberField onStep`에서 고쳤다(`setDraft(null)`). 옛 `SetInputs` 증감 칸에는 그대로 남는다(⑤b에서 새 칸으로 바뀌며 없어진다) |
+| Nit: hero 문맥이 시트까지 번진다 | `PageSheet`가 문맥을 끊는다(`neutral`/`body`) |
+| Nit: hero 안 꺼진 `IconButton`이 회색 기호 | hero 안에서는 `buttonLook` 보조 모양(꺼지면 테두리 없이 흰 기호) |
+| Nit: `Badge` 위아래 여백 없음 | `paddingVertical: space[0.5]` |
+
+### 실행 결과
+
+`npm run check` 통과(흔적·경계·린트·knip·타입·테스트·번들). `Test Files 106 passed (106)`, `Tests 1815 passed (1815)`(① 대비 +1 파일 `tones.test.ts`, +41). `npm run typecheck` 통과. `git rev-list --count main..HEAD` = 4(이 기록 포함).
+
+### 화면에 보이는 변화
+
+| 부품 | 바뀐 것 | 보이는 화면 |
+|---|---|---|
+| `Button` | primary 52 → 48(`large` 자리는 56), 보조 44 → 48, 알약. 테두리 버튼이 없어졌다 — 옅은 색 카드·바탕 위 보조 버튼은 흰 면, 카드 위는 회색 면 | 모든 화면. 오늘 "운동 시작" 56·"운동 변경"·"가볍게 시작" 흰 면, 첫 실행 카드, 운동 중 "종목 목록"(흰 면), "운동 저장"·휴식 시트·완료 화면 "완료" 56 |
+| `IconButton` | 44 원, `bgCard` 면, 기호 `textPrimary`(옛 plain은 파랑 기호, secondary는 회색 원) | 운동 중 헤더(휴식 직접 시작·공유)·이전/다음 종목(바탕 위 흰 원)·휴식 막대 −/+/건너뛰기·대체 운동, 시트 닫기, 루틴 목록 바꾸기·편집, 루틴 편집기 주차·운동일 추가·설정·순서, 체중 ±·삭제, 식단 분량 ±·담은 음식 빼기, 기록 식단 바로가기, 차트 이전·다음, 오늘 알림 닫기 — **카드 위에서는 원이 안 보이고 기호만** |
+| `Section`·`Panel` | 반경 20 → 22, 안쪽 여백 16 → 18, 제목 20/600 → 19/700 | 모든 카드 |
+| `Text` | 탭 제목 700 → 800(한글은 기본 글꼴), `largeTitle` 숫자 둥근 글꼴(체중 kg, 휴식 시간 시트, 식단 kcal), 제목 굵기 600 → 700 | 모든 탭 제목, 체중·식단·운동 중 휴식 시트 |
+| `Badge` | 높이 28, 글자 12 → 13, 좌우 12 | 운동 중 목표·휴식·방식·새 기록 칩, 완료 화면 칩, 루틴 "사용 중", 이번 주·발자취 "n주 연속" |
+| `ProgressBar` | 바탕 `fillNeutral` → `bgSurface`, 두께 3 → 4(얇은 것), 알약 끝, 경고 채움은 `warning.fill` | 운동 중 진행, 식단 목표, 메달 진행, 플랜 질문 |
+| `TextField`·`ListRow` | 최소 높이 44 → 48 · 44 → 52 | 입력칸 전부, 목록 줄 전부 |
+| `Banner` | 반경 22, 여백 18, `error` 색이 `danger` | 설정 계정, 텍스트로 루틴 가져오기, 오늘 알림 |
+| `PageSheet` | 닫기가 `IconButton`, 작은 시트 위 모서리 22 | 모든 시트 |
+| 세트 줄(`SetInputs`) | 반경 20 → 16(스와이프 삭제 모서리도 16) | 운동 중·기록 편집 |
+| `WorkoutAccessory` | 면 `accessoryTint`(파랑 12%) → `accent.soft`(라이트는 불투명 `#E6EEFF`) | 다른 탭에서 운동 중일 때 탭 바 위 줄 |
+| `Flame`·`PartIcon`·`StatTile`·`Bubble`·`HelpSheet` | 새로 만들었지만 화면에서 아직 안 쓴다 | ④⑤⑥⑧⑨에서 |
+
+### 실기기 확인 목록(지휘자)
+
+라이트·다크 · 글자 크기 최대 · 동작 줄이기 켬(10절). 버튼 높이는 UI 트리(`mobile_list_elements_on_screen`)로 잰다.
+
+1. **버튼 높이(DS1 검증)**: 오늘 "운동 시작" 56 · "운동 변경"/"가볍게 시작" 48, 운동 중 이전/다음 종목 44, 완료 화면 "완료" 56, 설정 "지금 동기화" 48. 오늘 카드(`accent.soft`) 위 흰 보조 버튼 면이 라이트·다크에서 보이는지.
+2. **hero 보조 버튼(흰 1.5pt 테두리 + 흰색 6%)**: 이 PR에는 hero 카드를 쓰는 화면이 없다 — ④에서 오늘 hero "다른 Day"·"가볍게 하기"로 본다(테두리가 버튼으로 읽히는지, 꺼진 "가볍게 하기"가 구분되는지).
+3. **IconButton**: 운동 중 헤더·이전/다음 종목(바탕 위 흰 원), 루틴 목록 바꾸기·편집·체중 ±·식단 분량 ±(카드 위 기호만 — 누를 자리로 읽히는지), 시트 닫기. 누름 영역 44.
+4. **둥근 글꼴**(① 확인 7과 같이): 탭 제목·체중 kg·휴식 시간 시트 숫자가 SF Pro Rounded로 그려지는지, 한글은 기본 글꼴로 떨어지는지. 안 되면 기본 글꼴 800으로 두고 기록.
+5. **Badge 28**: 운동 중 목표·휴식 칩, 완료 화면 칩. 글자 최대에서 긴 칩이 두 줄일 때 위아래가 잘리지 않는지.
+6. **ProgressBar**: 운동 중 진행 막대(4), 식단 목표 막대 — `bgSurface` 바탕이 카드에서 읽히는지(다크).
+7. **카드·여백**: 오늘·운동·분석·식단·설정 첫 화면 — 반경 22·여백 18, 다크 카드 테두리.
+8. **WorkoutAccessory**(다른 탭에서 운동 중): 라이트 불투명 `accent.soft` 면이 iOS 26 하단 유리 위에서 어색하지 않은지, 글자가 읽히는지.
+9. **세트 줄**: 반경 16, 오른쪽으로 밀어 삭제할 때 휴지통 면 모서리가 줄과 맞는지.
+10. **입력칸·목록**: `TextField` 48·`ListRow` 52 — 식단 음식 시트, 설정 목록이 너무 늘어지지 않는지.
+
+### 규칙 정비자에게 넘길 문장
+
+- `docs/RELIABILITY.md` R12 방아쇠에 **`src/ui/tones.ts`**(부품 색 규칙 — 버튼·카드·칩의 면·글자 색을 고른다)를 더한다: "바꾸면 다크와 hero 카드 위에서 면·글자를 실기기로 본다". (①이 넘긴 "`scripts/theme-tokens.mjs`, `src/ui/palette.generated.ts` → `src/ui/tokens.ts`"도 아직 반영 전이다.)
+- `docs/RELIABILITY.md` 새 줄 후보(R12 확인 칸): "부품의 면 문맥(`SurfaceContext`)은 `Section`·`PageSheet`가 준다. 새 `Modal` 뿌리나 새 면(카드 모양 `View`)을 만들면 `SurfaceContext`를 다시 준다 — 안 주면 hero 안에서 연 화면의 글자가 흰색이 된다."
+- `agents/DESIGNER.md:27`: "자리마다 어느 `src/ui` 부품을 쓰는지를 적는다" 뒤에 "버튼은 `size`까지 적는다(`large`는 화면당 하나 — UI-STANDARD 4절). 아이콘만 있는 버튼은 `IconButton`이다."
+- (①에서 넘긴 것, 아직 반영 전) `CLAUDE.md:70`·`agents/DESIGNER.md:27`·`agents/IMPLEMENTER.md:35`의 "(웹·Astryx는 `WEB_FINAL`에만 있다)" → "(웹 화면은 `WEB_FINAL`에만 있다)" + "값은 `src/ui/tokens.ts`".
+
+### 하지 않은 것 · 남은 위험
+
+- 실기기 확인(위 목록). 부품 스냅숏은 없다(RTL 없음 — 규칙은 `tones.ts` 순수 함수와 소스 스캔으로 잠갔다).
+- `NumberField onStep`은 ⑤b까지 쓰는 곳이 없다. `SetInputs`의 옛 증감 칸과 두 경로가 함께 있다 — ⑤b에서 옛 칸을 지운다.
+- 새 부품 다섯은 화면에 아직 없어 기기에서 본 적이 없다. 특히 `PartIcon` 자르기 값과 `Flame` multicolor·bounce는 ④⑤⑥에서 처음 보인다.
+- 수정표 밖: `scripts/app-scans.test.mjs` "Badge의 아이콘은 글자 크기·글자 색이고…"(footnote·text로), "선택은 ✓ 글자 대신 채움 색과…"(높이는 size로), `src/core/v27Seed.test.ts` "버튼은 플랜 찾기(primary)·루틴 직접 만들기(secondary)…"(outline 지움) — 모두 PLAN 변경의 기계적 결과.

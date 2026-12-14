@@ -63,7 +63,9 @@
 | `ListRow` | 최소 52 | 52 | 꽉 | 목록 | — |
 | 요일 원(이번 주) | 44 원 | 44 | 44 | 오늘 탭 이번 주 | 7 |
 
-`Button`의 `variant`(primary·secondary·outline·plain·destructive)와 `size`는 따로다. 선택은 너비가 변하는 글자 대신 색과 접근성 상태로 표시하고, 배지가 바뀌어도 주변 버튼 위치가 움직이지 않아야 한다.
+`Button`의 `variant`(primary·secondary·plain·destructive)와 `size`는 따로다. 테두리 버튼(outline)은 두지 않는다(v2.9 DS1 — 표 느낌의 큰 원인). 아이콘만 있는 버튼은 `IconButton`이다. 선택은 너비가 변하는 글자 대신 색과 접근성 상태로 표시하고, 배지가 바뀌어도 주변 버튼 위치가 움직이지 않아야 한다.
+- 보조(`secondary`) 버튼 면은 카드(`bgCard`) 위에서 `fillNeutral`, 화면 바탕·옅은 색 카드 위에서는 `bgCard`다 — 부품이 놓인 면(`Section` 톤·시트)을 보고 스스로 고른다.
+- hero 안에서는 주 버튼이 흰 면 + 강조 글자, 보조 버튼·`IconButton`이 흰색 6% 면 + 흰 테두리 + 흰 글자다(6%는 흰 글자 4.5를 지키는 최대치라 모양은 테두리로 낸다).
 
 ## 5. 모양·여백
 
