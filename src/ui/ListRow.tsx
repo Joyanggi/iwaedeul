@@ -14,12 +14,14 @@ type Props = {
   onPress?: () => void
   control?: ReactNode
   icon?: IconName
+  /** 줄 맨 앞 그림(진행 고리·부위 미니 그림) — 꾸밈이라 보이스오버는 제목·설명·값만 읽는다 */
+  leading?: ReactNode
   checked?: boolean
   selected?: boolean
   radio?: boolean
 }
 
-export function ListRow({ title, description, value, valueTone = 'secondary', divider = true, onPress, control, icon, checked, selected, radio }: Props) {
+export function ListRow({ title, description, value, valueTone = 'secondary', divider = true, onPress, control, icon, leading, checked, selected, radio }: Props) {
   const t = useTheme()
   const label = [title, description, value].filter(Boolean).join(', ')
   const marked = radio ? selected ?? false : checked
@@ -33,6 +35,7 @@ export function ListRow({ title, description, value, valueTone = 'secondary', di
       paddingHorizontal: t.space[4],
       paddingVertical: t.space[2],
     }}>
+      {leading}
       {icon && <Icon name={icon} color={selected ? t.colors.accent.text : undefined} />}
       <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
         <Text tone={selected ? 'accent' : 'primary'} strong={selected}>{title}</Text>
