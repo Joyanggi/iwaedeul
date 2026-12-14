@@ -90,8 +90,9 @@ export function returnWeightText(rule: ReturnWeightRule, weightPct: number): str
   return `무게 ${signedPct(weightPct)} (기구 무게로 내림)`
 }
 
+/** 복귀 목표 RIR의 화면 말(PLAN v2.9 DS2 — 목표 RIR 배지 `targetRirText`와 같은 "힘 n회 남기기") */
 export function returnRirText(targetRIR: number): string {
-  return `반복 ${targetRIR}회 남기기`
+  return `힘 ${targetRIR}회 남기기`
 }
 
 /** 홈 복귀 배너의 조정 요약 (KK1 8번) */
@@ -225,6 +226,8 @@ export function sessionSetPlan(
 }
 
 const MODE_NAME: Record<SessionMode, string> = { normal: '', return: '복귀', deload: '디로드' }
+/** 화면에 보이는 세션 방식 이름(PLAN v2.9 DS2 쉬운 말) — 오늘 탭·운동 중·마치기 시트가 이것 하나를 쓴다. 화면에 안 나오는 `entrySetLine`은 옛 이름 그대로 */
+export const MODE_SCREEN_NAME: Record<SessionMode, string> = { normal: '', return: '오랜만이라 가볍게', deload: '가볍게 하는 날' }
 
 /** 퍼센트 표기. 음수는 `−`(U+2212), 양수는 `+` */
 function signedPct(n: number): string {
@@ -234,7 +237,7 @@ function signedPct(n: number): string {
 }
 
 /**
- * 세션 한 줄 (JJ2) — 내보내기와 종료 시트(JJ3)가 같은 문자열을 쓴다. normal이면 `undefined`.
+ * 세션 한 줄 (JJ2) — 종료 시트(JJ3)와 기록 메모에 보인다(내보내기는 v2.9 ⓪b에서 지웠다). normal이면 `undefined`.
  * 조정률 출처(`재계산`)와 P 출처(`현재 루틴 계획`)는 서로 독립이다.
  */
 export function sessionAdjustText(
@@ -243,10 +246,10 @@ export function sessionAdjustText(
   adjust: ResolvedAdjust,
 ): string | undefined {
   if (session.mode === 'normal' || adjust.kind === 'none') return undefined
-  const name = MODE_NAME[session.mode]
+  const name = MODE_SCREEN_NAME[session.mode]
   let head: string
   if (adjust.kind === 'unknown') {
-    head = `${name} 조정: 기록 없음`
+    head = `${name}: 기록 없음`
   } else {
     const parts =
       adjust.setPct === 0 && adjust.weightPct === 0
@@ -274,12 +277,12 @@ export function sessionAdjustText(
           ? ` (공백 ${adjust.gapDays}일로 재계산)`
           : ' (재계산)'
         : ''
-    head = `${name} 조정: ${parts}${derived}`
+    head = `${name}: ${parts}${derived}`
   }
   if (!plan) return head
   const generated =
     plan.given !== null && plan.given !== plan.planned ? ` → ${plan.given}세트 생성` : ''
-  return `${head} — ${plan.routinePlanned ? '현재 루틴 계획' : '계획'} ${plan.planned}세트${generated} · 완료 ${plan.done}세트`
+  return `${head} — ${plan.routinePlanned ? '현재 루틴 계획' : '계획'} ${plan.planned}세트${generated} · ${plan.done}세트 끝`
 }
 
 /** 종목 한 줄. 일반 세션은 기록된 생성값이 계획과 다를 때만 표시한다. */
@@ -312,7 +315,7 @@ export function entryWeightLine(entry: SessionEntry, mode: SessionMode): string 
 export function sessionReturnRirText(session: Session, entry: SessionEntry): string | undefined {
   const rir = session.modeAdjust?.targetRIR
   if (session.mode !== 'return' || rir === undefined || entry.extra) return undefined
-  return `복귀 — ${returnRirText(rir)}`
+  return `${MODE_SCREEN_NAME.return} — ${returnRirText(rir)}`
 }
 
 export interface PartialEntry {

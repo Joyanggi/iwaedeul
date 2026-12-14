@@ -230,9 +230,9 @@ describe('app-scans: 글자→그림 (v2.8 GR3)', () => {
 describe('app-scans: 근육 지도 (v2.8 GR2)', () => {
   const map = readFileSync(new URL('src/home/MuscleMap.tsx', ROOT), 'utf8')
   const home = readFileSync(new URL('src/app/(tabs)/index.tsx', ROOT), 'utf8')
-  it('섹션 "근육 지도"에 Segmented [회복, 이번 주 볼륨]이 있고 기본이 회복(0)이며 저장하지 않는다', () => {
+  it('섹션 "근육 지도"에 Segmented [회복, 이번 주 쓴 근육]이 있고 기본이 회복(0)이며 저장하지 않는다 (v2.9 DS2: 볼륨 → 이번 주 쓴 근육)', () => {
     expect(map).toContain('<Section title="근육 지도">')
-    expect(map).toContain("values={['회복', '이번 주 볼륨']}")
+    expect(map).toContain("values={['회복', '이번 주 쓴 근육']}")
     expect(map).toContain('useState(0)')
     expect(map).not.toMatch(/AsyncStorage|writeSetting|SecureStore/)
   })
@@ -393,5 +393,32 @@ describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
     expect(src).toContain("const foodMethods = ['public', 'recent', 'direct'] as const")
     expect(src).toContain("<Segmented label=\"음식 선택 방법\" values={['검색', '보관함', '직접 입력']}")
     expect(src).not.toMatch(/사용자 등록|community/i)
+  })
+})
+
+// ── PLAN v2.9 DS2: 화면 말은 쉬운 말 — 5절 표의 "지금" 말이 화면 글자에 남지 않는다(골든이 잠근 src/core 판정 글은 스캔 밖) ──
+describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
+  const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
+  const screens = ['src/app/', 'src/session/', 'src/routine/', 'src/records/', 'src/home/', 'src/settings/', 'src/diet/', 'src/onboarding/', 'src/ui/'].flatMap((dir) => nonTest(dir))
+  const OLD = /본세트|디로드|복귀 조정|추천 근거|완료 세트|무게×횟수|분석할|주간 요약|종목 추이|끼니별|한 종목씩|'전체 종목'|운동 공백|운동 주기|점선 · 주|운동량|볼륨|e1RM|1RM|\}종목|남은 반복수|목표 RIR|직전|체중|업적|운동 변경|가볍게 시작/
+  it('화면 글자에 옛 말(본세트·디로드·복귀 조정·운동량·볼륨·추정 1RM·n종목·직전·체중·업적 …)이 없다 (주석·src/core·테스트 제외)', () => {
+    expect(screens.flatMap((f) => stripComments(f.text).split('\n').filter((l) => OLD.test(l)).map((l) => `${f.path}: ${l.trim()}`))).toEqual([])
+  })
+  it('RIR은 텍스트로 가져오기의 예시 문법(사람이 붙여 넣는 글)에만 남는다 — 화면 말은 여유 횟수·힘 n회 남기기', () => {
+    expect(screens.filter((f) => /RIR/.test(stripComments(f.text))).map((f) => f.path)).toEqual(['src/app/routine-import.tsx'])
+    expect(read('src/app/routine-import.tsx')).not.toMatch(/`RIR \$/)
+  })
+  it.each([
+    ['src/app/(tabs)/index.tsx', ["'하던 운동 이어 하기' : '오늘 할 운동'", 'title="다른 Day"', '<Button title="가볍게 하기" icon="lighter"', 'title={MODE_SCREEN_NAME.deload}', 'title={MODE_SCREEN_NAME.return}', 'title="왜 이 운동이에요?"']],
+    ['src/app/workout.tsx', ['MODE_SCREEN_NAME[workout.mode],', '세트 끝 · ${workSetCount}세트 중', "stat('끝낸 세트'", "stat('들어 올린 무게'", "['전체 보기', '하나씩 보기']", '지난번 {prefill.lastSets']],
+    ['src/app/(tabs)/analysis.tsx', ["['한 주 요약', '운동별', '몸무게', '메달']", "'가장 잘한 세트'", "'최대 무게(추정)'", 'title="볼 루틴"', 'title="볼 운동"']],
+    ['src/app/(tabs)/settings.tsx', ["'끄면 지난 기록 무게·횟수를 그대로 채우고, 카드·홈·기록의 제안 문구를 숨겨요.'", "'오랜만이라 가볍게 추천'"]],
+    ['src/home/WeekDots.tsx', ['근력 {strengthCount}번 · 유산소까지 {total}번']],
+    ['src/diet/FoodLog.tsx', ["day.date === todayLocal() ? '오늘 먹은 것' : '먹은 것'"]],
+    ['src/settings/HabitRemindersPanel.tsx', ['<Segmented label="쉰 날"']],
+    ['src/session/SetInputs.tsx', ['>여유 횟수</Text>']],
+  ])('%s에 5절 표의 새 말이 있다', (file, words) => {
+    const src = read(file)
+    for (const word of words) expect(src).toContain(word)
   })
 })

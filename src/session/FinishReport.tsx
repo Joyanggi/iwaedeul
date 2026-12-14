@@ -110,14 +110,14 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
 
   const onAccent = { color: t.colors.onAccent }
   const faint = [onAccent, { opacity: 0.8 }]
-  // 주인공 숫자 하나(운동량, 유산소만 했으면 시간) + 작은 지표 셋 — Planfit 공유 카드의 위계
-  const hero = volume > 0 ? { value: volume.toLocaleString(), unit: 'kg', label: '총 운동량' }
+  // 주인공 숫자 하나(들어 올린 무게, 유산소만 했으면 시간) + 작은 지표 셋 — Planfit 공유 카드의 위계
+  const hero = volume > 0 ? { value: volume.toLocaleString(), unit: 'kg', label: '들어 올린 무게' }
     : cardio > 0 ? { value: String(cardio), unit: '분', label: '유산소' }
-    : { value: String(sets), unit: '세트', label: '완료 세트' }
+    : { value: String(sets), unit: '세트', label: '끝낸 세트' }
   const stats: [string, string][] = [
     ['시간', durationText(session)],
     ...(hero.unit === '세트' ? [] : [['세트', `${sets}`] as [string, string]]),
-    volume > 0 && cardio > 0 ? ['유산소', `${cardio}분`] : ['종목', `${worked.length}`],
+    volume > 0 && cardio > 0 ? ['유산소', `${cardio}분`] : ['운동', `${worked.length}가지`],
   ]
   // 축하 우선순위: 새 기록 > 누적 이정표 > 이번 주 목표 > 연속 주
   const headline = hasPr ? `새 기록 ${prs.length}개를 세웠어요!`
@@ -189,7 +189,7 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
               <Text variant="footnote" numeric style={hit ? [onAccent, { fontWeight: t.weight.semibold }] : faint}>{hit ? `${PR_LABEL[hit.kind]} ${prValue(hit)}` : row.text}</Text>
             </View>
           })}
-          {rows.length > shownRows.length && <Text variant="caption1" style={faint}>외 {rows.length - shownRows.length}종목</Text>}
+          {rows.length > shownRows.length && <Text variant="caption1" style={faint}>외 {rows.length - shownRows.length}가지 운동</Text>}
         </View>}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: t.space[1] }}>
           <Mascot size={t.space[6]} />

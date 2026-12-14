@@ -106,11 +106,11 @@ describe('PD3 7.1 밖(지휘자 승인): 텍스트로 가져온 일반 루틴의
   })
 })
 
-describe('PD3 RIR 배지 문구', () => {
-  it('{1,2} → RIR 1~2, {2,2} → RIR 2, {3,10} → RIR 3 이상', () => {
-    expect(targetRirText({ min: 1, max: 2 })).toBe('RIR 1~2')
-    expect(targetRirText({ min: 2, max: 2 })).toBe('RIR 2')
-    expect(targetRirText({ min: 3, max: 10 })).toBe('RIR 3 이상')
+describe('PD3 RIR 배지 문구 (v2.9 DS2 쉬운 말 "힘 n회 남기기")', () => {
+  it('{1,2} → 힘 1~2회 남기기, {2,2} → 힘 2회 남기기, {3,10} → 힘 3회 이상 남기기', () => {
+    expect(targetRirText({ min: 1, max: 2 })).toBe('힘 1~2회 남기기')
+    expect(targetRirText({ min: 2, max: 2 })).toBe('힘 2회 남기기')
+    expect(targetRirText({ min: 3, max: 10 })).toBe('힘 3회 이상 남기기')
   })
 })
 

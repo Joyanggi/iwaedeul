@@ -25,24 +25,24 @@ export function firstDayOfWeek(routine: RoutineTemplate, week: number): RoutineD
 
 const range = (a: number, b: number, joiner: string) => (a === b ? `${a}` : `${a}${joiner}${b}`)
 
-/** 목표 RIR 배지 (v2.6, v2.7에서 일반 루틴에도). 상한 10은 "이상"이다 — 옛 하체 A "RIR 3 이상" */
+/** 목표 RIR 배지 (v2.6, v2.7에서 일반 루틴에도). 상한 10은 "이상"이다. 화면 말은 "힘 n회 남기기"(PLAN v2.9 DS2) */
 export function targetRirText(rir: { min: number; max: number }): string {
-  return rir.max === 10 ? `RIR ${rir.min} 이상` : `RIR ${range(rir.min, rir.max, '~')}`
+  return rir.max === 10 ? `힘 ${rir.min}회 이상 남기기` : `힘 ${range(rir.min, rir.max, '~')}회 남기기`
 }
 
-/** 처방 한 쪽의 글자와 읽기 라벨. 라벨은 `~`를 "에서"로 바꾼다 (`8에서 10회`·`RIR 1에서 2`) */
+/** 처방 한 쪽의 글자와 읽기 라벨. 라벨은 `~`를 "에서"로 바꾼다 (`8에서 10회`·`힘 1에서 2회 남기기`) */
 function rxText(rx: WeekRx): { text: string; label: string } {
   const reps = { text: `${range(rx.repMin, rx.repMax, '~')}회`, label: `${range(rx.repMin, rx.repMax, '에서 ')}회` }
   if (!rx.rir) return reps
   return {
-    text: `${reps.text} RIR ${range(rx.rir.min, rx.rir.max, '~')}`,
-    label: `${reps.label} RIR ${range(rx.rir.min, rx.rir.max, '에서 ')}`,
+    text: `${reps.text}, 힘 ${range(rx.rir.min, rx.rir.max, '~')}회 남기기`,
+    label: `${reps.label}, 힘 ${range(rx.rir.min, rx.rir.max, '에서 ')}회 남기기`,
   }
 }
 
 /**
  * WK5 무게 계산 근거 한 줄과 그 접근성 라벨. 직전 Day의 주차를 모르면 "지난번 → 이번"으로 쓴다.
- * 라벨에서 "e1RM"은 글자 하나씩 읽혀서 "기록으로 추정한 1회 최대 무게"로 푼다.
+ * 글자는 쉬운 말 "한 번에 들 수 있는 무게(추정)"(PLAN v2.9 DS2), 라벨은 괄호를 읽지 않게 풀어 쓴다.
  */
 export function weekShiftText(shift: WeekShift): { text: string; label: string } {
   const from = rxText(shift.from)
@@ -51,8 +51,8 @@ export function weekShiftText(shift: WeekShift): { text: string; label: string }
   const a = known ? `${shift.fromWeek}주차` : '지난번'
   const b = known ? `${shift.toWeek}주차` : '이번'
   return {
-    text: `${a} ${from.text} → ${b} ${to.text} · 기록 e1RM으로 계산한 무게예요`,
-    label: `무게 계산 근거. ${a} ${from.label}에서 ${b} ${to.label}로 바뀌어, 기록으로 추정한 1회 최대 무게로 계산했어요`,
+    text: `${a} ${from.text} → ${b} ${to.text} · 한 번에 들 수 있는 무게(추정)로 계산했어요`,
+    label: `무게 계산 근거. ${a} ${from.label}에서 ${b} ${to.label}로 바뀌어, 기록으로 짐작한 한 번에 들 수 있는 무게로 계산했어요`,
   }
 }
 
@@ -75,8 +75,8 @@ export function addDayToWeek(draft: RoutineTemplate, id: string, week?: number):
 /** 종목 시트의 목표 RIR 입력(둘 다 비면 없음) 검사. 문제가 없으면 undefined */
 export function rirInputProblem(min: number | undefined, max: number | undefined): string | undefined {
   if (min === undefined && max === undefined) return undefined
-  if (min === undefined || max === undefined) return '목표 RIR 최소와 최대를 둘 다 적어 주세요'
-  if (min > max) return '목표 RIR 최소가 최대보다 커요'
-  if (!Number.isInteger(min) || !Number.isInteger(max) || min < 0 || max > 10) return '목표 RIR은 0~10 사이 정수예요'
+  if (min === undefined || max === undefined) return '여유 횟수 최소와 최대를 둘 다 적어 주세요'
+  if (min > max) return '여유 횟수 최소가 최대보다 커요'
+  if (!Number.isInteger(min) || !Number.isInteger(max) || min < 0 || max > 10) return '여유 횟수는 0~10 사이 정수예요'
   return undefined
 }

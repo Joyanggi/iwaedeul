@@ -421,8 +421,8 @@ describe('WK3 편집: 주차 추가·삭제', () => {
     expect(isWeeklyRoutine(general)).toBe(false)
   })
 
-  it('rirInputProblem: 최소 > 최대는 "목표 RIR 최소가 최대보다 커요", 한쪽만 적으면 막고, 둘 다 비면 없음이다', () => {
-    expect(rirInputProblem(3, 1)).toBe('목표 RIR 최소가 최대보다 커요')
+  it('rirInputProblem: 최소 > 최대는 "여유 횟수 최소가 최대보다 커요"(v2.9 DS2), 한쪽만 적으면 막고, 둘 다 비면 없음이다', () => {
+    expect(rirInputProblem(3, 1)).toBe('여유 횟수 최소가 최대보다 커요')
     expect(rirInputProblem(2, undefined)).toContain('둘 다')
     expect(rirInputProblem(undefined, undefined)).toBeUndefined()
     expect(rirInputProblem(1, 3)).toBeUndefined()

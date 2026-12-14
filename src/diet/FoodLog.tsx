@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Alert, Keyboard, useWindowDimensions, View } from 'react-native'
+import { todayLocal } from '../core/dates'
 import { foodNutrientKeys, logTotals, sortedLog } from '../core/diet'
 import { mealsWithChange } from '../core/dietMeals'
 import { applyAddLogs, applyRemoveLog, applyUpdateLog } from '../core/dietOps'
@@ -68,7 +69,7 @@ export function FoodLog({ day, meals, history, foods, presets, mutate }: {
   }
 
   return <>
-    <Section title="끼니별 기록">
+    <Section title={day.date === todayLocal() ? '오늘 먹은 것' : '먹은 것'}>
       <Panel style={{ padding: 0, gap: 0 }}>
         {meals.map((meal, index) => {
           const entries = log.filter((item) => item.mealId === meal.id)

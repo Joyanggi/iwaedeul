@@ -34,7 +34,7 @@ export function WeekDots({ dots, target, strengthCount, streak, openHistory }: {
           </View>
         ))}
       </View>
-      {total !== strengthCount && <Text variant="footnote" tone="secondary">운동 {total}회 중 근력 {strengthCount}회 · 운동 주기에는 근력만 반영</Text>}
+      {total !== strengthCount && <Text variant="footnote" tone="secondary">근력 {strengthCount}번 · 유산소까지 {total}번</Text>}
     </Panel>
   </Section>
 }

@@ -37,8 +37,8 @@ function DietGoalsSheet({ goals, maintenance, close }: { goals: DietGoals; maint
       try { saveSetting(DIET_GOALS_KEY, next); close() } catch { Alert.alert('목표를 저장하지 못했습니다.') }
     }} />}>
     <LabeledField numeric label="하루 열량 목표 (kcal)" placeholder="예: 2000" value={kcal} onChange={setKcal} maxLength={5} />
-    {maintenance !== undefined && <Text variant="footnote" tone="secondary" numeric>최근 3주 식단과 체중으로 본 유지 열량은 약 {maintenance.toLocaleString()} kcal예요. 빼려면 300~500 kcal 낮게, 찌우려면 200~300 kcal 높게 잡아요.</Text>}
-    <LabeledField numeric label="하루 단백질 목표 (g)" placeholder="예: 140 · 체중 × 1.6이 흔한 기준" value={protein} onChange={setProtein} maxLength={3} />
+    {maintenance !== undefined && <Text variant="footnote" tone="secondary" numeric>최근 3주 식단과 몸무게로 본 유지 열량은 약 {maintenance.toLocaleString()} kcal예요. 빼려면 300~500 kcal 낮게, 찌우려면 200~300 kcal 높게 잡아요.</Text>}
+    <LabeledField numeric label="하루 단백질 목표 (g)" placeholder="예: 140 · 몸무게 × 1.6이 흔한 기준" value={protein} onChange={setProtein} maxLength={3} />
     <Text variant="footnote" tone="secondary">열량 500~8000, 단백질 10~500 사이 정수예요. 비우면 목표 없음이에요.</Text>
   </PageSheet>
 }
