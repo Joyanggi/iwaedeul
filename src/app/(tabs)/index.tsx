@@ -86,12 +86,15 @@ function Home({ m, parts, applyReturn, setApplyReturn, dismiss, actions, stacked
     <>
       <Section tone="hero">
         <Panel style={{ padding: t.space[5] }}>
+          {/* 장식 원(시안 180 · 흰 7%): hero 오른쪽 위 밖으로 잘린다. 꾸밈이라 보이스오버·누름에서 빠진다 */}
+          <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ position: 'absolute', width: t.size.heroDecor.size, height: t.size.heroDecor.size,
+            right: t.size.heroDecor.right, top: t.size.heroDecor.top, borderRadius: t.radius.pill, backgroundColor: t.colors.heroDecor }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-            <Text variant="footnote" strong style={{ flex: 1 }}>
+            <Text variant="subhead" style={{ flex: 1 }}>
               {card.resuming ? '하던 운동 이어 하기' : '오늘 할 운동'}
             </Text>
             <View style={{ flexShrink: 1, maxWidth: '62%' }}>
-              <Button size="small" variant="secondary" title={header.routineName} accessibilityLabel={`루틴 변경 · 현재 ${header.routineName}`} onPress={openRoutines} />
+              <Button size="small" variant="secondary" chevron title={header.routineName} accessibilityLabel={`루틴 변경 · 현재 ${header.routineName}`} onPress={openRoutines} />
             </View>
           </View>
           <Text variant="largeTitle" accessibilityRole="header">{card.dayName}</Text>
@@ -109,7 +112,7 @@ function Home({ m, parts, applyReturn, setApplyReturn, dismiss, actions, stacked
         {shown.map((bubble, i) => <Bubble key={bubble.kind} mascot={i === 0}>
           <BubbleBody bubble={bubble} applyReturn={applyReturn} setApplyReturn={setApplyReturn} stacked={stacked} />
         </Bubble>)}
-        {bubbles.length > 1 && <View style={{ alignSelf: 'flex-start', marginStart: t.space[12] + t.space[2] }}>
+        {bubbles.length > 1 && <View style={{ alignSelf: 'flex-start', marginStart: t.size.bubbleMascot + t.space[2] }}>
           <Button size="small" variant="plain" title={bubblesOpen ? '알림 접기' : `다른 알림 ${bubbles.length - 1}개`} onPress={() => setBubblesOpen(!bubblesOpen)} />
         </View>}
       </View>}
@@ -117,7 +120,7 @@ function Home({ m, parts, applyReturn, setApplyReturn, dismiss, actions, stacked
       <WeekDots dots={m.week.dots} target={m.week.target} strengthCount={m.week.strengthCount} openHistory={openHistory} />
 
       {backup && <Section>
-        <ListRow icon="repeat" title={backup.title} description={backup.message} divider={false} control={<View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
+        <ListRow icon="cloud" title={backup.title} description={backup.message} divider={false} control={<View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
           {backup.actions.includes('openAccount') && <Button size="small" variant="secondary" title="계정 설정" onPress={openAccount} />}
           {backup.actions.includes('dismiss') && <IconButton title="알림 닫기" icon="close" onPress={() => dismiss(backup.id)} />}
         </View>} />
@@ -125,17 +128,17 @@ function Home({ m, parts, applyReturn, setApplyReturn, dismiss, actions, stacked
 
       <View style={{ flexDirection: stacked ? 'column' : 'row', gap: t.space[3] }}>
         <View style={stacked ? undefined : { flex: 1 }}><Section><Panel>
-          <Text variant="footnote" tone="secondary" strong accessibilityRole="header">근육 회복</Text>
+          <Text variant="subhead" strong accessibilityRole="header">근육 회복</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-            {tiredPart && <PartIcon part={tiredPart} tint={tiredLevel ? t.colors.recovery[tiredLevel - 1] : undefined} />}
+            {tiredPart && <PartIcon part={tiredPart} size={52} tint={tiredLevel ? t.colors.recovery[tiredLevel - 1] : undefined} />}
             <Text variant="subhead" style={{ flex: 1, minWidth: 0 }}>{recoveryTile.text}</Text>
           </View>
           <Text variant="caption1" tone="secondary">(추정)</Text>
         </Panel></Section></View>
         <View style={stacked ? undefined : { flex: 1 }}><Section><Panel>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-            <Text variant="footnote" tone="secondary" strong accessibilityRole="header" style={{ flex: 1 }}>오늘 식단</Text>
-            <IconButton title="음식 기록" icon="add" onPress={openDiet} />
+            <Text variant="subhead" strong accessibilityRole="header" style={{ flex: 1 }}>오늘 식단</Text>
+            <IconButton small title="음식 기록" icon="add" onPress={openDiet} />
           </View>
           <Text variant="title1" rounded numeric tone={diet.kcal === null ? 'secondary' : undefined} accessibilityLabel={diet.kcal === null ? '칼로리 미입력' : `${diet.kcal} kcal${diet.goalKcal ? `, 목표 ${diet.goalKcal} kcal` : ''}`}>
             {diet.kcal === null ? '–' : diet.kcal.toLocaleString()}<Text variant="footnote" tone="secondary"> {diet.goalKcal ? `/ ${diet.goalKcal.toLocaleString()} kcal` : 'kcal'}</Text>
@@ -157,9 +160,13 @@ function Home({ m, parts, applyReturn, setApplyReturn, dismiss, actions, stacked
 
       <MuscleMap bars={m.volume.bars} recovery={m.recovery} everWorked={m.everWorked} />
 
-      {openWhy && <View style={{ alignSelf: 'flex-start' }}>
-        <Button size="small" variant="plain" icon="info" title="왜 이 운동이에요?" onPress={openWhy} />
-      </View>}
+      {/* 가운데 회색 글자 + ⓘ(시안) — 누름 44 */}
+      {openWhy && <Pressable accessibilityRole="button" accessibilityLabel="왜 이 운동이에요?" onPress={openWhy}
+        style={({ pressed }) => ({ alignSelf: 'center', minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: t.space[1.5], paddingHorizontal: t.space[3],
+          borderRadius: t.radius.pill, backgroundColor: pressed ? t.colors.overlayPressed : 'transparent' })}>
+        <Icon name="info" />
+        <Text variant="subhead" tone="secondary">왜 이 운동이에요?</Text>
+      </Pressable>}
     </>
   )
 }
@@ -270,7 +277,7 @@ export default function Index() {
       {/* 연속 주(4절): 2주부터. 좁은 폭·큰 글자에서는 숫자만 */}
       {streak >= 2 && <Pressable accessibilityRole="button" accessibilityLabel={`${streak}주 연속, 운동 기록 보기`} onPress={() => router.navigate('/history')}
         style={({ pressed }) => ({ minHeight: MIN_TOUCH, justifyContent: 'center', borderRadius: t.radius.pill, backgroundColor: pressed ? t.colors.overlayPressed : 'transparent' })}>
-        <Badge tone="streak" label={stackedActions ? `${streak}주` : `${streak}주 연속`} leading={<Flame size={t.type.footnote} />} />
+        <Badge large tone="streak" label={stackedActions ? `${streak}주` : `${streak}주 연속`} leading={<Flame size={t.size.streakBadge.flame} />} />
       </Pressable>}
     </>}>
       {failed ? <Banner tone="warning" title="기록을 열 수 없습니다." message="앱을 종료한 뒤 다시 열어 주세요." /> : model === null ? <ActivityIndicator /> : model.empty ? (

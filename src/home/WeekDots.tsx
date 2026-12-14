@@ -17,12 +17,12 @@ export function WeekDots({ dots, target, strengthCount, openHistory }: {
   return <Section>
     <Panel>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
-        <Flame lit={total > 0} size={t.type.title1} />
+        <Flame lit={total > 0} size={t.size.weekFlame.title} />
         <View style={{ flex: 1, minWidth: 0, gap: t.space[0.5] }}>
           <Text variant="title3" accessibilityRole="header">이번 주 {total}번 했어요</Text>
           <Text variant="footnote" tone="secondary">{left > 0 ? `목표 ${target}번까지 ${left}번 남았어요` : `목표 ${target}번을 채웠어요`}</Text>
         </View>
-        <Button title="기록" accessibilityLabel="운동 기록 보기" size="small" variant="plain" onPress={openHistory} />
+        <Button title="기록" chevron accessibilityLabel="운동 기록 보기" size="small" variant="plain" onPress={openHistory} />
       </View>
       <View style={{ flexDirection: 'row', gap: t.space[1] }}>
         {dots.map((dot) => {
@@ -33,7 +33,7 @@ export function WeekDots({ dots, target, strengthCount, openHistory }: {
             <View style={{ width: '100%', maxWidth: t.size.weekDay, aspectRatio: 1, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center',
               backgroundColor: done ? t.colors.streak.soft : dot.isToday ? 'transparent' : t.colors.bgSurface,
               borderWidth: dot.isToday ? 2 : 0, borderColor: t.colors.accent.fill }}>
-              {done ? <Flame size={t.type.body} />
+              {done ? <Flame size={t.size.weekFlame.day} />
                 : <Text strong numeric tone={dot.isToday ? 'accent' : 'secondary'} numberOfLines={1} adjustsFontSizeToFit>{Number(dot.date.slice(8))}</Text>}
             </View>
           </View>

@@ -32,8 +32,12 @@ const light = {
   warning: status('#C27C00', '#8A5800', '#FFF4D6'),
   danger: lightDanger,
   error: lightDanger,
-  // hero(accent.fill 면) 위 보조 버튼의 면 — 흰색 6%. 위 흰 글자가 4.5를 넘는 최대치라 모양은 흰 테두리로 낸다(PR ② 지휘자 결정)
-  onAccentSoft: '#FFFFFF0F',
+  // hero(accent.fill 면) 위 보조 버튼의 면 — 흰색 16%, 테두리 없음(시안, #145 사람 결정). 위 굵은 흰 글자 3.86 — UI-STANDARD 3.1 예외(굵은 글자 3:1)
+  onAccentSoft: '#FFFFFF29',
+  // 꺼진 hero 보조 버튼의 면 — 흰색 6%(켜진 16%와 구분, 흰 글자 4.63)
+  onAccentFaint: '#FFFFFF0F',
+  // 오늘 hero 오른쪽 위 장식 원 — 흰색 7%(시안). 걸치는 흰 글자 4.53
+  heroDecor: '#FFFFFF12',
   // 휴식 막대의 어두운 면(PLAN v2.9 8절 운동 중 ⑦, 지휘자 결정 ⑤b-6). 위 글자·버튼은 hero 면 규칙(onAccent 흰 글자) 그대로
   inverse: '#14161B',
   /** 휴식 막대 고리: 청록 채움 + 반투명 흰 바탕(막대 면 inverse 위 — 두 테마 같은 값, 시안 mock.html) */
@@ -99,7 +103,9 @@ const dark: typeof light = {
   warning: status('#F2B124', '#FFD36B', '#F2B1242E'),
   danger: darkDanger,
   error: darkDanger,
-  onAccentSoft: '#FFFFFF0F',
+  onAccentSoft: '#FFFFFF29',
+  onAccentFaint: '#FFFFFF0F',
+  heroDecor: '#FFFFFF12',
   inverse: '#2E3039',
   restRing: { fill: '#5CCDB9', track: '#FFFFFF24' },
   shadow: { float: '0px 8px 24px #00000066' },
@@ -143,6 +149,8 @@ export const space = {
 export const radius = {
   inner: 6, element: 14, container: 20, page: 28,
   hero: 28, card: 22, tile: 16, control: 14, pill: 999,
+  /** 마스코트 말풍선: 왼쪽 위 꼬리 4, 나머지 18(시안 notices B, #145) */
+  bubble: 18, bubbleTail: 4,
 } as const
 
 /** caption1·caption2는 옛 이름(⑨에서 caption으로). 굵기·자간·둥근 글꼴은 Text가 3.3 표대로 붙인다 */
@@ -164,9 +172,19 @@ export const size = {
   /** small 버튼의 좌우 여백(글자 폭 + 14) */
   smallButtonInset: 14,
   iconButton: 44,
+  /** 카드 제목 줄의 작은 원 버튼(오늘 식단 +): 보이는 28, 누름 44(hitSlop) — 제목 줄이 밀리지 않게(시안, #145) */
+  iconButtonSmall: 28,
   setField: { height: 64, radius: 18 },
   stepGlyph: { field: 20, small: 16 },
   badge: 28,
+  /** 오늘 제목 옆 "n주 연속" 칩: 높이 34, 불꽃 20(시안, #145) */
+  streakBadge: { height: 34, flame: 20 },
+  /** 말풍선 마스코트(시안 notices B 64, #145) */
+  bubbleMascot: 64,
+  /** 이번 주 카드 불꽃: 제목 옆 38, 요일 원 안 26(시안, #145) */
+  weekFlame: { title: 38, day: 26 },
+  /** 오늘 hero 오른쪽 위 장식 원(시안 180, 오른쪽 −30·위 −40에서 hero 밖으로 잘린다, #145) */
+  heroDecor: { size: 180, right: -30, top: -40 },
   textField: 48,
   listRow: 52,
   weekDay: 44,
