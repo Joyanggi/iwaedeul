@@ -204,12 +204,21 @@ describe('메달 그림·진열장 소스 (PLAN v2.9 DS11)', () => {
     expect(shelf).toMatch(/trailing=\{<Text[^>]*>받은 메달 \{count\}개<\/Text>\}/)
     expect(shelf).toMatch(/achievementTiers\(a\.kind\)\.map\(\(step\)/)
     expect(shelf).toMatch(/<ProgressBar value=\{a\.value \/ tier\} color=\{ribbonColor\(t\.colors, a\.kind, a\.muscle\)\}/)
-    // 33.33% 칸 셋 + Panel gap 12는 100%를 넘는다 — 칸을 까는 Panel 둘 다 가로 gap 0
-    expect(shelf.match(/<Panel style=\{\{ flexDirection: 'row'[^}]*columnGap: 0/g)).toHaveLength(2)
+    // 33.33% 칸 셋 + Panel gap 12는 100%를 넘는다 — 곧 받을 메달 Panel은 가로 gap 0, 묶음 줄은 gap 없는 View
+    expect(shelf.match(/<Panel style=\{\{ flexDirection: 'row'[^}]*columnGap: 0/g)).toHaveLength(1)
+    expect(shelf).toMatch(/<View style=\{\{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', rowGap: t\.space\[3\] \}\}>/)
     // 상세 막대(a.value / tier)와 글자가 같은 단계를 말한다
     expect(shelf.match(/nextText\(a, tier\)/g)).toHaveLength(2)
     // 잠금 칸의 막대도 같은 값을 글자로("2주 남았어요")
     expect(shelf.match(/\{remainText\(a\)\}/g)).toHaveLength(2)
+  })
+  it('시안대로: 묶음은 카드 없이 화면 바탕 위(부위 접기만 카드), 받은 날 줄은 초록 글자(success)', () => {
+    expect(shelf).toMatch(/<Section key=\{group\} card=\{false\} title=\{GROUP_TITLE\[group\]\}/)
+    expect(shelf).toMatch(/<Section><Collapsible title=\{`부위별 누적 세트/)
+    expect(shelf).toMatch(/<Text variant="caption" tone="success" strong numeric[^>]*>\{earnedText\(/)
+    expect(shelf).not.toMatch(/tone="accent"/)
+    const section = readFileSync('src/ui/Section.tsx', 'utf8')
+    expect(section).toMatch(/: <SurfaceContext\.Provider value="body">\{children\}<\/SurfaceContext\.Provider>/)
   })
   it('식단 메달 토스트: 저장한 날을 넣어 다시 정규화한 식단과 전을 비교, 위쪽(safe area 아래)에 1.5초, 누름을 막지 않는다', () => {
     const tab = readFileSync('src/app/(tabs)/diet.tsx', 'utf8')

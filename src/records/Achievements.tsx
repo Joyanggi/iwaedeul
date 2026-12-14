@@ -25,13 +25,13 @@ const MEANING: Partial<Record<Achievement['kind'], string>> = {
   cardio: '유산소 시간은 마친 유산소 운동의 시간을 모두 더한 값이에요.',
   diet: '식단 기록한 날은 음식이나 끼니를 하나라도 적은 날이에요.',
 }
-/** 칸 셋이 한 줄(시안) — 33.33%라 Panel의 gap을 가로에서 빼야(columnGap: 0) 셋이 들어간다 */
+/** 칸 셋이 한 줄(시안) — 33.33%라 칸을 까는 줄에 가로 gap이 있으면 안 된다(곧 받을 메달 Panel은 columnGap: 0) */
 const COLUMN = '33.33%'
 
 type Chosen = { a: Achievement; tier: number }
 
 /**
- * 메달 한 칸 = 버튼 하나: 메달 + 이름 + 조건(이름과 같으면 생략) + 받은 날·등급("11월 28일 · 동", 시안처럼 accent). 잠금은 셋째 줄 대신 진행 막대 + 남은 양.
+ * 메달 한 칸 = 버튼 하나: 메달 + 이름 + 조건(이름과 같으면 생략) + 받은 날·등급("11월 28일 · 동", 시안처럼 초록 success 글자). 잠금은 셋째 줄 대신 진행 막대 + 남은 양.
  * width를 주지 않으면 글자 폭만큼(부위 줄의 진열)
  */
 function Cell({ a, tier, date, onPress, width }: { a: Achievement; tier: number; date: string | null; onPress: () => void; width?: typeof COLUMN }) {
@@ -47,7 +47,7 @@ function Cell({ a, tier, date, onPress, width }: { a: Achievement; tier: number;
     <Text variant="footnote" tone={earned ? 'primary' : 'secondary'} strong style={{ textAlign: 'center' }}>{name}</Text>
     {condition !== name && <Text variant="caption" tone="secondary" numeric style={{ textAlign: 'center' }}>{condition}</Text>}
     {earned
-      ? <Text variant="caption" tone="accent" strong numeric style={{ textAlign: 'center' }}>{earnedText(a.kind, tier, date)}</Text>
+      ? <Text variant="caption" tone="success" strong numeric style={{ textAlign: 'center' }}>{earnedText(a.kind, tier, date)}</Text>
       // 막대는 같은 값을 글자로 같이 둔다(UI-STANDARD 막대 하한 2.5) — 곧 받을 메달 칸과 같은 "2주 남았어요"
       : <>
         <View style={{ alignSelf: 'stretch', paddingHorizontal: t.space[3], paddingTop: t.space[1] }}><ProgressBar value={a.value / tier} thin /></View>
@@ -151,15 +151,16 @@ export function Achievements({ tables }: { tables: Tables }) {
     {GROUPS.map((group) => {
       const inGroup = list.filter((a) => MEDAL_GROUP[a.kind] === group)
       const count = inGroup.reduce((n, a) => n + a.earned.length, 0)
-      return <Section key={group} title={GROUP_TITLE[group]} trailing={<Text variant="footnote" tone="secondary" numeric>받은 메달 {count}개</Text>}>
-        <Panel style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 0, rowGap: t.space[3] }}>
+      // 묶음은 카드 없이 화면 바탕 위(시안 — 카드는 곧 받을 메달만)
+      return <Section key={group} card={false} title={GROUP_TITLE[group]} trailing={<Text variant="footnote" tone="secondary" numeric>받은 메달 {count}개</Text>}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', rowGap: t.space[3] }}>
           {inGroup.filter((a) => a.kind !== 'muscle').map((a) => {
             const { tier, date } = representative(a)
             return <Cell key={a.kind} a={a} tier={tier} date={date} width={COLUMN} onPress={() => setPick({ a, tier })} />
           })}
-        </Panel>
-        {/* 부위는 지금처럼 접는다 — 몸 묶음 카드 아래쪽 */}
-        {group === 'body' && muscles.length > 0 && <Collapsible title={`부위별 누적 세트 ${muscles.length}곳`}><Panel>
+        </View>
+        {/* 부위는 지금처럼 접는다 — 접기는 카드 안에 맞춘 부품(누름 면·안쪽 여백)이라 이것만 카드에 둔다 */}
+        {group === 'body' && muscles.length > 0 && <Section><Collapsible title={`부위별 누적 세트 ${muscles.length}곳`}><Panel>
           {muscles.map((a) => <View key={a.muscle} style={{ gap: t.space[1] }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text>{a.muscle}</Text>
@@ -167,7 +168,7 @@ export function Achievements({ tables }: { tables: Tables }) {
             </View>
             <Shelf a={a} open={setPick} />
           </View>)}
-        </Panel></Collapsible>}
+        </Panel></Collapsible></Section>}
       </Section>
     })}
     {pick && <Detail key={`${pick.a.kind}${pick.a.muscle ?? ''}${pick.tier}`} pick={pick} close={() => setPick(null)} />}
