@@ -168,6 +168,9 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
     expect(ratio(solid(c.borderEmphasized), solid(c.bgCard))).toBeGreaterThanOrEqual(3)
     expect(ratio(solid(c.borderEmphasized), card(c.accent.soft))).toBeGreaterThanOrEqual(3)
   })
+  it('fill 검사에서 빠지는 역할은 이름으로 적은 둘(recoveryTone.*)뿐이다', () => {
+    expect(all.filter((role) => !painted.includes(role)).map(([n]) => n)).toEqual(['recoveryTone.recovering', 'recoveryTone.just'])
+  })
   it('모든 역할의 fill vs bgCard ≥ 3 (그래픽, WCAG 1.4.11)', () => {
     expect(painted.filter(([, r]) => ratio(solid(r.fill), solid(c.bgCard)) < 3).map(([n]) => n)).toEqual([])
   })
