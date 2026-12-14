@@ -2676,7 +2676,7 @@ build99(`784cdc7`): 통증 줄 중복이 사라진 것을 확인했다. 지적 1
 | `61f3c0c` | 판 모양 규칙(켠 판·다음 판·핀 칸·창 밀림)을 `stackPlates`로 core에 꺼내 테스트 — 결함 복원에서 `LevelArt`의 `lit` 규칙을 아무 테스트도 못 잡아서. `finishLevel`의 군더더기 `total > 0` 제거(`levelOf`가 음수를 0으로 본다) |
 | `75df803` | `/code-review high` 반영(아래) |
 
-바뀐 파일 13개(테스트 5개 포함), 새 테스트 28개: `level.test` 8 · `properties.test` 3 · `levelText.test` 9 · `celebrate.test` 1 · `finishReport.test` 7(고친 것 1 포함). 전체 120 파일 / 2,163 테스트.
+바뀐 파일 13개(테스트 5개 포함), 새 테스트 27개: `level.test` 8 · `properties.test` 3 · `levelText.test` 9 · `celebrate.test` 1 · `finishReport.test` 6 (그 밖에 기존 2개를 기계적으로 고침 — 아래 '수정표 밖'). 전체 120 파일 / 2,163 테스트.
 
 ### 레벨 계산 규칙 (`src/core/level.ts`, 저장 없음)
 
