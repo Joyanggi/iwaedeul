@@ -1,3 +1,8 @@
+import { doneSets, routineExerciseOfEntry } from '../core/derive'
+import type { MuscleKey, RoutineTemplate, Session } from '../core/types'
+import { colors } from '../ui/tokens'
+import type { PartKey } from '../ui/tones'
+
 export type Region = 'chest' | 'upperChest' | 'shoulders' | 'frontShoulders' | 'rearShoulders' | 'biceps' | 'triceps' | 'arms' |
   'forearms' | 'core' | 'upperBack' | 'lats' | 'lowerBack' | 'hips' | 'quads' | 'hamstrings' | 'adductors' | 'calves' | 'legs'
 
@@ -41,4 +46,41 @@ export function regionLevels(items: { muscle: string; level: number }[]): (regio
     const broad = region === 'rearShoulders' || region === 'frontShoulders' ? regions.get('shoulders') : undefined
     return regions.get(region) ?? broad ?? (fallback ? regions.get(fallback) : undefined) ?? 0
   }
+}
+
+const REGION_PART: Record<Region, Exclude<PartKey, 'cardio'>> = {
+  chest: 'chest', upperChest: 'chest',
+  shoulders: 'shoulders', frontShoulders: 'shoulders', rearShoulders: 'shoulders',
+  biceps: 'arms', triceps: 'arms', arms: 'arms', forearms: 'arms',
+  core: 'core',
+  upperBack: 'back', lats: 'back', lowerBack: 'back',
+  hips: 'legs', quads: 'legs', hamstrings: 'legs', adductors: 'legs', calves: 'legs', legs: 'legs',
+}
+const PART_ORDER = Object.keys(colors.light.part) as PartKey[]
+/** 부위 칩·점의 이름(PLAN v2.9 3.1 부위 색 표) — 색만으로 말하지 않는다 */
+export const PART_LABEL: Record<PartKey, string> = { chest: '가슴', back: '등', shoulders: '어깨', arms: '팔', legs: '하체', core: '코어', cardio: '유산소' }
+
+/** 부위 이름 → 부위 색 키(PLAN v2.9 DS3). 근육 지도와 같은 판정(bodyRegion)이고, 영역이 없는 이름("전신"·자유 입력)은 undefined — 점·칩을 그리지 않는다 */
+export function partOf(muscle: MuscleKey): PartKey | undefined {
+  const region = bodyRegion(muscle)
+  return region && REGION_PART[region]
+}
+
+/**
+ * 그날 세션들의 부위 점(PLAN v2.9 DS6): 끝낸 세트를 종목의 **주 부위**(대체 수행은 원 종목 — T8)로만 세어 많은 순 최대 3개.
+ * 보조 부위 0.5세트(⓪d)는 넣지 않는다. 같은 세트 수면 부위 색 순서(가슴·등·어깨·팔·하체·코어)
+ */
+export function dayParts(sessions: Session[], routineOf: (id: string) => RoutineTemplate | undefined): PartKey[] {
+  const sets = new Map<PartKey, number>()
+  for (const session of sessions) {
+    const routine = routineOf(session.routineId)
+    if (!routine) continue
+    for (const entry of session.entries) {
+      const n = doneSets(entry).length
+      const planned = n ? routineExerciseOfEntry(routine, entry, session.dayId) : undefined
+      const part = planned && !planned.cardio ? partOf(planned.muscle) : undefined
+      if (part) sets.set(part, (sets.get(part) ?? 0) + n)
+    }
+  }
+  return [...sets].sort(([a, x], [b, y]) => y - x || PART_ORDER.indexOf(a) - PART_ORDER.indexOf(b)).slice(0, 3).map(([part]) => part)
 }
