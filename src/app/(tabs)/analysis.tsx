@@ -71,8 +71,6 @@ export default function AnalysisScreen() {
     const analogy = volumeAnalogy(volume)
     const week = weeklyVolume(sessions, routine, today)
     const parts = partBalance(week.sets)
-    // 부위가 없는 이름("전신")만 한 주는 합이 0보다 커서 빈 주 문장이 틀린다 — 그 주는 카드가 없다
-    const strengthSets = Object.values(week.sets).reduce((sum, n) => sum + n, 0)
     const bars = muscleBars(sessions, routine, today).bars
     body = <>
       <Section><Panel>
@@ -109,8 +107,10 @@ export default function AnalysisScreen() {
           {/* 점 없이 이름 + %(글자가 있어 색만으로 말하지 않는다, 시안·#145) */}
           {parts.map(({ part, percent }) => <Badge key={part} tone={{ chartPart: part }} label={`${PART_LABEL[part]} ${percent}%`} />)}
         </View>
-      </Panel></Section> : strengthSets === 0 && <Section><Panel>
-        {/* 근력 세트 0인 주도 자리를 남긴다(#141 MM1) — 빈 막대는 ProgressBar 빈 칸 색, 보이스오버는 제목만 */}
+      </Panel></Section> : now.sets === 0 && <Section><Panel>
+        {/* 근력 세트 0인 주도 자리를 남긴다(#141 MM1) — 빈 막대는 ProgressBar 빈 칸 색, 보이스오버는 제목만.
+            빈 주는 위 '끝낸 세트' 타일과 같은 값(now.sets)으로 가른다: 부위가 없는 이름("전신")·루틴 밖 추가 종목만 한 주는
+            세트가 있는데 부위 막대가 비어 문장이 틀리므로 카드가 없다(리뷰 반영) */}
         <Text variant="title3" accessibilityRole="header">이번 주엔 근력 운동이 없어요</Text>
         <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ height: t.space[3], borderRadius: t.radius.pill, backgroundColor: t.colors.bgSurface }} />
       </Panel></Section>}

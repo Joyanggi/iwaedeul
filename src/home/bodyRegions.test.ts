@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { MUSCLE_SUGGESTIONS } from '../core/routineEdit'
 import { ROUTINE, completedSession } from '../core/testFixtures'
 import type { RoutineTemplate, Session } from '../core/types'
-import { dayParts, partOf, regionLevels } from './bodyRegions'
+import { dayParts, drawOrder, partOf, regionLevels } from './bodyRegions'
 
 describe('regionLevels — 볼륨·회복 보기가 같이 쓰는 영역 단계 (PLAN v2.8 GR2)', () => {
   it('운동 직후 가슴(회복 3단계)은 chest 3', () => {
@@ -119,5 +119,42 @@ describe('muscleMapAssets — scripts/blender/muscle_map.py가 구운 층과 맞
     after('upperChest: frontUpperChest', 'chest: frontChest')
     after('shoulders: frontShoulders', 'frontShoulders: frontFrontShoulders')
     after('shoulders: backShoulders', 'rearShoulders: backRearShoulders')
+    // 번짐 층(glow)도 같은 순서 — drawOrder는 같은 키에서 이 순서를 지킨다
+    after('upperChest: frontUpperChestGlow', 'chest: frontChestGlow')
+    after('shoulders: frontShouldersGlow', 'frontShoulders: frontFrontShouldersGlow')
+    after('shoulders: backShouldersGlow', 'rearShoulders: backRearShouldersGlow')
+  })
+})
+
+describe('drawOrder — 지도 번짐 층 그리는 순서 (#141 MM2, 리뷰 반영)', () => {
+  const front = ['adductors', 'biceps', 'calves', 'chest', 'core', 'forearms', 'frontShoulders', 'quads', 'shoulders', 'triceps', 'upperBack', 'upperChest'] as const
+  const back = ['lats', 'rearShoulders', 'shoulders', 'upperBack'] as const
+  const of = (items: { muscle: string; level: number }[]) => regionLevels(items)
+  it('가슴 방금 + 상부가슴 회복 중: 상부가슴 층이 가슴 층 뒤에 온다(지도와 칩이 같은 단계)', () => {
+    const order = drawOrder(front, of([{ muscle: '가슴', level: 3 }, { muscle: '상부가슴', level: 2 }]))
+    expect(order.indexOf('upperChest')).toBeGreaterThan(order.indexOf('chest'))
+  })
+  it('전면·후면 어깨 방금 + 어깨 회복 중: 옆 어깨 층이 부모 뒤에 온다', () => {
+    const level = of([{ muscle: '전면어깨', level: 3 }, { muscle: '후면어깨', level: 3 }, { muscle: '어깨', level: 2 }])
+    const f = drawOrder(front, level)
+    const b = drawOrder(back, level)
+    expect(f.indexOf('shoulders')).toBeGreaterThan(f.indexOf('frontShoulders'))
+    expect(b.indexOf('shoulders')).toBeGreaterThan(b.indexOf('rearShoulders'))
+  })
+  it('그 밖에는 단계가 낮은 것부터(덜 회복된 쪽이 위), 칠하지 않는 층(0)은 빠진다', () => {
+    expect(drawOrder(front, of([{ muscle: '이두', level: 3 }, { muscle: '가슴', level: 2 }]))).toEqual(['chest', 'biceps']) // 상부가슴은 가슴을 물려받지 않는다(가슴 번짐 층이 덮는다)
+    expect(drawOrder(back, of([{ muscle: '광배', level: 2 }, { muscle: '등 상부', level: 3 }]))).toEqual(['lats', 'upperBack'])
+  })
+  it('속성: 칠하는 층만 나오고, 하위 층은 부모가 그려지면 늘 부모 뒤다', () => {
+    const lv = fc.constantFrom(0, 2, 3)
+    fc.assert(fc.property(fc.tuple(lv, lv, lv, lv), ([chest, upper, delt, side]) => {
+      const level = of([{ muscle: '가슴', level: chest }, { muscle: '상부가슴', level: upper }, { muscle: '전면어깨', level: delt }, { muscle: '어깨', level: side }])
+      const order = drawOrder(front, level)
+      expect(order.every((r) => level(r) > 0)).toBe(true)
+      expect(order.length).toBe(front.filter((r) => level(r) > 0).length)
+      for (const [child, parent] of [['upperChest', 'chest'], ['shoulders', 'frontShoulders']] as const) {
+        if (order.includes(child) && order.includes(parent)) expect(order.indexOf(child)).toBeGreaterThan(order.indexOf(parent))
+      }
+    }))
   })
 })

@@ -268,7 +268,7 @@ describe('app-scans: 근육 지도 (v2.8 GR2)', () => {
     const icon = readFileSync(new URL('src/ui/PartIcon.tsx', ROOT), 'utf8')
     for (const src of [map, icon]) expect(src).not.toMatch(/\bshade\b|\blight\b/)
     expect(map).toContain("const { body, glow } = muscleMap[back ? 'back' : 'front']")
-    expect(map).toContain('.filter(({ value }) => value > 0).sort((a, b) => a.value - b.value)')
+    expect(map).toContain('const drawn = drawOrder(Object.keys(glow) as (keyof typeof glow)[], level)')
     expect(map).not.toContain('regions')
     expect(icon).toContain('muscleMap.front.regions[r]')
     expect(icon).not.toContain('glow')

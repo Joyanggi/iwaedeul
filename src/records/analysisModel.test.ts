@@ -384,9 +384,10 @@ describe('분석 "부위별 세트와 목표" 세트 수 — 보조 부위 0.5�
 
 describe('#141 MM1 분석 — 근력 0인 주의 부위 균형 카드와 "부위별 세트와 목표" 목록', () => {
   const screen = readFileSync('src/app/(tabs)/analysis.tsx', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
-  it('근력 세트 합이 0인 주엔 카드를 남긴다: 제목 "이번 주엔 근력 운동이 없어요" + 회색 막대(보이스오버에서 빠짐), 칩 없음. 부위 없는 세트만 한 주는 카드가 없다', () => {
-    expect(screen).toContain('const strengthSets = Object.values(week.sets).reduce((sum, n) => sum + n, 0)')
-    expect(screen).toContain("</Panel></Section> : strengthSets === 0 && <Section><Panel>")
+  it('끝낸 세트가 0인 주엔 카드를 남긴다: 제목 "이번 주엔 근력 운동이 없어요" + 회색 막대(보이스오버에서 빠짐), 칩 없음. 세트가 있는데 부위가 비는 주(전신·루틴 밖 추가 종목만)는 카드가 없다', () => {
+    // 빈 주는 "끝낸 세트" 타일과 같은 값(now.sets)으로 가른다 — 루틴에 맞춘 부위 세트(weeklyVolume)의 합으로 가르면 추가 종목만 한 주에 타일과 어긋난다(리뷰 반영)
+    expect(screen).toContain("</Panel></Section> : now.sets === 0 && <Section><Panel>")
+    expect(screen).not.toContain('strengthSets')
     expect(screen).toContain('<Text variant="title3" accessibilityRole="header">이번 주엔 근력 운동이 없어요</Text>')
     expect(screen).toContain('<View accessible={false} importantForAccessibility="no-hide-descendants" style={{ height: t.space[3], borderRadius: t.radius.pill, backgroundColor: t.colors.bgSurface }} />')
   })

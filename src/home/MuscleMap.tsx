@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Image, Pressable, View, useWindowDimensions } from 'react-native'
 import { Panel, Section, Text, useTheme } from '../ui'
 import { RECOVERY_STAGE_LABEL, recoveryLevel, type MuscleRecovery, type RecoveryStage } from '../core/recovery'
-import { regionLevels, type Region } from './bodyRegions'
+import { drawOrder, regionLevels, type Region } from './bodyRegions'
 import { MAP_ASPECT, muscleMap } from './muscleMapAssets'
 
 function Figure({ back, skinWidth, level, colors }: {
@@ -14,15 +14,13 @@ function Figure({ back, skinWidth, level, colors }: {
 }) {
   const t = useTheme()
   const { body, glow } = muscleMap[back ? 'back' : 'front']
-  // 단계가 낮은 것부터 그린다(같은 단계는 키 순서 — 안정 정렬): 번짐이 겹치면 덜 회복된 쪽이 위에 온다(regionLevels와 같은 규칙)
-  const drawn = Object.entries(glow).map(([region, asset]) => ({ region, asset, value: level(region as Region) }))
-    .filter(({ value }) => value > 0).sort((a, b) => a.value - b.value)
+  const drawn = drawOrder(Object.keys(glow) as (keyof typeof glow)[], level)
   const layer = { position: 'absolute' as const, width: '100%' as const, height: '100%' as const }
   return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
     style={{ alignItems: 'center', gap: t.space[1] }}>
     <View style={{ width: skinWidth, aspectRatio: MAP_ASPECT }}>
       <Image source={body} style={[layer, { tintColor: t.colors.muscleBase }]} />
-      {drawn.map(({ region, asset, value }) => <Image key={region} source={asset} style={[layer, { tintColor: colors[value - 1] }]} />)}
+      {drawn.map((region) => <Image key={region} source={glow[region]} style={[layer, { tintColor: colors[level(region) - 1] }]} />)}
     </View>
     <Text variant="footnote" tone="secondary">{back ? '뒤' : '앞'}</Text>
   </View>

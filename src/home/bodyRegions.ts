@@ -34,6 +34,18 @@ function bodyRegion(name: string): Region | undefined {
  * 한 영역에 여러 부위면 큰 단계(회복 단계는 클수록 덜 회복이라 "가장 덜 회복된" 쪽), 영역이 없는 부위("전신")는 칠하지 않는다.
  * 자기 영역 값이 넓은 영역(어깨·팔·다리)보다 먼저다.
  */
+/** 하위 층(부모 층 안을 잘라 낸 것) → 부모 층 */
+const PARENT: Partial<Record<Region, Region[]>> = { upperChest: ['chest'], shoulders: ['frontShoulders', 'rearShoulders'] }
+/**
+ * 지도 번짐 층을 그리는 순서(#141 MM2): 단계가 낮은 것부터 — 번짐이 겹치면 덜 회복된 쪽이 위에 온다. 단 하위 층(윗가슴·옆 어깨)은
+ * 단계와 상관없이 늘 부모 층 뒤에 그린다 — 부모가 덮으면 지도와 칩이 다른 단계를 말한다(리뷰 반영, 지휘자 결정 2026-12-15).
+ * 칠하지 않는 층(0)은 뺀다. 같은 키는 들어온 순서(부모가 하위보다 앞 — muscleMapAssets 키 순서)를 지킨다.
+ */
+export function drawOrder<T extends Region>(regions: readonly T[], level: (region: Region) => number): T[] {
+  const key = (region: Region) => Math.max(level(region), ...(PARENT[region] ?? []).filter((p) => regions.includes(p as T)).map(level))
+  return regions.filter((region) => level(region) > 0).sort((a, b) => key(a) - key(b))
+}
+
 export function regionLevels(items: { muscle: string; level: number }[]): (region: Region) => number {
   const regions = new Map<Region, number>()
   for (const { muscle, level } of items) {
