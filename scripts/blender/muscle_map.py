@@ -233,17 +233,22 @@ def main(out_dir):
         save_alpha(alpha, f'{out_dir}/{view}-body.png')
         save_alpha(np.clip((ref - lum) / ref * 1.7, 0, 0.8) * alpha, f'{out_dir}/{view}-shade.png', white=False)
         save_alpha(np.clip((lum - ref) / (1 - ref), 0, 0.6) * alpha, f'{out_dir}/{view}-light.png')
-        if 'chest' in regions:
-            rows = np.where(regions['chest'].max(axis=1) > 0.5)[0]
-            top, bottom = rows.max(), rows.min()  # Blender rows run bottom-up
-            upper = regions['chest'].copy()
-            upper[:int(top - UPPER_CHEST * (top - bottom))] = 0
-            regions['upperChest'] = upper
-        for delt in ('frontShoulders', 'rearShoulders'):
-            if delt in regions:
-                regions['shoulders'] = side_delts(regions[delt])
-        for region, mask in regions.items():
+        for region, mask in cut_regions(regions).items():
             save_alpha(mask, f'{out_dir}/{view}-{region}.png')
+
+
+def cut_regions(regions):
+    """Adds upperChest (top of the chest mask) and shoulders (side delts) to the region masks. Shared with muscle_map_flat.py."""
+    if 'chest' in regions:
+        rows = np.where(regions['chest'].max(axis=1) > 0.5)[0]
+        top, bottom = rows.max(), rows.min()  # Blender rows run bottom-up
+        upper = regions['chest'].copy()
+        upper[:int(top - UPPER_CHEST * (top - bottom))] = 0
+        regions['upperChest'] = upper
+    for delt in ('frontShoulders', 'rearShoulders'):
+        if delt in regions:
+            regions['shoulders'] = side_delts(regions[delt])
+    return regions
 
 
 if __name__ == '__main__':
