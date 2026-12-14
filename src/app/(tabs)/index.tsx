@@ -10,7 +10,7 @@ import { dayTitle } from '../../core/weekly'
 import { todayLocal, weekdayKo } from '../../core/dates'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
 import { recoveryLevel } from '../../core/recovery'
-import { MODE_SCREEN_NAME } from '../../core/setPlan'
+import { dayPlanSummary, DELOAD_SET_PCT, MODE_SCREEN_NAME } from '../../core/setPlan'
 import { stopRest } from '../../session/rest'
 import { startWorkout } from '../../session/startWorkout'
 import { currentRecords, finishSession, removeSession, saveRoutine, startFresh, useRecords } from '../../state/store'
@@ -265,6 +265,9 @@ export default function Index() {
 
   const home = model && !model.empty ? model : null
   const heroDay = home && routine ? findDay(routine, home.card.dayId) : undefined
+  // 가볍게 시트 숫자 — `begin(true)`가 시작하는 Day(= 카드 Day)와 세션을 만들 때와 같은 세트 계산(R7·R9). 표시만 한다
+  const lighter = heroDay && dayPlanSummary(heroDay, DELOAD_SET_PCT)
+  const usual = heroDay && dayPlanSummary(heroDay, 0)
   // 추천 근거 한 문장(복귀 말풍선이 있으면 빼는 지금 규칙) + 오래 안 한 Day 줄 — "왜 이 운동이에요?" 시트(B4)
   const why = home ? [!home.bubbles.some((b) => b.kind === 'return') && home.card.reason, home.card.staleLine].filter(Boolean) : []
   const streak = home?.week.streak ?? 0
@@ -304,15 +307,17 @@ export default function Index() {
               setPicked(next === null ? null : { routineId: routine.id, dayId: next })
               setSheet(null)
             }} />}
-          {sheet === 'deload' && <PageSheet title={MODE_SCREEN_NAME.deload} close={() => setSheet(null)}
+          {sheet === 'deload' && <PageSheet compact title={MODE_SCREEN_NAME.deload} close={() => setSheet(null)}
             footer={<Button size="large" title="가벼운 운동 시작" icon="play" onPress={() => { setSheet(null); begin(true) }} />}>
-            <Section><Panel>
-              <Text variant="title2" strong>{model.card.dayName}</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-                <Text tone="secondary" style={{ flex: 1, minWidth: 0 }}>평소 중량으로 세트 수를 절반 정도로 줄여요.</Text>
-                <HelpButton topic="lighter" />
-              </View>
-            </Panel></Section>
+            <Text variant="title2" strong>{model.card.dayName}</Text>
+            {lighter && lighter.sets > 0 && <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: t.space[2] }}>
+              <Text strong numeric>{lighter.sets}세트 · 약 {lighter.minutes}분</Text>
+              <Text variant="footnote" tone="secondary">평소 {usual?.sets}세트</Text>
+            </View>}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+              <Text tone="secondary" style={{ flex: 1, minWidth: 0 }}>평소 중량으로 세트 수를 절반 정도로 줄여요.</Text>
+              <HelpButton topic="lighter" />
+            </View>
           </PageSheet>}
           {sheet === 'why' && <PageSheet title="왜 이 운동이에요?" close={() => setSheet(null)}>
             {why.length > 0 && <Section><Panel><Text>{why.join(' · ')}</Text></Panel></Section>}

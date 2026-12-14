@@ -3333,3 +3333,75 @@ Apple HIG Accessibility(`developer.apple.com/design/human-interface-guidelines/a
 - 리뷰 반영 커밋(`f27b2a8`) 뒤 `/code-review`를 다시 돌리지 않았다.
 - 빨강이 경고처럼 읽힐 수 있다(PLAN 22.4). 운동 부위 그림 빨강은 Nit로 나왔고 사람 결정(P1)이라 그대로다.
 - 번짐 가장자리 띠(64단계 알파)와 다크 번짐은 실기기에서만 볼 수 있다.
+
+## #149 가볍게 하는 날 시트 (PLAN v2.9 23.1 LS1)
+
+기준: PLAN v2.9 23.1·23.4·23.6·23.7, 시안 `compare-149-sheet.png` A 칸(사람 결정 2026-12-15: A, 시트에서 Day를 고르지 않는다).
+**실기기 빌드·설치·조작, push·PR은 하지 않았다.** 확인 목록만 아래에 있다.
+
+### 범위 표
+
+| 커밋 | 작업 | 바뀐 파일 |
+|---|---|---|
+| `196e6d1` | LS1 `PageSheet compact` + 숫자 한 줄(`n세트 · 약 m분` · `평소 N세트`) | `src/app/(tabs)/index.tsx`, `scripts/app-scans.test.mjs` |
+| `81fca45` | 리뷰 반영(Important): compact 본문을 최대 높이(화면 60%) `ScrollView`로 — 23.6 대응 | `src/ui/PageSheet.tsx`, `scripts/app-scans.test.mjs` |
+
+`src/core`·골든 파일은 바뀌지 않았다(변이 테스트 대상 없음). `adjustedSetCount`·`DELOAD_SET_PCT`·`buildSession`·`startWorkout`·`homeModel`은 그대로다.
+숫자는 화면에서 `dayPlanSummary(heroDay, DELOAD_SET_PCT)`·`dayPlanSummary(heroDay, 0)`으로 낸다(`heroDay` = `findDay(routine, card.dayId)` — `begin(true)`가 시작하는 Day와 같다, R9). 유산소만 있는 Day는 `sets === 0`이라 숫자 줄을 숨긴다.
+저장하는 것은 없다 — "분"은 화면 어림이다(R18).
+
+### 테스트 ↔ PLAN 검증 항목
+
+| PLAN 항목 | 테스트(`scripts/app-scans.test.mjs` "app-scans: 가볍게 시트 (#149 LS1)") |
+|---|---|
+| 시트는 `PageSheet compact` | "가볍게 시트는 PageSheet compact다" |
+| 숫자는 `dayPlanSummary(…, DELOAD_SET_PCT)`에서 | "숫자는 dayPlanSummary(카드 Day, DELOAD_SET_PCT)에서 온다 …" |
+| 시트에서 Day를 고르지 않는다 | "시트에서 Day를 고르지 않는다 — Section·Panel·WorkoutDayPicker 없이 …" |
+| 글자 최대에서 버튼이 밀리지 않는다(23.6) | "compact 시트 본문은 최대 높이 안의 ScrollView라 …" |
+| `title={MODE_SCREEN_NAME.deload}` 줄 | 기존 "5절 표의 새 말이 있다" 그대로 통과 |
+
+### 결함 복원
+
+| 되살린 결함 | 실패한 테스트 | 원상복구 |
+|---|---|---|
+| `compact` 지움 | "가볍게 시트는 PageSheet compact다" | `cmp` 같음 |
+| 숫자 `DELOAD_SET_PCT` → `0` | "숫자는 dayPlanSummary(…)에서 온다 …" | `cmp` 같음 |
+| `maxHeight` 지움 | "compact 시트 본문은 최대 높이 안의 ScrollView …" | `cp` 백업으로 같음 |
+
+### 시안과 다른 곳
+
+| 곳 | 시안 | 구현 | 근거 |
+|---|---|---|---|
+| "오늘" 파랑 배지 | 있음 | 뺐다 | PLAN 23.1·23.7(원칙 3) |
+| 설명 문장 | "평소 무게로 세트를 절반만 해요." | 지금 문장 그대로("평소 중량으로 세트 수를 절반 정도로 줄여요.") | PLAN 23.1 — 홀수면 반올림이라 "절반만"이 틀린다 |
+| 본문 높이 | 내용 높이 | 내용 높이, 단 화면 60% 넘으면 본문만 스크롤 | PLAN 23.6 대응(글자 최대) |
+
+시안에 짧은 운동일·유산소만 있는 Day는 없다 — 23.1 표를 따랐다. 구현자가 따로 정한 차이는 없다.
+
+### 실행 결과
+
+`npm run check` 통과(흔적·경계·린트·knip·타입·테스트·번들). `npm test` Test Files 120 passed, Tests 2247 passed(리뷰 반영 전 기준; 이후 +1 테스트). `git rev-list --count main..HEAD` = 3(이 기록 커밋 포함).
+`/code-review high`: Important 1(compact 스크롤 — 고침), Nit 3(아래).
+
+### 실기기 확인 목록 (PF4 머지 뒤 숫자가 바뀌므로 한 번 더 본다 — 23.4)
+
+- [ ] 라이트·다크 각각: Day 1개 루틴·Day 3개 루틴에서 "가볍게 하기" → 시트가 내용 높이로 아래에서 올라오고 위는 어두운 막이다
+- [ ] 시트 본문: Day 이름 → `n세트 · 약 m분` + 작은 "평소 N세트" → 설명 + ⓘ. 파랑 "오늘" 배지 없음, 시트 안에 Day 고르기 없음
+- [ ] "다른 Day"로 짧은 운동일을 고른 뒤 "가볍게 하기" → 그 Day 이름·숫자
+- [ ] 유산소만 있는 Day → 숫자 줄이 없다
+- [ ] ⓘ → 도움말 시트 → 닫기 → 가볍게 시트가 남아 있다(투명 `Modal` 위 `Modal`)
+- [ ] 글자 최대(큰 글자 접근성): 시트가 화면 안, "가벼운 운동 시작" 큰 버튼이 보이고 눌린다. 본문이 길면 본문만 스크롤된다
+- [ ] 바깥 누르기·× 로 닫기, 동작 줄이기에서 페이드 없음
+- [ ] "가벼운 운동 시작" 뒤 운동 화면의 Day·세트 수가 시트와 같다(R7·R9)
+- [ ] ⓘ 시트·휴식 시간 시트도 compact라 같은 ScrollView를 지난다 — 짧을 때 모양이 그대로인가
+
+### 규칙 정비자에게 넘길 문장 (내가 고치지 않은 파일)
+
+- `docs/RELIABILITY.md` R9 방아쇠 줄에 가볍게 시트(`index.tsx`의 `lighter`·`usual`)를 더한다: "가볍게 시트 숫자는 `heroDay`(= 카드 Day = `begin(true)`가 시작하는 Day)에서 `dayPlanSummary(…, DELOAD_SET_PCT)`로만 낸다. `startWorkout`이 세트를 줄이는 방식을 바꾸면 이 숫자도 같이 본다."
+- `docs/UI-STANDARD.md`(규칙 정비자 영역이면): "짧은 시트는 `PageSheet compact`이고 본문은 화면 60%에서 스크롤한다."
+
+### 하지 않은 것 · 남은 위험
+
+- 실기기 확인·push·PR은 하지 않았다. 글자 최대에서 실제로 맞는지는 실기기에서만 안다.
+- `/code-review high` Nit 3건은 고치지 않았다: ① 1세트짜리 Day만 있으면 "평소 N세트"와 같은 숫자인데 문장은 "절반 정도"라고 한다. ② 유산소만 있는 Day에서 숫자 줄은 숨지만 "절반 정도" 설명과 시작 버튼은 남는다(PLAN 23.1이 숫자 줄만 숨기라고 했다). ③ 스캔 테스트가 소스 글자를 본다 — "시트 숫자 = `buildSession` deload 세트 수"를 core에서 직접 잠그는 테스트는 DS3 때 있는지 확인하지 못했다. 사람이 원하면 다음 작업으로.
+- PLAN 23.4: PF4가 들어오면 시트의 "분"이 바뀐다. 그때 화면 검증을 한 번 더 한다.

@@ -840,3 +840,25 @@ describe('app-scans: 부위 색 자리 (#141 MM4)', () => {
     expect(readFileSync(new URL('src/ui/Badge.tsx', ROOT), 'utf8')).not.toMatch(/\bdot\b/)
   })
 })
+
+// PLAN v2.9 23.1 LS1: 가볍게 하는 날 시트는 내용 높이 시트이고 숫자는 세션을 만들 때와 같은 계산에서 온다(R7·R9)
+describe('app-scans: 가볍게 시트 (#149 LS1)', () => {
+  const src = stripComments(readFileSync(new URL('src/app/(tabs)/index.tsx', ROOT), 'utf8'))
+  const sheet = src.slice(src.indexOf("sheet === 'deload'"), src.indexOf("sheet === 'why'"))
+  it('가볍게 시트는 PageSheet compact다', () => {
+    expect(sheet).toContain('<PageSheet compact title={MODE_SCREEN_NAME.deload}')
+  })
+  it('숫자는 dayPlanSummary(카드 Day, DELOAD_SET_PCT)에서 온다 — 평소 세트는 0%로 같은 계산', () => {
+    expect(src).toMatch(/const lighter = heroDay && dayPlanSummary\(heroDay, DELOAD_SET_PCT\)/)
+    expect(src).toMatch(/const usual = heroDay && dayPlanSummary\(heroDay, 0\)/)
+    expect(sheet).toContain('{lighter.sets}세트 · 약 {lighter.minutes}분')
+  })
+  it('시트에서 Day를 고르지 않는다 — Section·Panel·WorkoutDayPicker 없이 카드 Day 이름만', () => {
+    expect(sheet).not.toMatch(/<Section|<Panel|WorkoutDayPicker/)
+    expect(sheet).toContain('{model.card.dayName}')
+  })
+  it('compact 시트 본문은 최대 높이 안의 ScrollView라 글자 최대에서도 footer 버튼이 밀리지 않는다(23.6)', () => {
+    const page = stripComments(readFileSync(new URL('src/ui/PageSheet.tsx', ROOT), 'utf8'))
+    expect(page).toMatch(/<ScrollView style=\{\{ maxHeight: height \* 0\.6, flexGrow: 0 \}\}[^>]*>\{children\}<\/ScrollView>\s*\{footer/)
+  })
+})
