@@ -13,7 +13,7 @@ import { celebrate } from '../platform/workoutDevice'
 import { Medal } from '../records/Medal'
 import { finishCaption, finishCheer, finishMedals, medalLabel } from '../records/medalText'
 import { useRecords } from '../state/store'
-import { Badge, Button, Confetti, CountUp, Flame, Icon, Mascot, PopIn, Text, useTheme } from '../ui'
+import { Badge, Button, Confetti, CountUp, Flame, Icon, Mascot, Text, useTheme } from '../ui'
 import { SCENE } from '../ui/celebrate'
 import { EASE_OUT } from '../ui/motion'
 
@@ -100,32 +100,37 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
   // 축하 연출(PLAN v2.9 9.1): 막 마친 운동 + 설정 '축하 연출' 켬 + 동작 줄이기 끔일 때만 움직인다. 기록 탭에서 다시 열면(onDone 없음) 마지막 장면만
   const animate = finish && settingValue(tables?.settings ?? [], 'celebrations', true)
   // null = 동작 줄이기 값이 아직 안 옴 — 그동안 연출 층(색종이·숫자 세기)을 그리지 않는다(9.3, useReduceMotion의 첫 값 true를 피한다)
-  const [play, setPlay] = useState<boolean | null>(animate ? null : false)
+  const [moving, setPlay] = useState<boolean | null>(animate ? null : false)
+  // 마운트 뒤 설정이 꺼져도 투명한 채로 남지 않게 마지막 장면으로(아래 effect가 시계를 1로)
+  const play = animate ? moving : false
   // 연출 시계 하나(0→1, motion.celebrate). 1이 마지막 장면이다
   const [scene] = useState(() => new Animated.Value(animate ? 0 : 1))
   const [fade] = useState(() => new Animated.Value(1))
   const skipped = useRef(false)
   const { celebrate: celebrateMotion, quick } = t.motion
   useEffect(() => {
-    if (!animate) return
+    if (!animate) { scene.setValue(1); return }
     let active = true
     void AccessibilityInfo.isReduceMotionEnabled().catch(() => true).then((reduced) => {
       if (!active) return
-      const moving = !reduced && !skipped.current
-      setPlay(moving)
-      if (moving) { Animated.timing(scene, { toValue: 1, duration: celebrateMotion.maxDuration, easing: Easing.linear, useNativeDriver: true }).start(); return }
+      const run = !reduced && !skipped.current
+      setPlay(run)
+      if (run) { Animated.timing(scene, { toValue: 1, duration: celebrateMotion.maxDuration, easing: Easing.linear, useNativeDriver: true }).start(); return }
       scene.setValue(1)
       // 동작 줄이기: 0ms에 마지막 장면, 200ms 페이드(9.1)
       if (reduced && !skipped.current) { fade.setValue(0); Animated.timing(fade, { toValue: 1, duration: quick.duration, useNativeDriver: true }).start() }
     })
     return () => { active = false }
   }, [animate, scene, fade, celebrateMotion, quick])
-  // 화면 어디를 눌러도 바로 마지막 장면(9.1) — 누른 것(완료·공유)은 그대로 눌린다
-  const skip = () => { skipped.current = true; scene.setValue(1); fade.setValue(1) }
+  // 화면 어디를 눌러도 바로 마지막 장면(9.1) — 누른 것(완료·공유)은 그대로 눌린다.
+  // play도 끈다: 멈춘 네이티브 애니메이션이 중간 값을 늦게 돌려줘도 숫자는 최종 값이다(공유 이미지에 중간 숫자가 찍히지 않게)
+  const skip = () => { skipped.current = true; setPlay(false); scene.setValue(1); fade.setValue(1) }
   const along = (range: readonly number[], outputRange: number[]) => scene.interpolate({ inputRange: [...range], outputRange, extrapolate: 'clamp', easing: EASE_OUT })
   const rise = { opacity: along(SCENE.title, [0, 1]), transform: [{ translateY: along(SCENE.title, [t.space[4], 0]) }] }
   const cardIn = { opacity: along(SCENE.card, [0, 1]), transform: [{ scale: along(SCENE.card, [0.92, 1]) }] }
   // ① 0ms 마스코트가 작게 나타나 스프링처럼 커진다(400ms)
+  // 새 메달도 같은 시계로 튄다 — 설정 끔·동작 줄이기·다시 보기면 처음부터 제자리(PopIn은 설정을 모른다)
+  const medalPop = { transform: [{ scale: scene.interpolate({ inputRange: [...SCENE.medal], outputRange: [0.8, 1.08, 1], extrapolate: 'clamp' }) }] }
   const grow = { opacity: along(SCENE.mascot.slice(0, 2), [0, 1]), transform: [{ scale: scene.interpolate({ inputRange: [...SCENE.mascot], outputRange: [0.5, 1.08, 0.97, 1], extrapolate: 'clamp' }) }] }
 
   async function share() {
@@ -181,16 +186,14 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
         <Text tone="secondary" variant="footnote" style={{ textAlign: 'center' }}>{subline}</Text>
         {medals.length > 0 && <View style={{ alignItems: 'center', gap: t.space[2], paddingTop: t.space[2] }}>
           <Text variant="footnote" strong tone="secondary">새 메달</Text>
-          <PopIn>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3] }}>
-              {medals.slice(0, 3).map((m) => <View key={`${m.kind}${m.muscle ?? ''}${m.tier}`} accessible accessibilityLabel={medalLabel({ ...m, value: m.tier }, m.tier, session.date)}
-                style={{ width: t.space[12] * 2, alignItems: 'center', gap: t.space[1] }}>
-                <Medal kind={m.kind} tier={m.tier} earned size={t.space[12] * 1.5} />
-                {/* 접근성 이름은 늘 남고, 헤드라인과 겹치는 아래 글자만 빠진다 */}
-                {finishCaption(m, hasPr) !== null && <Text variant="footnote" numeric style={{ textAlign: 'center' }}>{finishCaption(m, hasPr)}</Text>}
-              </View>)}
-            </View>
-          </PopIn>
+          <Animated.View style={[{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3] }, medalPop]}>
+            {medals.slice(0, 3).map((m) => <View key={`${m.kind}${m.muscle ?? ''}${m.tier}`} accessible accessibilityLabel={medalLabel({ ...m, value: m.tier }, m.tier, session.date)}
+              style={{ width: t.space[12] * 2, alignItems: 'center', gap: t.space[1] }}>
+              <Medal kind={m.kind} tier={m.tier} earned size={t.space[12] * 1.5} />
+              {/* 접근성 이름은 늘 남고, 헤드라인과 겹치는 아래 글자만 빠진다 */}
+              {finishCaption(m, hasPr) !== null && <Text variant="footnote" numeric style={{ textAlign: 'center' }}>{finishCaption(m, hasPr)}</Text>}
+            </View>)}
+          </Animated.View>
           {medals.length > 3 && <Text variant="footnote" tone="secondary">외 {medals.length - 3}개</Text>}
         </View>}
         {(chips.length > 0 || streak >= 2) && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: t.space[2], paddingTop: t.space[2] }}>

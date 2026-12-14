@@ -16,7 +16,7 @@ describe('DS5 완료 화면 연출', () => {
   it('동작 줄이기 값이 온 뒤에 시작한다(useReduceMotion 첫 값 true를 쓰지 않는다), 동작 줄이기면 마지막 장면 + 200ms 페이드', () => {
     expect(finish).toMatch(/AccessibilityInfo\.isReduceMotionEnabled\(\)/)
     expect(finish).not.toMatch(/useReduceMotion/)
-    expect(finish).toMatch(/const moving = !reduced && !skipped\.current/)
+    expect(finish).toMatch(/const run = !reduced && !skipped\.current/)
     expect(finish).toMatch(/duration: celebrateMotion\.maxDuration/)
     expect(finish).toMatch(/fade\.setValue\(0\); Animated\.timing\(fade, \{ toValue: 1, duration: quick\.duration/)
   })
@@ -28,7 +28,8 @@ describe('DS5 완료 화면 연출', () => {
 
   it('화면 어디를 눌러도 바로 마지막 장면 — 누른 버튼(완료)은 그대로 눌린다(onTouchStart는 응답자를 가로채지 않는다)', () => {
     expect(finish).toMatch(/onTouchStart=\{finish \? skip : undefined\}/)
-    expect(finish).toMatch(/const skip = \(\) => \{ skipped\.current = true; scene\.setValue\(1\); fade\.setValue\(1\) \}/)
+    // 리뷰 Important: 멈춘 네이티브 애니메이션이 중간 값을 늦게 돌려줘도 숫자는 최종 값(play false)
+    expect(finish).toMatch(/const skip = \(\) => \{ skipped\.current = true; setPlay\(false\); scene\.setValue\(1\); fade\.setValue\(1\) \}/)
     expect(finish).toMatch(/<Button size="large" title="완료" onPress=\{onDone\} \/>/)
   })
 
@@ -41,6 +42,16 @@ describe('DS5 완료 화면 연출', () => {
   it('숫자 이름은 "이 운동에서 들어 올린 무게", 비유는 "이 운동으로 …"', () => {
     expect(finish).toMatch(/label: '이 운동에서 들어 올린 무게'/)
     expect(finish).toMatch(/이 운동으로 \{analogy\}/)
+  })
+
+  it('새 메달은 연출 시계로 튄다 — PopIn(동작 줄이기만 아는 부품)을 쓰지 않아 설정 끔이면 제자리(리뷰 Important)', () => {
+    expect(finish).not.toMatch(/PopIn/)
+    expect(finish).toMatch(/inputRange: \[\.\.\.SCENE\.medal\]/)
+  })
+
+  it('마운트 뒤 설정이 꺼져도 마지막 장면으로(투명한 채 남지 않는다)', () => {
+    expect(finish).toMatch(/const play = animate \? moving : false/)
+    expect(finish).toMatch(/if \(!animate\) \{ scene\.setValue\(1\); return \}/)
   })
 
   it('연속 주 칩은 불꽃(Flame) 칩이고, 불꽃은 연출이 켜졌을 때만 튄다', () => {
