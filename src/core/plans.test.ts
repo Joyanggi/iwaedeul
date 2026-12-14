@@ -125,6 +125,28 @@ describe('PF4 시간 어림 — 워밍업 세트 (PLAN v2.9 23.2)', () => {
   it('5×5가 아닌 플랜은 시간을 넘지 않으면 "5×5는…" 줄이 없다', () => {
     for (const t of PLAN_TEMPLATES) expect(buildPlan(answers({ level: 'experienced' }), names, t.id).reasons.some((r) => r.text.startsWith('5×5는'))).toBe(false)
   })
+  it('시간 맞추기의 세트 줄이기: 고립·코어 다음 큰 동작을 한 세트씩, 2세트 아래로는 안 줄인다 — 5×5가 아니면 "5×5는…" 줄이 없다', () => {
+    // 변이 테스트가 찾은 구멍(세트 줄이기 루프를 아무 테스트도 보지 않았다)
+    const plan = buildPlan(answers({ level: 'experienced', daysPerWeek: 4, minutes: 30 }), names)
+    expect(plan.days.map((d) => d.lines.map((l) => l.sets))).toEqual([[3, 3, 3, 3], [3, 4, 2], [3, 3, 3, 3], [3, 3, 3]])
+    expect(plan.days[0].minutes).toBeGreaterThan(30)
+    expect(plan.reasons.some((r) => r.text.startsWith('5×5는'))).toBe(false)
+  })
+  it('시간이 모자라도 세트는 2 아래로 안 줄인다 — 감량·처음·전신 A/B·30분(유산소 20분 때문에 49분이어도 큰 동작은 2세트)', () => {
+    const plan = buildPlan(answers({ goal: 'fatloss', minutes: 30 }), names, 'fullbody-ab')
+    expect(plan.days[0].minutes).toBe(49)
+    expect(plan.days.flatMap((d) => d.lines).filter((l) => !l.cardio).map((l) => l.sets)).toEqual([2, 2, 2, 2, 2, 2, 2, 2])
+  })
+  it('5×5 (나)는 큰 동작만 지킨다 — 고립(어깨를 조심해 넣은 레터럴 레이즈)은 줄인다', () => {
+    const plan = buildPlan(answers({ goal: 'strength', level: 'experienced', minutes: 30, cautions: ['shoulder'] }), names, 'strength-5x5')
+    expect(plan.days[1].lines.map((l) => `${l.exerciseId}:${l.sets}`)).toEqual(['library-barbell-squat:5', 'lateral-raise:2', 'library-barbell-deadlift:1'])
+  })
+  it('시간 안이면 시간 줄이 없고, 세트 줄은 처음일 때만 "처음이라…"', () => {
+    const first = buildPlan(answers({}), names)
+    expect(first.reasons.some((r) => r.kind === 'time')).toBe(false)
+    expect(first.reasons.find((r) => r.kind === 'sets')?.text).toBe('처음이라 종목당 2세트로 시작해요. 무게보다 자세가 먼저예요.')
+    expect(buildPlan(answers({ level: 'some' }), names).reasons.find((r) => r.kind === 'sets')?.text).toBe('큰 동작은 3세트, 작은 동작은 2세트예요.')
+  })
   it('목록 칩 = 누른 뒤 결과 분 — 8 플랜 × 기본 답("처음"), 5×5는 근력으로 센 45분', () => {
     const chips = PLAN_TEMPLATES.map((t) => buildPlan(browseAnswers(t, DEFAULT_PLAN_ANSWERS), names, t.id).minutes)
     expect(chips).toEqual([45, 40, 35, 45, 35, 40, 25, 25])
