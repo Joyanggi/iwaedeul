@@ -857,4 +857,8 @@ describe('app-scans: 가볍게 시트 (#149 LS1)', () => {
     expect(sheet).not.toMatch(/<Section|<Panel|WorkoutDayPicker/)
     expect(sheet).toContain('{model.card.dayName}')
   })
+  it('compact 시트 본문은 최대 높이 안의 ScrollView라 글자 최대에서도 footer 버튼이 밀리지 않는다(23.6)', () => {
+    const page = stripComments(readFileSync(new URL('src/ui/PageSheet.tsx', ROOT), 'utf8'))
+    expect(page).toMatch(/<ScrollView style=\{\{ maxHeight: height \* 0\.6, flexGrow: 0 \}\}[^>]*>\{children\}<\/ScrollView>\s*\{footer/)
+  })
 })

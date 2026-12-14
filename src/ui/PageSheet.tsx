@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Modal, Pressable, ScrollView, View } from 'react-native'
+import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { IconButton } from './IconButton'
 import { Divider } from './Divider'
@@ -13,6 +13,7 @@ export function PageSheet({ title, close, children, footer, compact }: {
 }) {
   const t = useTheme()
   const reduced = useReduceMotion()
+  const { height } = useWindowDimensions()
   const header = <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[4], paddingVertical: t.space[2] }}>
     <IconButton title={`${title} 닫기`} icon="close" onPress={close} />
     <Text variant="title3" accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{title}</Text>
@@ -23,7 +24,8 @@ export function PageSheet({ title, close, children, footer, compact }: {
     <SafeAreaView edges={['bottom', 'left', 'right']} accessibilityViewIsModal
       style={{ backgroundColor: t.colors.bgCard, borderTopLeftRadius: t.radius.card, borderTopRightRadius: t.radius.card }}>
       {header}
-      <View style={{ paddingHorizontal: t.space[5], paddingBottom: t.space[4], gap: t.space[4] }}>{children}</View>
+      {/* 글자 최대·긴 본문에서도 footer 버튼이 화면 밖으로 밀리지 않게 본문만 최대 높이 안에서 스크롤한다(PLAN v2.9 23.6) */}
+      <ScrollView style={{ maxHeight: height * 0.6, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: t.space[5], paddingBottom: t.space[4], gap: t.space[4] }}>{children}</ScrollView>
       {footer && <View style={{ gap: t.space[2], paddingHorizontal: t.space[5], paddingBottom: t.space[2] }}>{footer}</View>}
     </SafeAreaView>
   </SurfaceContext.Provider></Modal>
