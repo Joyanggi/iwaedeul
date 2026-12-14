@@ -1,0 +1,232 @@
+// PLAN v2.9 DS7 검증 — 분석 화면의 값(화면은 RTL이 없어 순수 함수와 소스 스캔으로 잠근다)
+import { readFileSync } from 'node:fs'
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+import { exerciseHistory } from '../core/history'
+import { weeklyVolume } from '../core/derive'
+import { MUSCLE_SUGGESTIONS } from '../core/routineEdit'
+import { ROUTINE, completedSession } from '../core/testFixtures'
+import type { RoutineTemplate, Session } from '../core/types'
+import { DAY_PAGE, analysisExercises, exerciseDays, partBalance, setSummary, trendTitle, weekChange } from './analysisModel'
+
+const never = () => false
+const sum = (rows: { percent: number }[]) => rows.reduce((n, row) => n + row.percent, 0)
+
+describe('partBalance — 부위 균형 카드 (DS7)', () => {
+  const muscles = fc.constantFrom(...MUSCLE_SUGGESTIONS, '전신', '스트레칭')
+  // ⓪d: 주 부위는 세트당 1, 보조 부위는 0.5 — 값은 0.5 단위
+  const sets = fc.dictionary(muscles, fc.integer({ min: 0, max: 60 }).map((n) => n / 2))
+  it('부위가 하나라도 있으면 비율의 합은 언제나 100 — 0.5 세트가 섞여도', () => {
+    fc.assert(fc.property(sets, (record) => {
+      const rows = partBalance(record)
+      if (rows.length) expect(sum(rows)).toBe(100)
+      for (const row of rows) expect(row.percent).toBeGreaterThanOrEqual(0)
+    }))
+  })
+  it('넣는 순서를 바꿔도 같다', () => {
+    fc.assert(fc.property(sets, (record) => {
+      const reversed = Object.fromEntries(Object.entries(record).reverse())
+      expect(partBalance(reversed)).toEqual(partBalance(record))
+    }))
+  })
+  it('빈 주(세트 0)·부위가 없는 이름만 있으면 [] — 카드를 숨긴다', () => {
+    expect(partBalance({})).toEqual([])
+    expect(partBalance({ 가슴: 0, 전신: 6 })).toEqual([])
+  })
+  it('이번 주 끝낸 세트(weeklyVolume.sets)에서: Push 날 하나 → 가슴 10·어깨 9·팔 3세트 = 45·41·14%, 많은 순', () => {
+    const { sets: done } = weeklyVolume([completedSession({ dayId: 'd1', date: '2026-12-01' })], ROUTINE, '2026-12-01')
+    expect(partBalance(done)).toEqual([{ part: 'chest', percent: 45 }, { part: 'shoulders', percent: 41 }, { part: 'arms', percent: 14 }])
+  })
+  it('보조 부위 0.5세트가 섞인 주 — 랫풀다운 4세트(광배 주·이두 보조) → 등 4 : 팔 2 = 67·33', () => {
+    const routine: RoutineTemplate = { ...ROUTINE, days: ROUTINE.days.map((day) => ({ ...day,
+      exercises: day.exercises.map((ex) => ex.exerciseId === 'lat-pulldown' ? { ...ex, secondaryMuscles: ['이두'] } : ex) })) }
+    const { sets: done } = weeklyVolume([completedSession({ dayId: 'd2', date: '2026-12-02', onlyExercises: ['lat-pulldown'] })], routine, '2026-12-02')
+    expect(partBalance(done)).toEqual([{ part: 'back', percent: 67 }, { part: 'arms', percent: 33 }])
+  })
+  it('0%로 반올림되는 칸은 그리지 않는다 — 큰 주의 보조 0.5세트 하나(코어 0.49%)', () => {
+    expect(partBalance({ 가슴: 101.5, 코어: 0.5 })).toEqual([{ part: 'chest', percent: 100 }])
+  })
+  it('반올림 나머지는 가장 큰 칸이 가진다 — 1:1:1 → 34·33·33', () => {
+    expect(partBalance({ 가슴: 1, 광배: 1, 하체: 1 })).toEqual([{ part: 'chest', percent: 34 }, { part: 'back', percent: 33 }, { part: 'legs', percent: 33 }])
+  })
+})
+
+describe('weekChange — "지난주보다" 칩 (DS7 6절)', () => {
+  const more = (diff: string) => `지난주보다 ${diff}번 더`
+  it('늘면 초록 ↑', () => {
+    expect(weekChange(3, 2, more)).toEqual({ label: '지난주보다 1번 더', tone: 'success', icon: 'up' })
+  })
+  it('같으면 회색 "지난주와 같아요"', () => {
+    expect(weekChange(2, 2, more)).toEqual({ label: '지난주와 같아요', tone: 'neutral' })
+  })
+  it('줄면 칩 없음', () => {
+    expect(weekChange(1, 2, more)).toBeUndefined()
+  })
+  it('차이는 천 단위 쉼표·소수 한 자리 — 1,250kg', () => {
+    expect(weekChange(18_486, 17_236, (diff) => `${diff}kg`)?.label).toBe('1,250kg')
+  })
+})
+
+describe('setSummary — 날짜별 기록의 세트 요약 (DS7 B14)', () => {
+  const set = (weight: number, reps: number) => ({ weight, reps, done: true })
+  it('같은 무게는 횟수만 이어 쓴다 — "60kg × 8 · 8 · 7"', () => {
+    expect(setSummary([set(60, 8), set(60, 8), set(60, 7)])).toBe('60kg × 8 · 8 · 7')
+  })
+  it('무게가 바뀌면 " / "로 나눈다', () => {
+    expect(setSummary([set(60, 8), set(62.5, 6), set(62.5, 5)])).toBe('60kg × 8 / 62.5kg × 6 · 5')
+  })
+  it('맨몸(0kg)은 횟수만, 어시스티드는 "보조"', () => {
+    expect(setSummary([set(0, 12), set(0, 10)])).toBe('12 · 10회')
+    expect(setSummary([set(20, 8)], true)).toBe('보조 20kg × 8')
+  })
+})
+
+describe('exerciseDays — 날짜별 기록 목록 (DS7 B14)', () => {
+  const key = 'incline-chest-press@d1'
+  const days = (n: number) => Array.from({ length: n }, (_, i) => completedSession({ dayId: 'd1', date: `2026-11-${String(i + 1).padStart(2, '0')}` }))
+  it('줄 수 = 그 종목 exerciseHistory 길이(최근 12), 더 있으면 more', () => {
+    for (const n of [0, 1, 12, 13, 25]) {
+      const sessions = days(n)
+      const { rows, more } = exerciseDays(sessions, key)
+      expect(rows.length).toBe(Math.min(n, DAY_PAGE))
+      expect(rows.map((row) => row.sessionId)).toEqual(exerciseHistory(sessions, key).slice(0, DAY_PAGE).map((p) => p.sessionId))
+      expect(more).toBe(n > DAY_PAGE)
+    }
+  })
+  it('"더 보기"는 12줄씩 늘린다 — limit 24면 25개 중 24줄', () => {
+    expect(exerciseDays(days(25), key, { limit: 2 * DAY_PAGE }).rows.length).toBe(24)
+  })
+  it('통증 점·메모 줄은 그날 기록과 맞다', () => {
+    const [plain, hurt] = [completedSession({ dayId: 'd1', date: '2026-12-01' }), completedSession({ dayId: 'd1', date: '2026-12-03' })]
+    const noted: Session = { ...hurt, entries: hurt.entries.map((e) => e.recordKey === key ? { ...e, pain: { note: '' }, sensoryNote: ' 어깨 앞이 당김 ' } : e) }
+    const { rows } = exerciseDays([plain, noted], key)
+    expect(rows.map(({ date, pain, note }) => ({ date, pain, note }))).toEqual([
+      { date: '2026-12-03', pain: true, note: '어깨 앞이 당김' },
+      { date: '2026-12-01', pain: false, note: undefined },
+    ])
+    expect(rows[0].summary).toBe('40kg × 6 · 6 · 6 · 6') // 인클라인 4세트 × repMin 6
+  })
+  it('유산소는 "30분 · 5km", 거리가 없으면 "30분"', () => {
+    const base = completedSession({ dayId: 'd3', date: '2026-12-02', onlyExercises: ['crunch'] })
+    const cardio = (distanceKm?: number): Session => ({ ...base, entries: [{ ...base.entries[0], recordKey: 'cardio-treadmill@d3', sets: [],
+      cardio: { type: '러닝머신', minutes: 30, done: true, ...(distanceKm ? { distanceKm } : {}) } }] })
+    expect(exerciseDays([cardio(5)], 'cardio-treadmill@d3').rows[0].summary).toBe('30분 · 5km')
+    expect(exerciseDays([cardio()], 'cardio-treadmill@d3').rows[0].summary).toBe('30분')
+  })
+  it('대체 운동으로 한 날도 그 대체 종목 목록에 있다(기록 키 기준) — 원 종목 목록에는 없다', () => {
+    const session = completedSession({ dayId: 'd1', date: '2026-12-01', onlyExercises: ['flat-chest-press'] })
+    const swapped: Session = { ...session, entries: session.entries.map((e) => ({ ...e, recordKey: 'dumbbell-press@d1', substituteFor: e.recordKey })) }
+    expect(exerciseDays([swapped], 'dumbbell-press@d1').rows.map((row) => row.date)).toEqual(['2026-12-01'])
+    expect(exerciseDays([swapped], 'flat-chest-press@d1').rows).toEqual([])
+  })
+})
+
+describe('analysisExercises — 운동별 고르는 목록 넓히기 (DS7)', () => {
+  const push = completedSession({ dayId: 'd1', date: '2026-12-01', onlyExercises: ['incline-chest-press', 'pec-deck-fly'] })
+  const legs = completedSession({ dayId: 'd3', date: '2026-12-02', onlyExercises: ['crunch'] })
+  const cardio: Session = { ...legs, id: 'cardio', entries: [{ ...legs.entries[0], recordKey: 'cardio-treadmill@d3', sets: [], cardio: { type: '러닝머신', minutes: 30, done: true } }] }
+  const list = analysisExercises([push, legs, cardio], ROUTINE, never)
+  it('유산소·코어 방식 종목도 고를 수 있다 — 추이 차트는 없이 목록만', () => {
+    expect(list).toContainEqual({ recordKey: 'cardio-treadmill@d3', chart: false })
+    expect(list).toContainEqual({ recordKey: 'crunch@d3', chart: false })
+  })
+  it('근력 종목은 추이 차트가 있다(주력·감각 모두 — ⓪c부터 감각 추이도 늘 보인다)', () => {
+    expect(list).toContainEqual({ recordKey: 'incline-chest-press@d1', chart: true })
+    expect(list).toContainEqual({ recordKey: 'pec-deck-fly@d1', chart: true })
+  })
+  it('무게를 단 적이 없는 맨몸 종목(모든 세트 0kg)은 차트 없이 목록만 — 최고 세트를 고를 잣대가 0뿐이다', () => {
+    const bodyweight = completedSession({ dayId: 'd1', date: '2026-12-03', weight: 0, onlyExercises: ['pushdown'] })
+    expect(analysisExercises([bodyweight], ROUTINE, never)).toEqual([{ recordKey: 'pushdown@d1', chart: false }])
+    expect(analysisExercises([bodyweight, completedSession({ dayId: 'd1', date: '2026-12-05', onlyExercises: ['pushdown'] })], ROUTINE, never))
+      .toEqual([{ recordKey: 'pushdown@d1', chart: true }])
+  })
+  it('어시스티드(표시 무게가 클수록 쉬운) 종목은 차트 없이 목록만 — 추이가 거꾸로 그려진다(T8)', () => {
+    expect(analysisExercises([push], ROUTINE, (k) => k === 'pec-deck-fly@d1')).toContainEqual({ recordKey: 'pec-deck-fly@d1', chart: false })
+  })
+  it('목록은 루틴 순서', () => {
+    expect(list.map((item) => item.recordKey)).toEqual(['incline-chest-press@d1', 'pec-deck-fly@d1', 'crunch@d3', 'cardio-treadmill@d3'])
+  })
+})
+
+describe('trendTitle — 운동별 추이 카드 제목은 결론 문장 (DS7 6절)', () => {
+  // 점은 strengthTrend 모양: 최고 세트는 최대 무게(추정, e1rm)로 고른다(⓪d) — 제목도 같은 잣대로 "늘었다"를 판단한다
+  const p = (topWeight: number, maxReps: number) => ({ topWeight, maxReps, e1rm: maxReps === 1 ? topWeight : topWeight * (1 + maxReps / 30) })
+  it('무게가 늘면 "벤치프레스 가장 잘한 세트가 2.5kg 늘었어요"', () => {
+    expect(trendTitle('벤치프레스', [p(60, 8), p(55, 10), p(62.5, 8)])).toBe('벤치프레스 가장 잘한 세트가 2.5kg 늘었어요')
+  })
+  it('무게가 같고 횟수가 늘면 회로 말한다', () => {
+    expect(trendTitle('벤치프레스', [p(60, 6), p(60, 8)])).toBe('벤치프레스 가장 잘한 세트가 2회 늘었어요')
+  })
+  it('같거나 줄면 판단 없이 지금 세트 — 혼내지 않는다', () => {
+    expect(trendTitle('벤치프레스', [p(60, 8), p(57.5, 8)])).toBe('벤치프레스 가장 잘한 세트 57.5kg × 8회')
+    expect(trendTitle('벤치프레스', [p(60, 8)])).toBe('벤치프레스 가장 잘한 세트 60kg × 8회')
+    expect(trendTitle('크런치', [p(0, 15)])).toBe('크런치 가장 잘한 세트 15회')
+  })
+  it('무게만 오르고 최대 무게(추정)는 준 날은 "늘었어요"라 하지 않는다 — 60kg × 12 → 62.5kg × 3', () => {
+    expect(trendTitle('벤치프레스', [p(60, 12), p(62.5, 3)])).toBe('벤치프레스 가장 잘한 세트 62.5kg × 3회')
+  })
+  it('무게를 내리고 횟수를 늘려 나아진 날은 kg·회 차이를 말하지 않고 지금 세트 — 100kg × 3 → 90kg × 10', () => {
+    expect(trendTitle('벤치프레스', [p(100, 3), p(90, 10)])).toBe('벤치프레스 가장 잘한 세트 90kg × 10회')
+  })
+  it('"늘었어요"는 언제나 최대 무게(추정)가 는 때만', () => {
+    const point = fc.record({ w: fc.integer({ min: 0, max: 80 }).map((n) => n * 2.5), r: fc.integer({ min: 1, max: 12 }) }).map(({ w, r }) => p(w, r))
+    fc.assert(fc.property(fc.array(point, { minLength: 1, maxLength: 12 }), (points) => {
+      if (trendTitle('x', points).endsWith('늘었어요')) expect(points[points.length - 1].e1rm).toBeGreaterThan(points[0].e1rm)
+    }))
+  })
+})
+
+// 화면 배치는 RTL이 없어 소스로 잠근다(app-scans와 같은 방식). 동시에 도는 다른 화면 PR과 app-scans가 겹치지 않게 여기 둔다
+describe('분석 화면 소스 (DS7)', () => {
+  const read = (file: string) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+  const screen = read('src/app/(tabs)/analysis.tsx')
+  const charts = read('src/records/Charts.tsx')
+  it('한 주 요약: 기간·지표 Segmented 두 줄이 없고, 기간은 카드 아래 small 칩 세 개(4주·8주·12주)', () => {
+    expect(screen).not.toMatch(/label="(주간 운동 기간|주간 지표|분석 지표)"/)
+    expect(screen).toContain('const PERIODS = [4, 8, 12]')
+    expect(screen).toMatch(/PERIODS\.map\(\(count, index\) => <Button key=\{count\} size="small" title=\{`\$\{count\}주`\}/)
+  })
+  it('제목은 결론 문장 "n번 운동했어요" + 지난주 칩, 목표선은 운동 횟수 막대에만', () => {
+    expect(screen).toMatch(/\{now\.count\}번 운동했어요<\/Text>\s*\{countChange && <Badge \{\.\.\.countChange\} \/>\}/)
+    expect(screen).toContain('rows={weekly.map((row) => ({ label: row.label, value: row.count }))} unit="번" target={target} />')
+  })
+  it('끝낸 세트·들어 올린 무게는 차트 없이 StatTile 둘(숫자 + 변화 칩), 무게 타일 아래 volumeAnalogy 문장', () => {
+    expect(screen).toMatch(/<StatTile label="끝낸 세트" value=\{now\.sets\.toLocaleString\(\)\} change=\{weekChange\(/)
+    expect(screen).toMatch(/<StatTile label="들어 올린 무게" value=\{volume\.toLocaleString\(\)\} unit="kg" change=\{weekChange\(/)
+    expect(screen).toContain('const analogy = volumeAnalogy(volume)')
+  })
+  it('부위 균형은 이번 주 끝낸 세트(weeklyVolume(...).sets)에서 — 루틴의 계획 muscleSets가 아니다. 비면 카드를 숨긴다', () => {
+    expect(screen).toContain('partBalance(weeklyVolume(sessions, routine, today).sets)')
+    expect(screen).not.toMatch(/muscleSets/)
+    expect(screen).toContain('{parts.length > 0 && <Section>')
+    expect(screen).toMatch(/<Badge key=\{part\} dot tone=\{\{ part \}\} label=\{`\$\{PART_LABEL\[part\]\} \$\{percent\}%`\} \/>/)
+  })
+  it('운동별: 고르는 목록은 analysisExercises(allRecordKeys), 추이는 근력 종목에만 선 하나(가장 잘한 세트 무게), ⓘ 시트에 나머지 둘', () => {
+    expect(screen).toContain('const exercises = analysisExercises(sessions, routine, isInverse)')
+    expect(screen).toContain('picked.chart ? strengthTrend(sessions, picked.recordKey).slice(-12) : []')
+    expect(screen).toMatch(/date: point\.date, value: point\.topWeight,/)
+    expect(screen).not.toMatch(/point\[metric\.key\]|METRICS/)
+    expect(screen).toMatch(/chips=\{\['들어 올린 무게 = 세트 × 횟수 × 무게', '최대 무게\(추정\)'\]\}/)
+  })
+  it('날짜별 기록: 그 종목 exerciseDays를 12줄씩, 줄을 누르면 그날 기록 상세(기록 탭과 같은 운동 화면 id)', () => {
+    expect(screen).toContain('exerciseDays(sessions, picked.recordKey, { inverse: isInverse(picked.recordKey), limit: DAY_PAGE * dayPages })')
+    expect(screen).toContain("open={(id) => router.push({ pathname: '/workout', params: { id } })}")
+    expect(screen).toContain('<Section title="날짜별 기록">')
+  })
+  it('R17: 분석 화면은 새 세션 조회를 하지 않는다 — useRecords의 tables만 읽는다', () => {
+    expect(screen).not.toMatch(/from '\.\.\/\.\.\/(db|platform)\//)
+    expect(read('src/records/analysisModel.ts')).not.toMatch(/from '\.\.\/(db|platform)\//)
+  })
+  it('WeekBars: 이번 주만 accent.fill, 지난 주 chart.past, 0인 주는 낮은 회색 줄, 값은 막대 위 숫자, 목표 칩 — 세로축 눈금이 없다', () => {
+    expect(charts).toContain('value === 0 ? t.colors.borderEmphasized : index === now ? t.colors.accent.fill : t.colors.chart.past')
+    expect(charts).toMatch(/\{value > 0 && <Text [^>]*>\{showValue\(value\)\}<\/Text>\}/)
+    expect(charts).toContain('<Badge label={`목표 ${target}${unit}`} />')
+    expect(charts).not.toMatch(/PlotGrid|ticks|showTick/)
+  })
+  it('TrendChart: 값 글자는 처음·가장 높은·마지막 점에만', () => {
+    expect(charts).toContain('const labeled = [...new Set([0, values.indexOf(high), shown.length - 1])]')
+  })
+  it('발자취: 연속 주 칩에 작은 불꽃', () => {
+    expect(read('src/records/Footprint.tsx')).toContain('<Badge label={`${streak}주 연속`} tone="streak" icon="flame" />')
+  })
+})

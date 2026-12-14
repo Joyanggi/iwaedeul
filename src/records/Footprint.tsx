@@ -23,7 +23,7 @@ export function Footprint({ sessions, today }: { sessions: Session[]; today: str
         <Text variant="title3" strong accessibilityRole="header">운동 발자취</Text>
         <Text variant="footnote" tone="secondary" numeric>최근 6개월 · 운동한 날 {days}일 · {activeWeeks}/{WEEKS}주</Text>
       </View>
-      {streak >= 2 && <Badge label={`${streak}주 연속`} tone="accent" />}
+      {streak >= 2 && <Badge label={`${streak}주 연속`} tone="streak" icon="flame" />}
     </View>
     <View accessible accessibilityLabel={`최근 6개월 동안 ${days}일 운동했어요. ${WEEKS}주 중 ${activeWeeks}주에 운동했어요.`}>
       <View style={{ flexDirection: 'row', gap: cellGap, marginBottom: t.space[1], paddingLeft: LABEL_WIDTH }}>
