@@ -21,12 +21,12 @@ const placeLabel = Object.fromEntries(PLAN_PLACES.map((p) => [p.id, p.title]))
 const levelShort = { new: '처음', some: '해 봤어요', experienced: '1년 이상' } as const
 
 /**
- * 플랜 카드 칩 "주 3번 · 약 45분"(PLAN v2.9 7절) — 시작하면 나오는 플랜(`buildPlan`)과 같은 값이라 결과 화면의 빈도·시간 칸과 어긋나지 않는다.
- * 7절의 셋째 칩 "처음이라면 좋아요"는 플랜 템플릿에 난이도 자료가 없어 뺐다(`PlanTemplate`에는 `level`이 없고 `buildPlan().level`은 답 그대로다).
+ * 플랜 카드 칩 "약 45분"(PLAN v2.9 7절) — 시작하면 나오는 플랜(`buildPlan`)의 가장 긴 하루와 같은 값이라 결과 화면의 시간 칸과 어긋나지 않는다.
+ * 7절의 "주 3번"과 "처음이라면 좋아요"는 뺐다: 빈도는 템플릿의 성질이 아니라 사용자의 답(`answers.daysPerWeek`)이라 모든 카드에 같은 값이 붙고,
+ * 난이도는 `PlanTemplate`에 자료가 없다(`buildPlan().level`도 답 그대로다).
  */
 function planChips(id: PlanTemplateId, answers: PlanAnswers, names: (id: string) => string): string[] {
-  const plan = buildPlan(answers, names, id)
-  return [`주 ${plan.daysPerWeek}번`, `약 ${plan.minutes}분`]
+  return [`약 ${buildPlan(answers, names, id).minutes}분`]
 }
 
 function repText(repMin: number, repMax: number) {

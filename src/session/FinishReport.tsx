@@ -277,7 +277,7 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
         </View>
       </View>}
       {/* 첫 운동(DS9 7절): 끝나고 어디로 가는지 한 줄 — 다음 운동 카드가 오늘 탭의 것이라는 뜻 */}
-      {finish && total === 1 && <Text tone="secondary" style={{ textAlign: 'center' }}>다음 운동은 오늘 탭에 있어요</Text>}
+      {finish && next && total === 1 && <Text tone="secondary" style={{ textAlign: 'center' }}>다음 운동은 오늘 탭에 있어요</Text>}
       {finish && <Button size="large" title="완료" onPress={onDone} />}
       {finish && <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>기록을 고치려면 기록 탭에서 이 운동을 열어 주세요.</Text>}
     </Animated.View>

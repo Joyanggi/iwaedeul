@@ -38,12 +38,15 @@ describe('DS9 첫 운동 팁 — 차례와 닫기', () => {
     expect(tips[1]).toBe("'1세트 완료'를 누르면 세트 끝, 쉬는 시간이 시작돼요")
     expect(tips[1]).not.toMatch(/n세트|동그라미/)
   })
+  it('할 세트가 없으면(유산소 등) 없는 버튼을 말하지 않고 일반 문장으로', () => {
+    expect(firstWorkoutTips(null)[1]).toBe('세트를 끝낼 때마다 완료를 누르면 쉬는 시간이 시작돼요')
+  })
   it('버튼 글자는 지금 할 세트를 따른다 — 끝낸 세트는 건너뛰고, 워밍업은 따로 센다', () => {
     expect(doneButtonLabel([set(false), set(false)])).toBe('1세트 완료')
     expect(doneButtonLabel([set(true), set(true), set(false)])).toBe('3세트 완료')
     expect(doneButtonLabel([set(false, true), set(false)])).toBe('워밍업 1 완료')
     expect(doneButtonLabel([set(true, true), set(false)])).toBe('1세트 완료')
-    expect(doneButtonLabel([set(true)])).toBe('세트 완료')
-    expect(doneButtonLabel([])).toBe('세트 완료')
+    expect(doneButtonLabel([set(true)])).toBeNull()
+    expect(doneButtonLabel([])).toBeNull()
   })
 })
