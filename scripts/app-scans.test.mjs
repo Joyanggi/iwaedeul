@@ -1024,3 +1024,50 @@ describe('app-scans: 지난 기록 보기·편집 HV1 (#156)', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order)
   })
 })
+
+// ── PLAN v2.9 24.2 HV2(#156): 유산소 ✓(가)·운동 메모·기록의 Day 바꾸기(D1)·삭제 — 문구는 24.8 원문 ──
+describe('app-scans: 지난 기록 보기·편집 HV2 (#156)', () => {
+  const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
+  const screen = read('src/app/workout.tsx')
+  const cardio = screen.slice(screen.indexOf('function renderCardio('), screen.indexOf('function renderEntry('))
+  const body = screen.slice(screen.indexOf('const sessionDetails'))
+  it('유산소 큰 "완료 / 완료 취소"·"건너뛰기"는 운동 중(!editing)에만', () => {
+    expect(cardio).toContain("{!editing && <Button size=\"large\" title={cardio.done ? '완료 취소' : '완료'}")
+    expect(cardio).toContain("{!editing && !cardio.done && <View style={{ flexDirection: 'row' }}>")
+  })
+  it('유산소 편집 체크박스 이름 \'유산소 했음\' — 세트 줄 ✓와 같은 체크박스 + ProgressRing, 아래 "했어요", 편집에서만', () => {
+    expect(cardio).toMatch(/\{editing && !viewing && !entry\.skipped && <View[\s\S]*?<Pressable accessibilityRole="checkbox" accessibilityLabel="유산소 했음" accessibilityState=\{\{ checked: cardio\.done \}\} onPress=\{\(\) => patch\(\{ done: !cardio\.done \}\)\}\n\s+hitSlop=\{\(MIN_TOUCH - t\.size\.doneMark\.size\) \/ 2\}[\s\S]*?<ProgressRing value=\{0\} done=\{cardio\.done\} \/>[\s\S]*?<Text variant="caption" tone="secondary">했어요<\/Text>/)
+  })
+  it('유산소 보기: 칸 없이 "{분}분 · {km}km"(거리 없으면 분만) 한 줄 + 강도 한 줄, 지난 기록 접기 없음', () => {
+    expect(cardio).toContain('const body = viewing ? !entry.skipped && <Panel')
+    expect(cardio).toContain('{cardio.distanceKm ? `${cardio.minutes}분 · ${cardio.distanceKm}km` : `${cardio.minutes}분`}')
+    expect(cardio).toContain('{cardio.note?.trim() && <Text variant="footnote" tone="secondary">{cardio.note}</Text>}')
+    const view = cardio.slice(cardio.indexOf('const body = viewing ?'), cardio.indexOf('</Panel> : <Panel'))
+    expect(view).not.toMatch(/NumberField|Collapsible|<Button/)
+  })
+  it('운동 메모: 보기는 적어 둔 글·조정 문구만(없으면 칸 없음), 편집은 접기 없이 칸 + 옛 유산소 칸', () => {
+    expect(body).toContain('{viewing && (workout.sessionNote?.trim() || adjustment) && <Section><Panel>')
+    expect(body).toMatch(/\{editing && !viewing && <Section><Panel>\n\s+\{adjustment && [^\n]*\n\s+\{sessionDetails\}\n\s+\{workout\.cardio && <CardioFields/)
+    expect(body).not.toMatch(/<Collapsible title=\{workout\.cardio/)
+  })
+  it('기록의 Day 바꾸기(D1): 편집에서만 설명 줄 → 시트(같은 주차 + 짧은 운동일, 라디오) → 확인 창, 문구 원문', () => {
+    expect(body).toContain('{editing && !viewing && shownRoutine && <Section>\n      <ListRow title="기록의 Day 바꾸기" description="다른 Day 운동을 했다면, 같은 종목 기록을 그 Day 쪽으로 옮겨 다음 무게 제안이 이어져요" value={title}')
+    expect(body).toContain('{editing && !viewing && shownRoutine && remap && <PageSheet title="기록의 Day 바꾸기" close={() => setRemap(false)}>')
+    expect(body).toContain('<Text tone="secondary">{title}로 시작했지만 다른 Day 운동을 했다면 바꿔요. 그 Day에 있는 종목은 그 Day 기록으로 옮기고, 없는 종목은 지금 기록에 그대로 둬요.</Text>')
+    expect(body).toContain('radio selected={candidate.id === workout.dayId}')
+    expect(body).toContain('Alert.alert(`${candidate.name}(으)로 바꿀까요?`, `${candidate.name} 기록으로 옮기는 종목 ${plan.remapped.length}개 · 지금 기록에 그대로 두는 종목 ${plan.kept.length + plan.unchanged.length}개`')
+    expect(body).toContain("{ text: '바꾸기', onPress: () => {")
+    // 판정·저장은 그대로(planDayChange·겹침 거절·applyDayChange), 바꾸면 시트를 닫는다
+    expect(body).toMatch(/const plan = planDayChange\(workout, shownRoutine, candidate\.id\)[\s\S]*if \(new Set\(keys\)\.size !== keys\.length\)[\s\S]*const next = save\(\(s\) => applyDayChange\(s, shownRoutine, candidate\.id\)\)\n\s+if \(next\) setRemap\(false\)/)
+    expect(screen).toContain('const dayChoices = shownRoutine ? dayChangeChoices(shownRoutine, day) : []')
+    // 종목 추가 시트와 같은 WK1 거르기 하나
+    expect(screen).toContain('const addChoices = shownRoutine?.days.filter(sameWeek(day)).flatMap(')
+    expect(screen).not.toMatch(/기록의 Day 변경|Day 선택 닫기/)
+  })
+  it('삭제는 편집 맨 아래에서만', () => {
+    expect(body).toContain('{editing && !viewing && <Button title="이 운동 기록 삭제" variant="destructive" onPress={discard} />}')
+  })
+  it('완료 화면 안내: 기록 탭에서 열고 편집을 누른다', () => {
+    expect(read('src/session/FinishReport.tsx')).toContain('기록을 고치려면 기록 탭에서 이 운동을 열고 편집을 눌러 주세요.')
+  })
+})
