@@ -72,6 +72,6 @@ export function finishMedals(sessions: Session[], session: Session, catalog: Map
     ...newlyEarned(sessions, session, catalog, session.date, (key) => isInverseKey(catalog, key))]
 }
 
-/** 완료 보고 메달 아래 글자. 헤드라인이 이미 말한 운동 횟수 메달은 null(새 기록이 헤드라인을 차지하면 말한 적이 없다) */
+/** 완료 보고 메달 아래 글자 — 진열장과 같은 메달 이름(DS11). 헤드라인이 이미 말한 운동 횟수 메달은 null(새 기록이 헤드라인을 차지하면 말한 적이 없다) */
 export const finishCaption = (m: NewMedal, hasPr: boolean) =>
-  m.kind === 'workouts' && !hasPr ? null : `${achievementLabel(m, m.tier)} · ${metalName(m.kind, m.tier)}`
+  m.kind === 'workouts' && !hasPr ? null : `${medalLines(m, m.tier).name} · ${metalName(m.kind, m.tier)}`

@@ -54,7 +54,8 @@ export default function DietScreen() {
   const [newMedal, setNewMedal] = useState<number | null>(null)
   if (!tables) return <Screen title="식단"><Text>식단을 여는 중입니다.</Text></Screen>
 
-  const diet = buildDietData({ plans: tables.dietPlans, rawDays: tables.dietDays, settings: tables.settings, sessions: tables.sessions })
+  const dietArgs = { plans: tables.dietPlans, rawDays: tables.dietDays, settings: tables.settings, sessions: tables.sessions }
+  const diet = buildDietData(dietArgs)
   const previous = diet.days.find((day) => day.date === date)
   const day = previous ?? emptyDietDay(date, PERSONAL_DIET_PLAN.id, diet.trainedDates.has(date))
   const defaults = settingValue<DietMeal[] | undefined>(tables.settings, 'dietMealSchedule', undefined)
@@ -77,7 +78,9 @@ export default function DietScreen() {
         const current = stored ?? day
         return change({ ...current, meals: mealSchedule(current, defaults) })
       })
-      const tier = newDietTier({ plans: diet.plans, days: diet.days }, saved)
+      // 저장 뒤 식단도 같은 읽기 경로(buildDietData)로 정규화해 진열장과 같은 판정으로 센다
+      const after = buildDietData({ ...dietArgs, rawDays: [...dietArgs.rawDays.filter((d) => d.date !== date), saved] })
+      const tier = newDietTier({ plans: diet.plans, days: diet.days }, { plans: after.plans, days: after.days })
       if (tier !== null) setNewMedal(tier)
       return true
     } catch {

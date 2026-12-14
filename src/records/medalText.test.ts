@@ -58,8 +58,9 @@ describe('완료 보고 새 메달 (v2.8 GR4)', () => {
   })
 
   it('새 기록이 헤드라인을 차지하면 운동 횟수 메달 아래 글자를 보인다', () => {
-    expect(finishCaption({ kind: 'workouts', tier: 10 }, true)).toBe('운동 10번 · 동메달')
-    expect(finishCaption({ kind: 'streak', tier: 4 }, false)).toBe('4주 연속 · 동메달')
+    // DS11: 진열장·보이스오버와 같은 메달 이름
+    expect(finishCaption({ kind: 'workouts', tier: 10 }, true)).toBe('열 번 출석 · 동메달')
+    expect(finishCaption({ kind: 'streak', tier: 4 }, false)).toBe('불이 붙었어요 · 동메달')
   })
 
   it('기록 탭의 지난 운동(onDone 없음)에는 메달 줄이 없다', () => {

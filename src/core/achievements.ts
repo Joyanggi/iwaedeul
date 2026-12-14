@@ -157,10 +157,14 @@ export function achievements(sessions: Session[], catalog: Map<string, Exercise>
   })
   out.push(progress({ kind: 'streak' }, TIERS.streak, streakLine, weekStreak(sessions, today)))
 
+  // 새 종류(DS11)는 날짜 순으로 걷는다 — 시작 시각은 같은 날 안의 순서에만 쓴다. 나중에 적은 지난 기록도 그 날짜 자리에 들어간다.
+  // (위 세 종류와 아래 새 기록·부위는 시작 시각 순 그대로 둔다 — 지난 메달 날짜가 바뀌지 않게, R18)
+  const byDate = [...done].sort((a, b) => a.date.localeCompare(b.date) || a.startedAt.localeCompare(b.startedAt))
+
   // 꾸준한 주: 월~일 한 주에 운동을 2번 이상 마친 주의 누적 수. 운동 횟수 메달·레벨과 같은 셈(같은 날 두 번도 2번). 받은 날은 그 주의 둘째 운동 날
   const perWeek = new Map<string, number>()
   const steadyLine: { date: string; total: number }[] = []
-  for (const s of done) {
+  for (const s of byDate) {
     const n = (perWeek.get(weekStart(s.date)) ?? 0) + 1
     perWeek.set(weekStart(s.date), n)
     if (n === 2) steadyLine.push({ date: s.date, total: steadyLine.length + 1 })
@@ -168,13 +172,13 @@ export function achievements(sessions: Session[], catalog: Map<string, Exercise>
   out.push(progress({ kind: 'steadyWeeks' }, TIERS.steadyWeeks, steadyLine, steadyLine.length))
 
   // 다시 시작: 앞선 근력 세션과 RETURN_GAP_DAYS 이상 떨어진 근력 세션 — 앱 복귀 판정과 같은 함수(daysSinceLastStrength).
-  // 앞선 = 앞 날짜 + 같은 날 먼저 시작한 것(공백 0이라 그날 둘째 운동은 세지 않는다 — 앱도 그때는 복귀로 보지 않는다).
-  // 시작 시각은 같은 날 안의 순서에만 쓴다. 유산소만 한 세션은 공백을 끊지도, 세지도 않는다.
+  // 앞선 = 날짜 순으로 앞(같은 날 먼저 시작한 것 포함 — 공백 0이라 그날 둘째 운동은 세지 않는다, 앱도 그때는 복귀로 보지 않는다).
+  // 유산소만 한 세션은 공백을 끊지도, 세지도 않는다.
   // shortcut: 세션마다 앞 기록을 다시 거르는 O(n²) — 새 기록 메달과 같은 크기라 같이 느려지면 그때 한 번 훑기로 바꾼다
   const comebackLine: { date: string; total: number }[] = []
-  for (const [i, s] of done.entries()) {
+  for (const [i, s] of byDate.entries()) {
     if (!hasStrengthWork(s)) continue
-    const gap = daysSinceLastStrength(done.filter((x, j) => x.date < s.date || (x.date === s.date && j < i)), s.date)
+    const gap = daysSinceLastStrength(byDate.slice(0, i), s.date)
     if (gap !== null && gap >= RETURN_GAP_DAYS) comebackLine.push({ date: s.date, total: comebackLine.length + 1 })
   }
   out.push(progress({ kind: 'comeback' }, TIERS.comeback, comebackLine, comebackLine.length))
@@ -185,7 +189,7 @@ export function achievements(sessions: Session[], catalog: Map<string, Exercise>
   out.push(progress({ kind: 'prs' }, MILESTONES, prLine, prs))
 
   // 누적 무게: 완료 보고와 같은 셈(어시스트 종목 제외, isInverse)
-  const volume = cumulative(done, (s) => totalVolume(s, isInverse), (s) => s.date)
+  const volume = cumulative(byDate, (s) => totalVolume(s, isInverse), (s) => s.date)
   out.push(progress({ kind: 'volume' }, TIERS.volume, volume.line, volume.total))
 
   // 부위 누적 세트: 실제로 한 종목의 카탈로그 주 부위 하나로 센다. 루틴을 지우거나 고쳐도 받은 업적이 그대로이고,
@@ -209,7 +213,7 @@ export function achievements(sessions: Session[], catalog: Map<string, Exercise>
     .sort((a, b) => b.value - a.value)
 
   // 유산소: 완료 세션의 유산소 분 누적(건너뛴 줄은 completedCardio가 뺀다)
-  const cardio = cumulative(done, (s) => completedCardio(s).reduce((m, r) => m + r.minutes, 0), (s) => s.date)
+  const cardio = cumulative(byDate, (s) => completedCardio(s).reduce((m, r) => m + r.minutes, 0), (s) => s.date)
   out.push(progress({ kind: 'cardio' }, TIERS.cardio, cardio.line, cardio.total))
   // 식단: 기록이 있는 날(dietDayRecorded — 월 통계와 같은 판정)을 날짜 순으로
   const recorded = diet.days.filter((d) => dietDayRecorded(d, diet.plans)).sort((a, b) => a.date.localeCompare(b.date))
@@ -235,13 +239,11 @@ export function newlyEarned(sessions: Session[], session: Session, catalog: Map<
 }
 
 /**
- * 식단 저장 직후 새로 받은 식단 메달 단계(PLAN v2.9 DS11). 그날이 기록 없음 → 있음으로 바뀌어 누적 기록 일수가
- * 단계에 닿았을 때만 — 이미 기록이 있던 날을 고치거나 다시 열어도 null이다. `days`는 저장 전 날들, `next`는 저장한 날
+ * 식단 저장 직후 새로 받은 식단 메달 단계(PLAN v2.9 DS11) — 저장 전·후 식단(둘 다 buildDietData로 정규화한 날)의 식단 메달 차이.
+ * 기록한 날이 늘어(그날 기록 없음 → 있음) 단계에 닿았을 때만 돌려준다. 이미 기록한 날을 고치거나 다시 열면 null
  */
-export function newDietTier(diet: DietInput, next: DietDay): number | null {
-  const before = diet.days.find((d) => d.date === next.date)
-  if ((before && dietDayRecorded(before, diet.plans)) || !dietDayRecorded(next, diet.plans)) return null
-  // 그날의 저장 전 기록은 위에서 '기록 없음'으로 걸렀으니 그대로 세도 들어가지 않는다
-  const total = diet.days.filter((d) => dietDayRecorded(d, diet.plans)).length + 1
-  return TIERS.diet.includes(total) ? total : null
+export function newDietTier(before: DietInput, after: DietInput): number | null {
+  const count = (diet: DietInput) => diet.days.filter((d) => dietDayRecorded(d, diet.plans)).length
+  const total = count(after)
+  return total > count(before) && TIERS.diet.includes(total) ? total : null
 }
