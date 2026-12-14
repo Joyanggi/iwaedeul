@@ -14,7 +14,7 @@ export const PLAN_FAQ = [
 export function PlanFaq() {
   const t = useTheme()
   return <Section title="자주 묻는 질문"><Panel>
-    {PLAN_FAQ.map((item) => <View key={item.q} accessible accessibilityLabel={`${item.q}. ${item.a}`} style={{ gap: t.space[1] }}>
+    {PLAN_FAQ.map((item) => <View key={item.q} style={{ gap: t.space[1] }}>
       <Text strong accessibilityRole="header">{item.q}</Text>
       <Text tone="secondary">{item.a}</Text>
     </View>)}

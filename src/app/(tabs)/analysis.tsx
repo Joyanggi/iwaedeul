@@ -139,7 +139,7 @@ export default function AnalysisScreen() {
       {help === 'trend' && latest && byWeight && <HelpSheet title={helpTitle} close={() => setHelp(null)} lines={['12회 넘게 한 세트만 있어 무게로 보여 줘요.']} />}
       {help === 'trend' && latest && !byWeight && <HelpSheet title={helpTitle} close={() => setHelp(null)}
         chips={[...(HELP_TOPICS.e1rm.chips ?? []), '들어 올린 무게 = 세트 × 횟수 × 무게']}
-        lines={[...HELP_TOPICS.e1rm.lines, '12회를 넘는 세트는 어림이 어긋나 빼고, 1회 세트는 든 무게 그대로예요. 13회 이상만 한 날은 점을 찍지 않아요.',
+        lines={[HELP_TOPICS.e1rm.lines[0], '12회를 넘는 세트는 어림이 어긋나 빼고, 1회 세트는 든 무게 그대로예요. 13회 이상만 한 날은 점을 찍지 않아요.', HELP_TOPICS.e1rm.lines[1],
           `${calendarDayLabel(latest.date)}엔 가장 잘한 세트가 ${bestSetText(latest)}, 모두 ${Math.round(latest.volume).toLocaleString()}kg을 들어 올렸어요.`]} />}
     </>
   }
@@ -152,7 +152,7 @@ export default function AnalysisScreen() {
     {views}
     {routineRow}
     {body}
-    {help === 'week' && <HelpSheet {...HELP_TOPICS.volume} close={() => setHelp(null)} lines={[...HELP_TOPICS.volume.lines, '워밍업 세트는 넣지 않아요.']} />}
+    {help === 'week' && <HelpSheet {...HELP_TOPICS.volume} close={() => setHelp(null)} lines={[HELP_TOPICS.volume.lines[0], '워밍업 세트는 넣지 않아요.', HELP_TOPICS.volume.lines[1]]} />}
     {choosing && <PageSheet title={choosing === 'routine' ? '루틴 선택' : '운동 종목 선택'} close={() => setChoosing(null)}>
       {choosing === 'exercise' && <TextField accessibilityLabel="볼 운동 검색" placeholder="운동 이름 검색"
         value={exerciseQuery} onChangeText={setExerciseQuery} autoCorrect={false} clearButtonMode="while-editing" />}
