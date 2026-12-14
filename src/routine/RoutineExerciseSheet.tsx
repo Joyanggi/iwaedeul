@@ -12,7 +12,7 @@ import { exerciseMuscles, parseRecordKey, type Exercise, type RoutineDay, type R
 import { newId } from '../platform/id'
 import { EXERCISE_STYLE } from '../session/exerciseStyle'
 import { currentRecords, removeCustomExercise, saveCustomExercise } from '../state/store'
-import { Button, Collapsible, Divider, Icon, LabeledField, ListRow, NumberField, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
+import { Button, Collapsible, Divider, Icon, IconButton, LabeledField, ListRow, NumberField, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
 import { MIN_TOUCH } from '../ui/theme'
 import { useReduceMotion } from '../ui/useReduceMotion'
 
@@ -90,7 +90,7 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
   return <Modal visible animationType={reduced ? 'none' : 'slide'} presentationStyle="pageSheet" onRequestClose={exit}>
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.colors.bgBody }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[4], paddingVertical: t.space[2] }}>
-        <Button title={pickingAlternative ? '종목 설정으로 돌아가기' : '닫기'} icon="close" iconOnly variant="plain" onPress={exit} />
+        <IconButton title={pickingAlternative ? '종목 설정으로 돌아가기' : '닫기'} icon="close" onPress={exit} />
         <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{title}</Text>
         {!isPicking && <Button title={original ? '완료' : '추가'} variant="plain" onPress={commit} />}
       </View>
@@ -152,8 +152,8 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
           </>}
           <Section title="대체 운동">
             {candidateIds.map((id) => <ListRow key={id} title={catalog.find((exercise) => exercise.id === id)?.shortName ?? id}
-              control={<Button title={`${catalog.find((exercise) => exercise.id === id)?.shortName ?? id} 대체 목록에서 제거`}
-                icon="remove" iconOnly variant="plain" onPress={() => patch({ substituteExerciseIds: candidateIds.filter((candidate) => candidate !== id) })} /> } />)}
+              control={<IconButton title={`${catalog.find((exercise) => exercise.id === id)?.shortName ?? id} 대체 목록에서 제거`}
+                icon="remove" onPress={() => patch({ substituteExerciseIds: candidateIds.filter((candidate) => candidate !== id) })} /> } />)}
             <Panel>
               <Button title="대체 운동 추가" icon="add" variant="secondary" onPress={() => setPickingAlternative(true)} />
             </Panel>
@@ -172,8 +172,8 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
             <Panel>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
                 <Text numeric style={{ flex: 1 }}>{position + 1} / {day.exercises.length}</Text>
-                <Button title="앞 순서로 이동" icon="up" iconOnly variant="secondary" disabled={position <= 0} onPress={() => setPosition(position - 1)} />
-                <Button title="뒤 순서로 이동" icon="down" iconOnly variant="secondary" disabled={position >= day.exercises.length - 1} onPress={() => setPosition(position + 1)} />
+                <IconButton title="앞 순서로 이동" icon="up" disabled={position <= 0} onPress={() => setPosition(position - 1)} />
+                <IconButton title="뒤 순서로 이동" icon="down" disabled={position >= day.exercises.length - 1} onPress={() => setPosition(position + 1)} />
               </View>
               <Divider />
               <View style={{ alignItems: 'flex-start' }}>
@@ -393,7 +393,7 @@ function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMan
             setSelection(selection.some((exercise) => exercise.id === item.id)
               ? selection.filter((exercise) => exercise.id !== item.id) : [...selection, item])
           }} /></View>
-        {item.custom && !selection && <Button title={`${exerciseCatalogName(item)} 이름 변경·삭제`} icon="edit" iconOnly variant="plain" onPress={() => editCustom(item)} />}
+        {item.custom && !selection && <IconButton title={`${exerciseCatalogName(item)} 이름 변경·삭제`} icon="edit" onPress={() => editCustom(item)} />}
       </View>}
       ListEmptyComponent={<Panel>
         <Text strong>{term.full || activeFilters.length > 0 ? '조건에 맞는 종목이 없어요.' : source === 1 ? '최근 완료한 운동이 없어요.' : source === 3 ? '직접 등록한 운동이 없어요.' : '표시할 운동이 없어요.'}</Text>

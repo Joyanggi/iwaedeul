@@ -30,7 +30,8 @@ const hue = (hex: string) => {
   const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
   return (h * 60 + 360) % 360
 }
-const STATUS = ['info', 'success', 'warning', 'error'] as const
+// info는 PR ②에서 지웠다(3.1 "지우는 것" — 쓰던 부품은 accent로)
+const STATUS = ['success', 'warning', 'error'] as const
 type Role = { fill: string; text: string; soft: string }
 
 /** { fill, text, soft }를 가진 모든 역할 — 반복문으로 찾아 새 역할이 검사에서 빠지지 않는다(별칭 error는 danger와 같은 객체라 한 번만) */
@@ -102,6 +103,13 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
   })
   it('onAccent vs accent.fill ≥ 4.5 (강조 버튼과 선택 날짜의 글자)', () => {
     expect(ratio(solid(c.onAccent), solid(c.accent.fill))).toBeGreaterThanOrEqual(4.5)
+  })
+  // PR ②: hero 안 보조 버튼 = 흰색 6% 면 + 흰 테두리. 시안의 16%는 3.86이라 면은 옅게, 모양은 테두리로(지휘자 결정)
+  it('hero 보조 버튼: onAccent vs onAccentSoft(accent.fill 위) ≥ 4.5', () => {
+    expect(ratio(solid(c.onAccent), over(c.onAccentSoft, c.accent.fill))).toBeGreaterThanOrEqual(4.5)
+  })
+  it('hero 흰 버튼: accent.fill 글자 vs onAccent 면 ≥ 4.5', () => {
+    expect(ratio(solid(c.accent.fill), solid(c.onAccent))).toBeGreaterThanOrEqual(4.5)
   })
   it('비활성 버튼 글자(textDisabled) vs fillNeutral·bgCard ≥ 4.5', () => {
     expect(ratio(solid(c.textDisabled), card(c.fillNeutral))).toBeGreaterThanOrEqual(4.5)

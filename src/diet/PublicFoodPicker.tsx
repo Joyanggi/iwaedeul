@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Keyboard, Linking, View } from 'react-native'
 import type { MealFood } from '../core/mealPresets'
 import { defaultPublicFoodAmount, publicFoodPortion, type PublicFood } from '../core/publicFood'
-import { Button, LabeledField, ListRow, Panel, Segmented, Text, TextField, useTheme } from '../ui'
+import { Button, IconButton, LabeledField, ListRow, Panel, Segmented, Text, TextField, useTheme } from '../ui'
 import { usePublicFoodRevision } from '../state/managedCatalog'
 import { searchPublicFoods } from '../db/publicFoodCatalog'
 
@@ -66,10 +66,10 @@ export function PublicFoodPicker({ selected, onSelect, add, record, recent, quer
         {selected.brand && <Text variant="footnote" tone="secondary">{selected.brand}</Text>}
         <LabeledField numeric label={`먹은 양 (${unit})`} value={amount} onChange={setAmount} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
-          <Button title={`${step} ${unit} 줄이기`} icon="remove" iconOnly variant="secondary" disabled={!(current > step)} onPress={() => nudge(-step)} />
+          <IconButton title={`${step} ${unit} 줄이기`} icon="remove" disabled={!(current > step)} onPress={() => nudge(-step)} />
           {presets.map(({ title, value }) => <Button key={title} title={title}
             variant={portion?.qty === `${value}${unit}` ? 'primary' : 'secondary'} onPress={() => setAmount(String(value))} />)}
-          <Button title={`${step} ${unit} 늘리기`} icon="add" iconOnly variant="secondary" onPress={() => nudge(step)} />
+          <IconButton title={`${step} ${unit} 늘리기`} icon="add" onPress={() => nudge(step)} />
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
           {[

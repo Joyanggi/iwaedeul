@@ -194,7 +194,9 @@ describe('app-scans: 운동 방식 표기 (v2.8 GR5)', () => {
     expect(src).toMatch(/\{mixedStyles && <Badge icon=\{EXERCISE_STYLE\[line\.group\]\.icon\} label=\{EXERCISE_STYLE\[line\.group\]\.label\} \/>\}\s+<Badge label=\{line\.openReps/)
   })
   it('Badge의 아이콘은 글자 크기·글자 색이고 Icon이 보이스오버에서 빠져 있다(label만 읽힌다)', () => {
-    expect(read('src/ui/Badge.tsx')).toMatch(/<Icon name=\{icon\} size=\{t\.type\.caption1\} color=\{colors\.onMuted\} \/>/)
+    // v2.9 PR ②: 칩 글자가 footnote(3.3 "라벨·칩")로, 색 이름이 onMuted → text로 바뀌었다. 규칙(아이콘 = 글자 크기·색)은 그대로
+    expect(read('src/ui/Badge.tsx')).toMatch(/<Icon name=\{icon\} size=\{t\.type\.footnote\} color=\{colors\.text\} \/>/)
+    expect(read('src/ui/Badge.tsx')).toMatch(/<Text variant="footnote" strong style=\{\{ color: colors\.text,/)
     expect(read('src/ui/Icon.tsx')).toMatch(/accessible=\{false\}/)
   })
 })
@@ -207,8 +209,10 @@ describe('app-scans: 글자→그림 (v2.8 GR3)', () => {
     expect(fields).toMatch(/variant=\{selected \? 'primary' : 'secondary'\} selected=\{selected\}/)
     const button = read('src/ui/Button.tsx')
     expect(button).toMatch(/accessibilityState=\{\{ disabled: !!disabled, selected \}\}/)
-    // 고르면 높이가 52로 커지면 줄이 흔들린다 — 선택 목록의 primary도 44
-    expect(button).toMatch(/variant === 'primary' && selected === undefined \? 52 : MIN_TOUCH/)
+    // 고르면 높이가 바뀌면 줄이 흔들린다 — v2.9 PR ②부터 높이는 variant가 아니라 size(3.4)로만 정해진다
+    expect(button).toMatch(/const height = t\.size\.button\[size\]/)
+    expect(button).toMatch(/minHeight: height,/)
+    expect(button).not.toMatch(/variant === 'primary' && selected/)
   })
   it('운동 화면에 ✓ 글자가 없다', () => {
     expect(read('src/app/workout.tsx')).not.toContain('✓')
@@ -264,5 +268,44 @@ describe('app-scans: 근육 지도 (v2.8 GR2)', () => {
   })
   it('영역 규칙(bodyRegion)은 bodyRegions.ts 한 곳에만 있다', () => {
     expect(map).not.toMatch(/function bodyRegion|상부가슴/)
+  })
+})
+
+// ── PLAN v2.9 DS1: 부품을 새 모양으로 (색·글자 규칙은 src/ui/tones.test.ts가 순수 함수로 잰다) ──
+describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
+  const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
+  it('아이콘만 있는 버튼은 IconButton이다 — Button iconOnly와 outline 변형이 어디에도 없다', () => {
+    expect(SRC_FILES.filter((f) => /\biconOnly\b|variant="outline"|'outline'/.test(stripComments(f.text))).map((f) => f.path)).toEqual([])
+  })
+  it('IconButton은 44 원(size.iconButton·radius.pill)이고 bgCard 면, hero 안에서는 6% 흰 면', () => {
+    const src = read('src/ui/IconButton.tsx')
+    expect(src).toMatch(/width: t\.size\.iconButton, height: t\.size\.iconButton, borderRadius: t\.radius\.pill/)
+    expect(src).toMatch(/backgroundColor: onHero \? t\.colors\.onAccentSoft : t\.colors\.bgCard/)
+  })
+  it('Button small은 보이는 36에 누름 44(hitSlop), 반경은 알약', () => {
+    const src = read('src/ui/Button.tsx')
+    expect(src).toMatch(/const slop = Math\.max\(0, \(MIN_TOUCH - height\) \/ 2\)/)
+    expect(src).toMatch(/hitSlop=\{slop \? \{ top: slop, bottom: slop \} : undefined\}/)
+    expect(src).toMatch(/borderRadius: t\.radius\.pill/)
+  })
+  it('Section hero는 OnHeroContext로 안의 Text·Icon·Button을 흰 글자로 바꾸고, 반경 hero(28)·card(22)를 쓴다', () => {
+    const src = read('src/ui/Section.tsx')
+    expect(src).toMatch(/<OnHeroContext\.Provider value=\{hero\}>/)
+    expect(src).toMatch(/borderRadius: hero \? t\.radius\.hero : t\.radius\.card/)
+    for (const part of ['Text', 'Icon', 'Button', 'IconButton']) expect(read(`src/ui/${part}.tsx`), part).toMatch(/useOnHero\(\)/)
+  })
+  it('세트 숫자 칸(NumberField onStep): 높이 64·반경 18·fillNeutral, 기호만 20, 누름 44 × 칸 높이, 숫자 title1 둥근', () => {
+    const src = read('src/ui/Fields.tsx')
+    expect(src).toMatch(/height: t\.size\.setField\.height/)
+    expect(src).toMatch(/borderRadius: t\.size\.setField\.radius, backgroundColor: t\.colors\.fillNeutral/)
+    expect(src).toMatch(/width: MIN_TOUCH, alignSelf: 'stretch'/)
+    expect(src).toMatch(/size=\{t\.size\.stepGlyph\.field\} color=\{t\.colors\.textPrimary\}/)
+    expect(src).toMatch(/fontSize: t\.type\.title1, fontWeight: t\.weight\.bold, fontFamily: t\.font\.rounded/)
+    expect(read('src/session/SetInputs.tsx')).toMatch(/onStep=\{step\} unit=\{weight \? 'kg' : '회'\}/)
+  })
+  it('부품은 옛 색·반경 이름(textAccent·accentMuted·muted·onMuted·error·inner·element·container·page·caption1·2)을 쓰지 않는다', () => {
+    const parts = listFiles('src/ui/').filter((f) => /\.tsx$/.test(f.path))
+    const old = /textAccent|accentMuted|\.muted\b|onMuted|colors\.error|radius\.(inner|element|container|page)\b|caption[12]/
+    expect(parts.filter((f) => old.test(stripComments(f.text))).map((f) => f.path)).toEqual([])
   })
 })

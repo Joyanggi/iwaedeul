@@ -5,6 +5,9 @@ import { colors, duration, font, motion, radius, size, space, type, weight } fro
 export type Scheme = 'light' | 'dark'
 export type ThemePreference = Scheme | 'system'
 export const ThemePreferenceContext = createContext<ThemePreference>('system')
+/** hero 카드(accent.fill 면) 안이면 true — 안의 Text·Icon·Button이 흰 글자·흰 면으로 바뀐다(PLAN v2.9 DS1 Section) */
+export const OnHeroContext = createContext(false)
+export const useOnHero = () => useContext(OnHeroContext)
 export type Theme = {
   scheme: Scheme
   colors: (typeof colors)[Scheme]

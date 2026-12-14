@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { Chevron } from './Chevron'
 import { Icon, type IconName } from './Icon'
 import { Text, type TextTone } from './Text'
-import { MIN_TOUCH, useTheme } from './theme'
+import { useTheme } from './theme'
 
 type Props = {
   title: string
@@ -26,14 +26,14 @@ export function ListRow({ title, description, value, valueTone = 'secondary', di
   const role = radio || checked === undefined ? 'button' : 'checkbox'
   const row = (
     <View style={{
-      minHeight: MIN_TOUCH,
+      minHeight: t.size.listRow,
       flexDirection: 'row',
       alignItems: 'center',
       gap: t.space[3],
       paddingHorizontal: t.space[4],
       paddingVertical: t.space[2],
     }}>
-      {icon && <Icon name={icon} color={selected ? t.colors.textAccent : undefined} />}
+      {icon && <Icon name={icon} color={selected ? t.colors.accent.text : undefined} />}
       <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
         <Text tone={selected ? 'accent' : 'primary'} strong={selected}>{title}</Text>
         {description && <Text variant="footnote" tone="secondary">{description}</Text>}
@@ -42,7 +42,7 @@ export function ListRow({ title, description, value, valueTone = 'secondary', di
       {control}
       {onPress && marked === undefined && <Chevron />}
       {marked !== undefined && <View accessible={false} style={{
-        height: t.space[5], width: t.space[5], borderRadius: t.radius.page,
+        height: t.space[5], width: t.space[5], borderRadius: t.radius.pill,
         borderWidth: 1.5, borderColor: marked ? t.colors.accent.fill : t.colors.borderEmphasized,
         backgroundColor: marked ? t.colors.accent.fill : 'transparent',
         alignItems: 'center', justifyContent: 'center',
@@ -60,7 +60,7 @@ export function ListRow({ title, description, value, valueTone = 'secondary', di
       {onPress
         ? <Pressable accessibilityRole={role} accessibilityLabel={label}
             accessibilityState={radio || checked === undefined ? { selected } : { checked }} onPress={onPress}
-            style={({ pressed }) => ({ backgroundColor: pressed ? t.colors.overlayPressed : selected ? t.colors.accentMuted : 'transparent' })}>{row}</Pressable>
+            style={({ pressed }) => ({ backgroundColor: pressed ? t.colors.overlayPressed : selected ? t.colors.accent.soft : 'transparent' })}>{row}</Pressable>
         : row}
       {separator}
     </View>

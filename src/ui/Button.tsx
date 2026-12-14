@@ -3,37 +3,33 @@ import type { ReactNode } from 'react'
 import { Icon, type IconName } from './Icon'
 import { Text } from './Text'
 import { usePressScale } from './motion'
-import { MIN_TOUCH, useTheme } from './theme'
+import { buttonLook, type ButtonSize, type ButtonVariant } from './tones'
+import { MIN_TOUCH, useOnHero, useTheme } from './theme'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'plain' | 'destructive'
 type Props = {
   title: string
   onPress: () => void
   variant?: ButtonVariant
+  /** 크기 고정표(PLAN v2.9 3.4): large 56(화면당 하나) · medium 48(기본) · small 36(누름 44) */
+  size?: ButtonSize
   disabled?: boolean
   accessibilityLabel?: string
   icon?: IconName
-  iconOnly?: boolean
   leading?: ReactNode
-  /** 선택 목록의 항목이면 고른 상태를 접근성 상태로 알린다. 높이가 바뀌지 않게 primary여도 52가 아니라 44다 */
+  /** 선택 목록의 항목이면 고른 상태를 접근성 상태로 알린다(높이는 size로 정해져 고를 때 바뀌지 않는다) */
   selected?: boolean
 }
 
-export function Button({ title, onPress, variant = 'primary', disabled, accessibilityLabel, icon, iconOnly = false, leading, selected }: Props) {
+// 아이콘만 있는 버튼은 IconButton이다(44 원)
+export function Button({ title, onPress, variant = 'primary', size = 'medium', disabled, accessibilityLabel, icon, leading, selected }: Props) {
   const t = useTheme()
+  const onHero = useOnHero()
   const press = usePressScale()
-  const variants = {
-    primary: { face: disabled ? t.colors.fillNeutral : t.colors.accent.fill, ink: t.colors.onAccent },
-    secondary: { face: t.colors.fillNeutral, ink: t.colors.textPrimary },
-    outline: { face: t.colors.bgCard, ink: t.colors.textPrimary },
-    plain: { face: 'transparent', ink: t.colors.textAccent },
-    destructive: { face: 'transparent', ink: t.colors.error.text },
-  }
-  const { face, ink } = variants[variant]
-  const color = disabled ? t.colors.textDisabled : ink
-  const border = variant === 'outline' ? {
-    borderWidth: 1.5, borderColor: t.colors.borderAccent,
-  } : undefined
+  const { face, ink, border } = buttonLook(t.colors, variant, { onHero, disabled })
+  const height = t.size.button[size]
+  const small = size === 'small'
+  // small은 보이는 높이 36, 누름 영역은 위아래로 늘려 44
+  const slop = Math.max(0, (MIN_TOUCH - height) / 2)
   return (
     <Animated.View style={press.style}>
     <Pressable
@@ -44,14 +40,17 @@ export function Button({ title, onPress, variant = 'primary', disabled, accessib
       accessibilityState={{ disabled: !!disabled, selected }}
       disabled={disabled}
       onPress={onPress}
-      style={[{ minHeight: variant === 'primary' && selected === undefined ? 52 : MIN_TOUCH, minWidth: MIN_TOUCH, borderRadius: t.radius.page, backgroundColor: face, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: t.space[2], paddingHorizontal: iconOnly ? t.space[2] : t.space[4], paddingVertical: t.space[2] }, border]}
+      hitSlop={slop ? { top: slop, bottom: slop } : undefined}
+      style={{ minHeight: height, minWidth: MIN_TOUCH, borderRadius: t.radius.pill, backgroundColor: face, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row',
+        gap: small ? t.space[1] : t.space[2], paddingHorizontal: small ? t.size.smallButtonInset : t.space[4], paddingVertical: small ? t.space[1] : t.space[2],
+        borderWidth: border ? 1.5 : 0, borderColor: border }}
     >
       {({ pressed }) => (
         <>
           {pressed ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.overlayPressed }]} /> : null}
-          {icon && <Icon name={icon} color={color} />}
+          {icon && <Icon name={icon} color={ink} size={small ? t.type.subhead : undefined} />}
           {leading}
-          {!iconOnly && <Text strong style={{ color, textAlign: 'center', flexShrink: 1 }}>{title}</Text>}
+          <Text variant={small ? 'subhead' : 'body'} strong style={{ color: ink, textAlign: 'center', flexShrink: 1 }}>{title}</Text>
         </>
       )}
     </Pressable>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { daysBetween } from '../core/dates'
-import { Button, Text, useTheme } from '../ui'
+import { IconButton, Text, useTheme } from '../ui'
 
 type BarRow = { label: string; value: number; detail?: string }
 
@@ -23,14 +23,14 @@ function ChartFocus({ label, detail, value, unit, index, count, setIndex }: {
     flexDirection: 'row', alignItems: 'center', gap: t.space[1], padding: t.space[2],
     borderRadius: t.radius.element, backgroundColor: t.colors.bgSurface,
   }}>
-    {count > 1 && <Button title="이전 기록" variant="plain" icon="previous" iconOnly disabled={index <= 0} onPress={() => setIndex(index - 1)} />}
+    {count > 1 && <IconButton title="이전 기록" icon="previous" disabled={index <= 0} onPress={() => setIndex(index - 1)} />}
     <View accessibilityLiveRegion="polite" accessible accessibilityLabel={`${label}, ${showValue(value)} ${unit}${detail ? `, ${detail}` : ''}`}
       style={{ flex: 1, minWidth: 0, gap: t.space[0.5] }}>
       <Text variant="caption1" tone="secondary">{label}</Text>
       <Text variant="title2" strong numeric>{showValue(value)} <Text variant="footnote" tone="secondary">{unit}</Text></Text>
       {detail && <Text variant="footnote" tone="secondary">{detail}</Text>}
     </View>
-    {count > 1 && <Button title="다음 기록" variant="plain" icon="next" iconOnly disabled={index >= count - 1} onPress={() => setIndex(index + 1)} />}
+    {count > 1 && <IconButton title="다음 기록" icon="next" disabled={index >= count - 1} onPress={() => setIndex(index + 1)} />}
   </View>
 }
 

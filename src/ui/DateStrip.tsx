@@ -17,7 +17,7 @@ export function DateStrip({ label, previousLabel, nextLabel, resetLabel, onPrevi
   const t = useTheme()
   const arrow = (direction: 'left' | 'right', accessibilityLabel: string, onPress: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={({ pressed }) => ({
-      width: MIN_TOUCH, minHeight: MIN_TOUCH, borderRadius: t.radius.element,
+      width: MIN_TOUCH, minHeight: MIN_TOUCH, borderRadius: t.radius.control,
       alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? t.colors.overlayPressed : 'transparent',
     })}>
       <Chevron direction={direction} accented />
@@ -29,7 +29,7 @@ export function DateStrip({ label, previousLabel, nextLabel, resetLabel, onPrevi
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${resetLabel}로 이동`} onPress={onReset}
         style={{ flex: 1, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', gap: t.space[0.5], paddingHorizontal: t.space[1] }}>
         <Text strong numeric style={{ textAlign: 'center' }}>{label}</Text>
-        <Text variant="caption1" tone="accent" style={{ textAlign: 'center' }}>{resetLabel}</Text>
+        <Text variant="caption" tone="accent" style={{ textAlign: 'center' }}>{resetLabel}</Text>
       </Pressable>
       {arrow('right', nextLabel, onNext)}
     </View>

@@ -30,26 +30,11 @@ export function SetInputs({ set, label, scale, patch, follow, toggle, remove, ri
       if (follow) follow(field, value, next)
       else patch(weight ? { weight: next } : { reps: next })
     }
-    const side = (dir: 1 | -1) => <Pressable accessibilityRole="button" accessibilityLabel={`${label} ${name} ${dir > 0 ? '올리기' : '줄이기'}`}
-      hitSlop={5} onPress={() => step(dir)} style={({ pressed }) => ({
-        width: 34, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.page,
-        backgroundColor: pressed ? t.colors.overlayPressed : 'transparent',
-      })}>
-      <Icon name={dir > 0 ? 'add' : 'remove'} color={t.colors.textAccent} />
-    </Pressable>
-    return <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', borderRadius: t.radius.page, backgroundColor: t.colors.fillNeutral }}>
-      {side(-1)}
-      <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
-        <NumberField label={`${label} ${name}${weight ? '(kg)' : ''}`} value={value} whole={!weight} onChange={(n) => patch(weight ? { weight: n } : { reps: n })}
-          onCommit={follow && ((from, to) => follow(field, from, to))}
-          style={{ minWidth: 0, width: '100%', minHeight: 0, paddingHorizontal: 0, paddingVertical: 0, borderWidth: 0, backgroundColor: 'transparent', fontSize: t.type.body, fontWeight: t.weight.bold }} />
-        <Text variant="caption2" tone="secondary">{weight ? 'kg' : '회'}</Text>
-      </View>
-      {side(1)}
-    </View>
+    return <NumberField label={`${label} ${name}${weight ? '(kg)' : ''}`} value={value} whole={!weight} onChange={(n) => patch(weight ? { weight: n } : { reps: n })}
+      onCommit={follow && ((from, to) => follow(field, from, to))} onStep={step} unit={weight ? 'kg' : '회'} />
   }
 
-  const row = <View style={{ gap: t.space[1], padding: t.space[2], borderRadius: t.radius.container, borderWidth: 1.5,
+  const row = <View style={{ gap: t.space[1], padding: t.space[2], borderRadius: t.radius.tile, borderWidth: 1.5,
     borderColor: active ? t.colors.accent.fill : 'transparent', backgroundColor: set.done ? t.colors.accentMuted : t.colors.bgSurface }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], minHeight: 28 }}>
       <Text variant="footnote" strong tone={active || set.done ? 'accent' : 'secondary'} style={{ paddingHorizontal: t.space[1] }}>{label}</Text>

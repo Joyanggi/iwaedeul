@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react'
 import { Animated, Modal, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { RoutineExercise } from '../core/types'
-import { Button, Icon, Text, useTheme } from '../ui'
+import { Button, Icon, IconButton, Text, useTheme } from '../ui'
 import { MIN_TOUCH } from '../ui/theme'
 
 type RowLayout = { y: number; height: number }
@@ -89,7 +89,7 @@ export function RoutineOrderSheet({ exercises, label, save, close }: {
   return <Modal visible presentationStyle="fullScreen" animationType="slide" onRequestClose={close}>
     <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bgBody }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], padding: t.space[4] }}>
-        <Button title="순서 변경 취소" icon="close" iconOnly variant="plain" onPress={close} />
+        <IconButton title="순서 변경 취소" icon="close" onPress={close} />
         <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1 }}>종목 순서</Text>
         <Button title="완료" variant="plain" onPress={() => save(items)} disabled={marker !== null} />
       </View>

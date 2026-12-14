@@ -10,7 +10,7 @@ import { validateRoutine } from '../core/validateRoutine'
 import { addDayToWeek, dropLastWeek, firstDayOfWeek, isWeeklyRoutine, weekNumbers } from '../core/weekly'
 import { newId } from '../platform/id'
 import { currentRecords, saveRoutine } from '../state/store'
-import { Button, Divider, LabeledField, ListRow, Panel, Screen, Section, Segmented, Text, useTheme } from '../ui'
+import { Button, Divider, IconButton, LabeledField, ListRow, Panel, Screen, Section, Segmented, Text, useTheme } from '../ui'
 import { MIN_TOUCH } from '../ui/theme'
 import { RoutineOrderSheet } from './RoutineOrderSheet'
 import { RoutineExerciseSheet } from './RoutineExerciseSheet'
@@ -128,7 +128,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
     {weekly && weeks.length > 0 && <View style={{ gap: t.space[2] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text strong accessibilityRole="header">주차</Text>
-        <Button title="주차 추가" accessibilityLabel="주차 추가 — 마지막 주차 복사" icon="add" iconOnly variant="plain" onPress={addWeek} />
+        <IconButton title="주차 추가" accessibilityLabel="주차 추가 — 마지막 주차 복사" icon="add" onPress={addWeek} />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: t.space[2] }}>
         {weeks.map((n) => {
@@ -146,7 +146,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
     <View style={{ gap: t.space[2] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text strong accessibilityRole="header">운동일</Text>
-        <Button title="운동일 추가" icon="add" iconOnly variant="plain" onPress={addDay} />
+        <IconButton title="운동일 추가" icon="add" onPress={addDay} />
       </View>
       {shownDays.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: t.space[2] }}>
@@ -177,7 +177,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
               <Text variant="title2" strong accessibilityRole="header">{current.name || '이름 없는 운동일'}</Text>
               {!!current.subtitle && <Text variant="footnote" tone="secondary">{current.subtitle}</Text>}
             </View>
-            <Button title={daySettings ? '운동일 설정 닫기' : '운동일 설정'} icon={daySettings ? 'close' : 'edit'} iconOnly variant="plain"
+            <IconButton title={daySettings ? '운동일 설정 닫기' : '운동일 설정'} icon={daySettings ? 'close' : 'edit'}
               onPress={() => setDaySettings(!daySettings)} />
           </View>
           {daySettings && <>
@@ -202,7 +202,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
               {current.exercises.length}종목 · {current.exercises.reduce((sum, line) => sum + line.sets, 0)}세트
             </Text>}
           </View>
-          {current.exercises.length > 1 && <Button title="종목 순서 변경" icon="grip" iconOnly variant="plain" onPress={() => setOrdering(true)} />}
+          {current.exercises.length > 1 && <IconButton title="종목 순서 변경" icon="grip" onPress={() => setOrdering(true)} />}
           <Button title="종목 추가" variant="plain" icon="add" onPress={() => setSheet('add')} />
         </View>
         <Section>

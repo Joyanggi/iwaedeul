@@ -30,10 +30,11 @@ describe('PD4 새 루틴의 규칙은 DEFAULT_ROUTINE_RULES다', () => {
 })
 
 describe('PD5 첫 실행 카드', () => {
-  it('버튼은 플랜 찾기(primary)·루틴 직접 만들기(outline)·텍스트로 가져오기(plain) 셋이고 기본 루틴 버튼이 없다', () => {
+  // v2.9 PR ②: outline 변형을 지웠다(테두리 버튼이 표 느낌의 큰 원인 — PLAN v2.9 DS1). 루틴 직접 만들기는 secondary
+  it('버튼은 플랜 찾기(primary)·루틴 직접 만들기(secondary)·텍스트로 가져오기(plain) 셋이고 기본 루틴 버튼이 없다', () => {
     const card = src('src/onboarding/GettingStarted.tsx')
     expect(card).toMatch(/<Button title="나에게 맞는 플랜 찾기" icon="play" onPress=\{findPlan\} \/>/)
-    expect(card).toMatch(/<Button title="루틴 직접 만들기" icon="add" variant="outline" onPress=\{createRoutine\} \/>/)
+    expect(card).toMatch(/<Button title="루틴 직접 만들기" icon="add" variant="secondary" onPress=\{createRoutine\} \/>/)
     expect(card).toMatch(/<Button title="텍스트로 가져오기" icon="paste" variant="plain" onPress=\{importText\} \/>/)
     expect(card).not.toMatch(/기본 루틴으로 시작|루틴 골라서 시작/)
   })

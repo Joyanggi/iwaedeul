@@ -32,10 +32,8 @@ const light = {
   warning: status('#C27C00', '#8A5800', '#FFF4D6'),
   danger: lightDanger,
   error: lightDanger,
-  // PR ②에서 지운다(PLAN v2.9 3.1 "지우는 것") — 쓰는 부품을 바꾸기 전까지 v2.8 값 그대로
-  info: { text: '#0067CE', muted: '#B9D7FF', onMuted: '#003978' },
-  borderAccent: '#B8CFF5',
-  accessoryTint: '#1E66E01F',
+  // hero(accent.fill 면) 위 보조 버튼의 면 — 흰색 6%. 위 흰 글자가 4.5를 넘는 최대치라 모양은 흰 테두리로 낸다(PR ② 지휘자 결정)
+  onAccentSoft: '#FFFFFF0F',
   part: {
     chest: role('#EE4F78', '#BD2652', '#FDE8EE'),
     back: role('#7B5CF0', '#5F3FD6', '#EFEAFE'),
@@ -89,9 +87,7 @@ const dark: typeof light = {
   warning: status('#F2B124', '#FFD36B', '#F2B1242E'),
   danger: darkDanger,
   error: darkDanger,
-  info: { text: '#A1CAFF', muted: '#88BCFF3D', onMuted: '#A1CAFF' },
-  borderAccent: '#2B4675',
-  accessoryTint: '#7DB0FF29',
+  onAccentSoft: '#FFFFFF0F',
   part: {
     chest: role('#FF6B92', '#FF9DB7', '#FF6B922E'),
     back: role('#9378FF', '#BDAEFF', '#9378FF33'),
@@ -130,13 +126,13 @@ export const radius = {
   hero: 28, card: 22, tile: 16, control: 14, pill: 999,
 } as const
 
-/** caption1·caption2는 옛 이름. title3은 DS1에서 Text가 새 표(19)를 쓸 때 바뀐다 */
+/** caption1·caption2는 옛 이름(⑨에서 caption으로). 굵기·자간·둥근 글꼴은 Text가 3.3 표대로 붙인다 */
 export const type = {
-  largeTitle: 34, title1: 28, title2: 22, title3: 20, body: 17, footnote: 13, caption1: 12, caption2: 11,
+  largeTitle: 34, title1: 28, title2: 22, title3: 19, body: 17, footnote: 13, caption1: 12, caption2: 11,
   display: 44, subhead: 15, caption: 12,
 } as const
 
-export const weight = { normal: '400', medium: '500', semibold: '600', bold: '700' } as const
+export const weight = { normal: '400', medium: '500', semibold: '600', bold: '700', heavy: '800' } as const
 
 export const duration = { fast: 125, medium: 300 } as const
 
@@ -146,6 +142,8 @@ export const font = { rounded: 'ui-rounded' } as const
 /** 크기 고정표(PLAN v2.9 3.4) — 보이는 크기. 누름 영역은 theme.ts MIN_TOUCH(44) 이상 */
 export const size = {
   button: { large: 56, medium: 48, small: 36 },
+  /** small 버튼의 좌우 여백(글자 폭 + 14) */
+  smallButtonInset: 14,
   iconButton: 44,
   setField: { height: 64, radius: 18 },
   stepGlyph: { field: 20, small: 16 },

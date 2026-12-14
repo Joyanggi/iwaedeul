@@ -12,11 +12,11 @@ export function Screen({ children, title, headerAction, footer, scrollReset }: {
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
       style={{ flex: 1, backgroundColor: t.colors.bgBody }}
-      contentContainerStyle={{ paddingHorizontal: t.space[5], paddingTop: t.space[4], paddingBottom: t.space[8], gap: t.space[6] }}
+      contentContainerStyle={{ paddingHorizontal: t.space.screen, paddingTop: t.space[4], paddingBottom: t.space[8], gap: t.space.section }}
     >
       {title && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-          <Text variant="largeTitle" accessibilityRole="header" style={{ fontWeight: t.weight.bold, flex: 1, minWidth: 0 }}>
+          <Text variant="largeTitle" accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>
             {title}
           </Text>
           {headerAction}

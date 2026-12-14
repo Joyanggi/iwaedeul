@@ -24,7 +24,7 @@ import { isCompound, makeRecordKey, parseRecordKey, recordDayIdOf, type Session,
 import { buildScaleMap, describeScale, isInverseKey, scaleFor } from '../core/weightScale'
 import { celebrate, healthWorkoutStatus, tick, writeHealthWorkout } from '../platform/workoutDevice'
 import { changeSession, finishSession, removeSession, saveExerciseNote, useRecords } from '../state/store'
-import { Badge, Button, Collapsible, Icon, ListRow, PageSheet, PopIn, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
+import { Badge, Button, Collapsible, Icon, IconButton, ListRow, PageSheet, PopIn, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
 import { ButtonRow, LabeledField, NumberField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
 import { CardioFields } from '../session/CardioFields'
@@ -66,7 +66,7 @@ function RestDock({ rest }: { rest: RestState }) {
       </Pressable>
       <Button title="−10초" accessibilityLabel="휴식 10초 줄이기" variant="plain" onPress={() => restart(Math.max(1, remaining - 10))} />
       <Button title="+10초" accessibilityLabel="휴식 10초 늘리기" variant="plain" onPress={() => restart(remaining + 10)} />
-      <Button title="휴식 건너뛰기" icon="skip" iconOnly variant="secondary" onPress={() => stopRest(rest.sessionId, rest.id)} />
+      <IconButton title="휴식 건너뛰기" icon="skip" onPress={() => stopRest(rest.sessionId, rest.id)} />
     </View>
     {rest.alerts === 'off' && <Text variant="caption1" tone="secondary">휴식 종료 알림 꺼짐</Text>}
     {picking && <RestTimeSheet title="휴식 시간 바꾸기" action="이 시간으로 바꾸기" initial={remaining}
@@ -82,11 +82,11 @@ function RestTimeSheet({ title, action, initial, close, onPick }: {
   const [seconds, setSeconds] = useState(initial)
   const presets = [60, 90, 120, 180, 300]
   const step = (delta: number) => setSeconds((value) => Math.min(3600, Math.max(10, value + delta)))
-  return <PageSheet compact title={title} close={close} footer={<Button title={action} onPress={() => { onPick(seconds); close() }} />}>
+  return <PageSheet compact title={title} close={close} footer={<Button size="large" title={action} onPress={() => { onPick(seconds); close() }} />}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
-      <Button title="10초 줄이기" icon="remove" iconOnly variant="secondary" disabled={seconds <= 10} onPress={() => step(-10)} />
+      <IconButton title="10초 줄이기" icon="remove" disabled={seconds <= 10} onPress={() => step(-10)} />
       <Text variant="largeTitle" strong numeric accessibilityLiveRegion="polite" style={{ flex: 1, textAlign: 'center' }}>{mmss(seconds)}</Text>
-      <Button title="10초 늘리기" icon="add" iconOnly variant="secondary" disabled={seconds >= 3600} onPress={() => step(10)} />
+      <IconButton title="10초 늘리기" icon="add" disabled={seconds >= 3600} onPress={() => step(10)} />
     </View>
     <Segmented label="자주 쓰는 휴식 시간" values={presets.map(mmss)} selectedIndex={presets.indexOf(seconds)}
       onChange={(index) => setSeconds(presets[index] ?? seconds)} />
@@ -271,7 +271,7 @@ export default function WorkoutScreen() {
       }))
       if (result) setSwapKey(null)
     }
-    const tools = replacements.length > 0 ? <Button title="대체 운동 선택" icon="swap" iconOnly variant={focus ? "secondary" : "plain"}
+    const tools = replacements.length > 0 ? <IconButton title="대체 운동 선택" icon="swap"
       onPress={() => setSwapKey(key)} /> : undefined
     const focused = focus && !editing
     const status = entry.skipped ? '건너뜀' : cardio.done ? '완료' : '유산소'
@@ -380,7 +380,7 @@ export default function WorkoutScreen() {
     const focused = focus && !editing
     const prHit = prs.get(key)
     const setStatus = entry.skipped ? '건너뜀' : `${doneSetsAll(entry).length}/${entry.sets.length}세트`
-    const tools = replacements.length > 0 ? <Button title="대체 운동 선택" icon="swap" iconOnly variant={focus ? "secondary" : "plain"}
+    const tools = replacements.length > 0 ? <IconButton title="대체 운동 선택" icon="swap"
       onPress={() => setSwapKey(key)} /> : undefined
     const rows = (
       <Panel key={key} style={focused ? { paddingTop: t.space[2] } : undefined}>
@@ -491,9 +491,9 @@ export default function WorkoutScreen() {
       fullScreenGestureEnabled: false,
       headerStyle: { backgroundColor: t.colors.bgBody }, headerTintColor: t.colors.textPrimary, headerShadowVisible: false,
       headerRight: !editing ? () => <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        {workSetCount > 0 && <Button title="휴식 직접 시작" icon="timer" iconOnly variant="plain" onPress={() => setRestOpen(true)} />}
+        {workSetCount > 0 && <IconButton title="휴식 직접 시작" icon="timer" onPress={() => setRestOpen(true)} />}
         <Button title="마치기" variant="plain" onPress={() => setFinishing(true)} />
-      </View> : () => <Button title="이 운동 공유" icon="share" iconOnly variant="plain" onPress={() => setSharing(true)} />,
+      </View> : () => <IconButton title="이 운동 공유" icon="share" onPress={() => setSharing(true)} />,
       // iOS 26: 한 묶음 유리 캡슐로 붙지 않도록 간격 아이템으로 두 버튼을 떼어 놓는다(headerRight는 안드로이드용)
       unstable_headerRightItems: !editing ? () => [
         ...(workSetCount > 0 ? [{ type: 'button' as const, label: '휴식 직접 시작', icon: { type: 'sfSymbol' as const, name: 'timer' as const }, onPress: () => setRestOpen(true) },
@@ -523,7 +523,7 @@ export default function WorkoutScreen() {
     {!editing && restOpen && <RestTimeSheet title="휴식 직접 시작" action="휴식 시작" initial={90} close={() => setRestOpen(false)}
       onPick={(seconds) => startRest(workout.id, `${workout.id}:manual`, seconds, restEntry ? exerciseName(restEntry.recordKey) : '운동 휴식', restProgress(restEntry), restNotice(workout, catalog))} />}
     {!editing && finishing && <PageSheet title="운동 마치기" close={() => setFinishing(false)}
-      footer={<Button title="운동 저장" onPress={finish} />}>
+      footer={<Button size="large" title="운동 저장" onPress={finish} />}>
       <Section tone="accent"><Panel>
         <Text variant="footnote" tone="accent" strong>{calendarDayLabel(workout.date)}</Text>
         <Text variant="title2" strong>{title}</Text>
@@ -554,14 +554,14 @@ export default function WorkoutScreen() {
         setFocus(index === 1)
       }} />
       {focus && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Button title="이전 종목" icon="previous" iconOnly variant="secondary" disabled={visibleIndex === 0}
+        <IconButton title="이전 종목" icon="previous" disabled={visibleIndex === 0}
           onPress={() => setFocusIndex(visibleIndex - 1)} />
         <View style={{ flex: 1, minWidth: 0, marginHorizontal: t.space[2] }}>
           <Button title={`종목 목록 ${visibleIndex + 1}/${workout.entries.length}`}
-            accessibilityLabel={`종목 선택, ${workout.entries.length}개 중 ${visibleIndex + 1}번째`} icon="routine" variant="outline"
+            accessibilityLabel={`종목 선택, ${workout.entries.length}개 중 ${visibleIndex + 1}번째`} icon="routine" variant="secondary"
             onPress={() => setJumpOpen(true)} />
         </View>
-        <Button title="다음 종목" icon="next" iconOnly variant="secondary" disabled={visibleIndex === workout.entries.length - 1}
+        <IconButton title="다음 종목" icon="next" disabled={visibleIndex === workout.entries.length - 1}
           onPress={() => setFocusIndex(visibleIndex + 1)} />
       </View>}
       {focus && <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>

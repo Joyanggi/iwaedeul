@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Modal, Pressable, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Button } from './Button'
+import { IconButton } from './IconButton'
 import { Divider } from './Divider'
 import { Text } from './Text'
 import { useTheme } from './theme'
@@ -14,13 +14,13 @@ export function PageSheet({ title, close, children, footer, compact }: {
   const t = useTheme()
   const reduced = useReduceMotion()
   const header = <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[4], paddingVertical: t.space[2] }}>
-    <Button title={`${title} 닫기`} icon="close" iconOnly variant="plain" onPress={close} />
-    <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{title}</Text>
+    <IconButton title={`${title} 닫기`} icon="close" onPress={close} />
+    <Text variant="title3" accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{title}</Text>
   </View>
   if (compact) return <Modal visible transparent animationType={reduced ? 'none' : 'fade'} onRequestClose={close}>
     <Pressable accessibilityLabel={`${title} 닫기`} onPress={close} style={{ flex: 1, backgroundColor: t.colors.scrim }} />
     <SafeAreaView edges={['bottom', 'left', 'right']} accessibilityViewIsModal
-      style={{ backgroundColor: t.colors.bgCard, borderTopLeftRadius: t.radius.container, borderTopRightRadius: t.radius.container }}>
+      style={{ backgroundColor: t.colors.bgCard, borderTopLeftRadius: t.radius.card, borderTopRightRadius: t.radius.card }}>
       {header}
       <View style={{ paddingHorizontal: t.space[5], paddingBottom: t.space[4], gap: t.space[4] }}>{children}</View>
       {footer && <View style={{ gap: t.space[2], paddingHorizontal: t.space[5], paddingBottom: t.space[2] }}>{footer}</View>}
