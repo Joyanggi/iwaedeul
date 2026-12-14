@@ -282,8 +282,12 @@ describe('새 메달 종류 (PLAN v2.9 DS11)', () => {
   })
 
   it('이름(사람 결정 14): 조건 표 그대로, 이름이 없는 단계는 조건 글자', () => {
-    expect([1, 10, 30, 50, 1000].map((t) => medalName('workouts', t))).toEqual(['첫 출석', '열 번 출석', '운동이 일상', '반백 번', '천 번 출석'])
-    expect([2, 52].map((t) => medalName('streak', t))).toEqual(['불씨', '일 년 내내'])
+    // 이름 있는 종류는 단계 전부를 PLAN DS11 설계 C·B 표와 맞춘다
+    expect(achievementTiers('workouts').map((t) => medalName('workouts', t)))
+      .toEqual(['첫 출석', '열 번 출석', '운동이 일상', '반백 번', '백 번 출석', '이백 번 출석', '삼백 번 출석', '오백 번 출석', '천 번 출석'])
+    expect(achievementTiers('streak').map((t) => medalName('streak', t))).toEqual(['불씨', '불이 붙었어요', '두 달째 활활', '한 계절 내내', '반년 내내', '일 년 내내'])
+    expect(achievementTiers('diet').map((t) => medalName('diet', t))).toEqual(['식단 첫 기록', '식단 일주일', '식단 한 달', '식단 백 일', '식단 일 년'])
+    expect(achievementLabel({ kind: 'streak' }, 4)).toBe('4주 연속')
     expect([1, 3, 5].map((t) => medalName('comeback', t))).toEqual(['다시 시작', '또 돌아왔어요', '오뚝이'])
     expect([1, 10].map((t) => medalName('prs', t))).toEqual(['한계 돌파', '누적 새 기록 10개'])
     expect([100, 500, 1000].map((t) => medalName('muscle', t, '가슴'))).toEqual(['가슴 입문', '가슴 단골', '가슴 장인'])
