@@ -21,9 +21,9 @@ const ZOOM = 1.3
 
 /**
  * 부위 미니 그림(PLAN v2.9 4절): 근육 지도 층을 그 부위 높이로 잘라 부위만 부위 색(fill)으로, 나머지는 몸 색. 유산소는 달리기 기호.
- * 꾸밈 그림이라 보이스오버에서 빠진다 — 부위 이름은 옆 칩·글자가 말한다.
+ * 꾸밈 그림이라 보이스오버에서 빠진다 — 부위 이름은 옆 칩·글자가 말한다. tint를 주면 부위 층을 그 색으로(오늘 회복 타일 = 회복 단계 색, DS3)
  */
-export function PartIcon({ part, size = 40 }: { part: PartKey; size?: 40 | 52 }) {
+export function PartIcon({ part, size = 40, tint }: { part: PartKey; size?: 40 | 52; tint?: string }) {
   const t = useTheme()
   const role = t.colors.part[part]
   const tile = { width: size, height: size, borderRadius: t.radius.control, overflow: 'hidden' as const, backgroundColor: part === 'cardio' ? role.soft : t.colors.bgSurface }
@@ -37,7 +37,7 @@ export function PartIcon({ part, size = 40 }: { part: PartKey; size?: 40 | 52 })
   return <View accessible={false} importantForAccessibility="no-hide-descendants" style={tile}>
     <View style={{ position: 'absolute', width, height, left: (size - width) / 2, top: size / 2 - crop.center * height }}>
       <Image source={body} style={[layer, { tintColor: t.colors.muscleBase }]} />
-      {tinted.map((source, index) => <Image key={index} source={source} style={[layer, { tintColor: role.fill }]} />)}
+      {tinted.map((source, index) => <Image key={index} source={source} style={[layer, { tintColor: tint ?? role.fill }]} />)}
       <Image source={shade} style={layer} />
       <Image source={light} style={layer} />
     </View>

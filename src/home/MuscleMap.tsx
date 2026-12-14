@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { Image, Pressable, View, useWindowDimensions } from 'react-native'
 import type { MuscleBar } from '../core/dashboard'
 import { Collapsible, ListRow, Panel, Section, Segmented, Text, useTheme } from '../ui'
-import { RECOVERY_STAGE_LABEL, recoveryLevel, type MuscleRecovery } from '../core/recovery'
+import { RECOVERY_STAGE_LABEL, recoveryLevel, type MuscleRecovery, type RecoveryStage } from '../core/recovery'
 import { regionLevels, type Region } from './bodyRegions'
+import { setCountText } from './homeModel'
 import { MAP_ASPECT, muscleMap } from './muscleMapAssets'
 
 function Figure({ back, skinWidth, level, colors }: {
@@ -63,6 +64,23 @@ function Legend({ label, left, right, colors }: { label: string; left: string; r
   </View>
 }
 
+/** 회복 범례(DS3 ⑦): 지도가 칠하는 세 단계의 색 칸 + 이름. 색만으로 말하지 않는다(원칙 3) */
+function StageLegend() {
+  const t = useTheme()
+  const stages: RecoveryStage[] = ['recovered', 'recovering', 'just']
+  return <View accessible accessibilityLabel={`회복(추정) 범례: ${stages.map((stage) => RECOVERY_STAGE_LABEL[stage]).join(', ')}`}
+    style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: t.space[3], rowGap: t.space[1] }}>
+    <Text variant="footnote" tone="secondary" strong>회복(추정)</Text>
+    {stages.map((stage) => {
+      const level = recoveryLevel(stage)
+      return <View key={stage} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
+        <View style={{ width: 18, height: 8, borderRadius: 4, backgroundColor: level ? t.colors.recovery[level - 1] : t.colors.muscleBase }} />
+        <Text variant="footnote" tone="secondary">{RECOVERY_STAGE_LABEL[stage]}</Text>
+      </View>
+    })}
+  </View>
+}
+
 function RecoveryView({ recovery, everWorked }: { recovery: MuscleRecovery[]; everWorked: boolean }) {
   const t = useTheme()
   const level = regionLevels(recovery.map(({ muscle, stage }) => ({ muscle, level: recoveryLevel(stage) })))
@@ -80,7 +98,7 @@ function RecoveryView({ recovery, everWorked }: { recovery: MuscleRecovery[]; ev
     </View> : <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>
       {everWorked ? '모든 부위가 회복됐어요.' : '운동을 마치면 부위별 회복이 여기에 보여요.'}
     </Text>}
-    <Legend label="옅은 색은 회복됨, 진한 색은 지침" left="회복됨" right="지침" colors={t.colors.recovery} />
+    <StageLegend />
     <Text variant="footnote" tone="secondary">세트 수와 지난 시간으로 어림한 추정이에요. 실제 회복은 사람마다 달라요.</Text>
   </>
 }
@@ -94,18 +112,18 @@ function VolumeView({ bars }: { bars: MuscleBar[] }) {
   const active = leading.find((bar) => bar.muscle === selected)
   return <>
     <FigurePair level={level} colors={t.colors.heat}
-      label={leading.length ? leading.map(({ muscle, performed }) => `${muscle} ${performed}세트`).join(', ') : '이번 주 완료한 근력 세트가 없습니다'} />
+      label={leading.length ? leading.map(({ muscle, performed }) => `${muscle} ${setCountText(performed)}세트`).join(', ') : '이번 주 완료한 근력 세트가 없습니다'} />
     {leading.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
-      {leading.map(({ muscle, performed }) => <Chip key={muscle} text={`${muscle} ${performed}세트`} label={`${muscle} ${performed}세트, 목표 보기`}
+      {leading.map(({ muscle, performed }) => <Chip key={muscle} text={`${muscle} ${setCountText(performed)}세트`} label={`${muscle} ${setCountText(performed)}세트, 목표 보기`}
         selected={muscle === active?.muscle} onPress={() => setSelected(muscle === selected ? null : muscle)} />)}
       {active && <Text accessibilityLiveRegion="polite" variant="footnote" tone="secondary" style={{ width: '100%' }}>
-        {active.muscle} · 주간 목표 {active.target}세트 중 {active.performed}세트 · {active.exposures}회 운동
+        {active.muscle} · 주간 목표 {active.target}세트 중 {setCountText(active.performed)}세트 · {active.exposures}회 운동
       </Text>}
     </View> : <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>이번 주 완료한 근력 세트가 없어요.</Text>}
-    <Legend label="밝은 색은 세트가 적고 진한 색은 세트가 많음" left="0세트" right={max > 1 ? `${max}세트` : '많음'} colors={t.colors.heat} />
+    <Legend label="밝은 색은 세트가 적고 진한 색은 세트가 많음" left="0세트" right={max > 1 ? `${setCountText(max)}세트` : '많음'} colors={t.colors.heat} />
     <Collapsible title="부위별 세트와 목표">
       {bars.length ? bars.map(({ muscle, performed, target, exposures }) => <ListRow key={muscle}
-        title={muscle} value={`${performed}/${target}세트`} description={`이번 주 ${exposures}회`} />)
+        title={muscle} value={`${setCountText(performed)}/${target}세트`} description={`이번 주 ${exposures}회`} />)
         : <Text variant="footnote" tone="secondary">루틴에 등록된 목표 부위가 없습니다.</Text>}
     </Collapsible>
   </>

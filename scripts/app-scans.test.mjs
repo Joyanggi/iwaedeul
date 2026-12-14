@@ -195,8 +195,9 @@ describe('app-scans: 운동 방식 표기 (v2.8 GR5)', () => {
   })
   it('Badge의 아이콘은 글자 크기·글자 색이고 Icon이 보이스오버에서 빠져 있다(label만 읽힌다)', () => {
     // v2.9 PR ②: 칩 글자가 footnote(3.3 "라벨·칩")로, 색 이름이 onMuted → text로 바뀌었다. 규칙(아이콘 = 글자 크기·색)은 그대로
-    expect(read('src/ui/Badge.tsx')).toMatch(/<Icon name=\{icon\} size=\{t\.type\.footnote\} color=\{colors\.text\} \/>/)
-    expect(read('src/ui/Badge.tsx')).toMatch(/<Text variant="footnote" strong style=\{\{ color: colors\.text,/)
+    // v2.9 DS3: 글자 색은 badgeLook(look.ink)이 고른다 — hero 위 칩은 흰 면 + accent.fill 글자
+    expect(read('src/ui/Badge.tsx')).toMatch(/<Icon name=\{icon\} size=\{t\.type\.footnote\} color=\{look\.ink\} \/>/)
+    expect(read('src/ui/Badge.tsx')).toMatch(/<Text variant="footnote" strong style=\{\{ color: look\.ink,/)
     expect(read('src/ui/Icon.tsx')).toMatch(/accessible=\{false\}/)
   })
 })
@@ -245,9 +246,9 @@ describe('app-scans: 근육 지도 (v2.8 GR2)', () => {
   it('문구가 10.1 확정 원문 그대로다', () => {
     // v2.9 ⓪d: 회복 %·남은 시간 대신 단계 + '추정', 빈도 미달 대신 이번 주 N회 (사람 결정 2026-12-11)
     for (const text of ['{RECOVERY_STAGE_LABEL[active.stage]}(추정) · 세트 수와 지난 시간으로 어림했어요', '모든 부위가 회복됐어요.',
-      '운동을 마치면 부위별 회복이 여기에 보여요.', 'left="회복됨" right="지침"',
+      '운동을 마치면 부위별 회복이 여기에 보여요.', '>회복(추정)</Text>', "['recovered', 'recovering', 'just']",
       '세트 수와 지난 시간으로 어림한 추정이에요. 실제 회복은 사람마다 달라요.', 'description={`이번 주 ${exposures}회`}']) expect(map).toContain(text)
-    expect(map).not.toMatch(/빈도 미달|percent|hoursLeft/)
+    expect(map).not.toMatch(/빈도 미달|percent|hoursLeft|지침/) // v2.9 DS3: 범례는 그라데이션("회복됨 … 지침")이 아니라 세 단계 칸
   })
   it('보이스오버: 그림은 묶음 하나의 label로, 비면 "모든 부위가 회복됐습니다"', () => {
     expect(map).toContain("`${muscle} ${RECOVERY_STAGE_LABEL[stage]}(추정)`")
@@ -260,6 +261,64 @@ describe('app-scans: 근육 지도 (v2.8 GR2)', () => {
   })
   it('영역 규칙(bodyRegion)은 bodyRegions.ts 한 곳에만 있다', () => {
     expect(map).not.toMatch(/function bodyRegion|상부가슴/)
+  })
+})
+
+// ── PLAN v2.9 DS3: 오늘 화면 (판정·문장은 homeModel.test·dayPlanParts.test·tones.test가 순수 함수로 잰다) ──
+describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
+  const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
+  const home = read('src/app/(tabs)/index.tsx')
+  it('hero는 Section tone="hero" 하나이고 부위 칩(점 + 이름)·계획 줄을 그린다 — 옛 Collapsible·Segmented·배너 카드 큐가 없다', () => {
+    expect(home.match(/<Section tone="hero">/g)).toHaveLength(1)
+    expect(home).toContain('<Badge key={part} dot tone={{ part }} label={PART_LABEL[part]} />')
+    expect(home).toContain('`${plan.exercises}가지 운동`, plan.sets > 0 && `${plan.sets}세트`, plan.minutes > 0 && `약 ${plan.minutes}분`')
+    expect(home).not.toMatch(/Collapsible|Segmented|BannerCard|<Banner tone="accent"/)
+  })
+  it('말풍선: 첫째만 마스코트, 둘째부터 "다른 알림 n개"로 펼친다. 복귀 선택은 동작 버튼 둘이고 고른 쪽이 선택 상태(R11)', () => {
+    expect(home).toContain('<Bubble key={bubble.kind} mascot={i === 0}>')
+    expect(home).toContain('`다른 알림 ${bubbles.length - 1}개`')
+    expect(home).toContain("variant={choice.on ? 'primary' : 'secondary'} selected={choice.on} onPress={() => setApplyReturn(choice.value)}")
+  })
+  it('제안 표시(UI-STANDARD 7-2): 증량 success.soft + ↑, 감량 bgSurface + ↓ — 받아들이기 버튼이 없다', () => {
+    expect(home).toContain('backgroundColor: line.down ? t.colors.bgSurface : t.colors.success.soft')
+    expect(home).toContain("<Icon name={line.down ? 'down' : 'up'}")
+  })
+  it('백업 작은 카드 = Section + ListRow(아이콘) + Button small + IconButton 닫기, 이번 주 카드 아래', () => {
+    expect(home).toMatch(/<WeekDots [^>]+\/>\s+\{backup && <Section>\s+<ListRow icon=/)
+    expect(home).toContain('<Button size="small" variant="secondary" title="계정 설정" onPress={openAccount} />')
+    expect(home).toContain('<IconButton title="알림 닫기" icon="close" onPress={() => dismiss(backup.id)} />')
+  })
+  it('제목 줄: 동기화 표시 다음에 불꽃 칩(Flame + Badge streak, 누르면 기록), 아래 날짜', () => {
+    expect(home).toMatch(/<SyncNotice \/>\s+(\{\}\s+)?\{streak >= 2 && <Pressable accessibilityRole="button"/) // 사이의 {/* 주석 */}은 {}로 남는다
+    expect(home).toContain('<Badge tone="streak" label={stackedActions ? `${streak}주` : `${streak}주 연속`} leading={<Flame')
+    expect(home).toContain("subtitle={`${Number(month)}월 ${Number(day)}일 ${weekdayKo(today)}요일`}")
+  })
+  it('회복 타일: 부위 미니 그림을 회복 단계 색으로, 문장 아래 "(추정)"', () => {
+    expect(home).toContain('<PartIcon part={tiredPart} tint={tiredLevel ? t.colors.recovery[tiredLevel - 1] : undefined} />')
+    expect(home).toContain('>(추정)</Text>')
+  })
+  it('"왜 이 운동이에요?"는 글자 버튼 → 시트: 근거 한 문장·오래 안 한 Day 줄·Day별 점수 목록·각주', () => {
+    expect(home).toContain('<PageSheet title="왜 이 운동이에요?"')
+    expect(home).toContain('★ 이번 주 아직 운동하지 않은 부위')
+    expect(home).toContain('<Button size="small" variant="plain" icon="info" title="왜 이 운동이에요?" onPress={openWhy} />')
+  })
+  it('이번 주 카드: 큰 불꽃, 한 날 = 불꽃 원(streak.soft), 오늘 = 강조 고리, 원은 weekDay 크기', () => {
+    const week = read('src/home/WeekDots.tsx')
+    expect(week).toContain('<Flame lit={total > 0} size={t.type.title1} />')
+    expect(week).toContain('backgroundColor: done ? t.colors.streak.soft')
+    expect(week).toContain('maxWidth: t.size.weekDay')
+    expect(week).toContain('borderColor: t.colors.accent.fill')
+  })
+  it('근육 지도 볼륨 보기의 세트 수는 setCountText(소수 한 자리)로만 쓴다', () => {
+    const map = read('src/home/MuscleMap.tsx')
+    expect(map).not.toMatch(/\$\{performed\}|\$\{max\}|\{active\.performed\}/)
+    expect(map.match(/setCountText\(/g)?.length).toBeGreaterThanOrEqual(5)
+  })
+  it('오늘 식단 타일: 식단 탭과 같은 탄단지 막대(열량 비율 칸)와 같은 값의 글자(점 + 이름 + g) — 이름은 한 곳(MACRO_LABEL)', () => {
+    expect(home).toContain('const macros = diet.macros ? macroShares(diet.macros) : []')
+    expect(home).toContain('<ProgressBar segments={macros.map(({ macro, kcal }) => ({ value: 1, tone: { macro }, share: kcal }))}')
+    expect(home).toContain('backgroundColor: t.colors.macro[macro].fill')
+    expect(read('src/app/(tabs)/diet.tsx')).not.toContain("carb: '탄수화물'")
   })
 })
 
@@ -312,7 +371,7 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
     const src = read('src/ui/PartIcon.tsx')
     expect(src).toMatch(/size\?: 40 \| 52/)
     expect(src).toMatch(/tintColor: t\.colors\.muscleBase/)
-    expect(src).toMatch(/tintColor: role\.fill/)
+    expect(src).toMatch(/tintColor: tint \?\? role\.fill/) // v2.9 DS3: 오늘 회복 타일은 회복 단계 색(tint)
     expect(src).toMatch(/<Image source=\{shade\} style=\{layer\} \/>\s+<Image source=\{light\} style=\{layer\} \/>/)
     expect(src).toMatch(/accessible=\{false\} importantForAccessibility="no-hide-descendants"/)
   })
@@ -436,7 +495,7 @@ describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
     expect(src).toContain('<ProgressBar segments={macros.map(({ macro, kcal }) => ({ value: 1, tone: { macro }, share: kcal }))}')
     expect(src).toContain('backgroundColor: t.colors.macro[macro].fill')
     // 옛 식단표 칸이 있는 날은 탄수·지방을 몰라 막대를 그리지 않는다(리뷰 반영)
-    expect(src).toContain('const macros = priorSlots.length ? [] : macroShares({ carb: carbsG ?? 0, protein: loggedProtein, fat: fatG ?? 0 })')
+    expect(src).toContain('const macros = macroGrams ? macroShares(macroGrams) : []')
     expect(read('src/ui/ProgressBar.tsx')).toContain('flex: cell.share ?? 1')
   })
   it('식단 끼니 줄: 끼니 이름으로 고른 아이콘 원, small "음식 추가", 빈 끼니는 "아직 안 먹었어요"', () => {
@@ -467,7 +526,8 @@ describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
     expect(read('src/app/routine-import.tsx')).not.toMatch(/`RIR \$/)
   })
   it.each([
-    ['src/app/(tabs)/index.tsx', ["'하던 운동 이어 하기' : '오늘 할 운동'", 'title="다른 Day"', '<Button title="가볍게 하기" icon="lighter"', 'title={MODE_SCREEN_NAME.deload}', 'title={MODE_SCREEN_NAME.return}', 'title="왜 이 운동이에요?"']],
+    // v2.9 DS3: 복귀 배너(title={MODE_SCREEN_NAME.return})는 말풍선이 됐다 — 제목은 homeModel이 MODE_SCREEN_NAME.return으로 만들고(homeModel.test), 화면은 동작 버튼 둘
+    ['src/app/(tabs)/index.tsx', ["'하던 운동 이어 하기' : '오늘 할 운동'", 'title="다른 Day"', '<Button title="가볍게 하기" icon="lighter"', 'title={MODE_SCREEN_NAME.deload}', "'평소대로 할게요'", "'가볍게 할게요'", 'title="왜 이 운동이에요?"']],
     ['src/app/workout.tsx', ['MODE_SCREEN_NAME[workout.mode],', '세트 끝 · ${workSetCount}세트 중', "stat('끝낸 세트'", "stat('들어 올린 무게'", "const viewLabel = focus ? '전체 보기' : '하나씩 보기'", '지난번 {prefill.lastSets']],
     // v2.9 DS7: 운동별 지표 Segmented를 지워 추이 선은 '최대 무게(추정)' 하나(사람 결정 2026-12-14), '가장 잘한 세트'는 그 ⓘ 안으로 옮겼다
     ['src/app/(tabs)/analysis.tsx', ["['한 주 요약', '운동별', '몸무게', '메달']", "'최대 무게(추정)가 뭔가요?'", '가장 잘한 세트가 ${bestSetText(latest)}', 'title="볼 루틴"', 'title="볼 운동"']],
