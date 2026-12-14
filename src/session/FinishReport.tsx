@@ -37,11 +37,11 @@ function topSetText(entry: SessionEntry, inverse: boolean) {
   return `${load}${top.reps}회 · ${sets.length}세트`
 }
 
-/** 새 기록 값 — 완료 보고와 운동 중 배지가 같은 말을 쓴다 */
+/** 새 기록 값 — 완료 보고와 운동 중 배지가 같은 말을 쓴다. 무게 기록은 전 → 후 + 차이(PLAN v2.9 DS4, 지난 기록이 없으면 값만) */
 export function prValue(hit: PrHit) {
   if (hit.kind === 'reps') return `${hit.atWeight !== undefined ? `${formatWeight(hit.atWeight)}kg × ` : ''}${hit.value}회`
-  const gain = hit.previous === null ? '' : ` (+${formatWeight(Math.round((hit.value - hit.previous) * 10) / 10)})`
-  return `${formatWeight(hit.value)}kg${gain}`
+  if (hit.previous === null) return `${formatWeight(hit.value)}kg`
+  return `${formatWeight(hit.previous)} → ${formatWeight(hit.value)}kg +${formatWeight(Math.round((hit.value - hit.previous) * 10) / 10)}`
 }
 
 /** 운동을 막 마쳤을 때의 간결한 보고. 고치기는 기록 탭에서만 한다 */
