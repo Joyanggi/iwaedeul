@@ -115,8 +115,8 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
     expect(ratio(solid(c.onAccent), over(c.onAccentSoft, c.accent.fill))).toBeGreaterThanOrEqual(3)
     expect(ratio(solid(c.onAccent), over(c.onAccentSoft, rgbHex(over(c.heroDecor, c.accent.fill))))).toBeGreaterThanOrEqual(3)
   })
-  it('꺼진 hero 버튼(onAccentFaint 위 흰 글자)과 장식 원(heroDecor) 위 hero 글자 ≥ 4.5', () => {
-    expect(ratio(solid(c.onAccent), over(c.onAccentFaint, c.accent.fill))).toBeGreaterThanOrEqual(4.5)
+  // 꺼진 hero 버튼(6% 면 + 흰 60% 글자)은 대비 기준 밖이다(꺼진 컨트롤, #145 지휘자 결정)
+  it('장식 원(heroDecor) 위 hero 글자 ≥ 4.5', () => {
     expect(ratio(solid(c.onAccent), over(c.heroDecor, c.accent.fill))).toBeGreaterThanOrEqual(4.5)
   })
   it('hero 흰 버튼: accent.fill 글자 vs onAccent 면 ≥ 4.5', () => {

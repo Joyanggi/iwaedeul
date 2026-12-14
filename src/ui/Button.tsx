@@ -28,7 +28,7 @@ type Props = {
 export function Button({ title, onPress, variant = 'primary', size = 'medium', disabled, accessibilityLabel, icon, leading, selected, tight, chevron }: Props) {
   const t = useTheme()
   const press = usePressScale()
-  const { face, ink } = buttonLook(t.colors, variant, { surface: useSurface(), disabled })
+  const { face, ink, bold } = buttonLook(t.colors, variant, { surface: useSurface(), disabled })
   const height = t.size.button[size]
   const small = size === 'small'
   // small은 보이는 높이 36, 누름 영역은 위아래로 늘려 44
@@ -52,7 +52,7 @@ export function Button({ title, onPress, variant = 'primary', size = 'medium', d
           {pressed ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.overlayPressed }]} /> : null}
           {icon && <Icon name={icon} color={ink} size={small ? t.type.subhead : undefined} />}
           {leading}
-          <Text variant={small ? 'subhead' : 'body'} strong style={{ color: ink, textAlign: 'center', flexShrink: 1 }}>{title}</Text>
+          <Text variant={small ? 'subhead' : 'body'} strong style={[{ color: ink, textAlign: 'center', flexShrink: 1 }, bold && { fontWeight: t.weight.bold }]}>{title}</Text>
           {chevron && <Icon name="next" color={ink} size={t.type.caption} />}
         </>
       )}

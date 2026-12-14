@@ -65,7 +65,7 @@ describe.each(['light', 'dark'] as const)('DS1 Button 모양 — %s', (mode) => 
   const c = colors[mode]
   it('outline 변형이 없다 — 어느 면에서도 버튼에 테두리가 없다(#145: hero 보조 버튼도 테두리를 뺐다)', () => {
     for (const surface of ['neutral', 'hero'] as const) for (const v of ['primary', 'secondary', 'plain', 'destructive'] as const) {
-      expect(Object.keys(buttonLook(c, v, { surface })).sort()).toEqual(['face', 'ink'])
+      expect(Object.keys(buttonLook(c, v, { surface })).filter((k) => k !== 'bold').sort()).toEqual(['face', 'ink'])
     }
   })
   it('기본: primary = accent.fill + onAccent, secondary = fillNeutral + textPrimary, plain = accent.text, destructive = danger.text', () => {
@@ -84,14 +84,15 @@ describe.each(['light', 'dark'] as const)('DS1 Button 모양 — %s', (mode) => 
     expect(buttonLook(c, 'primary', { disabled: true })).toEqual({ face: c.fillNeutral, ink: c.textDisabled })
     expect(buttonLook(c, 'secondary', { disabled: true }).ink).toBe(c.textDisabled)
   })
-  it('hero 안(onHero): primary = 흰 면 + accent.fill 글자, secondary = 흰색 16% 면 + 흰 글자, 테두리 없음(#145 사람 결정 — 시안 B)', () => {
+  it('hero 안(onHero): primary = 흰 면 + accent.fill 글자, secondary = 흰색 16% 면 + 굵은(700) 흰 글자, 테두리 없음(#145 사람 결정 — 시안 B, 3:1 예외는 굵은 글자만)', () => {
     expect(buttonLook(c, 'primary', { surface: 'hero' })).toEqual({ face: c.onAccent, ink: c.accent.fill })
-    expect(buttonLook(c, 'secondary', { surface: 'hero' })).toEqual({ face: c.onAccentSoft, ink: c.onAccent })
+    expect(buttonLook(c, 'secondary', { surface: 'hero' })).toEqual({ face: c.onAccentSoft, ink: c.onAccent, bold: true })
+    expect(buttonLook(c, 'secondary').bold).toBeUndefined()
     expect(buttonLook(c, 'plain', { surface: 'hero' }).ink).toBe(c.onAccent)
   })
-  it('hero 안에서 꺼진 버튼은 켜진 16%와 다른 6% 면(onAccentFaint) + 흰 글자(4.5를 지킨다 — palette.test)', () => {
-    expect(buttonLook(c, 'secondary', { surface: 'hero', disabled: true })).toEqual({ face: c.onAccentFaint, ink: c.onAccent })
-    expect(buttonLook(c, 'primary', { surface: 'hero', disabled: true })).toEqual({ face: c.onAccentFaint, ink: c.onAccent })
+  it('hero 안에서 꺼진 버튼은 6% 면(onAccentFaint) + 흰 60% 글자(onAccentDim) — 켜진 16%·흰 글자와 구분(#145 지휘자 결정)', () => {
+    expect(buttonLook(c, 'secondary', { surface: 'hero', disabled: true })).toEqual({ face: c.onAccentFaint, ink: c.onAccentDim })
+    expect(buttonLook(c, 'primary', { surface: 'hero', disabled: true })).toEqual({ face: c.onAccentFaint, ink: c.onAccentDim })
     expect(c.onAccentFaint).not.toBe(c.onAccentSoft)
   })
 })

@@ -45,7 +45,7 @@
 | 그림 색 `heat`·`recovery`·`muscleBase`·`medal`·`ribbon` | 근육 지도 열 색(양을 나타내는 예외)·회복 세 단계·메달 |
 
 - 대비 하한은 `src/ui/palette.test.ts`가 라이트·다크 모두 잰다: 본문 7, 글자 4.5, 그래픽 3, 막대 채움 2.5(같은 값을 글자로 같이 둘 때만 — 글자 없이 막대만 두는 자리는 3).
-- 예외 하나: 파란 면(hero·`accent.fill`) 위 **굵은** 버튼 글자는 3:1이다(Apple HIG 대비 표 "All · Bold · 3:1", #145 사람 결정 — 흰 16% 보조 버튼 3.86). 보통 굵기 글자와 버튼 밖 글자는 4.5 그대로다.
+- 예외 하나: 파란 면(hero·`accent.fill`) 위 **굵은(700 이상)** 버튼 글자는 3:1이다 — 근거는 Apple HIG Accessibility 대비 표의 "Text size All · Text weight Bold · 3:1"(Accessibility Inspector가 쓰는 WCAG AA 값). #145 사람 결정: 흰 16% 보조 버튼 3.86, 그래서 hero·휴식 막대 보조 버튼 글자는 700이다. 보통 굵기 글자와 버튼 밖 글자는 4.5 그대로다. 꺼진 버튼(hero 안 6% 면 + 흰 60% 글자)은 대비 기준 밖이다.
 - 화면 파일에 색·크기 값을 적지 않는다(`scripts/app-scans.test.mjs` — 예외는 `tokens.ts`뿐).
 
 ## 4. 크기
@@ -72,7 +72,7 @@
 
 `Button`의 `variant`(primary·secondary·plain·destructive)와 `size`는 따로다. 테두리 버튼(outline)은 두지 않는다(v2.9 DS1 — 표 느낌의 큰 원인). 아이콘만 있는 버튼은 `IconButton`이다. 선택은 너비가 변하는 글자 대신 색과 접근성 상태로 표시하고, 배지가 바뀌어도 주변 버튼 위치가 움직이지 않아야 한다.
 - 보조(`secondary`) 버튼 면은 카드(`bgCard`) 위에서 `fillNeutral`, 화면 바탕·옅은 색 카드 위에서는 `bgCard`다 — 부품이 놓인 면(`Section` 톤·시트)을 보고 스스로 고른다.
-- hero 안에서는 주 버튼이 흰 면 + 강조 글자, 보조 버튼·`IconButton`이 흰색 16% 면 + 흰 글자, 테두리 없음이다(3.1 예외 — 굵은 글자 3:1). 꺼진 hero 버튼은 흰색 6% 면이다.
+- hero 안에서는 주 버튼이 흰 면 + 강조 글자, 보조 버튼·`IconButton`이 흰색 16% 면 + 굵은(700) 흰 글자, 테두리 없음이다(3.1 예외 — 굵은 글자 3:1). 꺼진 hero 버튼은 흰색 6% 면 + 흰 60% 글자다(접근성 disabled 상태는 그대로).
 - hero 위 칩(`Badge` — 오늘 부위 칩)은 흰 면 + 강조 글자 + 부위 색 점이다(주 버튼과 같은 쌍이라 다크에서도 읽힌다, v2.9 DS3).
 
 ## 5. 모양·여백

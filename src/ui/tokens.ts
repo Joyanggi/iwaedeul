@@ -34,8 +34,9 @@ const light = {
   error: lightDanger,
   // hero(accent.fill 면) 위 보조 버튼의 면 — 흰색 16%, 테두리 없음(시안, #145 사람 결정). 위 굵은 흰 글자 3.86 — UI-STANDARD 3.1 예외(굵은 글자 3:1)
   onAccentSoft: '#FFFFFF29',
-  // 꺼진 hero 보조 버튼의 면 — 흰색 6%(켜진 16%와 구분, 흰 글자 4.63)
+  // 꺼진 hero 버튼: 면 흰색 6%, 글자 흰색 60%(켜진 버튼과 구분 — 꺼진 컨트롤은 대비 기준 밖, 접근성 disabled는 남긴다. #145 지휘자 결정)
   onAccentFaint: '#FFFFFF0F',
+  onAccentDim: '#FFFFFF99',
   // 오늘 hero 오른쪽 위 장식 원 — 흰색 7%(시안). 걸치는 흰 글자 4.53
   heroDecor: '#FFFFFF12',
   // 휴식 막대의 어두운 면(PLAN v2.9 8절 운동 중 ⑦, 지휘자 결정 ⑤b-6). 위 글자·버튼은 hero 면 규칙(onAccent 흰 글자) 그대로
@@ -105,6 +106,7 @@ const dark: typeof light = {
   error: darkDanger,
   onAccentSoft: '#FFFFFF29',
   onAccentFaint: '#FFFFFF0F',
+  onAccentDim: '#FFFFFF99',
   heroDecor: '#FFFFFF12',
   inverse: '#2E3039',
   restRing: { fill: '#5CCDB9', track: '#FFFFFF24' },
