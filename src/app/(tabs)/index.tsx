@@ -18,10 +18,11 @@ import { homeModel, type HomeBubble, type HomeModel } from '../../home/homeModel
 import { PART_LABEL, partOf } from '../../home/bodyRegions'
 import { dayPlanParts } from '../../home/dayPlanParts'
 import { MuscleMap } from '../../home/MuscleMap'
+import { MACRO_LABEL, macroShares } from '../../diet/mealLook'
 import { FirstRunStart } from '../../onboarding/GettingStarted'
 import { SyncNotice } from '../../home/SyncNotice'
 import { WeekDots } from '../../home/WeekDots'
-import { Badge, Banner, Bubble, Button, Flame, Icon, IconButton, ListRow, PageSheet, Panel, PartIcon, Screen, Section, Text, useTheme } from '../../ui'
+import { Badge, Banner, Bubble, Button, Flame, Icon, IconButton, ListRow, PageSheet, Panel, PartIcon, ProgressBar, Screen, Section, Text, useTheme } from '../../ui'
 import type { PartKey } from '../../ui/tones'
 import { WorkoutDayPicker } from '../../home/WorkoutDayPicker'
 
@@ -73,6 +74,7 @@ function Home({ m, parts, applyReturn, setApplyReturn, dismiss, actions, stacked
   const t = useTheme()
   const [bubblesOpen, setBubblesOpen] = useState(false)
   const { header, card, plan, bubbles, backup, recoveryTile, diet } = m
+  const macros = diet.macros ? macroShares(diet.macros) : []
   const shown = bubblesOpen ? bubbles : bubbles.slice(0, 1)
   const tiredPart = recoveryTile.muscle ? partOf(recoveryTile.muscle) : undefined
   const tiredLevel = recoveryTile.stage ? recoveryLevel(recoveryTile.stage) : 0
@@ -134,7 +136,18 @@ function Home({ m, parts, applyReturn, setApplyReturn, dismiss, actions, stacked
           <Text variant="title1" rounded numeric tone={diet.kcal === null ? 'secondary' : undefined} accessibilityLabel={diet.kcal === null ? '칼로리 미입력' : `${diet.kcal} kcal${diet.goalKcal ? `, 목표 ${diet.goalKcal} kcal` : ''}`}>
             {diet.kcal === null ? '–' : diet.kcal.toLocaleString()}<Text variant="footnote" tone="secondary"> {diet.goalKcal ? `/ ${diet.goalKcal.toLocaleString()} kcal` : 'kcal'}</Text>
           </Text>
-          <Text variant="footnote" tone="secondary">단백질 {diet.proteinG === null ? '–' : `${diet.proteinG} g`}</Text>
+          {macros.length > 0 && <ProgressBar segments={macros.map(({ macro, kcal }) => ({ value: 1, tone: { macro }, share: kcal }))}
+            label={macros.map(({ macro, pct }) => `${MACRO_LABEL[macro]} ${pct}%`).join(', ')} />}
+          {/* 막대는 같은 값을 글자로 같이 둔다(3.1) — 식단 탭 합계 카드와 같은 점 + 이름 + g */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space[3], rowGap: t.space[1] }}>
+            {([['protein', diet.proteinG], ['carb', diet.carbsG], ['fat', diet.fatG]] as const).map(([macro, grams]) =>
+              <View key={macro} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] }}>
+                <View style={{ width: t.space[2], height: t.space[2], borderRadius: t.radius.pill, backgroundColor: t.colors.macro[macro].fill }} />
+                <Text variant="footnote" tone="secondary" accessibilityLabel={grams === null ? `${MACRO_LABEL[macro]} 미입력` : undefined}>
+                  {MACRO_LABEL[macro]} {grams === null ? '–' : `${grams.toLocaleString()} g`}
+                </Text>
+              </View>)}
+          </View>
         </Panel></Section></View>
       </View>
 

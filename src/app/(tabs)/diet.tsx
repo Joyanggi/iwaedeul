@@ -12,11 +12,9 @@ import { buildDietData, settingValue } from '../../core/readModel'
 import type { DietDay, DietMeal } from '../../core/types'
 import { FoodLog } from '../../diet/FoodLog'
 import { changeDietDay, removeDietDay, saveSetting, useRecords } from '../../state/store'
-import { macroShares } from '../../diet/mealLook'
+import { MACRO_LABEL, macroShares } from '../../diet/mealLook'
 import { Button, Collapsible, DateStrip, EmptyState, ListRow, PageSheet, Panel, ProgressBar, Screen, Section, Text, useTheme } from '../../ui'
 import { LabeledField } from '../../ui/Fields'
-
-const MACRO_LABEL = { carb: '탄수화물', protein: '단백질', fat: '지방' } as const
 
 function GoalProgress({ progress, label }: { progress: ReturnType<typeof dietGoalProgress>; label: string }) {
   return <>

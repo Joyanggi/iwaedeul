@@ -314,6 +314,12 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(map).not.toMatch(/\$\{performed\}|\$\{max\}|\{active\.performed\}/)
     expect(map.match(/setCountText\(/g)?.length).toBeGreaterThanOrEqual(5)
   })
+  it('오늘 식단 타일: 식단 탭과 같은 탄단지 막대(열량 비율 칸)와 같은 값의 글자(점 + 이름 + g) — 이름은 한 곳(MACRO_LABEL)', () => {
+    expect(home).toContain('const macros = diet.macros ? macroShares(diet.macros) : []')
+    expect(home).toContain('<ProgressBar segments={macros.map(({ macro, kcal }) => ({ value: 1, tone: { macro }, share: kcal }))}')
+    expect(home).toContain('backgroundColor: t.colors.macro[macro].fill')
+    expect(read('src/app/(tabs)/diet.tsx')).not.toContain("carb: '탄수화물'")
+  })
 })
 
 // ── PLAN v2.9 DS1: 부품을 새 모양으로 (색·글자 규칙은 src/ui/tones.test.ts가 순수 함수로 잰다) ──
