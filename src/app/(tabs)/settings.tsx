@@ -44,11 +44,15 @@ export default function SettingsScreen() {
         '끄면 지난 기록 무게·횟수를 그대로 채우고, 카드·홈·기록의 제안 문구를 숨겨요.')}
     </Section>
     <HabitRemindersPanel />
-    <Section title="화면 테마">
+    <Section title="화면">
       <Panel>
         <Segmented label="화면 테마" values={['시스템', '라이트', '다크']} selectedIndex={Math.max(0, themeChoices.indexOf(theme))}
           onChange={(i) => { if (themeChoices[i]) set('themePreference', themeChoices[i]) }} />
       </Panel>
+      <Divider />
+      {/* v2.9 DS5: 기기 설정(동기화하지 않음). 끄면 완료 화면이 색종이·숫자 세기 없이 마지막 장면으로 열린다 */}
+      {toggle('축하 연출', settingValue(settings, 'celebrations', true), (v) => set('celebrations', v), false,
+        '끄면 운동을 마친 화면이 움직이지 않고 바로 보여요.')}
     </Section>
     <Section title="운동 중 소리">
       <Collapsible title="소리 조절"><Panel>
