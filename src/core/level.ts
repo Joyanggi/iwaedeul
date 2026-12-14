@@ -52,7 +52,7 @@ export type LevelArtKind = 'stack' | 'kettlebell' | 'barbell'
 export const readLevelArt = (value: unknown): LevelArtKind => value === 'kettlebell' || value === 'barbell' ? value : 'stack'
 
 /** 케틀벨 단계 수 — 레벨 1~12는 한 단계씩 커지고 13부터는 최대 크기에서 멈춘다 */
-export const KETTLEBELL_STAGES = 12
+const KETTLEBELL_STAGES = 12
 /** size = 1~12 크기 단계, done = 옆에 놓인 다 키운 케틀벨 수 ⌊(레벨−1)÷12⌋ */
 export function kettlebellStage(level: number) {
   const lv = Math.max(1, Math.floor(level))
@@ -90,4 +90,35 @@ export function levelRise(art: LevelArtKind, level: number) {
   }
   if (art === 'barbell') return barbellPlates(level).join() === barbellPlates(level - 1).join() ? 'full' : 'more'
   return 'pin'
+}
+
+/** 케틀벨 옆 줄에 그리는 다 키운 케틀벨 수의 한도 — 그 위로는 "×n" 글자만 늘어난다 */
+const KETTLEBELL_SIDE_MAX = 3
+/**
+ * 케틀벨 그림 장면(그림은 records/LevelArt). side = 옆 줄에 그릴 수, rising이면 레벨이 막 오른 장면:
+ * fromSize = 앞 장면 크기(커질 때만 다르다), oldNumber = 사라지는 앞 숫자(다 키움·숫자만 바뀜), arriving = 옆 줄 맨 위 케틀벨이 옮겨 온다
+ */
+export function kettlebellScene(level: number, rising = false) {
+  const { size, done } = kettlebellStage(level)
+  const kind = rising ? levelRise('kettlebell', level) : null
+  return {
+    size,
+    done,
+    side: Math.min(done, KETTLEBELL_SIDE_MAX),
+    fromSize: kind === 'grow' ? kettlebellStage(level - 1).size : size,
+    oldNumber: kind === 'done' || kind === 'number' ? level - 1 : null,
+    arriving: kind === 'done' && done <= KETTLEBELL_SIDE_MAX,
+  }
+}
+
+/**
+ * 바벨 그림 장면. now = 한쪽 원판(안쪽부터), kept = 안쪽부터 앞 장면과 같아 그대로 두는 판 수(rising이 아니면 전부).
+ * now[kept..]는 새로 커지며 나타나고, leaving(앞 장면의 바깥 판)은 사라진다 — 판이 합쳐지는 레벨은 작은 판들이 사라지고 큰 판이 나타난다
+ */
+export function barbellScene(level: number, rising = false) {
+  const now = barbellPlates(level)
+  const before = rising ? barbellPlates(level - 1) : now
+  let kept = 0
+  while (kept < now.length && now[kept] === before[kept]) kept++
+  return { now, kept, leaving: before.slice(kept) }
 }

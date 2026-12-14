@@ -1,12 +1,14 @@
 import { useRouter } from 'expo-router'
 import { Alert, Switch, View } from 'react-native'
 import { BAR_OPTIONS_KG, PLATE_BAR_KEY, PLATE_KINDS_KEY, PLATES_KG, readPlateSetup } from '../../core/plates'
+import { LEVEL_ART_KEY, readLevelArt } from '../../core/level'
 import { PROGRESSION_HINTS_KEY, progressionHintsOn } from '../../core/progression'
 import { pickActiveRoutine, settingValue } from '../../core/readModel'
 import { readReturnPreference, RETURN_PROFILE_KEY, RETURN_RECOMMENDATIONS_KEY, returnProfiles } from '../../core/returnPreference'
 import { HealthPanel } from '../../settings/HealthPanel'
 import { HabitRemindersPanel } from '../../settings/HabitRemindersPanel'
 import { AccountDeletion, AccountPanel } from '../../settings/AccountPanel'
+import { LEVEL_ART_CHOICES } from '../../records/levelText'
 import { saveSetting, useRecords } from '../../state/store'
 import { Button, Collapsible, Divider, ListRow, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 import { Panel } from '../../ui/Panel'
@@ -23,6 +25,7 @@ export default function SettingsScreen() {
   const { settings } = tables
   const routine = pickActiveRoutine(tables.routines, settingValue<string | null>(settings, 'activeRoutineId', null))
   const theme = settingValue<ThemePreference>(settings, 'themePreference', 'system')
+  const levelArt = readLevelArt(settingValue(settings, LEVEL_ART_KEY, null))
   const ignoresSilent = settingValue(settings, 'ignoreSilent', false)
   const returnPreference = readReturnPreference(settings)
   const plateSetup = readPlateSetup(settingValue(settings, PLATE_BAR_KEY, null), settingValue(settings, PLATE_KINDS_KEY, null))
@@ -44,7 +47,7 @@ export default function SettingsScreen() {
         '끄면 지난 기록 무게·횟수를 그대로 채우고, 카드·홈·기록의 제안 문구를 숨겨요.')}
     </Section>
     <HabitRemindersPanel />
-    <Section title="화면">
+    <View style={{ gap: t.space[2] }}><Section title="화면">
       <Panel>
         <Segmented label="화면 테마" values={['시스템', '라이트', '다크']} selectedIndex={Math.max(0, themeChoices.indexOf(theme))}
           onChange={(i) => { if (themeChoices[i]) set('themePreference', themeChoices[i]) }} />
@@ -53,7 +56,11 @@ export default function SettingsScreen() {
       {/* v2.9 DS5: 기기 설정(동기화하지 않음). 끄면 완료 화면이 색종이·숫자 세기 없이 마지막 장면으로 열린다 */}
       {toggle('축하 연출', settingValue(settings, 'celebrations', true), (v) => set('celebrations', v), false,
         '끄면 운동을 마친 화면이 움직이지 않고 바로 보여요.')}
+      <Divider />
+      {/* v2.9 DS10: 기기 설정 levelArt(동기화하지 않음) — 그림만 고르고 레벨 숫자는 같다 */}
+      <ListRow title="레벨 그림" value={LEVEL_ART_CHOICES.find((c) => c.value === levelArt)?.name} divider={false} onPress={() => router.push('/level-art')} />
     </Section>
+    <Text variant="footnote" tone="secondary" style={{ paddingHorizontal: t.space[4] }}>레벨 그림은 분석 › 메달과 운동 완료 화면에 나와요.</Text></View>
     <Section title="운동 중 소리">
       <Collapsible title="소리 조절"><Panel>
         <View style={{ gap: t.space[1] }}>

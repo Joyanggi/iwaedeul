@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barbellPlates, completedCount, kettlebellStage, levelOf, levelRise, readLevelArt, stackPlates, stackWindow } from './level'
+import { barbellPlates, barbellScene, completedCount, kettlebellScene, kettlebellStage, levelOf, levelRise, readLevelArt, stackPlates, stackWindow } from './level'
 import { completedSession } from './testFixtures'
 
 describe('내 레벨 (PLAN v2.9 DS10)', () => {
@@ -84,5 +84,23 @@ describe('레벨 그림 옵션 (PLAN v2.9 DS10, 사람 결정 11)', () => {
     expect([2, 5, 161].map((lv) => levelRise('barbell', lv))).toEqual(['more', 'more', 'more'])
     expect([162, 300].map((lv) => levelRise('barbell', lv))).toEqual(['full', 'full'])
     expect(levelRise('stack', 8)).toBe('pin')
+  })
+  it('kettlebellScene: 정지 장면은 바뀌는 것 없음, 옆 줄은 3개까지(레벨 100 = 다 키운 8개 중 3개)', () => {
+    expect(kettlebellScene(7)).toEqual({ size: 7, done: 0, side: 0, fromSize: 7, oldNumber: null, arriving: false })
+    expect(kettlebellScene(100)).toMatchObject({ size: 12, done: 8, side: 3 })
+    expect(kettlebellScene(40, false)).toMatchObject({ side: 3, oldNumber: null, arriving: false })
+  })
+  it('kettlebellScene 오름: 7은 6→7단계로 커지고 숫자는 그대로, 13은 옆 줄에 하나가 옮겨 오고 12가 사라짐, 14는 숫자만, 49(다 키운 4개째)는 옮겨 오지 않고 ×n만', () => {
+    expect(kettlebellScene(7, true)).toMatchObject({ fromSize: 6, size: 7, oldNumber: null, arriving: false })
+    expect(kettlebellScene(13, true)).toMatchObject({ fromSize: 12, size: 12, oldNumber: 12, arriving: true, side: 1 })
+    expect(kettlebellScene(14, true)).toMatchObject({ fromSize: 12, oldNumber: 13, arriving: false })
+    expect(kettlebellScene(49, true)).toMatchObject({ done: 4, side: 3, oldNumber: 48, arriving: false })
+  })
+  it('barbellScene 오름: 7은 바깥 1.25가 사라지고 2.5가 나타남(6 = 5·1.25), 3은 1.25가 2.5로 바뀜, 5는 2.5·1.25가 사라지고 5가 나타남(합쳐짐), 162는 봉이 차서 그대로, 정지 장면은 전부 그대로', () => {
+    expect(barbellScene(7, true)).toEqual({ now: [5, 2.5], kept: 1, leaving: [1.25] })
+    expect(barbellScene(3, true)).toEqual({ now: [2.5], kept: 0, leaving: [1.25] })
+    expect(barbellScene(5, true)).toEqual({ now: [5], kept: 0, leaving: [2.5, 1.25] })
+    expect(barbellScene(162, true)).toEqual({ now: Array(8).fill(25), kept: 8, leaving: [] })
+    expect(barbellScene(40)).toEqual({ now: [25, 20, 2.5, 1.25], kept: 4, leaving: [] })
   })
 })

@@ -93,18 +93,20 @@ describe('DS5 완료 화면 연출', () => {
 
   it('설정 › 화면 묶음에 "축하 연출" 스위치(기본 켬, 기기 설정 celebrations)', () => {
     const settings = read('src/app/(tabs)/settings.tsx')
-    expect(settings).toMatch(/<Section title="화면">[\s\S]*toggle\('축하 연출', settingValue\(settings, 'celebrations', true\), \(v\) => set\('celebrations', v\)[\s\S]*<\/Section>\s*<Section title="운동 중 소리">/)
+    // ⑪b: 화면 묶음 아래에 레벨 그림 안내 글이 붙어 묶음 끝이 </Section> 바로 뒤가 아니다
+    expect(settings).toMatch(/<Section title="화면">[\s\S]*toggle\('축하 연출', settingValue\(settings, 'celebrations', true\), \(v\) => set\('celebrations', v\)[\s\S]*<\/Section>[\s\S]*?<Section title="운동 중 소리">/)
   })
 })
 
 describe('DS10 완료 화면 내 레벨', () => {
-  it('막 마친 운동에서만(다시 보기 onDone 없음에는 없다) — 분석 카드와 같은 completedCount로 finishLevel(시작 시각 순 workoutOrdinal을 쓰지 않는다, 리뷰 Important)', () => {
-    expect(finish).toMatch(/const level = finish && total !== null \? finishLevel\(completedCount\(sessions\)\) : null/)
+  it('막 마친 운동에서만(다시 보기 onDone 없음에는 없다) — 분석 카드와 같은 completedCount로 finishLevel(시작 시각 순 workoutOrdinal을 쓰지 않는다, 리뷰 Important), 고른 레벨 그림으로(⑪b)', () => {
+    expect(finish).toMatch(/const levelArt = readLevelArt\(settingValue\(tables\?\.settings \?\? \[\], LEVEL_ART_KEY, null\)\)/)
+    expect(finish).toMatch(/const level = finish && total !== null \? finishLevel\(completedCount\(sessions\), levelArt\) : null/)
     expect(finish).toMatch(/const levelUp = level\?\.up \?\? false/)
   })
-  it('평범한 날은 한 줄 + 7칸 점(오늘 칸이 연출 시계로 찬다), 오른 날은 웨이트 스택 카드(핀이 연출 시계로 내려간다)', () => {
+  it('평범한 날은 한 줄 + 7칸 점(오늘 칸이 연출 시계로 찬다), 오른 날은 고른 레벨 그림 카드(그림별 오름 연출이 연출 시계로 — ⑪b)', () => {
     expect(finish).toMatch(/<LevelDots filled=\{level\.inLevel\} fill=\{along\(SCENE\.levelDot, \[0, 1\]\)\} \/>/)
-    expect(finish).toMatch(/<LevelArt level=\{level\.level\} inLevel=\{level\.inLevel\} rise=\{along\(SCENE\.levelPin, \[0, 1\]\)\} \/>/)
+    expect(finish).toMatch(/<LevelArt art=\{levelArt\} level=\{level\.level\} inLevel=\{level\.inLevel\} rise=\{along\(SCENE\.levelPin, \[0, 1\]\)\} \/>/)
     expect(finish).toMatch(/accessibilityLabel=\{`\$\{level\.upTitle\}\. \$\{level\.upDetail\}`\}/)
   })
   it('레벨 오른 날 맨 위 마스코트는 힘자랑 포즈(지휘자 결정: 카드 안에는 두지 않는다)', () => {
@@ -116,10 +118,12 @@ describe('DS10 완료 화면 내 레벨', () => {
 describe('DS10 분석 › 메달 내 레벨 카드', () => {
   const shelf = read('src/records/Achievements.tsx')
   const art = read('src/records/LevelArt.tsx')
-  it('진열장 맨 위에 마친 운동 수로 센 카드, ⓘ "어떻게 오르나요?"는 글자 버튼 → HelpSheet', () => {
-    expect(shelf).toMatch(/return <>\s*<MyLevel count=\{completedCount\(tables\.sessions\)\} \/>/)
-    expect(shelf).toMatch(/<Button size="small" variant="plain" icon="info" title=\{LEVEL_HELP\.title\}/)
-    expect(shelf).toMatch(/<HelpSheet \{\.\.\.LEVEL_HELP\}/)
+  it('진열장 맨 위에 마친 운동 수로 센 카드(고른 레벨 그림, ⑪b), ⓘ "어떻게 오르나요?"는 글자 버튼 → 그림별 HelpSheet', () => {
+    expect(shelf).toMatch(/return <>\s*<MyLevel count=\{completedCount\(tables\.sessions\)\} art=\{readLevelArt\(settingValue\(tables\.settings, LEVEL_ART_KEY, null\)\)\} \/>/)
+    expect(shelf).toMatch(/const text = myLevelText\(count, art\)\s*const help = levelHelp\(art\)/)
+    expect(shelf).toMatch(/<LevelArt art=\{art\} level=\{level\} inLevel=\{inLevel\} \/>/)
+    expect(shelf).toMatch(/<Button size="small" variant="plain" icon="info" title=\{help\.title\}/)
+    expect(shelf).toMatch(/<HelpSheet \{\.\.\.help\}/)
   })
   it('보이스오버는 글 묶음 하나(text.label), 그림·점은 읽지 않는다', () => {
     expect(shelf).toMatch(/accessible accessibilityLabel=\{text\.label\}/)
@@ -130,7 +134,8 @@ describe('DS10 분석 › 메달 내 레벨 카드', () => {
     expect(art).toMatch(/color: lit \|\| lighting \? c\.onAccent : c\.levelStack\.number/)
     expect(art).toMatch(/const NEXT_OPACITY = 0\.42/)
     expect(art).toMatch(/backgroundColor: c\.streak\.fill/)
-    expect(shelf + art).not.toMatch(/writeSetting|levelArt/)
+    // R18: 카드·그림은 아무것도 저장하지 않는다 — levelArt는 설정 화면만 쓰고 그림만 고른다
+    expect(shelf + art).not.toMatch(/writeSetting|saveSetting/)
   })
 })
 
@@ -144,3 +149,48 @@ describe('DS10 웨이트 스택 머리 (실기기 대조 2026-12-14)', () => {
   })
 })
 
+
+describe('⑪b 레벨 그림 옵션 — 설정 행·고르는 화면·그림 (DS10, 사람 결정 11)', () => {
+  const settings = read('src/app/(tabs)/settings.tsx')
+  const screen = read('src/app/level-art.tsx')
+  const art = read('src/records/LevelArt.tsx')
+  it('설정 › 화면 묶음 맨 아래(축하 연출 다음) "레벨 그림" 행: 값은 지금 그림 이름 + ›, 누르면 고르는 화면, 묶음 아래 안내 글', () => {
+    expect(settings).toMatch(/toggle\('축하 연출'[\s\S]*<ListRow title="레벨 그림" value=\{LEVEL_ART_CHOICES\.find\(\(c\) => c\.value === levelArt\)\?\.name\} divider=\{false\} onPress=\{\(\) => router\.push\('\/level-art'\)\} \/>\s*<\/Section>/)
+    expect(settings).toMatch(/const levelArt = readLevelArt\(settingValue\(settings, LEVEL_ART_KEY, null\)\)/)
+    expect(settings).toMatch(/<\/Section>\s*<Text variant="footnote" tone="secondary"[^>]*>레벨 그림은 분석 › 메달과 운동 완료 화면에 나와요\.<\/Text><\/View>\s*<Section title="운동 중 소리">/)
+  })
+  it('고르는 화면: 네이티브 머리 "레벨 그림", 세 줄 = 44pt 미리보기 + 이름(첫 줄 "(기본)") + 한 줄 설명 + radio, 누르는 즉시 levelArt 저장, 목록 아래 글', () => {
+    expect(screen).toMatch(/<Stack\.Screen options=\{\{ headerShown: true, title: '레벨 그림'/)
+    expect(screen).toMatch(/title=\{i === 0 \? `\$\{choice\.name\} \(기본\)` : choice\.name\} description=\{choice\.description\}/)
+    expect(screen).toMatch(/leading=\{<LevelArtPreview art=\{choice\.value\} \/>\} radio selected=\{choice\.value === art\}/)
+    expect(screen).toMatch(/onPress=\{\(\) => \{ try \{ saveSetting\(LEVEL_ART_KEY, choice\.value\) \}/)
+    expect(screen).toMatch(/그림만 바뀌어요\. 운동 7번마다 레벨이 1 오르는 규칙과 레벨 숫자는 그대로예요\./)
+    expect(screen).not.toMatch(/<Button/)
+  })
+  it('LevelArt는 고른 그림 하나를 그린다(그림 파일 없이 View) — 미리보기는 44pt(t.space[11]) 칸에 레벨 7 장면을 숫자 없이', () => {
+    expect(art).toMatch(/art === 'kettlebell' \? <KettlebellArt \{\.\.\.props\} \/> : art === 'barbell' \? <BarbellArt \{\.\.\.props\} \/> : <StackArt \{\.\.\.props\} \/>/)
+    expect(art).toMatch(/width: t\.space\[11\], height: t\.space\[11\]/)
+    expect(art).toMatch(/<LevelArt art=\{art\} level=\{7\} inLevel=\{3\} bare \/>/)
+    expect(art).not.toMatch(/require\(|\.png/)
+  })
+  it('케틀벨: accent 한 색 + 흰 숫자(무게별 색 없음), 1~12단계 높이 53 + 4씩(시안 레벨 1·7·12), 옆 줄은 0.22배 + ×n, 커질 때 바닥에 붙어 커진다', () => {
+    const bell = art.slice(art.indexOf('function Bell('), art.indexOf('const BAR_LENGTH'))
+    expect(bell).toMatch(/borderColor: c\.accent\.fill/)
+    expect(bell).toMatch(/backgroundColor: c\.accent\.fill/)
+    expect(bell).toMatch(/color: c\.onAccent/)
+    expect(bell).not.toMatch(/levelBarbell|medal|streak/)
+    expect(art).toMatch(/const BELL_MIN = 53\b/)
+    expect(art).toMatch(/const BELL_STEP = 4\b/)
+    expect(art).toMatch(/const bellScale = \(size: number\) => \(BELL_MIN \+ BELL_STEP \* \(size - 1\)\) \/ BELL_HEIGHT/)
+    expect(bell).toMatch(/×\{done\}/)
+    expect(bell).toMatch(/outputRange: \[BELL_HEIGHT \* \(1 - from\) \/ 2, BELL_HEIGHT \* \(1 - to\) \/ 2\]/)
+  })
+  it('바벨: 국제 원판 색(levelBarbell, BARBELL_KG 순), 0.88배(132/150, 결정 6), kg 글자 없음, 새 판은 제자리에서 커지고(미끄러짐 없음) 사라지는 판은 흐려진다', () => {
+    const bar = art.slice(art.indexOf('const BAR_LENGTH'), art.indexOf('const ART_SIZE'))
+    expect(bar).toMatch(/backgroundColor: c\.levelBarbell\.plates\[slot\.kind\]/)
+    expect(bar).toMatch(/const BARBELL_SCALE = 132 \/ BAR_LENGTH/)
+    expect(bar).toMatch(/rise && i >= scene\.kept \? \{ opacity: rise, transform: \[\{ scale: rise \}\] \}/)
+    expect(bar).toMatch(/plate\(slot, right, `o\$\{i\}`, \{ opacity: fade \}\)/)
+    expect(bar).not.toMatch(/translateX|kg['`]|>\s*kg|킬로/)
+  })
+})
