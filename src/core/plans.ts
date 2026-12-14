@@ -298,7 +298,6 @@ export function buildPlan(answers: PlanAnswers, names: (id: string) => string = 
   if (choice.note) reasons.push({ kind: 'note', text: choice.note })
   const swaps = new Set<string>()
   let dropped = 0
-  let over = false
   const registry = registries[template.place]
   const cautions = PLAN_CAUTIONS.map((c) => c.id).filter((c) => answers.cautions.includes(c))
 
@@ -332,12 +331,15 @@ export function buildPlan(answers: PlanAnswers, names: (id: string) => string = 
     for (let i = lines.length - 1; i >= 0 && !fits(); i -= 1) {
       if (lines[i].kind !== 'compound' && !lines[i].cardio && lines.filter((l) => !l.cardio).length > 3) { lines.splice(i, 1); dropped += 1 }
     }
-    // 5×5는 이름 그대로 큰 동작 세트를 깎지 않는다(PLAN v2.9 23.2 (나)) — 그래도 넘으면 이유 줄이 말한다
+    // 5×5는 이름 그대로 큰 동작 세트를 깎지 않는다(PLAN v2.9 23.2 (나)) — 그래도 넘으면 이유 줄이 말한다.
+    // 고립 → 코어 → 큰 동작 순으로 한 세트씩, 시간 안에 들거나 줄일 줄(2세트 초과)이 없을 때까지 되풀이한다(#150 리뷰 — 한 바퀴만 돌고 멈추던 것)
     const keepsSets = (line: PlanLine) => template.id === 'strength-5x5' && line.kind === 'compound'
-    for (const kind of ['isolation', 'core', 'compound'] as const) {
-      for (const line of lines) if (!fits() && line.kind === kind && !line.cardio && line.sets > 2 && !keepsSets(line)) line.sets -= 1
+    for (let trimmed = true; trimmed && !fits();) {
+      trimmed = false
+      for (const kind of ['isolation', 'core', 'compound'] as const) {
+        for (const line of lines) if (!fits() && line.kind === kind && !line.cardio && line.sets > 2 && !keepsSets(line)) { line.sets -= 1; trimmed = true }
+      }
     }
-    if (template.id === 'strength-5x5' && !fits()) over = true
     // 부제는 남은 종목에서 — 시간·조심할 곳으로 빠진 부위를 말하지 않게
     const groups = [...new Set(lines.filter((l) => !l.cardio).map((l) => muscleGroup[l.muscle] ?? l.muscle))]
     return { name: day.name, subtitle: groups.join(' · '), lines, minutes: estimateDayMinutes(lines) }
@@ -362,11 +364,14 @@ export function buildPlan(answers: PlanAnswers, names: (id: string) => string = 
   const [bigSets, smallSets] = [most('compound'), most('isolation')]
   const sets = bigSets === smallSets || !smallSets ? `종목당 ${bigSets ?? smallSets}세트` : `큰 동작은 ${bigSets}세트, 작은 동작은 ${smallSets}세트`
   reasons.push({ kind: 'sets', text: answers.level === 'new' ? `처음이라 ${sets}로 시작해요. 무게보다 자세가 먼저예요.` : `${sets}예요.` })
-  if (dropped > 0) reasons.push({ kind: 'time', text: `${answers.minutes}분 안에 끝나게 작은 동작 ${dropped}개를 뺐어요.` })
-  if (over) reasons.push({ kind: 'time', text: `5×5는 세트를 줄이지 않아 ${answers.minutes}분을 조금 넘어요.` })
+  // 시간 줄은 하나 — 결과 "한 번에" 칸(minutes)이 고른 시간을 넘으면 그 값을 말한다(#150 리뷰: "N분 안에 끝나게"가 사실이 아니던 것)
+  const minutes = Math.round(Math.max(...days.map((d) => d.minutes)) / 5) * 5
+  const over = minutes > answers.minutes
+  if (over && template.id === 'strength-5x5') reasons.push({ kind: 'time', text: `5×5는 세트를 줄이지 않아 약 ${minutes}분 걸려요.` })
+  else if (over && dropped > 0) reasons.push({ kind: 'time', text: `${answers.minutes}분에 맞추려 작은 동작 ${dropped}개를 뺐지만 약 ${minutes}분 걸려요.` })
+  else if (dropped > 0) reasons.push({ kind: 'time', text: `${answers.minutes}분 안에 끝나게 작은 동작 ${dropped}개를 뺐어요.` })
   reasons.push(...[...swaps].map((text): PlanReason => ({ kind: 'caution', text })))
 
-  const longest = Math.max(...days.map((d) => d.minutes))
   const goalLabel = PLAN_GOALS.find((g) => g.id === answers.goal)?.detail ?? ''
   return {
     templateId: template.id,
@@ -374,7 +379,7 @@ export function buildPlan(answers: PlanAnswers, names: (id: string) => string = 
     // 경험은 결과 칸 "경험"이 말한다 — 요약은 Day 이름만(#150 줄인 말)
     summary: `${withObjectParticle(dayNamesShort(template.days.map((d) => d.name)))} 돌려 가며 해요`,
     daysPerWeek: choice.daysPerWeek,
-    minutes: Math.round(longest / 5) * 5,
+    minutes,
     level: answers.level,
     reasons,
     days,

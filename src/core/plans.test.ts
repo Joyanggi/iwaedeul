@@ -115,31 +115,44 @@ describe('PF4 시간 어림 — 워밍업 세트 (PLAN v2.9 23.2)', () => {
     expect(plan.days[0].lines.map((l) => `${l.sets}×${l.repMax}/${l.restSec}`)).toEqual(['3×5/180', '3×5/180', '3×5/180', '2×15/60'])
     expect(plan.days[0].minutes).toBe(45)
   })
-  it('5×5 (나): 1년 이상·60분이어도 5×5 큰 동작 세트는 5 그대로, 넘는 시간은 이유 줄로 말한다', () => {
+  it('5×5 (나): 1년 이상·60분이어도 5×5 큰 동작 세트는 5 그대로, 넘는 시간은 이유 줄이 실제 분으로 말한다', () => {
     const plan = buildPlan(answers({ goal: 'strength', level: 'experienced', minutes: 60 }), names, 'strength-5x5')
     const big = plan.days.flatMap((d) => d.lines).filter((l) => l.kind === 'compound' && l.exerciseId !== 'library-barbell-deadlift')
     expect(big.map((l) => l.sets)).toEqual(big.map(() => 5))
     expect(plan.minutes).toBeGreaterThan(60)
-    expect(plan.reasons).toContainEqual({ kind: 'time', text: '5×5는 세트를 줄이지 않아 60분을 조금 넘어요.' })
+    expect(plan.minutes).toBe(65)
+    expect(plan.reasons.filter((r) => r.kind === 'time')).toEqual([{ kind: 'time', text: '5×5는 세트를 줄이지 않아 약 65분 걸려요.' }])
   })
   it('5×5가 아닌 플랜은 시간을 넘지 않으면 "5×5는…" 줄이 없다', () => {
     for (const t of PLAN_TEMPLATES) expect(buildPlan(answers({ level: 'experienced' }), names, t.id).reasons.some((r) => r.text.startsWith('5×5는'))).toBe(false)
   })
-  it('시간 맞추기의 세트 줄이기: 고립·코어 다음 큰 동작을 한 세트씩, 2세트 아래로는 안 줄인다 — 5×5가 아니면 "5×5는…" 줄이 없다', () => {
-    // 변이 테스트가 찾은 구멍(세트 줄이기 루프를 아무 테스트도 보지 않았다)
+  it('세트 줄이기는 시간 안에 들 때까지 되풀이하고, 들면 멈춘다 — 1년 이상·주4·30분(#150 리뷰: 한 바퀴만 돌아 40분이던 것)', () => {
     const plan = buildPlan(answers({ level: 'experienced', daysPerWeek: 4, minutes: 30 }), names)
-    expect(plan.days.map((d) => d.lines.map((l) => l.sets))).toEqual([[3, 3, 3, 3], [3, 4, 2], [3, 3, 3, 3], [3, 3, 3]])
-    expect(plan.days[0].minutes).toBeGreaterThan(30)
-    expect(plan.reasons.some((r) => r.text.startsWith('5×5는'))).toBe(false)
+    // 상체 A·B는 큰 동작 4 → 2세트까지 두 바퀴, 하체 A는 [3, 4, 2]에서 29분이 되어 멈춘다
+    expect(plan.days.map((d) => d.lines.map((l) => l.sets))).toEqual([[2, 2, 2, 2], [3, 4, 2], [2, 2, 2, 2], [2, 3, 3]])
+    expect(plan.days.map((d) => d.minutes)).toEqual([29, 29, 29, 28])
+    expect(plan.reasons.filter((r) => r.kind === 'time')).toEqual([{ kind: 'time', text: '30분 안에 끝나게 작은 동작 12개를 뺐어요.' }])
+  })
+  it('PF4 표 값 잠금: 60분이면 루프 고침 전과 같다 — 8 플랜 × 처음·1년 이상(목록에서 누른 답)', () => {
+    const days = (level: 'new' | 'experienced') => PLAN_TEMPLATES.map((t) => buildPlan(browseAnswers(t, answers({ level })), names, t.id).days.map((d) => d.minutes))
+    expect(days('new')).toEqual([[36, 44], [41, 32, 41, 34], [31, 31, 34], [45, 38], [36, 34], [38, 30], [23, 24], [23, 24, 23]])
+    expect(days('experienced')).toEqual([[56, 56], [56, 51, 56, 56], [51, 51, 56], [64, 54], [56, 56], [57, 50], [40, 43], [40, 43, 40]])
+    const sets = PLAN_TEMPLATES.map((t) => buildPlan(browseAnswers(t, answers({ level: 'experienced' })), names, t.id).days.flatMap((d) => d.lines).reduce((n, l) => n + (l.cardio ? 0 : l.sets), 0))
+    expect(sets).toEqual([38, 79, 57, 29, 40, 39, 37, 55])
   })
   it('시간이 모자라도 세트는 2 아래로 안 줄인다 — 감량·처음·전신 A/B·30분(유산소 20분 때문에 49분이어도 큰 동작은 2세트)', () => {
     const plan = buildPlan(answers({ goal: 'fatloss', minutes: 30 }), names, 'fullbody-ab')
     expect(plan.days[0].minutes).toBe(49)
     expect(plan.days.flatMap((d) => d.lines).filter((l) => !l.cardio).map((l) => l.sets)).toEqual([2, 2, 2, 2, 2, 2, 2, 2])
+    // 못 맞추면 "안에 끝나게"라고 하지 않고 실제 분을 말한다
+    expect(plan.reasons.filter((r) => r.kind === 'time')).toEqual([{ kind: 'time', text: '30분에 맞추려 작은 동작 6개를 뺐지만 약 50분 걸려요.' }])
   })
   it('5×5 (나)는 큰 동작만 지킨다 — 고립(어깨를 조심해 넣은 레터럴 레이즈)은 줄인다', () => {
     const plan = buildPlan(answers({ goal: 'strength', level: 'experienced', minutes: 30, cautions: ['shoulder'] }), names, 'strength-5x5')
     expect(plan.days[1].lines.map((l) => `${l.exerciseId}:${l.sets}`)).toEqual(['library-barbell-squat:5', 'lateral-raise:2', 'library-barbell-deadlift:1'])
+    // 5×5는 시간 줄 하나 — 작은 동작을 뺐어도 "안에 끝나게"라고 하지 않는다
+    expect(plan.reasons.filter((r) => r.kind === 'time')).toEqual([{ kind: 'time', text: `5×5는 세트를 줄이지 않아 약 ${plan.minutes}분 걸려요.` }])
+    expect(plan.minutes).toBeGreaterThan(30)
   })
   it('시간 안이면 시간 줄이 없고, 세트 줄은 처음일 때만 "처음이라…"', () => {
     const first = buildPlan(answers({}), names)
