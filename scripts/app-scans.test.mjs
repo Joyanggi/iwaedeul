@@ -303,6 +303,36 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
     expect(src).toMatch(/fontSize: t\.type\.title1, fontWeight: t\.weight\.bold, fontFamily: t\.font\.rounded/)
     expect(read('src/session/SetInputs.tsx')).toMatch(/onStep=\{step\} unit=\{weight \? 'kg' : '회'\}/)
   })
+  it('Flame: 켜짐 = flame.fill 여러 색, 꺼짐 = flame 외곽선 textDisabled, 튀기는 동작 줄이기면 끈다, 보이스오버에서 빠진다', () => {
+    const src = read('src/ui/Flame.tsx')
+    expect(src).toMatch(/name=\{lit \? 'flame\.fill' : 'flame'\} type=\{lit \? 'multicolor' : 'monochrome'\}/)
+    expect(src).toMatch(/tintColor=\{lit \? t\.colors\.streak\.fill : t\.colors\.textDisabled\} accessible=\{false\}/)
+    expect(src).toMatch(/lit && bounce && !reduced \? \{ effect: \{ type: 'bounce'/)
+  })
+  it('PartIcon: 근육 지도 층(몸·음영·빛)에 부위 층만 부위 fill, 몸은 muscleBase, 크기 40/52, 보이스오버에서 빠진다', () => {
+    const src = read('src/ui/PartIcon.tsx')
+    expect(src).toMatch(/size\?: 40 \| 52/)
+    expect(src).toMatch(/tintColor: t\.colors\.muscleBase/)
+    expect(src).toMatch(/tintColor: role\.fill/)
+    expect(src).toMatch(/<Image source=\{shade\} style=\{layer\} \/>\s+<Image source=\{light\} style=\{layer\} \/>/)
+    expect(src).toMatch(/accessible=\{false\} importantForAccessibility="no-hide-descendants"/)
+  })
+  it('Bubble: 마스코트 + 말풍선 카드, 안에 받아들이기·닫기 버튼이 없다(UI-STANDARD 7-1), onPress면 카드가 버튼', () => {
+    const src = read('src/ui/Bubble.tsx')
+    expect(src).toMatch(/<Mascot size=\{t\.space\[12\]\} \/>/)
+    expect(src).not.toMatch(/<(Icon)?Button\b/)
+    expect(src).toMatch(/onPress\s+\? <Pressable accessibilityRole="button"/)
+  })
+  it('StatTile: 라벨·숫자·변화를 한 덩어리로 읽고 숫자는 둥근 title1', () => {
+    const src = read('src/ui/StatTile.tsx')
+    expect(src).toMatch(/accessible accessibilityLabel=\{\[label, `\$\{value\}\$\{unit \?\? ''\}`, change\?\.label\]/)
+    expect(src).toMatch(/<Text variant="title1" rounded numeric/)
+  })
+  it('HelpSheet: PageSheet 위 제목·공식 칩·문장·닫기(large)', () => {
+    const src = read('src/ui/HelpSheet.tsx')
+    expect(src).toMatch(/<PageSheet compact title=\{title\} close=\{close\} footer=\{<Button size="large" variant="secondary" title="닫기" onPress=\{close\} \/>\}>/)
+    expect(src).toMatch(/<Badge key=\{chip\} label=\{chip\} tone="accent" \/>/)
+  })
   it('부품은 옛 색·반경 이름(textAccent·accentMuted·muted·onMuted·error·inner·element·container·page·caption1·2)을 쓰지 않는다', () => {
     const parts = listFiles('src/ui/').filter((f) => /\.tsx$/.test(f.path))
     const old = /textAccent|accentMuted|\.muted\b|onMuted|colors\.error|radius\.(inner|element|container|page)\b|caption[12]/
