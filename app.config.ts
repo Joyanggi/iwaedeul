@@ -2,7 +2,7 @@ import type { ExpoConfig } from 'expo/config'
 import { AndroidConfig, withStringsXml } from 'expo/config-plugins'
 
 const displayName = '이왜들'
-const launchBackgroundColor = '#2F6FE4' // 아이콘 그라데이션 가운데 색
+const launchBackgroundColor = '#FFF3DC' // 아이콘 그라데이션 위쪽 크림 — 시작 화면 바탕은 단색만 된다(PLAN v2.9 4.1)
 const launchMark = './assets/adaptive-icon.png' // scripts/blender/app_icon.py가 만든다
 const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
 
@@ -20,8 +20,10 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: 'com.joyanggi.iwaedeul',
     // 아이콘을 바꾸면 올린다 — iOS는 빌드 번호가 같으면 알림에 예전 아이콘(수달)을 계속 띄운다
-    buildNumber: '2',
+    buildNumber: '3',
     supportsTablet: false,
+    // 라이트·다크(배경 없음)·틴트(흑백 판) — 모두 scripts/blender/app_icon.py가 만든다
+    icon: { light: './assets/icon.png', dark: './assets/icon-dark.png', tinted: './assets/icon-tinted.png' },
     entitlements: { 'com.apple.developer.healthkit': true },
     infoPlist: {
       CFBundleDisplayName: displayName,
@@ -33,7 +35,7 @@ const config: ExpoConfig = {
   android: {
     package: 'com.joyanggi.iwaedeul',
     adaptiveIcon: {
-      backgroundColor: launchBackgroundColor,
+      backgroundImage: './assets/adaptive-icon-background.png', // 아이콘과 같은 그라데이션(색 하나로는 안 된다)
       foregroundImage: launchMark,
       monochromeImage: './assets/splash-icon.png',
     },
