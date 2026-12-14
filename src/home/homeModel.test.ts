@@ -19,7 +19,7 @@ import { suggestNextDay } from '../core/suggestNextDay'
 import { ROUTINE, DIET_PLANS, completedSession, maturedHistory } from '../core/testFixtures'
 import type { DietDay, Session, SettingRow } from '../core/types'
 import { buildScaleMap } from '../core/weightScale'
-import { homeModel, type HomeModel } from './homeModel'
+import { homeModel, setCountText, type HomeModel } from './homeModel'
 
 const TODAY = '2026-11-27' // 금요일
 const NOW = new Date('2026-11-27T09:00:00.000Z')
@@ -430,12 +430,20 @@ describe('DS3 말풍선(B1) — bannerQueue 판정을 말풍선과 백업 카드
     expect(m.bubbles).toEqual([{ kind: 'progression', title: '증량 제안', more: 0, lines: [
       { text: '인클라인 프레스 40 → 42.5kg', down: false }, { text: '체스트프레스 40 → 42.5kg', down: false }, { text: '숄더프레스 40 → 42.5kg', down: false },
     ] }])
+    expect(m.backup).toBeNull() // 큐에 증량만 있으면 백업 카드는 없다
   })
   it('감량이 하나라도 있으면 제목 "증량·감량 제안", 감량 줄은 down', () => {
     const m = model(tables({ sessions: mature({ dayId: 'd1', date: '2026-11-25', weight: 40, repsOverride: 5 }) }))
     const bubble = m.bubbles[0]
     expect(bubble.kind === 'progression' && bubble.title).toBe('증량·감량 제안')
     expect(bubble.kind === 'progression' && bubble.lines[0]).toEqual({ text: '인클라인 프레스 40 → 35kg', down: true })
+  })
+  it('증량과 감량이 섞이면 제목 "증량·감량 제안", 줄마다 제 표시', () => {
+    const up = completedSession({ dayId: 'd1', date: '2026-11-25', fullReps: true, weight: 40 })
+    const low = completedSession({ dayId: 'd1', date: '2026-11-25', weight: 40, repsOverride: 5 })
+    const mixed = { ...up, entries: up.entries.map((entry, i) => (i === 0 ? entry : low.entries[i])) }
+    const bubble = model(tables({ sessions: maturedHistory(mixed) })).bubbles[0]
+    expect(bubble.kind === 'progression' && [bubble.title, bubble.lines.map((line) => line.down)]).toEqual(['증량·감량 제안', [false, true, true]])
   })
   it('설정 "증량·감량 제안"을 끄면 증량 말풍선이 없다', () => {
     const sessions = mature({ dayId: 'd1', date: '2026-11-25', fullReps: true, weight: 40 })
@@ -466,6 +474,7 @@ describe('DS3 회복 타일 문장 (⓪d 세 단계 — %·남은 시간 없음)
     expect(m.recoveryTile.text).toBe('측면어깨는 방금 운동했어요 외 4곳')
   })
   it('비었고 운동 기록이 있으면 "모든 부위가 회복됐어요", 기록이 없으면 "운동을 마치면 회복이 여기에 보여요"', () => {
+    expect(tile([ended(70)])).toEqual({ text: '모든 부위가 회복됐어요' }) // 72시간 안이어도 다 회복된 부위는 빠진다
     expect(tile([completedSession({ dayId: 'd1', date: '2026-11-01' })])).toEqual({ text: '모든 부위가 회복됐어요' })
     expect(tile([])).toEqual({ text: '운동을 마치면 회복이 여기에 보여요' })
   })
@@ -473,5 +482,21 @@ describe('DS3 회복 타일 문장 (⓪d 세 단계 — %·남은 시간 없음)
     for (const sessions of [[ended(1)], [ended(24)], [ended(1, ['incline-chest-press'])], [], [completedSession({ dayId: 'd1', date: '2026-11-01' })]]) {
       expect(tile(sessions).text).not.toMatch(/%|시간/)
     }
+  })
+})
+
+describe('DS3 볼륨 목록 세트 수 — 보조 부위 0.5세트(⓪d)는 소수 한 자리 그대로', () => {
+  it('정수면 정수, 아니면 소수 한 자리("4.5/10세트") — 반올림하지 않는다', () => {
+    expect([setCountText(4), setCountText(4.5), setCountText(0.5), setCountText(10), setCountText(0)]).toEqual(['4', '4.5', '0.5', '10', '0'])
+  })
+  it('0.5 단위 값은 글자를 다시 숫자로 읽으면 같은 값이다', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 400 }), (halves) => {
+      expect(Number(setCountText(halves / 2))).toBe(halves / 2)
+    }))
+  })
+  it('보조 부위가 든 주의 볼륨 값이 실제로 소수로 나온다 — 랫풀다운 4 + 컬 3세트 × 보조 0.5 = 광배 5.5', () => {
+    const routine = { ...ROUTINE, days: ROUTINE.days.map((d) => ({ ...d, exercises: d.exercises.map((e) => e.exerciseId === 'curl' ? { ...e, secondaryMuscles: ['광배'] } : e) })) }
+    const bars = model(tables({ routines: [routine], sessions: [done('d2', '2026-11-25', { onlyExercises: ['lat-pulldown', 'curl'] })] })).volume.bars
+    expect(setCountText(bars.find((b) => b.muscle === '광배')!.performed)).toBe('5.5')
   })
 })

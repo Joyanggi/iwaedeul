@@ -15,6 +15,9 @@ describe('dayPlanParts — hero 부위 칩 (PLAN v2.9 DS3)', () => {
     expect(dayPlanParts(day('d1'))).toEqual(['chest', 'shoulders', 'arms'])
     expect(dayPlanParts(day('d3'))).toEqual(['legs', 'core'])
   })
+  it('세트 수가 부위 색 순서보다 먼저다 — 팔 5세트·가슴 2세트 → 팔·가슴', () => {
+    expect(dayPlanParts({ ...day('d1'), exercises: [ex('가슴', 2), ex('팔', 2), ex('팔', 3)] })).toEqual(['arms', 'chest'])
+  })
   it('보조 부위는 세지 않는다 — 랫풀다운 4세트에 이두·후면어깨 보조를 붙여도 등 하나', () => {
     expect(dayPlanParts({ ...day('d2'), exercises: [ex('광배', 4, { secondaryMuscles: ['이두', '후면어깨'] })] })).toEqual(['back'])
   })
