@@ -1,7 +1,14 @@
 import type { SessionEntry, SetRecord } from './types'
 
+/**
+ * 아직 할 종목인가. 본세트를 다 끝냈으면 남은 워밍업은 붙잡지 않는다 — 진행 막대 칸·종목 목록 시트 "끝"과 같은 규칙(PLAN v2.9 DS4).
+ * 워밍업뿐인 종목은 워밍업을 다 끝내야 끝이다.
+ */
 export function isPendingExercise(entry: SessionEntry) {
-  return !entry.skipped && (entry.cardio ? !entry.cardio.done : entry.sets.some((set) => !set.done))
+  if (entry.skipped) return false
+  if (entry.cardio) return !entry.cardio.done
+  const work = entry.sets.filter((set) => !set.warmup)
+  return (work.length > 0 ? work : entry.sets).some((set) => !set.done)
 }
 
 /** After a manual jump, finish the rest of the list before returning to earlier equipment. */

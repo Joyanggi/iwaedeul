@@ -1,42 +1,38 @@
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { strengthRecordKeys, strengthTrend, weeklyWorkload } from '../../core/analysis'
-import { findDayForRecord } from '../../core/derive'
-import { todayLocal } from '../../core/dates'
+import { strengthTrend, weeklyWorkload } from '../../core/analysis'
+import { volumeAnalogy } from '../../core/consistency'
+import { findDayForRecord, weeklyVolume } from '../../core/derive'
+import { calendarDayLabel, todayLocal } from '../../core/dates'
 import { exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
 import { parseRecordKey } from '../../core/types'
-import { BarChart, TrendChart } from '../../records/Charts'
+import { formatWeight, isInverseKey } from '../../core/weightScale'
+import { PART_LABEL } from '../../home/bodyRegions'
 import { Achievements } from '../../records/Achievements'
+import { DAY_PAGE, analysisExercises, exerciseDays, partBalance, trendTitle, weekChange } from '../../records/analysisModel'
 import { BodyWeight } from '../../records/BodyWeight'
+import { TrendChart, WeekBars } from '../../records/Charts'
+import { ExerciseDays } from '../../records/ExerciseDays'
 import { Footprint } from '../../records/Footprint'
-import { isInverseKey } from '../../core/weightScale'
 import { useRecords } from '../../state/store'
-import { ListRow, PageSheet, Screen, Section, Segmented, Text, TextField, useTheme } from '../../ui'
+import { Badge, Button, HelpSheet, IconButton, ListRow, PageSheet, Screen, Section, Segmented, StatTile, Text, TextField, useTheme } from '../../ui'
 import { Panel } from '../../ui/Panel'
 
-const WEEK_METRICS = [
-  { label: '운동 횟수', key: 'count', unit: '회' },
-  { label: '끝낸 세트', key: 'sets', unit: '세트' },
-  { label: '들어 올린 무게', key: 'volume', unit: 'kg' },
-] as const
-
-const METRICS = [
-  { label: '가장 잘한 세트', key: 'topLoad', unit: 'kg·회' },
-  { label: '들어 올린 무게', key: 'volume', unit: 'kg' },
-  { label: '최대 무게(추정)', key: 'e1rm', unit: 'kg' }, // 세 칸 Segmented라 짧은 꼴(UI-STANDARD 7절 용어집)
-] as const
+const PERIODS = [4, 8, 12]
 
 export default function AnalysisScreen() {
   const { tables, failed } = useRecords()
   const t = useTheme()
+  const router = useRouter()
   const [view, setView] = useState(0)
   const [choosing, setChoosing] = useState<'routine' | 'exercise' | null>(null)
+  const [help, setHelp] = useState<'week' | 'trend' | null>(null)
   const [exerciseQuery, setExerciseQuery] = useState('')
   const [pickedRoutine, setPickedRoutine] = useState<string | null>(null)
   const [pickedKey, setPickedKey] = useState<string | null>(null)
-  const [metricIndex, setMetricIndex] = useState(0)
   const [period, setPeriod] = useState(1)
-  const [weekMetricIndex, setWeekMetricIndex] = useState(0)
+  const [dayPages, setDayPages] = useState(1)
   const routine = tables && pickActiveRoutine(tables.routines, pickedRoutine ?? settingValue<string | null>(tables.settings, 'activeRoutineId', null))
   const views = <Segmented label="분석 보기" values={['한 주 요약', '운동별', '몸무게', '메달']} selectedIndex={view} onChange={setView} />
   // 몸무게·메달은 지금 루틴과 상관없다 — 루틴이 없어도 볼 수 있게 먼저 그린다
@@ -48,75 +44,122 @@ export default function AnalysisScreen() {
   </Screen>
   const today = todayLocal()
   const catalog = new Map(tables.exercises.map((exercise) => [exercise.id, exercise]))
+  const isInverse = (key: string) => isInverseKey(catalog, key)
   const sessions = tables.sessions.filter((s) => s.routineId === routine.id)
-  // B그룹 추이는 옛 운동 단계 2부터 보였다 — 단계를 v2.9 ⓪c에서 지워(사람 결정 2026-12-11) 늘 보인다
-  const keys = strengthRecordKeys(sessions, routine, { includeB: true, isInverse: (key) => isInverseKey(catalog, key) })
-  const recordKey = keys.find((k) => k.recordKey === pickedKey)?.recordKey ?? keys[0]?.recordKey
-  const points = recordKey ? strengthTrend(sessions, recordKey) : []
-  const metric = METRICS[metricIndex]
-  const weeks = [4, 8, 12]
-  const weekMetric = WEEK_METRICS[weekMetricIndex]
-  const weekly = weeklyWorkload(sessions, today, weeks[period], routine.rules.deloadMinSessionsPerWeek, (key) => isInverseKey(catalog, key))
-  const workoutsInPeriod = weekly.reduce((count, row) => count + row.count, 0)
   const label = (key: string) => {
     const { exerciseId, dayId } = parseRecordKey(key)
     return `${exerciseLabel(catalog, exerciseId)} · ${findDayForRecord(routine, dayId)?.name ?? dayId}`
   }
+  const exercises = analysisExercises(sessions, routine, isInverse)
+  const picked = exercises.find((item) => item.recordKey === pickedKey) ?? exercises.find((item) => item.chart) ?? exercises[0]
+  const pick = (key: string | null) => { setPickedKey(key); setDayPages(1) }
 
-  const matchingKeys = choosing === 'exercise'
-    ? keys.filter((item) => label(item.recordKey).toLowerCase().includes(exerciseQuery.trim().toLowerCase()))
-    : keys
+  const routineRow = <Section>
+    <ListRow title="볼 루틴" icon="routine" description={routine.name} divider={false} onPress={() => setChoosing('routine')} />
+  </Section>
 
-  return <Screen title="분석">
-    {views}
-    <Section>
-      <ListRow title="볼 루틴" icon="routine" description={routine.name} divider={false} onPress={() => setChoosing('routine')} />
-    </Section>
-    {view === 0 && <Section><Panel><Footprint sessions={tables.sessions} today={today} /></Panel></Section>}
-    {view === 0 ? <Section>
-      <Panel>
+  let body
+  if (view === 0) {
+    const target = routine.rules.deloadMinSessionsPerWeek
+    const weekly = weeklyWorkload(sessions, today, PERIODS[period], target, isInverse)
+    const [before, now] = weekly.slice(-2)
+    const volume = Math.round(now.volume)
+    const countChange = weekChange(now.count, before.count, (diff) => `지난주보다 ${diff}번 더`)
+    const analogy = volumeAnalogy(volume)
+    const parts = partBalance(weeklyVolume(sessions, routine, today).sets)
+    body = <>
+      <Section><Panel>
         <View style={{ gap: t.space[1] }}>
-          <Text variant="title3" strong accessibilityRole="header">최근 {weeks[period]}주 운동</Text>
-          <Text variant="footnote" tone="secondary" numeric>운동 {workoutsInPeriod}회</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text variant="subhead" strong tone="secondary">이번 주</Text>
+            <IconButton title="들어 올린 무게가 뭔가요?" icon="info" onPress={() => setHelp('week')} />
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[2] }}>
+            <Text variant="title2" accessibilityRole="header" accessibilityLabel={`이번 주 ${now.count}번 운동했어요`}>{now.count}번 운동했어요</Text>
+            {countChange && <Badge {...countChange} />}
+          </View>
+          <Text variant="footnote" tone="secondary">{PERIODS[period]}주 동안 목표(주 {target}번)를 {weekly.filter((row) => row.met).length}번 채웠어요</Text>
         </View>
-        <Segmented label="주간 운동 기간" values={weeks.map((count) => `최근 ${count}주`)} selectedIndex={period} onChange={setPeriod} />
-        <Segmented label="주간 지표" values={WEEK_METRICS.map(({ label }) => label)} selectedIndex={weekMetricIndex} onChange={setWeekMetricIndex} />
-        <BarChart key={`${routine.id}/${period}`} rows={weekly.map((row) => ({
-          label: row.label, value: row[weekMetric.key],
-          detail: WEEK_METRICS.filter(({ key }) => key !== weekMetric.key)
-            .map(({ key, unit }) => `${Math.round(row[key]).toLocaleString()}${unit}`).join(' · '),
-        }))} unit={weekMetric.unit} target={weekMetric.key === 'count' ? routine.rules.deloadMinSessionsPerWeek : undefined} />
-      </Panel>
-    </Section> : <>
-    <Section><Panel>
-      {recordKey ? <>
-        <ListRow title="볼 운동" description={label(recordKey)} divider={false} onPress={() => {
+        <WeekBars key={`${routine.id}/${period}`} rows={weekly.map((row) => ({ label: row.label, value: row.count }))} unit="번" target={target} />
+        <View style={{ flexDirection: 'row', gap: t.space[2] }}>
+          {PERIODS.map((count, index) => <Button key={count} size="small" title={`${count}주`} accessibilityLabel={`최근 ${count}주`}
+            variant={index === period ? 'primary' : 'secondary'} selected={index === period} onPress={() => setPeriod(index)} />)}
+        </View>
+      </Panel></Section>
+      <View style={{ gap: t.space[2] }}>
+        <View style={{ flexDirection: 'row', gap: t.space.gap }}>
+          <StatTile label="끝낸 세트" value={now.sets.toLocaleString()} change={weekChange(now.sets, before.sets, (diff) => `${diff}세트`)} />
+          <StatTile label="들어 올린 무게" value={volume.toLocaleString()} unit="kg" change={weekChange(volume, Math.round(before.volume), (diff) => `${diff}kg`)} />
+        </View>
+        {analogy && <Text variant="footnote" tone="secondary" style={{ paddingHorizontal: t.space[1] }}>{analogy}</Text>}
+      </View>
+      {parts.length > 0 && <Section><Panel>
+        <Text variant="title3" accessibilityRole="header">{PART_LABEL[parts[0].part]} 운동을 가장 많이 했어요</Text>
+        <View accessible accessibilityRole="image" accessibilityLabel={parts.map(({ part, percent }) => `${PART_LABEL[part]} ${percent}%`).join(', ')}
+          style={{ flexDirection: 'row', gap: t.space[0.5], height: t.space[3], borderRadius: t.radius.pill, overflow: 'hidden' }}>
+          {parts.map(({ part, percent }) => <View key={part} style={{ flex: percent, backgroundColor: t.colors.part[part].fill }} />)}
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1.5] }}>
+          {parts.map(({ part, percent }) => <Badge key={part} dot tone={{ part }} label={`${PART_LABEL[part]} ${percent}%`} />)}
+        </View>
+      </Panel></Section>}
+      <Section><Panel><Footprint sessions={tables.sessions} today={today} /></Panel></Section>
+    </>
+  } else if (!picked) {
+    body = <Section><Panel><Text tone="secondary">운동 세트를 완료하면 이곳에서 종목별 변화를 볼 수 있어요.</Text></Panel></Section>
+  } else {
+    const points = picked.chart ? strengthTrend(sessions, picked.recordKey).slice(-12) : []
+    const days = exerciseDays(sessions, picked.recordKey, { inverse: isInverse(picked.recordKey), limit: DAY_PAGE * dayPages })
+    const latest = points[points.length - 1]
+    body = <>
+      <Section>
+        <ListRow title="볼 운동" description={label(picked.recordKey)} divider={false} onPress={() => {
           setExerciseQuery('')
           setChoosing('exercise')
         }} />
-        <Segmented label="분석 지표" values={METRICS.map((m) => m.label)} selectedIndex={metricIndex} onChange={setMetricIndex} />
-        {metric.key === 'volume'
-          ? <BarChart key={recordKey} rows={points.slice(-12).map((point) => ({
-            label: point.date.slice(5).replace('-', '/'), value: point.volume, detail: `${point.topWeight}kg × ${point.maxReps}회`,
-          }))} unit={metric.unit} />
-          : <TrendChart key={recordKey} points={points.map((point) => ({
-            date: point.date, value: point[metric.key], detail: `${point.topWeight}kg × ${point.maxReps}회`,
-          }))} unit={metric.unit} />}
-      </> : <Text tone="secondary">운동 세트를 완료하면 이곳에서 종목별 변화를 볼 수 있어요.</Text>}
-    </Panel></Section>
-    </>}
+      </Section>
+      {latest && <Section><Panel>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+          <Text variant="title3" accessibilityRole="header" style={{ flex: 1 }}>{trendTitle(exerciseLabel(catalog, parseRecordKey(picked.recordKey).exerciseId), points)}</Text>
+          <IconButton title="가장 잘한 세트가 뭔가요?" icon="info" onPress={() => setHelp('trend')} />
+        </View>
+        <TrendChart key={picked.recordKey} points={points.map((point) => ({
+          date: point.date, value: point.topWeight, detail: `${formatWeight(point.topWeight)}kg × ${point.maxReps}회`,
+        }))} unit="kg" />
+      </Panel></Section>}
+      <Section title="날짜별 기록">
+        <ExerciseDays rows={days.rows} more={days.more} showMore={() => setDayPages(dayPages + 1)}
+          open={(id) => router.push({ pathname: '/workout', params: { id } })} />
+      </Section>
+      {help === 'trend' && latest && <HelpSheet title="가장 잘한 세트가 뭔가요?" close={() => setHelp(null)}
+        chips={['들어 올린 무게 = 세트 × 횟수 × 무게', '최대 무게(추정)']}
+        lines={['그날 세트 가운데 최대 무게(추정)가 가장 큰 세트예요. 12회를 넘는 세트는 빼고, 1회 세트는 든 무게 그대로 봐요.',
+          `${calendarDayLabel(latest.date)}엔 모두 ${Math.round(latest.volume).toLocaleString()}kg을 들어 올렸고, 최대 무게(추정)는 ${formatWeight(latest.e1rm)}kg이에요.`]} />}
+    </>
+  }
+
+  const matching = choosing === 'exercise'
+    ? exercises.filter((item) => label(item.recordKey).toLowerCase().includes(exerciseQuery.trim().toLowerCase()))
+    : exercises
+
+  return <Screen title="분석">
+    {views}
+    {routineRow}
+    {body}
+    {help === 'week' && <HelpSheet title="들어 올린 무게가 뭔가요?" close={() => setHelp(null)} chips={['세트 × 횟수 × 무게']}
+      lines={['끝낸 세트마다 무게와 횟수를 곱해 모두 더한 값이에요. 워밍업 세트는 넣지 않아요.', '줄어드는 주도 있어요. 쉬어 가는 주예요.']} />}
     {choosing && <PageSheet title={choosing === 'routine' ? '루틴 선택' : '운동 종목 선택'} close={() => setChoosing(null)}>
       {choosing === 'exercise' && <TextField accessibilityLabel="볼 운동 검색" placeholder="운동 이름 검색"
         value={exerciseQuery} onChangeText={setExerciseQuery} autoCorrect={false} clearButtonMode="while-editing" />}
       <Section>
         {choosing === 'routine' ? tables.routines.map((item, index) => <ListRow key={item.id} title={item.name}
           radio selected={item.id === routine.id} divider={index < tables.routines.length - 1} onPress={() => {
-            if (item.id !== routine.id) { setPickedRoutine(item.id); setPickedKey(null) }
+            if (item.id !== routine.id) { setPickedRoutine(item.id); pick(null) }
             setChoosing(null)
-          }} />) : matchingKeys.map((item, index) => <ListRow key={item.recordKey} title={label(item.recordKey)}
-          radio selected={item.recordKey === recordKey} divider={index < matchingKeys.length - 1}
-          onPress={() => { setPickedKey(item.recordKey); setChoosing(null) }} />)}
-        {choosing === 'exercise' && matchingKeys.length === 0 && <Panel><Text tone="secondary">일치하는 종목이 없어요.</Text></Panel>}
+          }} />) : matching.map((item, index) => <ListRow key={item.recordKey} title={label(item.recordKey)}
+          radio selected={item.recordKey === picked?.recordKey} divider={index < matching.length - 1}
+          onPress={() => { pick(item.recordKey); setChoosing(null) }} />)}
+        {choosing === 'exercise' && matching.length === 0 && <Panel><Text tone="secondary">일치하는 종목이 없어요.</Text></Panel>}
       </Section>
     </PageSheet>}
   </Screen>
