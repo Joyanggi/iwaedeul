@@ -73,11 +73,12 @@ function RestDock({ rest }: { rest: RestState }) {
   const progress = rest.progress ? `, 남은 세트 ${rest.progress.remaining}/${rest.progress.total}` : ''
   return <SafeAreaView edges={['bottom', 'left', 'right']} style={{ paddingHorizontal: t.space.screen, paddingVertical: t.space[2], gap: t.space[1] }}>
     <SurfaceContext.Provider value="hero">
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[2], padding: t.space[2], paddingLeft: t.space[4],
+      {/* 한 줄 알약(시안): 시간 묶음은 제 폭(flexGrow, 기준 폭 = 내용)이라 글자가 아주 클 때만 꺾인다. 375pt 기본 글자에서 고리·시간 + 버튼 셋이 한 줄(⑤c 결정 13) */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[1.5], padding: t.space[2], paddingLeft: t.space[3],
         borderRadius: t.radius.pill, backgroundColor: t.colors.inverse, boxShadow: t.colors.shadow.float }}>
         {remaining > 0 ? <>
           <Pressable accessibilityRole="button" accessibilityLabel={`쉬는 중, ${mmss(remaining)} 남음, ${rest.label}${progress}, 휴식 시간 바꾸기`} onPress={() => setPicking(true)}
-            style={({ pressed }) => ({ flex: 1, minWidth: 118, flexDirection: 'row', alignItems: 'center', gap: t.space[3], opacity: pressed ? 0.6 : 1 })}>
+            style={({ pressed }) => ({ flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: t.space[2], opacity: pressed ? 0.6 : 1 })}>
             {/* 시안: 44 청록 고리 + 반투명 흰 바탕 + 가운데 흰 시계 */}
             <ProgressRing rest value={restRingValue(remaining, rest.seconds)}><Icon name="timer" size={t.type.subhead} /></ProgressRing>
             <View>
@@ -85,10 +86,10 @@ function RestDock({ rest }: { rest: RestState }) {
               <Text variant="title2" numeric>{mmss(remaining)}</Text>
             </View>
           </Pressable>
-          <Button size="small" variant="secondary" title="−10초" accessibilityLabel="휴식 10초 줄이기" onPress={() => adjust(-10)} />
-          <Button size="small" variant="secondary" title="+10초" accessibilityLabel="휴식 10초 늘리기" onPress={() => adjust(10)} />
+          <Button size="small" tight variant="secondary" title="−10초" accessibilityLabel="휴식 10초 줄이기" onPress={() => adjust(-10)} />
+          <Button size="small" tight variant="secondary" title="+10초" accessibilityLabel="휴식 10초 늘리기" onPress={() => adjust(10)} />
         </> : <View accessible accessibilityLabel={`쉬는 시간이 끝났어요, ${mmss(over)} 더 쉬는 중`}
-          style={{ flex: 1, minWidth: 118, flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
+          style={{ flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
           <View style={{ width: t.size.restRing.size, height: t.size.restRing.size, borderRadius: t.radius.pill, backgroundColor: t.colors.warning.fill, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="timer" size={t.type.subhead} color={t.colors.inverse} />
           </View>
@@ -97,7 +98,7 @@ function RestDock({ rest }: { rest: RestState }) {
             <Text variant="title2" numeric>+{mmss(over)} <Text variant="footnote">더 쉬는 중</Text></Text>
           </View>
         </View>}
-        <Button size="small" title="그만 쉬기" onPress={() => stopRest(rest.sessionId, rest.id)} />
+        <Button size="small" tight title="그만 쉬기" onPress={() => stopRest(rest.sessionId, rest.id)} />
       </View>
     </SurfaceContext.Provider>
     {rest.alerts === 'off' && <Text variant="caption" tone="secondary">휴식 종료 알림 꺼짐</Text>}

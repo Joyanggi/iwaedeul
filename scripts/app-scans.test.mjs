@@ -544,7 +544,7 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     expect(screen).toMatch(/\{remaining > 0 \? <>[\s\S]*title="−10초"[\s\S]*title="\+10초"[\s\S]*<\/> : <View accessible accessibilityLabel=\{`쉬는 시간이 끝났어요, \$\{mmss\(over\)\} 더 쉬는 중`\}/)
     expect(screen).toContain('+{mmss(over)} <Text variant="footnote">더 쉬는 중</Text>')
     expect(screen).toContain('backgroundColor: t.colors.warning.fill')
-    expect(screen).toContain('<Button size="small" title="그만 쉬기" onPress={() => stopRest(rest.sessionId, rest.id)} />')
+    expect(screen).toContain('<Button size="small" tight title="그만 쉬기" onPress={() => stopRest(rest.sessionId, rest.id)} />')
     // 막대는 새 휴식마다 다시 만든다(시계가 새 종료 시각에서 시작) — 다음 세트를 완료하면 초과 표시가 사라진다
     expect(screen).toContain('footer={activeRest ? <RestDock key={activeRest.at} rest={activeRest} /> : null}')
     // 종료 시각에서만 파생한다 — 초과 시간을 따로 저장하지 않는다. 휴식 길이는 고리용으로 RestState.seconds에 같이 적는다
@@ -721,6 +721,13 @@ describe('app-scans: 운동 중 ③ (v2.9 DS4 ⑤c)', () => {
   it('휴식 막대 고리(시안 44 청록 + 반투명 흰 바탕 + 가운데 시계), 끝난 뒤 주황 원도 같은 크기', () => {
     expect(screen).toContain('width: t.size.restRing.size, height: t.size.restRing.size, borderRadius: t.radius.pill, backgroundColor: t.colors.warning.fill')
     expect(read('src/ui/ProgressRing.tsx')).toContain('const fill = rest ? t.colors.restRing.fill : toneRole(t.colors, tone).fill')
+  })
+  it('휴식 막대는 한 줄 알약(build99 430pt에서 그만 쉬기가 꺾임): 시간 묶음은 고정 최소 폭 없이 제 폭(flexGrow), 버튼 셋은 tight(좌우 8)', () => {
+    const dock = screen.slice(screen.indexOf('function RestDock('), screen.indexOf('function WorkoutTitle('))
+    expect(dock).not.toMatch(/minWidth: \d+/)
+    expect(dock.match(/flexGrow: 1, flexDirection: 'row'/g)).toHaveLength(2)
+    expect(dock.match(/<Button size="small" tight /g)).toHaveLength(3)
+    expect(read('src/ui/Button.tsx')).toContain('paddingHorizontal: small ? (tight ? t.space[2] : t.size.smallButtonInset) : t.space[4]')
   })
   it('기록 상세 "다음 운동 참고"(B12): 줄마다 안내 줄과 같은 표시(↑·↓·○)를 앞에, 글은 같은 verdictText', () => {
     const summary = read('src/session/WorkoutSummary.tsx')
