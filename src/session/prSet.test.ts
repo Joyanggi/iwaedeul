@@ -28,7 +28,8 @@ describe('새 기록 칩 자리 — 기록을 깬 세트 (PLAN v2.9 DS4, 시안 
     expect(prSetIndex(now, hit)).toBe(2)
   })
   it('횟수 기록은 그 무게에서 그 횟수를 한 세트', () => {
-    const now = [set(70, 5), set(60, 9), set(60, 9)]
+    // 앞 세트가 같은 횟수라도 무게가 다르면 그 기록이 아니다
+    const now = [set(70, 9), set(60, 9), set(60, 9)]
     const hit = { recordKey: 'bench@d', kind: 'reps' as const, value: 9, previous: 8, atWeight: 60 }
     expect(prSetIndex(now, hit)).toBe(1)
   })
