@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>#156 지난 기록 보기·편집 모드</title>
+<link rel="stylesheet" href="../mock-149-150-152/tokens.css"><link rel="stylesheet" href="../mock-149-150-152/common.css">
+<style>.btn.destructive { background: transparent; color: var(--danger-text); }</style>
+</head>
+<body><div id="app"></div>
+<script src="../mock-149-150-152/common.js"></script>
+<script src="parts.js"></script>
+<script>
+const S = new URLSearchParams(location.search).get('scheme') === 'dark' ? 'dark' : 'light'
+
+// 기록 탭 › 12월 14일 › Day 1 — Push (끝난 운동). 숫자는 이 세트들에서 셈한 값
+const EX = [
+  { name: '벤치 프레스', short: '벤치', part: 'chest', label: '가슴', goal: '목표 <b>6~8</b>회 · 쉬기 <b>2:00</b>', sets: [[60, 8, 1], [60, 8, 1], [62.5, 6, 1]] },
+  { name: '인클라인 덤벨 프레스', short: '인클라인 덤벨', part: 'chest', label: '가슴', goal: '목표 <b>8~12</b>회 · 쉬기 <b>1:30</b>', sets: [[22, 10, 1], [22, 10, 1], [22, 9, 1]] },
+  { name: '사이드 레터럴 레이즈', short: '레터럴', part: 'shoulders', label: '어깨', goal: '목표 <b>10~15</b>회 · 쉬기 <b>1:00</b>', sets: [[8, 12, 1], [8, 12, 1], [8, 10, 1]] },
+]
+const VOLUME = EX.reduce((n, e) => n + e.sets.reduce((m, [w, r]) => m + w * r, 0), 0) // 2245
+const CARDIO = { name: '러닝머신', minutes: 20, km: 2.5, note: '경사 3 · 속도 7.5' }
+const topSet = (sets) => { const b = sets.reduce((x, s) => s[0] * s[1] > x[0] * x[1] ? s : x); return `${fw(b[0])}kg × ${b[1]}회 · ${sets.length}세트` }
+
+const head = (right) => hnav({ title: '운동 기록', right })
+const SHARE = { icon: ic.share(19, 'var(--textPrimary)') }
+const EDIT = { label: '편집' }
+const DONE = { label: '편집 완료', prominent: true }
+
+// 위 요약 카드(지금 그대로: Section tone accent)
+const summary = (extra = '') => `<div class="section"><div class="card" style="background:var(--accent-soft)">${panel(`
+  <span class="footnote acc strong">12월 14일 (일)</span><span class="title1">Day 1 — Push</span>
+  <div class="row g4">${[['끝낸 세트', '9세트'], ['들어 올린 무게', `${VOLUME.toLocaleString()}kg`]].map(([l, v]) => `<div class="f1 col g1"><span class="footnote sec">${l}</span><span class="title2 num">${v}</span></div>`).join('')}</div>
+  <span class="footnote sec">${CARDIO.name} · 강도 ${CARDIO.note} · ${CARDIO.minutes}분 · ${CARDIO.km}km</span>${extra}`)}</div></div>`
+// 아래 묶음(WorkoutSummary + 운동 메모) — 지금과 같다
+const bars = section(panel(`${[['가슴', 6, 6], ['어깨', 4.5, 6], ['팔', 3, 6]].map(([l, v, max]) => `<div class="row g3"><span class="footnote" style="width:36px">${l}</span><div class="f1" style="height:10px;border-radius:99px;background:var(--bgSurface)"><div style="width:${v / max * 100}%;height:100%;border-radius:99px;background:var(--accent-fill)"></div></div><span class="footnote sec num" style="width:44px;text-align:right">${v}세트</span></div>`).join('')}`), { title: '이 운동의 부위별 세트' })
+const lower = `${bars}${section(collHead('수행 순서'))}${section(collHead('다음 운동 참고'))}`
+const memoView = section(panel(`<span class="footnote sec">운동 메모</span><span class="tx">어깨 컨디션 좋았음. 벤치 마지막 세트 6회.</span>`))
+
+// 종목 카드 머리(운동 중 '하나씩 보기' 카드 머리와 같은 것): 부위 그림 + 이름 + 칩, 오른쪽 도구
+const cardHead = (e, tools = '') => `<div class="row g3" style="padding:16px 16px 0">${partIcon(e.part, 52)}<div class="f1 col" style="gap:6px"><span class="title2">${e.name}</span><div class="chips">${badge(e.label)}</div></div>${tools}</div>`
+const moreBtn = `<span class="ibtn flat" style="align-self:flex-start">${ic.more(19, 'var(--textPrimary)')}</span>`
+const viewCard = (e) => `<div class="section"><div class="card">${cardHead(e)}${panel(`<div>${e.sets.map((s, i) => setRow(s, i, { last: i === e.sets.length - 1 })).join('')}</div>`, 'padding-top:8px;gap:4px')}</div></div>`
+const editCard = (e, pinN) => `<div class="section"><div class="card">${cardHead(e, moreBtn)}${panel(`<span class="subhead sec num">${e.goal}</span>
+  ${e.sets.map((s, i) => setEdit(s, i, i === 0 && pinN ? pin(pinN) : '')).join('')}${smallBtns([['세트 추가'], ['워밍업'], ['건너뛰기', true]])}`, 'padding-top:12px')}</div></div>`
+const cardioHead = (right = '') => `<div class="row g2" style="padding:16px 16px 0"><div class="f1 col g1"><span class="title2">${CARDIO.name}</span><div class="chips">${badge('유산소')}${badge(ic.check(13, 'var(--success-text)', 3) + '완료', 'success')}</div></div>${right}</div>`
+const cardioView = `<div class="section"><div class="card">${cardioHead()}${panel(`<span class="num"><span class="title3 rd strong">${CARDIO.minutes}</span><span class="footnote sec"> 분</span><span class="title3">  ·  </span><span class="title3 rd strong">${CARDIO.km}</span><span class="footnote sec"> km</span></span><span class="footnote sec">강도 · ${CARDIO.note}</span>`, 'padding-top:8px;gap:4px')}</div></div>`
+const cardioFields = `<div class="row g3" style="flex-wrap:wrap">${smallNum('시간(분)', CARDIO.minutes)}${smallNum('거리(km) · 선택', CARDIO.km)}</div>${labeled('강도 · 선택', CARDIO.note)}`
+// 유산소 편집: (가) 머리 오른쪽 ✓(세트 줄과 같은 끝낸 표시, 누르면 했음 ↔ 안 함) (나) 표시 없음 (다) 지금 큰 버튼
+const cardioEdit = (kind = 'ga') => `<div class="section"><div class="card">${cardioHead(kind === 'ga' ? `<span class="col" style="align-items:center;gap:2px;align-self:flex-start;padding-top:4px">${doneMark(true)}<span class="caption sec">했어요</span></span>` : '')}${panel(`${cardioFields}
+  ${kind === 'da' ? button('완료 취소', 'large secondary') : ''}`, 'padding-top:12px')}</div></div>`
+const memoEdit = section(panel(labeled('운동 메모', '어깨 컨디션 좋았음. 벤치 마지막 세트 6회.')))
+const dayRow = (p = '') => section(listRow({ title: `기록의 Day 바꾸기 ${p}`, description: '다른 Day 운동을 했다면, 같은 종목 기록을 그 Day 쪽으로 옮겨 다음 무게 제안이 이어져요', value: 'Day 1 — Push', chevron: true, divider: false }))
+const del = button('이 운동 기록 삭제', 'destructive', ic.trash(17, 'var(--danger-text)'))
+
+// ── 지금(src/app/workout.tsx editing = endedAt 있음) ──
+const nowPhone = phone({ scheme: S, h: 'auto', body: head([SHARE]) + `<div class="scr">
+  ${summary()}${lower}${section(collHead('운동 메모'))}
+  <div class="section"><div class="card">${collHead('벤치 · 3/3세트', moreBtn, true)}${panel(`<div class="chips">${badge('가슴')}</div><span class="subhead sec num">${EX[0].goal}</span>
+    ${EX[0].sets.map((s, i) => setEdit(s, i, i === 0 ? pin(1) : '')).join('')}${smallBtns([['세트 추가'], ['워밍업'], ['건너뛰기', true]])}`)}</div></div>
+  ${section(collHead('인클라인 덤벨 · 3/3세트', moreBtn))}${section(collHead('레터럴 · 3/3세트', moreBtn))}
+  <div class="section"><div class="card">${collHead('러닝머신 · 완료', '', true)}${panel(`${cardioFields}<div class="row g2"><div class="f1">${button('완료 취소', 'large secondary')}</div>${pin(2)}</div>${collHead('지난 기록')}`)}</div></div>
+  ${section(panel(`<div class="row g2"><div class="f1">${button('기록의 Day 변경', 'secondary')}</div>${pin(3)}</div>`))}
+  <div class="row g2"><div class="f1">${button('완료')}</div>${pin(4)}</div>${del}</div>` })
+
+// ── 156 A: 카드는 그대로, 세트 줄만 읽기 전용 한 줄 ──
+const aView = phone({ scheme: S, h: 'auto', body: head([SHARE, EDIT]) + `<div class="scr">${summary()}${EX.map(viewCard).join('')}${cardioView}${lower}${memoView}</div>` })
+// ── 156 B: 운동 완료 화면 숫자 카드 + 종목 한 줄 요약(공유 카드 줄) ──
+const bView = phone({ scheme: S, h: 'auto', body: head([SHARE, EDIT]) + `<div class="scr">
+  <div class="col g1"><span class="footnote acc strong">12월 14일 (일)</span><span class="title1">Day 1 — Push</span></div>
+  <div class="card col" style="padding:20px;gap:16px"><div class="col" style="gap:2px"><span class="footnote strong sec">이 운동에서 들어 올린 무게</span>
+    <span class="display num">${VOLUME.toLocaleString()}<span class="title3"> kg</span></span><span class="footnote sec">이 운동으로 그랜드 피아노 5대</span></div>
+    <div class="row g2">${[['시간', '52분'], ['세트', '9'], ['유산소', '20분']].map(([l, v]) => `<div class="f1 col" style="gap:2px;padding:8px 12px;border-radius:var(--r-tile);background:var(--bgSurface)"><span class="caption sec">${l}</span><span class="title3 heavy num">${v}</span></div>`).join('')}</div></div>
+  ${section(`${EX.map((e, i) => `<div style="${i ? 'border-top:.5px solid var(--border)' : ''}">${collHead(`${e.name}<br><span class="footnote sec num" style="font-weight:400">${topSet(e.sets)}</span>`, '', i === 0)}${i === 0 ? `<div style="padding:0 16px 12px">${e.sets.map((s, j) => setRow(s, j, { last: j === 2 })).join('')}</div>` : ''}</div>`).join('')}
+    <div style="border-top:.5px solid var(--border)">${collHead(`${CARDIO.name}<br><span class="footnote sec num" style="font-weight:400">${CARDIO.minutes}분 · ${CARDIO.km}km</span>`)}</div>`, { title: '종목' })}
+  ${lower}${memoView}</div>` })
+
+// ── 편집 모드(A 기준) ──
+const skip = (t) => `<div class="footnote sec" style="border:2px dashed var(--borderEmphasized);opacity:.7;border-radius:16px;padding:14px;text-align:center">${t}</div>`
+const editPhone = () => phone({ scheme: S, h: 'auto', body: head([DONE]) + `<div class="scr">${summary()}${editCard(EX[0], 0)}${skip('… 인클라인 덤벨 프레스 · 사이드 레터럴 레이즈 — 같은 편집 카드 …')}${cardioEdit('ga')}${skip('… 부위별 세트 · 수행 순서 · 다음 운동 참고 — 보기와 같다 …')}${memoEdit}${dayRow()}${del}</div>` })
+
+// 편집 버튼 자리 조각
+const navCrop = (right, cap) => capd(cap, crop(S, `<div style="margin:-20px -20px 0">${head(right)}</div>${summary()}`, 330))
+const bottomCrop = capd('보기 모드 — 맨 아래 고정', `<div class="phone ${S}" style="height:330px;border-radius:28px"><div class="scr" style="padding-top:20px">${viewCard(EX[2])}</div>
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:8px 20px 30px;background:var(--bgBody)">${button('편집', 'large')}</div></div>`)
+
+// 유산소 조각
+const cardioCrop = (kind) => crop(S, cardioEdit(kind), kind === 'da' ? 470 : 400)
+
+// Day 변경
+const dayEditBottom = (withRow) => phone({ scheme: S, body: head([DONE]) + `<div class="scr" style="gap:16px">${cardioEdit('ga')}${memoEdit}${withRow ? dayRow() : ''}${del}</div>` })
+const daySheet = phone({ scheme: S, overlay: pageSheet({ title: '기록의 Day 바꾸기', behind: head([DONE]), body: `
+  <span class="tx sec">Day 1 — Push로 시작했지만 다른 Day 운동을 했다면 바꿔요. 그 Day에 있는 종목은 그 Day 기록으로 옮기고, 없는 종목은 지금 기록에 그대로 둬요.</span>
+  ${section([['Day 1 — Push', '가슴 · 어깨 · 삼두', '지금', true], ['Day 2 — Pull', '등 · 이두'], ['Day 3 — Legs', '하체 · 코어']].map(([t, d, v, sel], i) =>
+    listRow({ title: t, description: d, value: v ? `<span class="acc">${v}</span>` : undefined, radio: true, selected: sel, divider: i < 2 })).join(''), { title: '운동일' })}` }) })
+const dayAlert = phone({ scheme: S, body: head([DONE]) + `<div class="scr">${summary()}${viewCard(EX[0])}</div>`,
+  overlay: alertBox('Day 2 — Pull로 바꿀까요?', 'Day 2 기록으로 옮기는 종목 1개 · 지금 기록에 그대로 두는 종목 3개', [['바꾸기', 'bold'], ['취소']]) })
+
+// 편집 중 나가기
+const leaveE1 = phone({ scheme: S, body: head([DONE]) + `<div class="scr">${summary()}${editCard(EX[0], 0)}</div>`,
+  overlay: `<div style="position:absolute;left:16px;top:122px;z-index:12;display:flex;align-items:center;gap:8px">${pin('‹')}<span style="font:700 15px -apple-system;color:#fff;background:#E5484D;padding:4px 10px;border-radius:10px">누르면 바로 기록 탭 — 이미 저장됨</span></div>` })
+const leaveE2 = phone({ scheme: S, body: head([DONE]) + `<div class="scr">${summary()}${editCard(EX[0], 0)}</div>`,
+  overlay: alertBox('바꾼 내용을 저장할까요?', '저장하지 않으면 편집을 시작하기 전으로 돌아가요.', [['저장', 'bold'], ['버리기', 'red'], ['계속 고치기']]) })
+
+const table = `<table class="t" style="max-width:2000px">
+<tr><th style="width:300px">자리(src/app/workout.tsx)</th><th style="width:520px">지금(끝난 기록 = 운동 중과 같은 코드, <code>editing = Boolean(endedAt)</code>)</th><th style="width:520px">보기 모드</th><th style="width:520px">편집 모드</th></tr>
+<tr><td>머리줄 오른쪽 (:598-611)</td><td>공유 하나</td><td>공유 · <b>편집</b></td><td><b>편집 완료</b>(주 캡슐) — 공유는 숨긴다</td></tr>
+<tr><td>종목 카드 (:565-584)</td><td>접기(<code>Collapsible</code>) — 첫 종목만 펼침</td><td>접기 없이 다 펼침 — 운동 중 카드 머리(부위 그림·이름·칩)</td><td>같은 카드, 같은 자리 — 칸만 열린다</td></tr>
+<tr><td>세트 줄 <code>SetInputs</code> (:536)</td><td><code>mode="edit"</code> — 숫자 칸·±·✓ 다 누를 수 있다</td><td>새 <code>mode="view"</code> — 끝낸 세트 한 줄(<code>row</code>) 모양, ✓는 그림만, 밀어 지우기 없음</td><td><code>mode="edit"</code> 그대로</td></tr>
+<tr><td>목표 줄 · 세트 추가/워밍업/건너뛰기 · ⋯ 종목 시트</td><td>보인다</td><td>숨긴다(계획·도구라 읽을 것이 아니다). 적어 둔 메모 한 줄은 이름 아래 그대로</td><td>보인다</td></tr>
+<tr><td>유산소 카드 (:333-398)</td><td>숫자 칸 + 큰 "완료 / 완료 취소" + 지난 기록</td><td>"20분 · 2.5km" 한 줄 + 강도 한 줄, 완료 칩</td><td>숫자 칸 + 머리 오른쪽 ✓ "했어요"(유산소 (가))</td></tr>
+<tr><td>운동 메모 (:660-664)</td><td>접기 안 입력칸</td><td>적어 둔 글만(없으면 안 보인다)</td><td>입력칸</td></tr>
+<tr><td>기록의 Day 변경 (:720-736)</td><td>늘 보이는 버튼 → 펼친 목록 → 확인 창</td><td>없다</td><td>줄(<code>ListRow</code>) + 설명 → 시트에서 Day 고르기 → 지금 확인 창(Day 변경 D1)</td></tr>
+<tr><td>맨 아래 "완료" (:737)</td><td>뒤로 가기만 한다</td><td colspan="2"><b>없앤다</b>(이슈) — 나가는 길은 머리줄 뒤로</td></tr>
+<tr><td>이 운동 기록 삭제 (:738)</td><td>늘 보인다</td><td>없다</td><td>맨 아래(지금 모양)</td></tr>
+<tr><td>저장 (:264 <code>save</code>)</td><td>입력하는 즉시 <code>changeSession</code></td><td>—</td><td>E1: 지금 그대로 즉시 저장 · E2: 화면 상태에 모았다가 "편집 완료"에 한 번</td></tr>
+</table>`
+
+const row = (items) => `<div class="opts">${items.join('')}</div>`
+document.getElementById('app').innerHTML = pageCss + `
+<h1>#156 지난 기록 — 보기 모드 기본 + 편집 버튼${S === 'dark' ? ' — 다크' : ''}</h1>
+<p class="lead">기록 탭 › 날짜 › 끝난 운동. 430pt 아이폰, 지금 <code>src/ui</code> 부품·토큰·나눔스퀘어라운드 그대로(모양 바꾸기는 #162). 지금 이 화면은 운동 중 화면과 같은 코드(<code>src/app/workout.tsx</code>, 끝난 운동이면 <code>editing</code>)라 처음부터 고칠 수 있게 열린다. 빨간 번호는 이슈가 짚은 곳: ① 숫자 칸이 열려 있다 ② 유산소 "완료 취소" ③ 설명 없는 "기록의 Day 변경" ④ 닫기만 하는 "완료".</p>
+<h2>① 보기 모드 — 고를 것: 156 A · 156 B <span style="font-weight:500;font-size:17px;color:#4A4F5A">(오른쪽 끝은 156 A에서 편집을 누른 뒤)</span></h2>
+${row([
+  opt('지금', '처음부터 편집 상태', '<span class="con">① 숫자 칸·±·✓를 바로 누를 수 있어 보다가 잘못 고친다. ② 운동 중 버튼이 끝난 기록에 남는다. ③ 무슨 기능인지 설명이 없다. ④ 닫기만 한다.</span> 종목은 접혀 있어 하나씩 열어야 읽힌다.', [capd('기록 탭 › 12월 14일', nowPhone)], { w: 300 }),
+  opt('156 A', '카드는 그대로, 세트 줄만 읽기 전용', '<span class="pro">운동 중 "끝낸 세트" 한 줄과 같은 모양(<code>SetInputs</code> 한 줄 모양을 <code>view</code>로 다시 쓴다). 편집을 누르면 같은 카드·같은 자리에서 칸만 열린다 — 무엇이 바뀌었는지 바로 보인다(R11).</span> 종목은 다 펼친다(한 줄이라 짧다). <span class="con">종목이 많으면 길다(세트 한 줄 44).</span>', [capd('보기 모드', aView)], { star: true, w: 300 }),
+  opt('156 B', '운동 완료 화면 카드 + 종목 한 줄 요약', '<span class="pro">운동 완료 화면·공유 카드와 같은 숫자 카드, 종목은 "가장 잘한 세트 · n세트" 한 줄(공유 카드 줄과 같은 셈) — 한눈에 짧다.</span> <span class="con">세트를 보려면 종목마다 펼쳐야 한다. 편집을 누르면 화면 짜임이 통째로 바뀐다(숫자 카드 → 칸 카드). 완료 화면 카드를 떼어 내는 일이 더 든다.</span>', [capd('보기 모드', bView)], { w: 300 }),
+  opt('편집', '편집을 누른 뒤', '같은 카드에서 칸이 열린다. 목표 줄·세트 추가·⋯ 종목 시트가 돌아오고, 유산소는 머리 오른쪽 ✓(유산소 (가)), 맨 아래 "기록의 Day 바꾸기" 줄과 삭제. <b>맨 아래 "완료"는 없다</b> — 나가는 길은 머리줄 뒤로(이슈).', [capd('편집 모드', editPhone())], { w: 300 }),
+])}
+<h2>② "편집 / 편집 완료" 버튼 자리 — 고를 것: 156 ㉠ · ㉡ &nbsp;&nbsp;&nbsp; ③ 유산소 "완료 / 완료 취소" — 고를 것: 156 (가) · (나) · (다)</h2>
+${row([
+  opt('156 ㉠', '머리줄 오른쪽 — 공유 옆 "편집" → 같은 자리 "편집 완료"', '<span class="pro">iOS 기본 앱(사진·연락처)이 "편집"을 두는 자리. #154에서 정한 앱 공통 머리줄(왼쪽 둥근 뒤로 · 가운데 제목) 오른쪽에 붙는다. 운동 중 "마치기"처럼 주 캡슐이라 편집 중임이 눈에 띈다.</span> <span class="con">엄지에서 멀다(위쪽).</span>', [navCrop([SHARE, EDIT], '보기 모드'), navCrop([DONE], '편집 모드')], { star: true }),
+  opt('156 ㉡', '맨 아래 고정 큰 버튼 "편집"', '<span class="pro">엄지가 닿는다.</span> <span class="con">기록을 읽는 화면의 주인공이 "편집"이 된다(큰 버튼 하나 규칙). 화면 아래를 늘 가린다. 편집 중에는 같은 자리가 "편집 완료"로 바뀌어 맨 아래 삭제와 가깝다.</span>', [bottomCrop]),
+  opt('156 (가)', '편집 모드에서만, 세트 줄과 같은 ✓', '<span class="pro">보기 모드에는 없다(완료 칩만). 편집 모드에서 머리 오른쪽 ✓ 하나 — 세트 줄 ✓와 같은 표시라 새 말이 없다. 체크를 깜빡한 유산소도 고칠 수 있다.</span>', [cardioCrop('ga')], { star: true }),
+  opt('156 (나)', '끝난 기록에서 없앤다', '<span class="pro">가장 단순.</span> <span class="con">운동 중에 ✓를 깜빡한 유산소는 "안 함"으로 남아 기록·Apple 건강·주간 유산소에서 영영 빠진다.</span>', [cardioCrop('na')]),
+  opt('156 (다)', '편집 모드에서만, 지금 큰 버튼 그대로', '<span class="con">운동 중과 같은 말 "완료 취소"가 남아 헷갈림이 그대로. 큰 버튼이 종목마다 생긴다(큰 버튼 화면당 하나).</span>', [cardioCrop('da')]),
+])}
+<h2>④ "기록의 Day 변경" — 고를 것: 156 D1 남긴다 · D2 없앤다 &nbsp;&nbsp;&nbsp; ⑤ 편집 중에 나가면 — 고를 것: 156 E1 · E2</h2>
+${row([
+  opt('156 D1', '편집 모드 맨 아래 줄 + 설명 → 시트에서 Day 고르기 → 확인 창', '이름 "기록의 Day 바꾸기", 줄 설명 "다른 Day 운동을 했다면, 같은 종목 기록을 그 Day 쪽으로 옮겨 다음 무게 제안이 이어져요". <span class="pro">지금 코드(<code>planDayChange</code>·<code>applyDayChange</code>)와 확인 창을 그대로 쓴다. 자유 운동(#155) 기록을 루틴 Day로 바꾸는 길도 된다.</span> <span class="con">드물게 쓴다.</span>', [capd('편집 모드 맨 아래', dayEditBottom(true)), capd('줄을 누르면', daySheet), capd('Day를 고르면(지금 확인 창)', dayAlert)], { star: true }),
+  opt('156 D2', '없앤다', '<span class="pro">화면이 짧아진다. 코어 <code>dayChange.ts</code>와 테스트도 지운다(지운 코드가 남지 않게).</span> <span class="con">Day를 잘못 고르고 시작한 기록을 고칠 길이 없어진다 — 그 종목의 다음 미리 채운 무게·증량 제안이 엉뚱한 Day 기록을 따른다. 이미 바꾼 과거 기록은 그대로다. README 핵심 설계 결정("Day를 잘못 골라 기록했을 때 … 언제든 고칠 수 있습니다")을 뒤집는다 — 고르면 그 줄을 지우는 것까지 사람 승인이다.</span>', [capd('편집 모드 맨 아래', dayEditBottom(false))]),
+  opt('156 E1', '지금처럼 즉시 저장 — 묻지 않는다', '고치는 즉시 저장(지금 그대로). "편집 완료"는 보기 모드로 돌아가기만, 뒤로(‹·밀기)는 그냥 나간다. 다시 열면 늘 보기 모드. <span class="pro">잃는 입력이 없다. 저장·동기화 길이 지금과 같다(가장 작은 변경).</span> <span class="con">잘못 고친 값을 되돌리는 "버리기"가 없다 — 보기 모드가 기본이라 잘못 고칠 일 자체가 준다.</span>', [capd('편집 모드에서 ‹', leaveE1)], { star: true }),
+  opt('156 E2', '편집 동안 모았다가 "편집 완료"에 저장 — 나가면 묻는다', '편집 동안 바뀐 기록을 화면 상태에만 두고 "편집 완료"에 한 번 저장. 바뀐 게 있는데 ‹를 누르면 확인 창(저장 / 버리기 / 계속 고치기). 편집 중에는 밀어서 뒤로 가기를 끈다. <span class="pro">되돌리기가 된다.</span> <span class="con">앱이 꺼지면 편집 중 값이 사라진다. 기구 설정(종목 메모)은 다른 표라 즉시 저장으로 남아 규칙이 둘이 된다. 뒤로 가기를 가로채는 코드가 든다.</span>', [capd('바뀐 게 있을 때 ‹', leaveE2)]),
+])}
+${S === 'light' ? `<h2>⑥ 운동 중 화면과 같은 코드 — 어디서 갈라지나</h2>${table}` : ''}
+<div class="verdict"><b>설계자 추천: 보기 156 A · 버튼 자리 ㉠ · 유산소 (가) · Day 변경 D1 · 나가기 E1.</b> 보기와 편집이 같은 카드·같은 자리라 "편집"을 누른 결과가 그 자리에서 보이고, 새로 짓는 것은 세트 줄의 <code>view</code> 모양 하나다. 저장은 지금처럼 즉시라 잃는 입력이 없다(되돌리기가 꼭 필요하면 E2).
+맨 아래 "완료"는 어느 안에서도 없앤다. 끝난 기록은 "하나씩 보기"·휴식·대체·증량 안내가 원래 없다(지금과 같다).</div>
+`
+done()
+</script></body></html>
