@@ -1,4 +1,4 @@
-import { useState, type Ref } from 'react'
+import { useEffect, useRef, useState, type Ref } from 'react'
 import { Pressable, View, type StyleProp, type TextInputInstance, type TextStyle } from 'react-native'
 import { Button } from './Button'
 import { Icon, type IconName } from './Icon'
@@ -54,6 +54,10 @@ export function NumberField({ label, value, onChange, onCommit, whole = false, b
   const t = useTheme()
   const [draft, setDraft] = useState<string | null>(null)
   const [start, setStart] = useState<number | null>(null)
+  // 입력 중에 칸이 사라지면(세트 완료로 현재 세트 줄이 한 줄로 접힘) blur가 오지 않는다 — 그때도 입력을 한 번 마친다
+  const unfinished = useRef<(() => void) | undefined>(undefined)
+  useEffect(() => { unfinished.current = start !== null && start !== value && onCommit ? () => onCommit(start, value) : undefined })
+  useEffect(() => () => unfinished.current?.(), [])
   const field = <TextField ref={inputRef} inputAccessoryViewID={accessoryId} accessibilityLabel={[unit ? `${label}(${unit})` : label, note].filter(Boolean).join(', ')} value={draft ?? (blank ? '' : String(value))} placeholder={blank ? '–' : undefined} keyboardType={whole ? 'number-pad' : 'decimal-pad'} maxLength={whole ? 4 : LIMIT.number}
     autoComplete="off" textContentType="none" selectTextOnFocus maxFontSizeMultiplier={onStep ? 1.4 : undefined}
     onFocus={() => setStart(value)}

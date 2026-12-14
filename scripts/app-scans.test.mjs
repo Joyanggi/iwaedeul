@@ -448,6 +448,12 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     expect(screen).toContain("setMarks((m) => shiftMarks(m, key, 'prepended'))")
     expect(screen).toContain('setMarks((m) => dropMarks(m, replacementKey))')
   })
+  it('입력 중에 세트를 완료해 칸이 사라져도 입력을 마친다(뒤 세트 따라가기) — 그새 세트 수가 바뀌었으면 버린다', () => {
+    const fields = read('src/ui/Fields.tsx')
+    expect(fields).toContain('useEffect(() => { unfinished.current = start !== null && start !== value && onCommit ? () => onCommit(start, value) : undefined })')
+    expect(fields).toContain('useEffect(() => () => unfinished.current?.(), [])')
+    expect(screen).toContain('s.entries.find((item) => item.recordKey === key)?.sets.length === entry.sets.length ? applyEditSet(s, key, i, field, from, to) : s)')
+  })
   it('세트 줄 모양: 운동 중 현재 세트만 숫자 칸, 나머지는 한 줄, 기록 고치기는 모든 줄 숫자 칸(지휘자 결정 ⑤b-2)', () => {
     expect(screen).toContain("mode={editing ? 'edit' : current ? 'current' : 'row'}")
     expect(screen).toContain('const current = i === nextSet')

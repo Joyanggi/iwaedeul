@@ -465,8 +465,10 @@ export default function WorkoutScreen() {
             if (after && !editing) setMarks((m) => markEdited(m, key, entry.sets, after))
           }
           const patch = (p: Partial<SetRecord>) => edit((s) => applyPatchSet(s, key, i, p))
-          // 운동 중 무게·반복수를 고치면 뒤에 남은 같은 값 세트도 따라 바뀐다(기록을 고칠 때는 그 세트만)
-          const follow = editing ? undefined : (field: 'weight' | 'reps', from: number, to: number) => edit((s) => applyEditSet(s, key, i, field, from, to))
+          // 운동 중 무게·반복수를 고치면 뒤에 남은 같은 값 세트도 따라 바뀐다(기록을 고칠 때는 그 세트만).
+          // 입력을 마치는 때가 칸이 사라진 뒤일 수 있다 — 그새 세트 수가 바뀌었으면 번째가 어긋나 다른 세트를 고치므로 버린다
+          const follow = editing ? undefined : (field: 'weight' | 'reps', from: number, to: number) => edit((s) =>
+            s.entries.find((item) => item.recordKey === key)?.sets.length === entry.sets.length ? applyEditSet(s, key, i, field, from, to) : s)
           const current = i === nextSet
           // 원판 조합은 지금 할 세트 안에만 — 세트마다 달면 줄이 너무 길어진다(B8)
           const plates = current && barbell ? plateText(set.weight, readPlateSetup(settingValue(tables?.settings ?? [], PLATE_BAR_KEY, null), settingValue(tables?.settings ?? [], PLATE_KINDS_KEY, null))) : null
