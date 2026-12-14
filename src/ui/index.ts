@@ -28,6 +28,8 @@ export { Text } from './Text'
 export { TextField } from './TextField'
 export { Toast } from './Toast'
 export { useTheme, themeFor } from './theme'
+export { faceFor } from './tones'
+export { useBoldText } from './useBoldText'
 
 export { NumberField, LabeledField, ButtonRow } from './Fields'
 export { Panel } from './Panel'

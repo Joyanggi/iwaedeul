@@ -8,6 +8,7 @@ import WidgetKit
 /// 글자는 앱과 같은 나눔스퀘어라운드(PLAN v2.9 23.3 RF2): 굵은 글(.semibold·.headline 자리)은 B, 나머지는 R.
 /// 크기는 그 글 모양의 기본 크기이고 글자 크기 설정을 따른다. 아이콘(SF Symbols)은 시스템 글꼴 그대로.
 /// 확장은 앱 묶음의 글꼴을 못 써서 plugins/with-rest-widget.cjs가 R·B 두 파일을 이 확장에 넣는다(UIAppFonts).
+/// 볼드체 텍스트가 켜지면 R 자리만 B로 올린다(RegularFace) — EB 파일은 넣지 않아 B 자리는 그대로(#152 지휘자 결정).
 @main
 struct WorkoutRestWidget: Widget {
   // accent.text(밝게 #1F55D6 / 어둡게 #8CB2FF) — 흰 바탕·검은 아일랜드 모두에서 읽히는 파랑
@@ -109,7 +110,7 @@ struct WorkoutRestWidget: Widget {
         .font(.custom("NanumSquareRoundOTFB", size: 17, relativeTo: .headline))
         .lineLimit(1)
       Text(phase(context) == .working ? context.state.detail : "다음 · \(context.state.detail)")
-        .font(.custom("NanumSquareRoundOTFR", size: 12, relativeTo: .caption))
+        .modifier(RegularFace(size: 12, style: .caption))
         .foregroundStyle(.secondary)
         .lineLimit(1)
     }
@@ -142,6 +143,17 @@ struct WorkoutRestWidget: Widget {
         .minimumScaleFactor(0.65)
         .accessibilityLabel("운동 경과 시간")
     }
+  }
+}
+
+/// R 자리 글: 글꼴을 이름으로 고르면 볼드체 텍스트가 저절로 걸리지 않아 legibilityWeight를 직접 본다
+private struct RegularFace: ViewModifier {
+  @Environment(\.legibilityWeight) private var legibility
+  let size: CGFloat
+  let style: Font.TextStyle
+
+  func body(content: Content) -> some View {
+    content.font(.custom(legibility == .bold ? "NanumSquareRoundOTFB" : "NanumSquareRoundOTFR", size: size, relativeTo: style))
   }
 }
 

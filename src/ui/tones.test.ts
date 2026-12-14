@@ -167,6 +167,18 @@ describe('#152 RF2 글꼴 굵기 연결(faceFor·withFace)', () => {
     expect(out).not.toHaveProperty('fontWeight')
     expect(withFace({ fontWeight: weight.normal }, weight.semibold)).toEqual({ fontFamily: 'NanumSquareRoundOTFR' })
   })
+  it('faceFor 볼드체 텍스트: 한 벌씩 올린다 R→B, B→EB, EB→EB(가장 굵은 것은 그대로)', () => {
+    expect(faceFor('400', true)).toBe('NanumSquareRoundOTFB')
+    expect(faceFor('500', true)).toBe('NanumSquareRoundOTFB')
+    expect(faceFor('600', true)).toBe('NanumSquareRoundOTFEB')
+    expect(faceFor('700', true)).toBe('NanumSquareRoundOTFEB')
+    expect(faceFor('800', true)).toBe('NanumSquareRoundOTFEB')
+    expect(faceFor('600', false)).toBe('NanumSquareRoundOTFB')
+  })
+  it('withFace 볼드체 텍스트: style의 fontWeight로 고른 뒤 한 벌 올린다', () => {
+    expect(withFace({ fontWeight: weight.normal }, weight.bold, true)).toEqual({ fontFamily: 'NanumSquareRoundOTFB' })
+    expect(withFace(undefined, weight.semibold, true)).toEqual({ fontFamily: 'NanumSquareRoundOTFEB' })
+  })
   it('withFace: style이 없으면(null·undefined) 기본 굵기', () => {
     expect(withFace(undefined, weight.semibold)).toEqual({ fontFamily: 'NanumSquareRoundOTFB' })
     expect(withFace(null, weight.bold)).toEqual({ fontFamily: 'NanumSquareRoundOTFEB' })

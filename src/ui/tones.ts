@@ -57,15 +57,21 @@ export const textLook = (variant: TextVariant, strong = false): Look =>
 
 type FontWeight = string | number | undefined
 const FACE_WEIGHTS = (Object.keys(font.face) as (keyof typeof font.face)[]).sort((a, b) => Number(b) - Number(a))
-/** 앱 굵기 → 나눔스퀘어라운드 한 벌(PLAN v2.9 23.3 RF2). 표에 없는 굵기(500 등)는 가까운 아래 굵기, 400보다 가벼우면 400 */
-export function faceFor(weight: FontWeight): string {
+/** 가벼운 것부터 R·B·EB — 볼드체 텍스트가 켜지면 여기서 한 칸 오른쪽(마지막은 그대로) */
+const FACES = [...new Set([...FACE_WEIGHTS].reverse().map((w) => font.face[w]))]
+/**
+ * 앱 굵기 → 나눔스퀘어라운드 한 벌(PLAN v2.9 23.3 RF2). 표에 없는 굵기(500 등)는 가까운 아래 굵기, 400보다 가벼우면 400.
+ * bold: iOS 볼드체 텍스트가 켜져 있으면 한 벌 올린다(R→B, B→EB, EB→EB — 시스템 글꼴이 하던 일, #152 지휘자 결정)
+ */
+export function faceFor(weight: FontWeight, bold = false): string {
   const n = weight === 'bold' ? 700 : Number(weight) || 400
-  return font.face[FACE_WEIGHTS.find((w) => Number(w) <= n) ?? '400']
+  const face = font.face[FACE_WEIGHTS.find((w) => Number(w) <= n) ?? '400']
+  return bold ? FACES[Math.min(FACES.indexOf(face) + 1, FACES.length - 1)] ?? face : face
 }
 /** Text의 글꼴: style의 fontWeight가 기본 굵기를 이기고, 결과에는 fontWeight가 없다(iOS가 가짜 굵게를 더하지 않게) */
-export function withFace<S extends { fontWeight?: FontWeight }>(style: S | null | undefined, base: FontWeight): Omit<S, 'fontWeight'> & { fontFamily: string } {
+export function withFace<S extends { fontWeight?: FontWeight }>(style: S | null | undefined, base: FontWeight, bold = false): Omit<S, 'fontWeight'> & { fontFamily: string } {
   const { fontWeight, ...rest } = style ?? ({} as S)
-  return { ...rest, fontFamily: faceFor(fontWeight ?? base) }
+  return { ...rest, fontFamily: faceFor(fontWeight ?? base, bold) }
 }
 
 /** chosen = 고른 기간 칩(검정 면 + 흰 글자, 다크는 흰 면 + 검은 글자 — 분석 시안, #145) */
