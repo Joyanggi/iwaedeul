@@ -189,6 +189,8 @@ describe('⑪b 레벨 그림 옵션 — 설정 행·고르는 화면·그림 (DS
     const bar = art.slice(art.indexOf('const BAR_LENGTH'), art.indexOf('const ART_SIZE'))
     expect(bar).toMatch(/backgroundColor: c\.levelBarbell\.plates\[slot\.kind\]/)
     expect(bar).toMatch(/const BARBELL_SCALE = 132 \/ BAR_LENGTH/)
+    // 봉이 차는 레벨(25kg 8장)은 판을 얇게 줄여 끼울 길이 안에 — 봉 끝을 넘지 않는다
+    expect(bar).toMatch(/const squeeze = Math\.min\(1, \(SLEEVE - SLEEVE_END\) \/ total\)/)
     expect(bar).toMatch(/rise && i >= scene\.kept \? \{ opacity: rise, transform: \[\{ scale: rise \}\] \}/)
     expect(bar).toMatch(/plate\(slot, right, `o\$\{i\}`, \{ opacity: fade \}\)/)
     expect(bar).not.toMatch(/translateX|kg['`]|>\s*kg|킬로/)

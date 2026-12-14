@@ -90,10 +90,11 @@ describe('레벨 그림 옵션 (PLAN v2.9 DS10, 사람 결정 11)', () => {
     expect(kettlebellScene(100)).toMatchObject({ size: 12, done: 8, side: 3 })
     expect(kettlebellScene(40, false)).toMatchObject({ side: 3, oldNumber: null, arriving: false })
   })
-  it('kettlebellScene 오름: 7은 6→7단계로 커지고 숫자는 그대로, 13은 옆 줄에 하나가 옮겨 오고 12가 사라짐, 14는 숫자만, 49(다 키운 4개째)는 옮겨 오지 않고 ×n만', () => {
+  it('kettlebellScene 오름: 7은 6→7단계로 커지고 숫자는 그대로, 13은 옆 줄에 하나가 옮겨 오고 12가 사라짐, 14는 숫자만, 37(3개째)은 옮겨 오고 49(다 키운 4개째)는 옮겨 오지 않고 ×n만', () => {
     expect(kettlebellScene(7, true)).toMatchObject({ fromSize: 6, size: 7, oldNumber: null, arriving: false })
     expect(kettlebellScene(13, true)).toMatchObject({ fromSize: 12, size: 12, oldNumber: 12, arriving: true, side: 1 })
     expect(kettlebellScene(14, true)).toMatchObject({ fromSize: 12, oldNumber: 13, arriving: false })
+    expect(kettlebellScene(37, true)).toMatchObject({ done: 3, side: 3, arriving: true })
     expect(kettlebellScene(49, true)).toMatchObject({ done: 4, side: 3, oldNumber: 48, arriving: false })
   })
   it('barbellScene 오름: 7은 바깥 1.25가 사라지고 2.5가 나타남(6 = 5·1.25), 3은 1.25가 2.5로 바뀜, 5는 2.5·1.25가 사라지고 5가 나타남(합쳐짐), 162는 봉이 차서 그대로, 정지 장면은 전부 그대로', () => {
