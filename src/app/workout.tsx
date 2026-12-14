@@ -446,6 +446,7 @@ export default function WorkoutScreen() {
             <SetInputs set={set} label={`${set.warmup ? '워밍업' : '세트'} ${ordinal}`} scale={scale} patch={patch} follow={follow}
               previous={editing || set.warmup ? undefined : prefill?.lastSets[ordinal - 1]}
               toggle={() => replaceSet(entry, i)} active={i === nextSet} rir={line?.targetRir !== undefined && line.group !== 'core'}
+              keyboard={i === nextSet ? { rest: activeRest } : undefined}
               remove={entry.sets.length <= 1 ? undefined : () => {
                 const removeSet = () => { stopRest(workout.id); save((s) => applyRemoveSet(s, key, i)) }
                 // 완료한 세트는 기록이라 한 번 더 묻고, 아직 안 한 세트는 바로 지운다

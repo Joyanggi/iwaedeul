@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Pressable, View, type StyleProp, type TextStyle } from 'react-native'
+import { useState, type Ref } from 'react'
+import { Pressable, View, type StyleProp, type TextInputInstance, type TextStyle } from 'react-native'
 import { Button } from './Button'
 import { Icon, type IconName } from './Icon'
 import { Text } from './Text'
@@ -30,7 +30,7 @@ export function LabeledField({ label, value, onChange, multiline, numeric, place
   )
 }
 
-export function NumberField({ label, value, onChange, onCommit, whole = false, blank = false, style, onClear, onStep, unit }: {
+export function NumberField({ label, value, onChange, onCommit, whole = false, blank = false, style, onClear, onStep, unit, inputRef, accessoryId }: {
   label: string
   value: number
   onChange: (value: number) => void
@@ -44,11 +44,15 @@ export function NumberField({ label, value, onChange, onCommit, whole = false, b
   onStep?: (dir: 1 | -1) => void
   /** 숫자 아래 작은 단위(kg·회) — 세트 숫자 칸에서만 */
   unit?: string
+  /** 다른 칸에서 이 칸으로 초점을 옮길 때(키보드 도구 줄 [다음 칸]) */
+  inputRef?: Ref<TextInputInstance>
+  /** 숫자 키보드 위 도구 줄(InputAccessoryView nativeID, iOS) */
+  accessoryId?: string
 }) {
   const t = useTheme()
   const [draft, setDraft] = useState<string | null>(null)
   const [start, setStart] = useState<number | null>(null)
-  const field = <TextField accessibilityLabel={label} value={draft ?? (blank ? '' : String(value))} placeholder={blank ? '–' : undefined} keyboardType={whole ? 'number-pad' : 'decimal-pad'} maxLength={whole ? 4 : LIMIT.number}
+  const field = <TextField ref={inputRef} inputAccessoryViewID={accessoryId} accessibilityLabel={label} value={draft ?? (blank ? '' : String(value))} placeholder={blank ? '–' : undefined} keyboardType={whole ? 'number-pad' : 'decimal-pad'} maxLength={whole ? 4 : LIMIT.number}
     autoComplete="off" textContentType="none" selectTextOnFocus maxFontSizeMultiplier={onStep ? 1.4 : undefined}
     onFocus={() => setStart(value)}
     onBlur={() => { setDraft(null); if (start !== null && start !== value) onCommit?.(start, value); setStart(null) }} onChangeText={(text) => {

@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { TextInput, type TextInputProps } from 'react-native'
+import { useState, type Ref } from 'react'
+import { TextInput, type TextInputInstance, type TextInputProps } from 'react-native'
 import { useTheme } from './theme'
 
-export function TextField({ style, onFocus, onBlur, maxLength = 100, ...rest }: TextInputProps) {
+export function TextField({ style, onFocus, onBlur, maxLength = 100, ...rest }: TextInputProps & { ref?: Ref<TextInputInstance> }) {
   const t = useTheme()
   const [focused, setFocused] = useState(false)
   return (
