@@ -983,7 +983,10 @@ describe('app-scans: 지난 기록 보기·편집 HV1 (#156)', () => {
   it('편집 상태는 화면 상태 하나(저장 안 함) — 보기 = 끝난 기록이고 편집이 아닐 때', () => {
     expect(screen).toContain('const [edit, setEdit] = useState(false)')
     expect(screen).toContain('const viewing = editing && !edit')
-    expect(screen.match(/setEdit\(/g)).toHaveLength(4) // 편집(iOS·안드로이드) 둘, 편집 완료 둘 — 다른 곳에서 켜지 않는다
+    expect(screen.match(/setEdit\(true\)/g)).toHaveLength(2) // 편집(iOS·안드로이드) 둘 — 다른 곳에서 켜지 않는다
+    expect(screen.match(/setEdit\(/g)).toHaveLength(3) // + 편집 완료(stopEdit) 하나
+    // 편집 완료는 열어 둔 Day 바꾸기 시트도 닫는다(리뷰 지적 — 다음 편집에서 시트가 저절로 열리던 것)
+    expect(screen).toContain('const stopEdit = () => { setEdit(false); setRemap(false) }')
   })
   it('끝난 기록 보기는 SetInputs mode \'view\' — 보기에서는 밀어 지우기도 없다', () => {
     expect(screen).toContain("mode={viewing ? 'view' : editing ? 'edit' : current ? 'current' : 'row'}")
@@ -997,8 +1000,8 @@ describe('app-scans: 지난 기록 보기·편집 HV1 (#156)', () => {
     expect(set).toContain('<View accessible={view} accessibilityLabel={spoken}')
   })
   it('머리줄: 운동 중 = 보기 전환·휴식·마치기 그대로, 끝난 기록 보기 = 공유·편집, 편집 = 편집 완료(주 캡슐)', () => {
-    expect(screen).toMatch(/headerRight: !editing \? \(\) => <View[\s\S]*?<Button title="마치기"[\s\S]*?<\/View> : viewing \? \(\) => <View[\s\S]*?<IconButton title="이 운동 공유" icon="share"[\s\S]*?<Button title="편집" size="small" variant="secondary" onPress=\{\(\) => setEdit\(true\)\} \/>[\s\S]*?: \(\) => <Button title="편집 완료" size="small" onPress=\{\(\) => setEdit\(false\)\} \/>,/)
-    expect(screen).toMatch(/unstable_headerRightItems: !editing \? \(\) => \[[\s\S]*?label: '마치기'[\s\S]*?\] : viewing \? \(\) => \[\{ type: 'button' as const, label: '이 운동 공유'[\s\S]*?\{ type: 'button' as const, label: '편집', onPress: \(\) => setEdit\(true\) \}\]\n\s+: \(\) => \[\{ type: 'button' as const, label: '편집 완료', variant: 'prominent' as const, tintColor: t\.colors\.accent\.fill, onPress: \(\) => setEdit\(false\) \}\],/)
+    expect(screen).toMatch(/headerRight: !editing \? \(\) => <View[\s\S]*?<Button title="마치기"[\s\S]*?<\/View> : viewing \? \(\) => <View[\s\S]*?<IconButton title="이 운동 공유" icon="share"[\s\S]*?<Button title="편집" size="small" variant="secondary" onPress=\{\(\) => setEdit\(true\)\} \/>[\s\S]*?: \(\) => <Button title="편집 완료" size="small" onPress=\{stopEdit\} \/>,/)
+    expect(screen).toMatch(/unstable_headerRightItems: !editing \? \(\) => \[[\s\S]*?label: '마치기'[\s\S]*?\] : viewing \? \(\) => \[\{ type: 'button' as const, label: '이 운동 공유'[\s\S]*?\{ type: 'button' as const, label: '편집', onPress: \(\) => setEdit\(true\) \}\]\n\s+: \(\) => \[\{ type: 'button' as const, label: '편집 완료', variant: 'prominent' as const, tintColor: t\.colors\.accent\.fill, onPress: stopEdit \}\],/)
     // 공유 시트는 보기에서만 연다
     expect(screen).toContain('{viewing && sharing && <PageSheet title="기록 공유"')
   })
@@ -1040,8 +1043,10 @@ describe('app-scans: 지난 기록 보기·편집 HV2 (#156)', () => {
   })
   it('유산소 보기: 칸 없이 "{분}분 · {km}km"(거리 없으면 분만) 한 줄 + 강도 한 줄, 지난 기록 접기 없음', () => {
     expect(cardio).toContain('const body = viewing ? !entry.skipped && <Panel')
-    expect(cardio).toContain('<Text variant="title3" strong numeric>{cardio.minutes}</Text><Text variant="footnote" tone="secondary"> 분</Text>')
-    expect(cardio).toContain("{cardio.distanceKm ? <>{'  ·  '}<Text variant=\"title3\" strong numeric>{cardio.distanceKm}</Text><Text variant=\"footnote\" tone=\"secondary\"> km</Text></> : null}")
+    expect(cardio).toContain("<Text variant=\"title3\" strong={cardio.done} numeric tone={cardio.done ? 'primary' : 'secondary'}>{cardio.minutes}</Text><Text variant=\"footnote\" tone=\"secondary\"> 분</Text>")
+    expect(cardio).toContain("<Text variant=\"title3\" strong={cardio.done} numeric tone={cardio.done ? 'primary' : 'secondary'}>{cardio.distanceKm}</Text>")
+    // 안 한 유산소(끝내지도 건너뛰지도 않음)는 한 것처럼 보이지 않는다 — 흐린 숫자 + 보이스오버 "안 함"(리뷰 지적)
+    expect(cardio).toContain("!cardio.done && '안 함'].filter(Boolean).join(', ')")
     expect(cardio).toContain('{cardio.note?.trim() && <Text variant="footnote" tone="secondary">강도 · {cardio.note}</Text>}')
     const view = cardio.slice(cardio.indexOf('const body = viewing ?'), cardio.indexOf('</Panel> : <Panel'))
     expect(view).not.toMatch(/NumberField|Collapsible|<Button/)

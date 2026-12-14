@@ -178,6 +178,8 @@ export default function WorkoutScreen() {
   const [marks, setMarks] = useState<PrefillMarks>({})
   // 끝난 기록의 편집 상태(PLAN v2.9 24.2 HV1) — 화면 상태라 저장하지 않고, 다시 열면 늘 보기다
   const [edit, setEdit] = useState(false)
+  // 편집 완료 = 보기로 돌아가기만(E1, 저장은 입력 즉시) — 열어 둔 Day 바꾸기 시트도 닫는다(다음 편집에서 저절로 열리지 않게)
+  const stopEdit = () => { setEdit(false); setRemap(false) }
 
   const shown = finishedId ? tables?.sessions.find((s) => s.id === finishedId) : session
   const shownRoutine = routine ?? (shown && tables?.routines.find((r) => r.id === shown.routineId))
@@ -363,10 +365,11 @@ export default function WorkoutScreen() {
     const patch = (value: Partial<typeof cardio>) => save((s) => applyCardio(s, key, value, new Date()))
     // 끝난 기록 보기(HV2): 칸 없이 "20분 · 2.5km" 한 줄 + 강도 한 줄. 건너뛴 유산소는 머리 칩만
     const body = viewing ? !entry.skipped && <Panel style={{ paddingTop: t.space[2], gap: t.space[1] }}>
-      {/* 시안: 숫자는 세트 줄처럼 크게, 분·km는 작은 textSecondary */}
-      <Text variant="title3" numeric accessibilityLabel={cardio.distanceKm ? `${cardio.minutes}분, ${cardio.distanceKm}킬로미터` : `${cardio.minutes}분`}>
-        <Text variant="title3" strong numeric>{cardio.minutes}</Text><Text variant="footnote" tone="secondary"> 분</Text>
-        {cardio.distanceKm ? <>{'  ·  '}<Text variant="title3" strong numeric>{cardio.distanceKm}</Text><Text variant="footnote" tone="secondary"> km</Text></> : null}
+      {/* 시안: 숫자는 세트 줄처럼 크게, 분·km는 작은 textSecondary. 안 한 유산소는 세트 줄 view처럼 흐리게 + "안 함"(지휘자 결정 (2)와 같은 규칙) */}
+      <Text variant="title3" numeric tone={cardio.done ? 'primary' : 'secondary'}
+        accessibilityLabel={[`${cardio.minutes}분`, cardio.distanceKm && `${cardio.distanceKm}킬로미터`, !cardio.done && '안 함'].filter(Boolean).join(', ')}>
+        <Text variant="title3" strong={cardio.done} numeric tone={cardio.done ? 'primary' : 'secondary'}>{cardio.minutes}</Text><Text variant="footnote" tone="secondary"> 분</Text>
+        {cardio.distanceKm ? <>{'  ·  '}<Text variant="title3" strong={cardio.done} numeric tone={cardio.done ? 'primary' : 'secondary'}>{cardio.distanceKm}</Text><Text variant="footnote" tone="secondary"> km</Text></> : null}
       </Text>
       {cardio.note?.trim() && <Text variant="footnote" tone="secondary">강도 · {cardio.note}</Text>}
     </Panel> : <Panel style={focused ? { paddingTop: t.space[2] } : undefined}>
@@ -629,7 +632,7 @@ export default function WorkoutScreen() {
       </View> : viewing ? () => <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <IconButton title="이 운동 공유" icon="share" onPress={() => setSharing(true)} />
         <Button title="편집" size="small" variant="secondary" onPress={() => setEdit(true)} />
-      </View> : () => <Button title="편집 완료" size="small" onPress={() => setEdit(false)} />,
+      </View> : () => <Button title="편집 완료" size="small" onPress={stopEdit} />,
       // iOS 26: 한 묶음 유리 캡슐로 붙지 않도록 간격 아이템으로 버튼을 떼어 놓는다(headerRight는 안드로이드용)
       unstable_headerRightItems: !editing ? () => [
         ...(workout.entries.length > 1 ? [{ type: 'button' as const, label: viewLabel, icon: { type: 'sfSymbol' as const, name: focus ? 'list.bullet' as const : 'rectangle.portrait' as const }, onPress: toggleView },
@@ -641,7 +644,7 @@ export default function WorkoutScreen() {
       ] : viewing ? () => [{ type: 'button' as const, label: '이 운동 공유', icon: { type: 'sfSymbol' as const, name: 'square.and.arrow.up' as const }, onPress: () => setSharing(true) },
         { type: 'spacing' as const, spacing: 8 },
         { type: 'button' as const, label: '편집', onPress: () => setEdit(true) }]
-      : () => [{ type: 'button' as const, label: '편집 완료', variant: 'prominent' as const, tintColor: t.colors.accent.fill, onPress: () => setEdit(false) }],
+      : () => [{ type: 'button' as const, label: '편집 완료', variant: 'prominent' as const, tintColor: t.colors.accent.fill, onPress: stopEdit }],
     }} />
     {editing ? <>
       <Section tone="accent"><Panel>
