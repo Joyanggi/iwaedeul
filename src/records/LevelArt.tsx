@@ -8,7 +8,9 @@ const PITCH = 16
 const PLATE = 12
 const PLATE_WIDTH = 84
 const ROD = 2
-const HEAD = 6
+// 머리(맨 위 가로대)는 기둥보다 굵다 — 시안 10px = 기둥의 2.5배. 머리 아래 1번 판까지 3
+const HEAD_BAR = 9
+const HEAD = HEAD_BAR + 3
 const PIN = 15
 const HANDLE = 10
 const PLATE_NUMBER = 8
@@ -23,7 +25,7 @@ type Progress = Animated.AnimatedInterpolation<number>
 
 /**
  * 내 레벨 그림 — 머신 웨이트 스택(DS10, 그림 파일 없이 View 사각형). 위가 1번 판, 1~레벨 판은 accent(맨 위 흰 줄),
- * 다음 판은 accent 42%로 inLevel/7만큼, 나머지 bgSurface. 주황 핀(streak)이 지금 판에 꽂혀 있다.
+ * 다음 판은 accent 42%로 inLevel/7만큼, 나머지 levelStack.plate. 주황 핀(streak)이 지금 판에 꽂혀 있다.
  * rise(0→1)를 주면 레벨이 막 오른 장면: 0은 앞 레벨(다음 판이 다 참), 1은 지금 — 핀이 한 칸 아래 판으로 내려간다
  * (레벨 8부터는 핀이 위에서 7번째에 머물고 판들이 한 칸 올라간다). 보이스오버는 감싸는 쪽 이름으로 읽는다.
  * 케틀벨·바벨 그림(⑪b)은 이 자리에 art로 갈라 붙는다
@@ -36,14 +38,14 @@ export function LevelArt({ level, inLevel, rise }: { level: number; inLevel: num
   const guide = { backgroundColor: c.textSecondary, opacity: GUIDE_OPACITY }
   return <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden
     style={{ width: ROD * 2 + PLATE_WIDTH + t.space[0.5] * 2 + HANDLE + PIN, height: STACK_HEIGHT }}>
-    <View style={[guide, { position: 'absolute', left: 0, top: 0, width: ROD * 2 + PLATE_WIDTH + t.space[0.5] * 2, height: HEAD - ROD, borderRadius: ROD }]} />
+    <View style={[guide, { position: 'absolute', left: 0, top: 0, width: ROD * 2 + PLATE_WIDTH + t.space[0.5] * 2, height: HEAD_BAR, borderRadius: ROD }]} />
     <View style={[guide, { position: 'absolute', left: 0, top: 0, bottom: 0, width: ROD }]} />
     <View style={[guide, { position: 'absolute', left: ROD + PLATE_WIDTH + t.space[0.5] * 2, top: 0, bottom: 0, width: ROD }]} />
     <View style={{ position: 'absolute', top: HEAD, left: ROD + t.space[0.5], width: PLATE_WIDTH, height: PITCH * STACK_ROWS, overflow: 'hidden' }}>
       <Animated.View style={{ transform: [{ translateY: shifted ? move(PITCH) : 0 }], marginTop: shifted ? -PITCH : 0 }}>
         {plates.map(({ n, lit, lighting, next }) => {
           // 켜지는 판은 앞 장면(다음 판이 다 참) 위에 켠 판이 겹쳐 나타난다
-          return <View key={n} style={{ height: PLATE, marginBottom: PITCH - PLATE, borderRadius: ROD, overflow: 'hidden', backgroundColor: lit ? c.accent.fill : c.bgSurface }}>
+          return <View key={n} style={{ height: PLATE, marginBottom: PITCH - PLATE, borderRadius: ROD, overflow: 'hidden', backgroundColor: lit ? c.accent.fill : c.levelStack.plate }}>
             {next > 0 && <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${next * 100}%`, backgroundColor: c.accent.fill, opacity: NEXT_OPACITY }} />}
             {/* 켜지는 판은 흰 줄까지 같이 나타나 마지막 장면이 켠 판과 같다 */}
             {lighting && <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.accent.fill, opacity: rise }}>
@@ -51,7 +53,7 @@ export function LevelArt({ level, inLevel, rise }: { level: number; inLevel: num
             </Animated.View>}
             {lit && <View style={{ height: ROD, backgroundColor: c.onAccent, opacity: SHINE_OPACITY }} />}
             <Text allowFontScaling={false} numeric rounded strong
-              style={{ position: 'absolute', right: t.space[1], top: 0, bottom: 0, fontSize: PLATE_NUMBER, lineHeight: PLATE, color: lit || lighting ? c.onAccent : c.textSecondary }}>{n}</Text>
+              style={{ position: 'absolute', right: t.space[1], top: 0, bottom: 0, fontSize: PLATE_NUMBER, lineHeight: PLATE, color: lit || lighting ? c.onAccent : c.levelStack.number }}>{n}</Text>
           </View>
         })}
       </Animated.View>

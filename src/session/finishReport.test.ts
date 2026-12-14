@@ -125,10 +125,22 @@ describe('DS10 분석 › 메달 내 레벨 카드', () => {
     expect(shelf).toMatch(/accessible accessibilityLabel=\{text\.label\}/)
     expect(art.match(/importantForAccessibility="no-hide-descendants" accessibilityElementsHidden/g)).toHaveLength(2)
   })
-  it('웨이트 스택 색: 켠 판 accent·다음 판 accent 42%·빈 판 bgSurface·핀 streak — 레벨 숫자를 저장하지 않는다', () => {
-    expect(art).toMatch(/backgroundColor: lit \? c\.accent\.fill : c\.bgSurface/)
+  it('웨이트 스택 색: 켠 판 accent·다음 판 accent 42%·빈 판·번호 levelStack(대비는 palette.test)·핀 streak — 레벨 숫자를 저장하지 않는다', () => {
+    expect(art).toMatch(/backgroundColor: lit \? c\.accent\.fill : c\.levelStack\.plate/)
+    expect(art).toMatch(/color: lit \|\| lighting \? c\.onAccent : c\.levelStack\.number/)
     expect(art).toMatch(/const NEXT_OPACITY = 0\.42/)
     expect(art).toMatch(/backgroundColor: c\.streak\.fill/)
     expect(shelf + art).not.toMatch(/writeSetting|levelArt/)
   })
 })
+
+describe('DS10 웨이트 스택 머리 (실기기 대조 2026-12-14)', () => {
+  const art = read('src/records/LevelArt.tsx')
+  it('머리는 기둥보다 굵은 9pt(시안 10px = 기둥 2.5배), 아래 3pt 띄워 1번 판', () => {
+    expect(art).toMatch(/const HEAD_BAR = 9\b/)
+    expect(art).toMatch(/const HEAD = HEAD_BAR \+ 3\b/)
+    expect(art).toMatch(/height: HEAD_BAR, borderRadius: ROD/)
+    expect(art).toMatch(/const ROD = 2\b/)
+  })
+})
+
