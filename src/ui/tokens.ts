@@ -166,18 +166,21 @@ export const radius = {
   bubble: 18, bubbleTail: 4,
 } as const
 
-/** caption1·caption2는 옛 이름(⑨에서 caption으로). 굵기·자간·둥근 글꼴은 Text가 3.3 표대로 붙인다 */
+/** caption1·caption2는 옛 이름(⑨에서 caption으로). 굵기(글꼴)·자간은 Text가 3.3 표대로 붙인다 */
 export const type = {
   largeTitle: 34, title1: 28, title2: 22, title3: 19, body: 17, footnote: 13, caption1: 12, caption2: 11,
   display: 44, subhead: 15, caption: 12,
 } as const
 
-export const weight = { normal: '400', medium: '500', semibold: '600', bold: '700', heavy: '800' } as const
+export const weight = { normal: '400', semibold: '600', bold: '700', heavy: '800' } as const
 
 export const duration = { fast: 125, medium: 300 } as const
 
-/** 둥근 글꼴은 숫자와 큰 제목에만(PLAN v2.9 3.3) — iOS 시스템 SF Pro Rounded, 파일을 더하지 않는다 */
-export const font = { rounded: 'ui-rounded' } as const
+/**
+ * 글꼴은 나눔스퀘어라운드 하나(PLAN v2.9 23.3 RF2). 앱 굵기 → PostScript 이름(묶음 이름이 굵기마다 달라 fontWeight로는 못 고른다).
+ * 같은 이름의 굵기가 SF보다 한 단계 가벼워 한 칸씩 올려 잇는다: 400 R · 600 B · 700·800 EB. 파일은 assets/fonts/<이름>.otf
+ */
+export const font = { face: { '400': 'NanumSquareRoundOTFR', '600': 'NanumSquareRoundOTFB', '700': 'NanumSquareRoundOTFEB', '800': 'NanumSquareRoundOTFEB' } } as const
 
 /** 크기 고정표(PLAN v2.9 3.4) — 보이는 크기. 누름 영역은 theme.ts MIN_TOUCH(44) 이상 */
 export const size = {
@@ -190,6 +193,8 @@ export const size = {
   setField: { height: 64, radius: 18 },
   stepGlyph: { field: 20, small: 16 },
   badge: 28,
+  /** 탭 바 라벨 = iOS 기본 크기(UITabBarItem 10pt). 글꼴을 주면 크기도 같이 줘야 한다 — 안 주면 RN이 14로 그린다(RCTFont 기본, #152) */
+  tabLabel: 10,
   /** 오늘 제목 옆 "n주 연속" 칩: 높이 34, 불꽃 20(시안, #145) */
   streakBadge: { height: 34, flame: 20 },
   /** 말풍선 마스코트(시안 notices B 64, #145) */

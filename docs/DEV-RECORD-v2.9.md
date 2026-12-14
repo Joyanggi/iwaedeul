@@ -3581,3 +3581,167 @@ Day별 분 (약 결과 분) · 종목 수 · 세트 수(유산소 빼고). 목�
 - 워밍업 1세트(중간 무게)·40초·준비 5분은 근거가 약하거나 없다(PLAN 근거 표). 화면은 "약"을 붙인다.
 - 시안 `mock-149-150-152/minutes.ts`는 앱이 새 식을 쓰게 되어 "재현 실패"로 멈춘다(지금 식과 제안을 견주던 시안 스크립트). 고치지 않았다.
 - 공유 stash 목록에 `pf4-tmp-check` 항목이 남아 있다(가드가 `stash drop`을 막아 지우지 못함). 내용은 커밋 `463f743`과 같다 — 사람이 지워도 된다.
+
+## #152 한글까지 둥근 글꼴 — 나눔스퀘어라운드 (PLAN v2.9 23.3 RF1~RF3)
+
+기준: PLAN v2.9 23.3·23.4~23.7·23.9, 시안 `compare-152-round.png`·`-dark.png`(**R1**). 순서 RF1 → RF2 → RF3, 그 뒤 리뷰 반영 두 커밋.
+**실기기 빌드·설치·조작, push·PR은 하지 않았다.** 확인 목록만 아래에 있다. `ios/`는 git이 무시하는 생성물이라 커밋할 것이 없다(아래 "prebuild 확인").
+
+### 범위 표
+
+| 커밋 | 작업 | 바뀐 파일 |
+|---|---|---|
+| `91b4a45` | RF1 글꼴 파일 셋·라이선스 전문 파일, `expo-font` 직접 의존성, `app.config.ts` 플러그인 | `assets/fonts/`(OTF 3 + `LICENSE-NanumFont.txt`), `app.config.ts`, `package.json`, `package-lock.json`, `scripts/app-scans.test.mjs` |
+| `9351dae` | RF2 `font.face`·`faceFor`·`withFace`, `Text`·입력 칸·탭 바·`Segmented`·Stack 제목, `rounded` 속성 지움 | `src/ui/tokens.ts`·`tones.ts`·`Text.tsx`·`TextField.tsx`·`Fields.tsx`·`Segmented.tsx`·`StatTile.tsx`, `src/app/_layout.tsx`·`(tabs)/_layout.tsx`·`(tabs)/index.tsx`, `src/records/` 4, `src/session/` 2, 테스트 |
+| `7a5175c` | RF3 휴식 위젯 글자 R·B, 위젯 플러그인·Info.plist, `fontLicense.ts`, 설정 › 앱 정보 › 글꼴 라이선스, UI-STANDARD 6절 | `native/rest-widget/` 2, `plugins/with-rest-widget.cjs`, `src/ui/fontLicense.ts`, `src/app/(tabs)/settings.tsx`, `docs/UI-STANDARD.md`, 테스트 |
+| `4b99b9a` | 리뷰 Important ①: 탭 바 라벨 크기 10pt(`size.tabLabel`) | `src/ui/tokens.ts`, `src/app/(tabs)/_layout.tsx`, 스캔 |
+| `4817f7c` | 리뷰 Important ②: 볼드체 텍스트를 따른다(`useBoldText`, `faceFor(굵기, bold)`, 위젯 `RegularFace`) | `src/ui/useBoldText.ts`(새)·`tones.ts`·`Text.tsx`·`TextField.tsx`·`Fields.tsx`·`Segmented.tsx`·`index.ts`, `src/app/` 2, 위젯 Swift, 테스트 |
+
+`git diff --stat main..HEAD`(이 기록 전): 35 files changed, 538 insertions(+), 61 deletions(-). `src/core`는 바꾸지 않았다. 저장 구조·백업 형식·판정은 그대로다.
+
+### 글꼴 파일 (공식 zip `https://hangeul.naver.com/hangeul_static/webfont/zips/nanum-square-round.zip`, 2026-12-15 받음)
+
+| 파일 | 크기(B) | 날짜(zip) | PostScript 이름 | SHA-256 |
+|---|---|---|---|---|
+| `NanumSquareRoundOTFR.otf` | 465,904 | 2017-09-21 | `NanumSquareRoundOTFR` | `2d12afd2aba21b7989d1a23c6b18981283d0f6a99509b822e16d65a0ac758746` |
+| `NanumSquareRoundOTFB.otf` | 476,920 | 2017-09-21 | `NanumSquareRoundOTFB` | `d2f79ca326c285a2843921996c507cd2e557e9c47501795ea5a9a1ee9ea7b65e` |
+| `NanumSquareRoundOTFEB.otf` | 432,680 | 2017-09-21 | `NanumSquareRoundOTFEB` | `c1e41280f9e586f2b2a1c934d2bcec730049ffd5d8d721a86a24456017fb0905` |
+
+크기·날짜는 PLAN과 같다. 라이선스 전문: zip에 없어 네이버 도움말 "네이버 나눔글꼴 라이선스 전문"(hangeul.naver.com/font가 거는 `help.naver.com/support/contents/contents.help?serviceNo=1074&categoryNo=3497`)의 1~5절을 그대로 옮겼다 — 줄 끝 공백만 뺐고, 원문의 `""AS IS""` 같은 겹따옴표도 그대로다. 앞의 안내 문단(출처 표기 권장·프로모션 활용)은 라이선스가 아니라 넣지 않았다.
+
+### 앱 크기 변화 (빌드하지 않아 파일 크기로 셈 — 실기기 ⑥에서 IPA로 잰다)
+
+| 어디 | 더한 것 | 늘어난 크기 |
+|---|---|---|
+| 앱 묶음 | OTF 셋(R·B·EB) | 1,375,504 B ≈ **+1.4 MB** |
+| 휴식 위젯 확장 | OTF 둘(R·B) | 942,824 B ≈ **+0.94 MB** |
+| JS 번들 | 라이선스 상수 | 약 10 KB(`entry-*.hbc` 4,228,978 B — 글꼴은 번들에 없다, `dist`에 `.otf` 없음) |
+| 합 | | 약 **+2.3 MB**(압축 전) |
+
+### 굵기 연결 (`src/ui/tokens.ts` `font.face` 한 곳)
+
+| 앱 굵기 | 쓰는 곳 | 글꼴 | 볼드체 텍스트 켜짐 |
+|---|---|---|---|
+| 400 | 본문·`TextField`·`Segmented` 안 고른 칸 | R | B |
+| 500 등 표에 없는 굵기 | (쓰는 곳 없음 — `weight.medium` 지움) | 가까운 아래 → R | B |
+| 600 | `strong`·탭 바 라벨·`Segmented` 고른 칸·Stack 제목 | B | EB |
+| 700 | `title1~3`·세트 숫자 칸 | EB | EB |
+| 800 | `display`·`largeTitle` | EB | EB |
+| 휴식 위젯 | `.semibold`·`.headline` 자리 B, `.caption` 자리 R | B · R | B · B(위젯에 EB 없음) |
+
+`fontWeight`는 결과 스타일에서 빠진다(`withFace`) — 부르는 곳이 `style`로 넘기는 `fontWeight`(`Button`·`Badge`·`SetInputs`·`FinishReport`)는 고치지 않고 `Text` 한 곳에서 글꼴로 바뀐다(PLAN RF2 표).
+
+### PLAN과 다른 곳 · PLAN에 없던 것 (지휘자 결정)
+
+| 곳 | PLAN | 구현 | 까닭 |
+|---|---|---|---|
+| 안드로이드 글꼴 연결 | xml 묶음 `NanumSquareRound` + `fontDefinitions` | `expo-font` `fonts`에 세 파일을 양쪽 공통으로만. 굵기 표는 `font.face` 한 곳 | JS가 플랫폼 구분 없이 PostScript 이름을 `fontFamily`로 쓴다 — xml 묶음은 아무도 안 불러 시스템 글꼴로 떨어진다. 안드로이드는 `assets/fonts/<파일 이름>`으로 찾으므로 파일 이름 = PostScript 이름이면 맞는다. 확인은 범위 밖(23.5) 그대로 |
+| Stack 머리 제목 | 진단 "Stack 머리는 숨겨져 있다" | 뿌리 `Stack` `headerTitleStyle: { fontFamily: faceFor(600) }`(B) | 루틴·루틴 편집·플랜 찾기·텍스트로 가져오기·운동 완료·운동 기록·레벨 그림이 머리를 켠다. 앱이 글꼴을 줄 수 있는 곳이라 R1(사람 결정 "전부 둥글게"). 뒤로 버튼은 글이 없다(`minimal`) |
+| 탭 바 라벨 크기 | 색·글꼴만 | `fontSize: size.tabLabel`(10, 새 토큰) | 리뷰 Important: 글꼴만 주면 react-native-screens가 빈 `titleTextAttributes`로 `RCTFont updateFont`를 불러 RCTFont 기본 14pt가 된다(`RNSTabBarAppearanceCoordinator.mm`, `RCTFont.mm:404`). iOS 기본 10pt를 같이 준다 |
+| 볼드체 텍스트 | 없음 | `useBoldText`(구독 하나) → `faceFor(굵기, bold)` 한 벌 올림, 위젯 `legibilityWeight` | 리뷰 Important: 이름으로 고른 글꼴에는 iOS 볼드체 텍스트가 저절로 걸리지 않는다. 접근성 설정을 잃는 것은 받지 않는다(지휘자) |
+
+### 시스템 글꼴로 남는 곳 (시스템이 그려 앱이 글꼴을 줄 수 없다 — PLAN 23.3 RF3)
+
+`Alert`(확인·지우기 물음 전부), 키보드, 상태 막대, iOS 공유 시트(`Share.share`)·파일 고르기(`DocumentPicker`), 알림(습관 알림)·권한 물음·Google 로그인 창, 홈 화면의 앱 이름("이왜들")과 위젯 이름("이왜들 휴식"), 휴식 위젯의 아이콘(SF Symbols — 글자가 아니다). 탭 바가 `labelStyle` 글꼴을 따르지 않으면(실기기 ⑦) 여기로 옮긴다(23.6).
+
+### 시안과 다른 곳
+
+| 곳 | 시안 | 구현 | 근거 |
+|---|---|---|---|
+| 탭 바 라벨·`Segmented` | 시스템 글꼴 | R1(B·R/B) | 사람 결정(PLAN 23.7·23.9) |
+| Stack 머리 제목 | 시안에 없음 | R1 B | 지휘자 결정(위 표) |
+| 휴식 위젯 | 시안에 없음 | R·B | PLAN 23.9 설계자가 채운 줄 |
+| 볼드체 텍스트 켜짐 | 시안에 없음 | 한 벌 올림 | 지휘자 결정(위 표) |
+
+자간·글은 바꾸지 않았다(PLAN RF2 "그대로 두고 화면 검증에서 본다"). 줄바꿈이 많이 늘면 자간이 아니라 글을 줄이되 먼저 묻는다.
+
+### 테스트 ↔ PLAN 검증 항목
+
+| PLAN 검증 | 테스트 |
+|---|---|
+| `src`에 `ui-rounded`·`font.rounded`·`rounded` 속성이 없다 | `app-scans` "src에 ui-rounded·font.rounded·rounded 속성이 없다" |
+| `fontFamily`는 허용 파일에만(값은 `font.face`) | "src에서 fontFamily는 tones(withFace)·Text·TextField·Fields·탭 바·Segmented·뿌리 Stack에만, 값은 faceFor(굵기, 볼드체 텍스트)" |
+| `Segmented.tsx`에 `activeFontStyle` | "Segmented는 fontStyle R·activeFontStyle B만 넘긴다" |
+| 위젯 글자 `.custom("NanumSquareRoundOTF`, 플러그인이 두 파일 복사 | "휴식 위젯: 글자(Text)는 .custom(…)만 쓰고…", "위젯 플러그인이 R·B 두 파일을 확장에 복사해 리소스 단계에 넣고, 위젯 Info.plist UIAppFonts가 같은 두 파일" |
+| `app.config.ts`에 `expo-font`와 세 파일 | "app.config.ts에 expo-font 플러그인과 세 파일" |
+| `assets/fonts`에 OTF 셋과 라이선스 | "assets/fonts에 OTF 셋(R·B·EB, Light 없음)과 LICENSE-NanumFont.txt가 있다" |
+| 설정에 `title="글꼴 라이선스"` | "설정 맨 아래 "앱 정보" › 글꼴 라이선스 줄이 전문(FONT_LICENSE)을 전체 높이 시트로 연다" |
+| `font.face` 네 굵기, 값 = `app.config.ts` 파일 이름 | `tones.test` "font.face: 네 굵기 400·600·700·800이 R·B·EB·EB", `app-scans` "font.face의 네 굵기…가 app.config.ts에 있다" |
+| `faceFor`: 400·600·700·800, `style`의 `fontWeight`가 이긴다, 500 → 400, 결과에 `fontWeight` 없음 | `tones.test` "faceFor: 400 R · 600 B · 700 EB · 800 EB", "faceFor: 표에 없는 굵기는 가까운 아래 굵기…", "withFace: style의 fontWeight가 기본 굵기를 이기고, 결과에 fontWeight가 없다", "withFace: style이 없으면…" |
+| `fontLicense.ts` = 라이선스 파일 | `fontLicense.test` "fontLicense.ts의 글 = assets/fonts/LICENSE-NanumFont.txt의 글", "전문은 저작권 줄·OFL 1.1·…을 모두 담는다" |
+| (더함) Text·입력 칸·탭 바·Stack | "Text는 굵기를 withFace로…", "입력 칸: TextField는 R(400), 세트 숫자 칸은 EB(700)…", "탭 바 라벨은 … B(600)·iOS 기본 10pt…", "뿌리 Stack 머리 제목은 B(600)…" |
+| (더함) 볼드체 텍스트 | `tones.test` "faceFor 볼드체 텍스트: 한 벌씩 올린다 R→B, B→EB, EB→EB", "withFace 볼드체 텍스트: …" |
+
+### 결함 복원 (백업 → 결함 → 해당 테스트 → `cp`로 되돌림 → `cmp` 같음 확인, 19건 모두 빨강)
+
+| 되살린 결함 | 실패한 테스트 |
+|---|---|
+| ⚠ `Fields.tsx`에 `fontFamily: 'ui-rounded'` 다시 | 세트 숫자 칸 스캔, rounded 없음 스캔, fontFamily 허용 스캔(4건) |
+| ⚠ `Text.tsx`에 `fontWeight: theme.weight[…]` 다시(가짜 굵게) | "Text는 굵기를 withFace로… fontWeight를 직접 넣지 않는다" |
+| `withFace`가 `fontWeight`를 남김 | withFace 단위 테스트, Text 스캔 |
+| 굵기 표 한 칸 밀기(600 → R) | font.face·faceFor 테스트 셋 |
+| 글꼴 이름 틀림(`…OTFRegular`) | font.face 둘, faceFor, app.config 대조(5건) |
+| `faceFor`가 가까운 **위** 굵기로 | faceFor 둘, withFace |
+| `Segmented` `activeFontStyle` 뺌 | Segmented 스캔 |
+| 탭 바 라벨 `fontSize` 뺌 | 탭 바 스캔 |
+| 라이선스 상수 한 줄 바뀜 | fontLicense 둘 |
+| 위젯 R 글 하나를 `.caption`으로 / EB로 / `legibilityWeight` 무시 | 위젯 스캔(각 1건) |
+| 위젯 플러그인 복사 줄 뺌 / 위젯 `UIAppFonts`에서 B 뺌 | 위젯 플러그인 스캔(각 1건) |
+| 설정 줄 이름 "라이선스" | 설정 스캔 |
+| `faceFor`가 볼드체 무시 / 두 벌 올림 | 볼드체 단위 테스트 둘(각 2건) |
+| `Segmented`·Stack 제목에 볼드체 안 넘김 | fontFamily 허용 스캔 + 해당 스캔(각 2건) |
+
+### prebuild 확인 (`npx expo prebuild --platform ios --no-install`, 생성물은 git이 무시 — 확인 뒤 지웠다)
+
+- 앱 `Info.plist` `UIAppFonts` = R·B·EB, 앱 리소스 단계에 세 파일(`expo-font`).
+- `WorkoutRest/`에 R·B 복사, 위젯 타깃 `buildPhases`에 Sources + Resources(R·B), 위젯 `Info.plist` `UIAppFonts` = R·B.
+- `--clean` 없이 두 번 돌려도 같다(리소스 단계가 없을 때만 더한다). `package.json` 바뀜 없음.
+- 위젯 Swift: `xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios16.4 -application-extension`(위젯 + `WorkoutRestAttributes.swift`) 통과.
+
+### 변이 테스트
+
+대상 없음 — `src/core`를 바꾸지 않았다.
+
+### 화면에 보이는 변화
+
+- 앱의 모든 글자(한글·영문·숫자)가 끝이 둥근 나눔스퀘어라운드. 굵기는 한 칸씩 올려 이어 제목(700)·큰 제목(800)은 같은 EB이고 크기로 갈린다.
+- 탭 바 라벨·`Segmented`·머리를 켠 화면의 제목·입력 칸·휴식 위젯(잠금 화면·다이내믹 아일랜드)도 같은 글꼴.
+- 설정 맨 아래 새 칸 "앱 정보" › "글꼴 라이선스 · 나눔스퀘어라운드" → 전체 높이 시트에 라이선스 전문(복사 가능).
+- iOS 볼드체 텍스트를 켜면 앱·위젯 글자가 한 벌 굵어진다(앱이 켜진 채 바꿔도 바로).
+
+### 실행 결과
+
+`npm run check` 통과(흔적·경계·린트·knip·타입·테스트·번들). `npm test` Test Files 121 passed (121), Tests 2291 passed (2291). `npm run typecheck` 통과. `git rev-list --count main..HEAD` = 6(이 기록 커밋 포함).
+`/code-review high`: Important 2(고침 `4b99b9a`·`4817f7c`), Nit 3(아래 "하지 않은 것").
+
+### 실기기 확인 목록 (다시 빌드한 앱으로 — JS만 바꾼 업데이트로는 글꼴이 안 들어간다. 라이트·다크 모두)
+
+- [ ] ① 세 굵기 400·600·700이 서로 다르게, 가짜 굵게 없이 보이는가(본문·`strong`·제목)
+- [ ] ② 휴식 타이머·세트 숫자가 바뀌는 동안 폭이 흔들리지 않는가(나눔스퀘어라운드 숫자는 원래 고정폭)
+- [ ] ③ 입력 칸(루틴 이름·식단 검색·세트 숫자 칸) 글꼴
+- [ ] ④ 드문 글자(음식·종목 이름) 빠짐 없이
+- [ ] ⑤ 첫 실행에 글꼴이 늦게 붙지 않는가(시스템 글꼴로 깜빡이지 않는가)
+- [ ] ⑥ 앱 크기 전·후(IPA) — 위 셈 약 +2.3 MB
+- [ ] ⑦ 탭 바 라벨이 R1·10pt로 지금과 같은 크기인가, 고른 탭도 굵기가 같아 폭이 안 흔들리는가(안 따르면 "시스템 글꼴로 남는 곳"으로)
+- [ ] ⑦ `Segmented`(설정 › 화면·쉬었다가 운동할 때) 안 고른 칸 R·고른 칸 B
+- [ ] ⑧ 휴식 위젯 잠금 화면·다이내믹 아일랜드(펼침·좁은 칸·최소 칸) 글자가 R1이고 타이머 폭이 흔들리지 않는가
+- [ ] Stack 머리 제목: 루틴·플랜 찾기·운동 완료·레벨 그림 제목이 R1 B
+- [ ] 볼드체 텍스트 켜고 끄기 — 앱이 켜진 채로 바꿔도 바로 반영되는가(본문 R→B, 탭 바·`Segmented`·Stack 제목·입력 칸·위젯 포함)
+- [ ] 큰 제목(오늘 Day 이름 34·hero 44)·글자 최대: 줄바꿈이 새로 생긴 곳(버튼 글·칩·표 값·hero 칩 줄)
+- [ ] 높이가 고정된 칸(칩 28·세트 숫자 칸 64·탭 타일)에서 글자 위아래가 잘리거나 치우치지 않는가
+- [ ] 설정 › 글꼴 라이선스 시트 열기·스크롤·닫기
+- [ ] #149 가볍게 시트·#150 플랜 찾기 새 화면의 줄바꿈(23.4)
+
+### 규칙 정비자에게 넘길 문장 (내가 고치지 않은 파일)
+
+- `docs/RELIABILITY.md` 새 줄(방아쇠 `src/ui/tokens.ts font`·`tones.ts faceFor`·`native/rest-widget`): "글꼴 굵기 표를 바꾸면 `font.face`·`faceFor` 테스트·위젯 `RegularFace`·`with-rest-widget.cjs`의 파일 목록·위젯 `UIAppFonts`가 같이 맞는지 본다. 글꼴은 네이티브 다시 빌드가 필요하다."
+- `REVIEW.md`(Important 예): "이름으로 고른 글꼴에 iOS 볼드체 텍스트가 걸리지 않는 변경(`faceFor`의 `bold`를 넘기지 않는 새 `fontFamily`)", "탭 바 `labelStyle`에 글꼴만 주고 크기를 안 준 변경(14pt가 된다)".
+- `docs/UI-STANDARD.md` 6절 "`fontWeight`를 직접 쓰지 않고"(PLAN 문장 그대로 넣음)는 `Text`의 `style`에 `fontWeight`를 넘기는 곳(`Button`·`Badge`·`SetInputs`·`FinishReport`)과 글이 부딪힌다 — PLAN RF2는 그곳들을 고치지 않는다고 했다. "`Text`의 `style`에 준 `fontWeight`는 `Text`가 글꼴 한 벌로 바꾼다 — `fontFamily`는 `faceFor`로만" 정도로 고칠지 설계자·규칙 정비자 판단.
+
+### 하지 않은 것 · 남은 위험
+
+- 실기기 확인·push·PR은 하지 않았다.
+- `/code-review high` Nit 3건은 고치지 않았다: ① `Text`의 `style`에 `fontFamily`를 주면 조용히 무시된다 — 스캔이 `fontFamily`를 허용 파일 밖에서 막는다. ② UI-STANDARD 문장과 `fontWeight`를 넘기는 부르는 곳(위 규칙 정비자 줄). ③ 위젯 플러그인은 리소스 단계가 **있으면** 파일을 더 넣지 않는다 — 위젯 글꼴 목록을 나중에 늘리면 `prebuild --clean`이 필요하다.
+- 나눔스퀘어라운드는 넓어 줄바꿈이 늘 수 있다(23.6). 자간·글은 바꾸지 않았다 — 화면 검증에서 본다.
+- 앱 크기는 파일 크기로 셌다(빌드하지 않음).
+- 안드로이드는 설정만 있고 확인하지 않았다(23.5).

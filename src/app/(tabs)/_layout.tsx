@@ -2,19 +2,21 @@ import { NativeTabs } from 'expo-router/native-tabs'
 import { pickOpenSession } from '../../core/readModel'
 import { WorkoutAccessory } from '../../session/WorkoutAccessory'
 import { useRecords } from '../../state/store'
-import { useTheme } from '../../ui'
+import { faceFor, useBoldText, useTheme } from '../../ui'
 
 const { Trigger } = NativeTabs
 
 export default function TabsLayout() {
-  const { colors } = useTheme()
+  const { colors, size, weight } = useTheme()
+  const label = faceFor(weight.semibold, useBoldText())
   const { tables } = useRecords()
   const open = tables ? pickOpenSession(tables.sessions) : undefined
   return (
     <NativeTabs
       tintColor={colors.textAccent}
       iconColor={{ default: colors.textSecondary, selected: colors.textAccent }}
-      labelStyle={{ default: { color: colors.textSecondary }, selected: { color: colors.textAccent } }}
+      // 고른 탭도 같은 굵기(B) — 굵기가 바뀌면 글 폭이 흔들린다(PLAN v2.9 23.3 RF2)
+      labelStyle={{ default: { color: colors.textSecondary, fontFamily: label, fontSize: size.tabLabel }, selected: { color: colors.textAccent, fontFamily: label, fontSize: size.tabLabel } }}
       backgroundColor={colors.bgCard}
     >
       {open && <NativeTabs.BottomAccessory><WorkoutAccessory session={open} /></NativeTabs.BottomAccessory>}

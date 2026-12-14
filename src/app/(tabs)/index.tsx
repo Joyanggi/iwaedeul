@@ -139,7 +139,7 @@ function Home({ m, parts, applyReturn, setApplyReturn, dismiss, actions, stacked
             <Text variant="subhead" strong accessibilityRole="header" style={{ flex: 1 }}>오늘 식단</Text>
             <IconButton small title="음식 기록" icon="add" onPress={openDiet} />
           </View>
-          <Text variant="title1" rounded numeric tone={diet.kcal === null ? 'secondary' : undefined} accessibilityLabel={diet.kcal === null ? '칼로리 미입력' : `${diet.kcal} kcal${diet.goalKcal ? `, 목표 ${diet.goalKcal} kcal` : ''}`}>
+          <Text variant="title1" numeric tone={diet.kcal === null ? 'secondary' : undefined} accessibilityLabel={diet.kcal === null ? '칼로리 미입력' : `${diet.kcal} kcal${diet.goalKcal ? `, 목표 ${diet.goalKcal} kcal` : ''}`}>
             {diet.kcal === null ? '–' : diet.kcal.toLocaleString()}<Text variant="footnote" tone="secondary"> {diet.goalKcal ? `/ ${diet.goalKcal.toLocaleString()} kcal` : 'kcal'}</Text>
           </Text>
           {macros.length > 0 && <ProgressBar segments={macros.map(({ macro, kcal }) => ({ value: 1, tone: { macro }, share: kcal }))}

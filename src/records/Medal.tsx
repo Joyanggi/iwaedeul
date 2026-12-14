@@ -73,7 +73,7 @@ export function Medal({ kind, muscle, tier, earned, size }: { kind: AchievementK
     <View style={{ position: 'absolute', left: 0, right: 0, top: size * FACE_CENTER - symbol / 2, alignItems: 'center', opacity: earned ? 1 : LOCKED_SYMBOL_OPACITY }}>
       <Icon name={SYMBOL[kind]} color={t.colors.medal.ink} size={symbol} />
     </View>
-    {size >= NUMBER_MIN_SIZE && <Text rounded strong numeric allowFontScaling={false} numberOfLines={1}
+    {size >= NUMBER_MIN_SIZE && <Text strong numeric allowFontScaling={false} numberOfLines={1}
       style={{ position: 'absolute', left: 0, right: 0, top: size * NUMBER_CENTER - number * 0.65, textAlign: 'center', fontSize: number, lineHeight: number * 1.3, color: t.colors.medal.ink, opacity: earned ? 1 : LOCKED_SYMBOL_OPACITY }}>
       {tierNumber(kind, tier)}{FACE_UNIT[kind] ?? ''}
     </Text>}

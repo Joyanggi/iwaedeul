@@ -102,7 +102,7 @@ export function SetInputs({ set, label, ordinal, mode, scale, patch, follow, tog
     // 숫자는 크게(둥근 숫자), kg·회는 작은 textSecondary(시안 ★ "60 kg × 8 회") — 끝낸 줄이 다음 줄보다 한 단 크다
     const big = set.done ? 'title3' : 'body'
     const value = (name: 'weight' | 'reps', n: string, unit: string) => <>
-      <Text variant={big} rounded strong={!faint(name)} numeric style={faint(name) ? faintStyle : undefined}>{n}</Text>
+      <Text variant={big} strong={!faint(name)} numeric style={faint(name) ? faintStyle : undefined}>{n}</Text>
       <Text variant="footnote" tone="secondary">{` ${unit}`}</Text>
     </>
     const line = <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: MIN_TOUCH, paddingVertical: t.space[1] }}>

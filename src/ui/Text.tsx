@@ -1,15 +1,16 @@
-import { Text as RNText, type TextProps as RNTextProps } from 'react-native'
-import { textColor, textLook, type TextTone, type TextVariant } from './tones'
+import { Text as RNText, StyleSheet, type TextProps as RNTextProps } from 'react-native'
+import { textColor, textLook, withFace, type TextTone, type TextVariant } from './tones'
 import { useSurface, useTheme } from './theme'
+import { useBoldText } from './useBoldText'
 
 export type { TextTone } from './tones'
-/** rounded: 둥근 숫자(SF Pro Rounded). display·largeTitle은 기본으로 켜져 있다(PLAN v2.9 3.3) */
-export type TextProps = RNTextProps & { variant?: TextVariant; tone?: TextTone; numeric?: boolean; strong?: boolean; rounded?: boolean }
+export type TextProps = RNTextProps & { variant?: TextVariant; tone?: TextTone; numeric?: boolean; strong?: boolean }
 
-// 글꼴은 시스템(SF Pro + Apple SD Gothic Neo). 둥근 글꼴도 시스템 것이라 한글은 기본 글꼴로 떨어진다. 크기는 시스템 글자 크기를 따른다
-export function Text({ variant = 'body', tone = 'primary', numeric, strong, rounded, style, ...rest }: TextProps) {
+// 글꼴은 나눔스퀘어라운드 하나(PLAN v2.9 23.3) — 굵기는 fontWeight가 아니라 글꼴 한 벌(font.face)로 고르고, 볼드체 텍스트면 한 벌 올린다. 크기는 시스템 글자 크기를 따른다
+export function Text({ variant = 'body', tone = 'primary', numeric, strong, style, ...rest }: TextProps) {
   const theme = useTheme()
   const onHero = useSurface() === 'hero'
+  const bold = useBoldText()
   const look = textLook(variant, strong)
   return (
     <RNText
@@ -17,10 +18,9 @@ export function Text({ variant = 'body', tone = 'primary', numeric, strong, roun
       maxFontSizeMultiplier={look.maxScale}
       {...rest}
       style={[
-        { fontSize: theme.type[variant], color: textColor(theme.colors, tone, onHero), fontWeight: theme.weight[look.weight], letterSpacing: look.letterSpacing },
-        (rounded ?? look.rounded) && { fontFamily: theme.font.rounded },
+        { fontSize: theme.type[variant], color: textColor(theme.colors, tone, onHero), letterSpacing: look.letterSpacing },
         numeric && { fontVariant: ['tabular-nums'] },
-        style,
+        withFace(StyleSheet.flatten(style), theme.weight[look.weight], bold),
       ]}
     />
   )

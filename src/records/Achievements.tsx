@@ -145,7 +145,7 @@ function MyLevel({ count, art }: { count: number; art: LevelArtKind }) {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[4] }}>
       <LevelArt art={art} level={level} inLevel={inLevel} />
       <View accessible accessibilityLabel={text.label} style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
-        <Text variant="display" strong rounded numeric numberOfLines={1} adjustsFontSizeToFit>{text.title}</Text>
+        <Text variant="display" strong numeric numberOfLines={1} adjustsFontSizeToFit>{text.title}</Text>
         <Text variant="footnote" tone="secondary" numeric>{text.detail}</Text>
         <Text variant="footnote" tone="secondary" numeric style={{ paddingTop: t.space[2] }}>{text.next}</Text>
         <LevelDots filled={inLevel} />

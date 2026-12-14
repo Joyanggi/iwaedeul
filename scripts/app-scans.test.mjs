@@ -381,14 +381,14 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
     expect(src).toMatch(/<SurfaceContext\.Provider value="body">/)
   })
   // SetInputs는 ⑤b(결정 20 — 완료 버튼을 칸 아래로)부터 이 칸을 쓴다(아래 '운동 중 ②')
-  it('세트 숫자 칸(NumberField onStep): 높이 64 이상·반경 18·fillNeutral, 기호만 20, 누름 44 × 칸 높이, 숫자 title1 둥근, 증감하면 입력 중 글을 버린다', () => {
+  it('세트 숫자 칸(NumberField onStep): 높이 64 이상·반경 18·fillNeutral, 기호만 20, 누름 44 × 칸 높이, 숫자 title1 EB(#152 — 둥근 글꼴은 앱 전체라 굵기 한 벌로 고른다), 증감하면 입력 중 글을 버린다', () => {
     const src = read('src/ui/Fields.tsx')
     expect(src).toMatch(/minHeight: t\.size\.setField\.height/)
     expect(src).toMatch(/onPress=\{\(\) => \{ setDraft\(null\); onStep\(dir\) \}\}/)
     expect(src).toMatch(/borderRadius: t\.size\.setField\.radius, backgroundColor: t\.colors\.fillNeutral/)
     expect(src).toMatch(/width: MIN_TOUCH, alignSelf: 'stretch'/)
     expect(src).toMatch(/size=\{t\.size\.stepGlyph\.field\} color=\{t\.colors\.textPrimary\}/)
-    expect(src).toMatch(/fontSize: t\.type\.title1, fontWeight: t\.weight\.bold, fontFamily: t\.font\.rounded/)
+    expect(src).toMatch(/fontSize: t\.type\.title1, fontFamily: faceFor\(t\.weight\.bold, bold\), fontVariant: \['tabular-nums'\]/)
   })
   it('Flame: 켜짐 = flame.fill 여러 색, 꺼짐 = flame 외곽선 textDisabled, 튀기는 동작 줄이기면 끈다, 보이스오버에서 빠진다', () => {
     const src = read('src/ui/Flame.tsx')
@@ -413,12 +413,12 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
     expect(src).not.toMatch(/<(Icon)?Button\b/)
     expect(src).toMatch(/onPress\s+\? <Pressable accessibilityRole="button"/)
   })
-  it('StatTile: 라벨·숫자·변화·작은 글을 한 덩어리로 읽고 숫자는 둥근 title1, ⓘ는 묶음 밖 버튼(누름 44 — #145)', () => {
+  it('StatTile: 라벨·숫자·변화·작은 글을 한 덩어리로 읽고 숫자는 고정폭 title1(#152 — rounded 속성은 없어졌다), ⓘ는 묶음 밖 버튼(누름 44 — #145)', () => {
     const src = read('src/ui/StatTile.tsx')
     expect(src).toMatch(/accessible accessibilityLabel=\{\[label, `\$\{value\}\$\{unit \?\? ''\}`, change\?\.label, note\]/)
     expect(src).toContain('hitSlop={(MIN_TOUCH - t.type.footnote) / 2}')
     expect(src).toMatch(/\{info && <Pressable accessibilityRole="button" accessibilityLabel=\{info\.title\}/)
-    expect(src).toMatch(/<Text variant="title1" rounded numeric/)
+    expect(src).toMatch(/<Text variant="title1" numeric/)
   })
   it('HelpSheet: PageSheet 위 제목·공식 칩·문장·닫기(large)', () => {
     const src = read('src/ui/HelpSheet.tsx')
@@ -820,10 +820,10 @@ describe('app-scans: 운동 중 ③ (v2.9 DS4 ⑤c)', () => {
     expect(card).toContain('{prHit && prRow < 0 && prChip}')
     expect(card).toContain('below={i === prRow ? prChip : undefined}')
   })
-  it('끝낸 세트 줄(시안 ★ "60 kg × 8 회"): 숫자는 큰 둥근 숫자, kg·회는 작은 textSecondary', () => {
+  it('끝낸 세트 줄(시안 ★ "60 kg × 8 회"): 숫자는 큰 고정폭 숫자(#152 — rounded 속성은 없어졌다), kg·회는 작은 textSecondary', () => {
     const set = read('src/session/SetInputs.tsx')
     expect(set).toContain("const big = set.done ? 'title3' : 'body'")
-    expect(set).toContain('<Text variant={big} rounded strong={!faint(name)} numeric')
+    expect(set).toContain('<Text variant={big} strong={!faint(name)} numeric')
     expect(set).toContain('<Text variant="footnote" tone="secondary">{` ${unit}`}</Text>')
   })
   it('세트 추가·워밍업·건너뛰기 줄은 small(8절 ⑤)', () => {
@@ -878,5 +878,95 @@ describe('app-scans: 가볍게 시트 (#149 LS1)', () => {
   it('compact 시트 본문은 최대 높이 안의 ScrollView라 글자 최대에서도 footer 버튼이 밀리지 않는다(23.6)', () => {
     const page = stripComments(readFileSync(new URL('src/ui/PageSheet.tsx', ROOT), 'utf8'))
     expect(page).toMatch(/<ScrollView style=\{\{ maxHeight: height \* 0\.6, flexGrow: 0 \}\}[^>]*>\{children\}<\/ScrollView>\s*\{footer/)
+  })
+})
+
+// PLAN v2.9 23.3 RF1~RF3: 글꼴은 나눔스퀘어라운드 하나(R·B·EB). 라이선스 전문을 같이 넣는다
+describe('app-scans: 둥근 글꼴 (#152 RF)', () => {
+  const FACES = ['NanumSquareRoundOTFR', 'NanumSquareRoundOTFB', 'NanumSquareRoundOTFEB']
+  it('assets/fonts에 OTF 셋(R·B·EB, Light 없음)과 LICENSE-NanumFont.txt가 있다', () => {
+    const files = readdirSync(new URL('assets/fonts/', ROOT)).sort()
+    expect(files).toEqual(['LICENSE-NanumFont.txt', ...FACES.map((face) => `${face}.otf`)].sort())
+  })
+  it('app.config.ts에 expo-font 플러그인과 세 파일(양쪽 공통 fonts — 파일 이름 = PostScript 이름)', () => {
+    const config = stripComments(readFileSync(new URL('app.config.ts', ROOT), 'utf8'))
+    expect(config).toContain(`['expo-font', { fonts: [${FACES.map((face) => `'./assets/fonts/${face}.otf'`).join(', ')}] }]`)
+  })
+  it('font.face의 네 굵기(400·600·700·800)가 모두 있고 값마다 assets/fonts/<값>.otf가 app.config.ts에 있다', async () => {
+    const { font } = await import('../src/ui/tokens.ts')
+    expect(Object.keys(font.face).sort()).toEqual(['400', '600', '700', '800'])
+    const config = readFileSync(new URL('app.config.ts', ROOT), 'utf8')
+    for (const face of Object.values(font.face)) expect(config).toContain(`'./assets/fonts/${face}.otf'`)
+  })
+  const sources = listFiles('src/').filter((f) => !/\.test\./.test(f.path)).map((f) => ({ ...f, text: stripComments(f.text) }))
+  it('src에 ui-rounded·font.rounded·rounded 속성이 없다', () => {
+    expect(sources.filter((f) => /ui-rounded|font\.rounded/.test(f.text)).map((f) => f.path)).toEqual([])
+    expect(sources.filter((f) => f.path.endsWith('.tsx') && /(^|\s)rounded(\s|>|=|\?|:)/m.test(f.text)).map((f) => f.path)).toEqual([])
+  })
+  it('src에서 fontFamily는 tones(withFace)·Text·TextField·Fields·탭 바·Segmented·뿌리 Stack에만, 값은 faceFor(굵기, 볼드체 텍스트)', () => {
+    const allowed = ['src/ui/tones.ts', 'src/ui/Text.tsx', 'src/ui/TextField.tsx', 'src/ui/Fields.tsx', 'src/app/(tabs)/_layout.tsx', 'src/ui/Segmented.tsx', 'src/app/_layout.tsx']
+    const users = sources.filter((f) => /fontFamily/.test(f.text))
+    expect(users.map((f) => f.path).filter((path) => !allowed.includes(path))).toEqual([])
+    // 모든 fontFamily가 faceFor(앱 굵기, 볼드체 텍스트)·그 결과(label)·withFace 안의 것 중 하나다
+    const ok = /fontFamily: (faceFor\(t\.weight\.(normal|semibold|bold), bold\)|label\b|string\b|faceFor\(fontWeight \?\? base, bold\))/g
+    for (const f of users) expect(f.text.match(ok)?.length, f.path).toBe(f.text.match(/fontFamily/g)?.length)
+  })
+  it('Text는 굵기를 withFace로 글꼴 한 벌로 바꾸고 fontWeight를 직접 넣지 않는다(가짜 굵게 없음)', () => {
+    const text = stripComments(readFileSync(new URL('src/ui/Text.tsx', ROOT), 'utf8'))
+    expect(text).toContain('withFace(StyleSheet.flatten(style), theme.weight[look.weight], bold)')
+    expect(text).toContain('const bold = useBoldText()')
+    expect(text).not.toMatch(/fontWeight/)
+    const tones = stripComments(readFileSync(new URL('src/ui/tones.ts', ROOT), 'utf8'))
+    expect(tones).toContain("const { fontWeight, ...rest } = style ?? ({} as S)")
+  })
+  it('입력 칸: TextField는 R(400), 세트 숫자 칸은 EB(700) — 둘 다 볼드체 텍스트를 따르고 fontWeight가 없다', () => {
+    expect(stripComments(readFileSync(new URL('src/ui/TextField.tsx', ROOT), 'utf8'))).toContain("fontSize: t.type.body, fontFamily: faceFor(t.weight.normal, bold)")
+    const fields = stripComments(readFileSync(new URL('src/ui/Fields.tsx', ROOT), 'utf8'))
+    expect(fields).toContain("fontFamily: faceFor(t.weight.bold, bold)")
+    expect(fields).toContain('const bold = useBoldText()')
+    expect(fields).not.toMatch(/fontWeight/)
+  })
+  it('탭 바 라벨은 고른 탭·안 고른 탭 모두 B(600)·iOS 기본 10pt(크기를 안 주면 RN이 14로 그린다), 색은 그대로', () => {
+    const tabs = stripComments(readFileSync(new URL('src/app/(tabs)/_layout.tsx', ROOT), 'utf8'))
+    expect(tabs).toContain('const label = faceFor(weight.semibold, useBoldText())')
+    expect(tabs).toContain("labelStyle={{ default: { color: colors.textSecondary, fontFamily: label, fontSize: size.tabLabel }, selected: { color: colors.textAccent, fontFamily: label, fontSize: size.tabLabel } }}")
+  })
+  it('Segmented는 fontStyle R·activeFontStyle B만 넘긴다(색·크기는 라이브러리 기본)', () => {
+    const seg = stripComments(readFileSync(new URL('src/ui/Segmented.tsx', ROOT), 'utf8'))
+    expect(seg).toContain("fontStyle={{ fontFamily: faceFor(t.weight.normal, bold) }} activeFontStyle={{ fontFamily: faceFor(t.weight.semibold, bold) }}")
+    expect(seg).toContain('const bold = useBoldText()')
+  })
+  it('휴식 위젯: 글자(Text)는 .custom("NanumSquareRoundOTF…)만 쓰고 시스템 글 모양 굵기(.weight·.headline·.caption)가 남지 않는다, 아이콘 .font는 그대로', () => {
+    const swift = readFileSync(new URL('native/rest-widget/WorkoutRestWidget.swift', ROOT), 'utf8')
+    const fonts = [...swift.matchAll(/\.font\((\.custom\([^)]*\)|[^)]*)\)/g)].map((m) => m[1])
+    const named = fonts.filter((f) => f.startsWith('.custom("'))
+    expect(named.length).toBe(7)
+    for (const f of named) expect(f).toMatch(/^\.custom\("NanumSquareRoundOTFB", size: \d+, relativeTo: \.\w+\)$/)
+    // R 자리는 볼드체 텍스트면 B(legibilityWeight — 지휘자 결정)
+    expect(fonts).toContain('.custom(legibility == .bold ? "NanumSquareRoundOTFB" : "NanumSquareRoundOTFR", size: size, relativeTo: style)')
+    expect(swift).toContain('@Environment(\\.legibilityWeight) private var legibility')
+    expect(swift).toContain('.modifier(RegularFace(size: 12, style: .caption))')
+    expect(fonts.filter((f) => !f.startsWith('.custom('))).toEqual(['.title2', '.title3'])
+    expect(swift).not.toMatch(/\.(caption2?|headline|title[23])\.weight|\.font\(\.(caption2?|headline)\)/)
+  })
+  it('위젯 플러그인이 R·B 두 파일을 확장에 복사해 리소스 단계에 넣고, 위젯 Info.plist UIAppFonts가 같은 두 파일', () => {
+    const plugin = readFileSync(new URL('plugins/with-rest-widget.cjs', ROOT), 'utf8')
+    expect(plugin).toContain("const fonts = ['NanumSquareRoundOTFR.otf', 'NanumSquareRoundOTFB.otf']")
+    expect(plugin).toContain("for (const file of fonts) fs.copyFileSync(path.join(root, 'assets/fonts', file), path.join(directory, file))")
+    expect(plugin).toContain("project.addBuildPhase(fonts.map((file) => name + '/' + file), 'PBXResourcesBuildPhase', 'Resources', uuid)")
+    const plist = readFileSync(new URL('native/rest-widget/WorkoutRest-Info.plist', ROOT), 'utf8')
+    expect(plist).toMatch(/<key>UIAppFonts<\/key>\s*<array>\s*<string>NanumSquareRoundOTFR\.otf<\/string>\s*<string>NanumSquareRoundOTFB\.otf<\/string>\s*<\/array>/)
+  })
+  it('설정 맨 아래 "앱 정보" › 글꼴 라이선스 줄이 전문(FONT_LICENSE)을 전체 높이 시트로 연다', () => {
+    const settings = stripComments(readFileSync(new URL('src/app/(tabs)/settings.tsx', ROOT), 'utf8'))
+    expect(settings).toMatch(/<AccountDeletion \/>\s*<Section title="앱 정보">\s*<ListRow title="글꼴 라이선스" value="나눔스퀘어라운드" onPress=\{\(\) => setLicense\(true\)\} \/>\s*<\/Section>/)
+    expect(settings).toContain('{license && <PageSheet title="글꼴 라이선스" close={() => setLicense(false)}><Text variant="footnote" selectable>{FONT_LICENSE}</Text></PageSheet>}')
+  })
+  it('뿌리 Stack 머리 제목은 B(600) — 머리를 켠 화면(루틴·플랜 찾기·운동 완료 등, 지휘자 결정)', () => {
+    const root = stripComments(readFileSync(new URL('src/app/_layout.tsx', ROOT), 'utf8'))
+    expect(root).toContain("headerTitleStyle: { fontFamily: faceFor(t.weight.semibold, bold) }")
+    expect(root).toContain('const bold = useBoldText()')
+    const screens = listFiles('src/app/').filter((f) => /headerTitleStyle|headerLargeTitle/.test(stripComments(f.text)) && f.path !== 'src/app/_layout.tsx')
+    expect(screens.map((f) => f.path)).toEqual([])
   })
 })

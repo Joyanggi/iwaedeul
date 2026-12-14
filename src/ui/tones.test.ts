@@ -1,7 +1,7 @@
 // PLAN v2.9 DS1 부품 규칙 — 부품(.tsx)은 RN이 있어야 그려지므로 색·글자 규칙은 tones.ts 순수 함수로 잰다
 import { describe, expect, it } from 'vitest'
-import { badgeLook, buttonLook, clampRatio, sectionFace, textColor, textLook, toneRole } from './tones'
-import { colors, radius, size } from './tokens'
+import { badgeLook, buttonLook, clampRatio, faceFor, sectionFace, textColor, textLook, toneRole, withFace } from './tones'
+import { colors, font, radius, size, weight } from './tokens'
 
 describe.each(['light', 'dark'] as const)('DS1 Badge 색(toneRole) — %s', (mode) => {
   const c = colors[mode]
@@ -44,9 +44,10 @@ describe.each(['light', 'dark'] as const)('DS1 Section 톤 — %s', (mode) => {
 })
 
 describe('DS1 Text 위계(3.3)', () => {
-  it('display·largeTitle은 800·자간 −0.6·둥근 글꼴, display만 글자 크기 1.4배까지', () => {
-    expect(textLook('display')).toEqual({ weight: 'heavy', letterSpacing: -0.6, rounded: true, maxScale: 1.4 })
-    expect(textLook('largeTitle')).toEqual({ weight: 'heavy', letterSpacing: -0.6, rounded: true })
+  // #152: 둥근 글꼴은 앱 전체(나눔스퀘어라운드)라 위계 표에서 rounded가 빠졌다
+  it('display·largeTitle은 800·자간 −0.6, display만 글자 크기 1.4배까지', () => {
+    expect(textLook('display')).toEqual({ weight: 'heavy', letterSpacing: -0.6, maxScale: 1.4 })
+    expect(textLook('largeTitle')).toEqual({ weight: 'heavy', letterSpacing: -0.6 })
   })
   it('title1은 700·−0.3·1.4배 제한(운동 중 숫자 칸이 넘치지 않게), title2 700·−0.3, title3 700', () => {
     expect(textLook('title1')).toEqual({ weight: 'bold', letterSpacing: -0.3, maxScale: 1.4 })
@@ -136,5 +137,50 @@ describe('#145 오늘 시안 값', () => {
       expect(colors[mode].heroDecor).toBe('#FFFFFF12')
       expect(colors[mode].onAccentSoft).toBe('#FFFFFF29')
     }
+  })
+})
+
+// PLAN v2.9 23.3 RF2: 앱 굵기 → 나눔스퀘어라운드 한 벌. SF보다 한 단계 가벼워 한 칸씩 올려 잇는다
+describe('#152 RF2 글꼴 굵기 연결(faceFor·withFace)', () => {
+  it('font.face: 네 굵기 400·600·700·800이 R·B·EB·EB', () => {
+    expect(font.face).toEqual({ '400': 'NanumSquareRoundOTFR', '600': 'NanumSquareRoundOTFB', '700': 'NanumSquareRoundOTFEB', '800': 'NanumSquareRoundOTFEB' })
+    expect(Object.keys(font.face).sort()).toEqual(Object.values(weight).sort())
+  })
+  it('faceFor: 400 R · 600 B · 700 EB · 800 EB', () => {
+    expect(faceFor('400')).toBe('NanumSquareRoundOTFR')
+    expect(faceFor('600')).toBe('NanumSquareRoundOTFB')
+    expect(faceFor('700')).toBe('NanumSquareRoundOTFEB')
+    expect(faceFor('800')).toBe('NanumSquareRoundOTFEB')
+  })
+  it('faceFor: 표에 없는 굵기는 가까운 아래 굵기(500 → R, 650 → B, 900 → EB), 400보다 가벼우면·이름이면 R, bold는 700', () => {
+    expect(faceFor('500')).toBe('NanumSquareRoundOTFR')
+    expect(faceFor(650)).toBe('NanumSquareRoundOTFB')
+    expect(faceFor('900')).toBe('NanumSquareRoundOTFEB')
+    expect(faceFor('300')).toBe('NanumSquareRoundOTFR')
+    expect(faceFor('normal')).toBe('NanumSquareRoundOTFR')
+    expect(faceFor(undefined)).toBe('NanumSquareRoundOTFR')
+    expect(faceFor('bold')).toBe('NanumSquareRoundOTFEB')
+  })
+  it('withFace: style의 fontWeight가 기본 굵기를 이기고, 결과에 fontWeight가 없다(가짜 굵게 없음)', () => {
+    const out = withFace({ fontWeight: weight.heavy, color: 'x' }, weight.normal)
+    expect(out).toEqual({ color: 'x', fontFamily: 'NanumSquareRoundOTFEB' })
+    expect(out).not.toHaveProperty('fontWeight')
+    expect(withFace({ fontWeight: weight.normal }, weight.semibold)).toEqual({ fontFamily: 'NanumSquareRoundOTFR' })
+  })
+  it('faceFor 볼드체 텍스트: 한 벌씩 올린다 R→B, B→EB, EB→EB(가장 굵은 것은 그대로)', () => {
+    expect(faceFor('400', true)).toBe('NanumSquareRoundOTFB')
+    expect(faceFor('500', true)).toBe('NanumSquareRoundOTFB')
+    expect(faceFor('600', true)).toBe('NanumSquareRoundOTFEB')
+    expect(faceFor('700', true)).toBe('NanumSquareRoundOTFEB')
+    expect(faceFor('800', true)).toBe('NanumSquareRoundOTFEB')
+    expect(faceFor('600', false)).toBe('NanumSquareRoundOTFB')
+  })
+  it('withFace 볼드체 텍스트: style의 fontWeight로 고른 뒤 한 벌 올린다', () => {
+    expect(withFace({ fontWeight: weight.normal }, weight.bold, true)).toEqual({ fontFamily: 'NanumSquareRoundOTFB' })
+    expect(withFace(undefined, weight.semibold, true)).toEqual({ fontFamily: 'NanumSquareRoundOTFEB' })
+  })
+  it('withFace: style이 없으면(null·undefined) 기본 굵기', () => {
+    expect(withFace(undefined, weight.semibold)).toEqual({ fontFamily: 'NanumSquareRoundOTFB' })
+    expect(withFace(null, weight.bold)).toEqual({ fontFamily: 'NanumSquareRoundOTFEB' })
   })
 })

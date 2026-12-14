@@ -23,7 +23,7 @@ export function StatTile({ label, value, unit, change, note, info, grow = 1 }: {
       </Pressable>}
     </View>
     <View accessible accessibilityLabel={[label, `${value}${unit ?? ''}`, change?.label, note].filter(Boolean).join(', ')} style={{ gap: t.space[1] }}>
-      <Text variant="title1" rounded numeric numberOfLines={1} adjustsFontSizeToFit>{value}{unit && <Text variant="subhead" strong> {unit}</Text>}</Text>
+      <Text variant="title1" numeric numberOfLines={1} adjustsFontSizeToFit>{value}{unit && <Text variant="subhead" strong> {unit}</Text>}</Text>
       {change && <Badge label={change.label} tone={change.tone} icon={change.icon} />}
       {note && <Text variant="footnote" tone="secondary">{note}</Text>}
     </View>

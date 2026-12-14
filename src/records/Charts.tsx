@@ -79,7 +79,7 @@ export function WeekBars({ rows, unit, target, goal }: { rows: BarRow[]; unit: s
       <View accessible accessibilityRole="image" accessibilityLabel={`${summary}${target !== undefined ? `. 목표 ${target}${unit}` : ''}`}
         style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: t.space[1.5] }}>
         {rows.map(({ label, value }, index) => <View key={`${label}/${index}`} style={{ flex: 1, alignItems: 'center', gap: t.space[1] }}>
-          {value > 0 && <Text variant="footnote" strong rounded numeric tone={index === now ? 'accent' : 'secondary'} numberOfLines={1}>{showValue(value)}</Text>}
+          {value > 0 && <Text variant="footnote" strong numeric tone={index === now ? 'accent' : 'secondary'} numberOfLines={1}>{showValue(value)}</Text>}
           <View style={{ width: '100%', maxWidth: t.space[10], height: barHeight(value),
             borderRadius: t.radius.control, backgroundColor: index === now && value > 0 ? t.colors.accent.fill : t.colors.chart.past }} />
         </View>)}
@@ -156,7 +156,7 @@ export function TrendChart({ points, unit }: { points: TrendPoint[]; unit: strin
               width: size, height: size, borderRadius: size / 2, backgroundColor: t.colors.accent.fill,
               borderColor: t.colors.bgCard, borderWidth: chosen === i ? 2 : 0 }} />
           })}
-          {labeled.map((i) => <Text key={i} variant="caption" strong rounded numeric tone={i === shown.length - 1 ? 'accent' : 'secondary'} numberOfLines={1}
+          {labeled.map((i) => <Text key={i} variant="caption" strong numeric tone={i === shown.length - 1 ? 'accent' : 'secondary'} numberOfLines={1}
             style={{ position: 'absolute', width: labelWidth, textAlign: 'center', top: nodes[i].y - t.space[5],
               left: Math.min(Math.max(0, nodes[i].x - labelWidth / 2), width - labelWidth) }}>{showValue(values[i])}</Text>)}
         </>}

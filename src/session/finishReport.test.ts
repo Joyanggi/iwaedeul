@@ -66,7 +66,7 @@ describe('DS5 완료 화면 연출', () => {
     expect(finish).toMatch(/style=\{\[\{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' \}, flame \? mascotInOut : mascotIn\]\}/)
     expect(finish).toMatch(/opacity: at\(\[\.\.\.SCENE\.mascot\.slice\(0, 2\), \.\.\.SCENE\.mascotOut\], \[0, 1, 1, 0\]\)/)
     expect(finish).toMatch(/\{flame && <Animated\.View style=\{\[\{ position: 'absolute', width: figure, height: figure,[^\n]*flameIn\]\}>/)
-    expect(finish).toMatch(/<Text variant="title1" rounded numeric style=\{\{ color: t\.colors\.bgBody, fontWeight: t\.weight\.heavy \}\}>\{streak\}<\/Text>/)
+    expect(finish).toMatch(/<Text variant="title1" numeric style=\{\{ color: t\.colors\.bgBody, fontWeight: t\.weight\.heavy \}\}>\{streak\}<\/Text>/)
     expect(finish).toMatch(/accessibilityLabel=\{flame \? `\$\{streak\}주 연속` : undefined\}/)
   })
 
