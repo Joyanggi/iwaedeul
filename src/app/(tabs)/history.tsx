@@ -101,10 +101,11 @@ export default function HistoryScreen() {
       {selectedParts.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1.5] }}>
         {selectedParts.map((part) => <Badge key={part} dot label={PART_LABEL[part]} tone={{ part }} />)}
       </View>}
-      {selected.length === 0 && <EmptyState title={date > todayLocal() ? '아직 오지 않은 날이에요' : '이날은 운동 기록이 없어요'}
+      {selected.length === 0 && <EmptyState title={date > todayLocal() ? '아직 오지 않은 날이에요' : latest ? '이날은 운동 기록이 없어요' : '첫 운동을 시작해 볼까요?'}
         description={date > todayLocal() ? '그날 운동을 마치면 여기에 기록돼요.' : latest ? '쉬는 날도 운동의 일부예요.' : '첫 운동을 마치면 달력에 표시돼요.'}
         action={latest && latest.date !== date ? <Button title="최근 운동일로 이동" accessibilityLabel={`최근 운동일로 이동, ${calendarDayLabel(latest.date)}`}
-          icon="calendar" variant="secondary" onPress={() => { setMonth(latest.date); setDate(latest.date) }} /> : undefined} />}
+          icon="calendar" variant="secondary" onPress={() => { setMonth(latest.date); setDate(latest.date) }} />
+          : !latest && date <= todayLocal() ? <Button title="오늘 탭에서 시작하기" icon="play" variant="secondary" onPress={() => router.navigate('/')} /> : undefined} />}
       {selected.map((s) => {
         const routine = routines.get(s.routineId)
         const excludeFromVolume = (recordKey: string) => isInverseKey(catalog, recordKey)

@@ -38,6 +38,7 @@ import { restNotice } from '../session/nextSet'
 import { EXERCISE_STYLE, hasMixedStyles } from '../session/exerciseStyle'
 import { SetInputs } from '../session/SetInputs'
 import { FirstWorkoutTips } from '../session/FirstWorkoutTips'
+import { doneButtonLabel } from '../session/firstTips'
 import { HelpButton } from '../help/HelpButton'
 import { WorkoutSummary } from '../session/WorkoutSummary'
 import { ExerciseSheet } from '../session/ExerciseSheet'
@@ -630,7 +631,7 @@ export default function WorkoutScreen() {
         <Text variant="footnote" tone="secondary" numeric>{position}</Text>
       </View>
     </Pressable>}
-    {!editing && <FirstWorkoutTips session={workout} sessions={tables.sessions} />}
+    {!editing && <FirstWorkoutTips session={workout} sessions={tables.sessions} doneLabel={doneButtonLabel(workout.entries[focus ? visibleIndex : openIndex]?.sets ?? [])} />}
     {!editing && restOpen && <RestTimeSheet title="휴식 직접 시작" action="휴식 시작" initial={90} close={() => setRestOpen(false)}
       onPick={(seconds) => startRest(workout.id, `${workout.id}:manual`, seconds, restEntry ? exerciseName(restEntry.recordKey) : '운동 휴식', restProgress(restEntry), restNotice(workout, catalog))} />}
     {!editing && finishing && <PageSheet title="운동 마치기" close={() => setFinishing(false)}

@@ -30,16 +30,19 @@ describe('PD4 새 루틴의 규칙은 DEFAULT_ROUTINE_RULES다', () => {
 })
 
 describe('PD5 첫 실행 카드', () => {
-  // v2.9 PR ②: outline 변형을 지웠다(테두리 버튼이 표 느낌의 큰 원인 — PLAN v2.9 DS1). 루틴 직접 만들기는 secondary
-  it('버튼은 플랜 찾기(primary)·루틴 직접 만들기(secondary)·텍스트로 가져오기(plain) 셋이고 기본 루틴 버튼이 없다', () => {
+  // v2.9 ⑨(DS9 7절): 버튼 셋이 마스코트 + "기록만 해도 반은 했어요" + 카드 셋(그림 + 한 줄)이 됐다. 첫 카드가 주 버튼 면, 로그인은 글자 버튼
+  it('카드는 플랜 찾기(primary)·직접 만들기·붙여 넣기 셋이고 기본 루틴 버튼이 없다', () => {
     const card = src('src/onboarding/GettingStarted.tsx')
-    expect(card).toMatch(/<Button title="나에게 맞는 플랜 찾기" icon="play" onPress=\{findPlan\} \/>/)
-    expect(card).toMatch(/<Button title="루틴 직접 만들기" icon="add" variant="secondary" onPress=\{createRoutine\} \/>/)
-    expect(card).toMatch(/<Button title="텍스트로 가져오기" icon="paste" variant="plain" onPress=\{importText\} \/>/)
+    expect(card).toContain('기록만 해도 반은 했어요')
+    expect(card).toMatch(/<StartCard primary icon="target" title="처음이에요 — 나에게 맞는 플랜 찾기" onPress=\{findPlan\} \/>/)
+    expect(card).toMatch(/<StartCard icon="routine" title="내 루틴 있어요 — 직접 만들기" onPress=\{createRoutine\} \/>/)
+    expect(card).toMatch(/<StartCard icon="paste" title="글로 적어 둔 게 있어요 — 붙여 넣기" onPress=\{importText\} \/>/)
+    expect(card).toMatch(/<Button title="기존 계정으로 로그인" variant="plain"/)
+    expect(card.match(/<StartCard primary/g)).toHaveLength(1)
     expect(card).not.toMatch(/기본 루틴으로 시작|루틴 골라서 시작/)
   })
 
-  it('세 버튼 모두 startFresh(종목 카탈로그만) 뒤 /plans·/routine-editor·/routine-import로 간다', () => {
+  it('세 카드 모두 startFresh(종목 카탈로그만) 뒤 /plans·/routine-editor·/routine-import로 간다', () => {
     const today = src('src/app/(tabs)/index.tsx')
     expect(today).toMatch(/findPlan=\{\(\) => setup\('\/plans'\)\} createRoutine=\{\(\) => setup\('\/routine-editor'\)\} importText=\{\(\) => setup\('\/routine-import'\)\}/)
     expect(today).toMatch(/startFresh\(\)\s+router\.push\(next\)/)

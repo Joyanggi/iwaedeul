@@ -673,7 +673,7 @@ describe('app-scans: 도움말 (v2.9 DS9)', () => {
   it('첫 운동 팁은 열린 운동 화면에서만(고치는 화면 제외), 같은 자리에서 한 번 그린다', () => {
     const src = read('src/app/workout.tsx')
     expect(src.match(/<FirstWorkoutTips /g)).toHaveLength(1)
-    expect(src).toContain('{!editing && <FirstWorkoutTips session={workout} sessions={tables.sessions} />}')
+    expect(src).toContain('{!editing && <FirstWorkoutTips session={workout} sessions={tables.sessions} doneLabel={doneButtonLabel(')
   })
   it('첫 운동 팁은 저장소를 쓰지 않는다(파생 + 화면 상태) — 7절 "저장 없음"', () => {
     const src = read('src/session/FirstWorkoutTips.tsx') + read('src/session/firstTips.ts')
@@ -683,6 +683,26 @@ describe('app-scans: 도움말 (v2.9 DS9)', () => {
     expect(read('src/app/plans.tsx').match(/<PlanFaq \/>/g)).toHaveLength(2)
     const faq = read('src/onboarding/PlanFaq.tsx')
     for (const q of ['못 지킨 날이 있어도 돼요', '플랜과 루틴은 뭐가 달라요', '무게는 어떻게 정해요']) expect(faq).toContain(q)
+  })
+  it('플랜 목록 카드에 칩 "주 n번 · 약 n분"이 플랜(buildPlan) 값으로 붙는다 — "처음이라면 좋아요"는 자료가 없어 없다', () => {
+    const plans = read('src/app/plans.tsx')
+    expect(plans).toContain('chips={planChips(template.id, answers, names)}')
+    expect(plans).toContain('[`주 ${plan.daysPerWeek}번`, `약 ${plan.minutes}분`]')
+    expect(plans).not.toContain('처음이라면 좋아요\'')
+  })
+  it('첫 완료(총 1번째)에만 "다음 운동은 오늘 탭에 있어요" 한 줄이 완료 버튼 위에 있다', () => {
+    const src = read('src/session/FinishReport.tsx')
+    expect(src).toMatch(/\{finish && total === 1 && <Text[^>]*>다음 운동은 오늘 탭에 있어요<\/Text>\}\s+\{finish && <Button size="large" title="완료"/)
+  })
+  it('빈 상태는 다음 행동 하나(버튼)를 권한다 — 식단은 첫 끼니 음식 추가, 기록은 오늘 탭으로', () => {
+    const diet = read('src/app/(tabs)/diet.tsx')
+    expect(diet).toContain('`${meals[0].name}부터 하나 적어 볼까요?`')
+    expect(diet).toContain('onPress={() => setAddMeal(meals[0])}')
+    expect(read('src/diet/FoodLog.tsx')).toContain("openMeal ? { kind: 'entry', meal: openMeal } : null")
+    expect(read('src/app/(tabs)/history.tsx')).toContain("router.navigate('/')")
+  })
+  it('운동 방식 힌트 셋이 ⓘ 문장과 같은 말이다 — 코어 힌트는 "몸통 운동"', () => {
+    expect(read('src/session/exerciseStyle.ts')).toContain("hint: '몸통 운동'")
   })
   it('앱 사용법 시트를 되살리지 않는다 — ⓪b A5', () => {
     const screens = ['src/app/', 'src/onboarding/', 'src/settings/', 'src/session/', 'src/help/'].flatMap((dir) => listFiles(dir).map((f) => stripComments(f.text))).join('\n')

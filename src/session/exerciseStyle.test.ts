@@ -15,7 +15,7 @@ describe('GR5 방식 이름·뜻 (10.1 문구)', () => {
     expect(EXERCISE_STYLE).toEqual({
       A: { label: '주력', icon: 'strength', hint: '무게를 올려 가는 주 종목' },
       B: { label: '감각', icon: 'target', hint: '목표 근육 느낌에 집중하는 고립 종목' },
-      core: { label: '코어', icon: 'core', hint: '코어 보조 종목' },
+      core: { label: '코어', icon: 'core', hint: '몸통 운동' },
     })
   })
 })

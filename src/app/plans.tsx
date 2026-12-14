@@ -20,6 +20,15 @@ const minuteChoices = [30, 45, 60, 90]
 const placeLabel = Object.fromEntries(PLAN_PLACES.map((p) => [p.id, p.title]))
 const levelShort = { new: '처음', some: '해 봤어요', experienced: '1년 이상' } as const
 
+/**
+ * 플랜 카드 칩 "주 3번 · 약 45분"(PLAN v2.9 7절) — 시작하면 나오는 플랜(`buildPlan`)과 같은 값이라 결과 화면의 빈도·시간 칸과 어긋나지 않는다.
+ * 7절의 셋째 칩 "처음이라면 좋아요"는 플랜 템플릿에 난이도 자료가 없어 뺐다(`PlanTemplate`에는 `level`이 없고 `buildPlan().level`은 답 그대로다).
+ */
+function planChips(id: PlanTemplateId, answers: PlanAnswers, names: (id: string) => string): string[] {
+  const plan = buildPlan(answers, names, id)
+  return [`주 ${plan.daysPerWeek}번`, `약 ${plan.minutes}분`]
+}
+
 function repText(repMin: number, repMax: number) {
   return repMin === repMax ? `${repMin}회` : `${repMin}~${repMax}회`
 }
@@ -63,7 +72,7 @@ export default function PlansScreen() {
     {header}
     <Text tone="secondary">설문 없이 바로 고를 수 있어요. 목표와 경험은 다음 화면에서 바꿔요.</Text>
     <Section title="기본 플랜"><Panel style={{ padding: 0, gap: 0 }}>
-      {PLAN_TEMPLATES.map((template, index) => <ListRow key={template.id} title={template.name}
+      {PLAN_TEMPLATES.map((template, index) => <ListRow key={template.id} title={template.name} chips={planChips(template.id, answers, names)}
         description={`${placeLabel[template.place]} · ${template.days.map((d) => d.name).join(' / ')}\n${template.why}`}
         divider={index < PLAN_TEMPLATES.length - 1} onPress={() => {
           setForced(template.id)

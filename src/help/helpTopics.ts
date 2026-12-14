@@ -31,9 +31,9 @@ export const HELP_TOPICS: Record<HelpTopic, { title: string; chips?: string[]; l
     chips: ['세트 × 횟수 × 무게'],
     lines: ['세트 × 횟수 × 무게를 모두 더한 값이에요.', '쉬어 가는 주에는 줄어도 괜찮아요. (볼륨)'],
   },
-  // H4 (가): 힌트(`EXERCISE_STYLE`)와 같은 말. 코어 힌트는 "코어 보조 종목"이라 ⓘ가 "몸통 운동"으로 풀어 준다
+  // H4 (가): 칩 힌트(`EXERCISE_STYLE`)에서 문장을 만든다 — 둘이 다른 말을 할 수 없다(코어 힌트도 "몸통 운동", 지휘자 결정)
   style: {
     title: '주력·감각·코어가 뭔가요?',
-    lines: [`주력은 ${EXERCISE_STYLE.A.hint}, 감각은 ${EXERCISE_STYLE.B.hint}, 코어는 몸통 운동이에요.`],
+    lines: [`주력은 ${EXERCISE_STYLE.A.hint}, 감각은 ${EXERCISE_STYLE.B.hint}, 코어는 ${EXERCISE_STYLE.core.hint}이에요.`],
   },
 }

@@ -15,6 +15,7 @@ describe('DS9 ⓘ 시트 6개 문장 (결정 3)', () => {
   it('H4: 주력·감각 말은 운동 방식 힌트(EXERCISE_STYLE)와 같다 — ⓘ와 칩 힌트가 다른 말을 하지 않는다', () => {
     expect(text('style')).toContain(EXERCISE_STYLE.A.hint)
     expect(text('style')).toContain(EXERCISE_STYLE.B.hint)
+    expect(text('style')).toContain(EXERCISE_STYLE.core.hint)
   })
   it('지운 기능의 말(자극 점수·템포·보상작용 등)을 쓰지 않는다 — 결정 13', () => {
     expect(JSON.stringify(HELP_TOPICS)).not.toMatch(/자극 느낌|자극 점수|템포|보상작용|운동 단계|디로드 권장/)
