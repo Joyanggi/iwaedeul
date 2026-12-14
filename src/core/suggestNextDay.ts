@@ -1,7 +1,7 @@
 import { completedEntryCardio } from './cardio'
 import type { MuscleKey, ReturnProtocolStep, RoutineDay, RoutineTemplate, Session } from './types'
 import { daysBetween, hoursBetweenIso } from './dates'
-import { completedSessions, daysSinceDay, hasStrengthWork, strengthSessions, weeklyVolume } from './derive'
+import { completedSessions, daysSinceDay, daysSinceLastStrength, hasStrengthWork, strengthSessions, weeklyVolume } from './derive'
 import { dayTitle, firstDayOfWeek, isWeeklyRoutine } from './weekly'
 import { deriveMuscleShares, resolveMuscleTargets } from './routineEdit'
 
@@ -126,7 +126,7 @@ export function suggestNextDay(args: {
     }
   }
 
-  const gapDays = daysBetween(last.date, today)
+  const gapDays = daysSinceLastStrength(sessions, today)!
 
   // 규칙 1 — 장기 공백 우선 처리 (§4)
   if (gapDays >= RETURN_GAP_DAYS) {
@@ -245,8 +245,7 @@ export function nextWeeklyDay(args: { sessions: Session[]; routine: RoutineTempl
       (hasStrengthWork(s) || s.entries.some((e) => completedEntryCardio(e))) &&
       !(Date.parse(s.startedAt) <= restartedAt),
   )
-  const lastStrength = strengthSessions(sessions)[0]
-  const gapDays = lastStrength ? daysBetween(lastStrength.date, today) : null
+  const gapDays = daysSinceLastStrength(sessions, today)
 
   const previousIndex = counted.length ? days.findIndex((d) => d.id === counted[0].dayId) : -1
   if (counted.length && previousIndex === days.length - 1) {
