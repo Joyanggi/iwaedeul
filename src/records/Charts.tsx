@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { daysBetween } from '../core/dates'
-import { IconButton, Text, useTheme } from '../ui'
+import { Badge, IconButton, Text, useTheme } from '../ui'
 
-type BarRow = { label: string; value: number; detail?: string }
+type BarRow = { label: string; value: number }
 
 const showValue = (value: number) => (Math.round(value * 10) / 10).toLocaleString()
-const showTick = (value: number) => value >= 10_000 ? `${showValue(value / 1000)}천` : showValue(value)
 const plotHeight = 135
 
 function ChartFocus({ label, detail, value, unit, index, count, setIndex }: {
@@ -21,12 +20,12 @@ function ChartFocus({ label, detail, value, unit, index, count, setIndex }: {
   const t = useTheme()
   return <View style={{
     flexDirection: 'row', alignItems: 'center', gap: t.space[1], padding: t.space[2],
-    borderRadius: t.radius.element, backgroundColor: t.colors.bgSurface,
+    borderRadius: t.radius.control, backgroundColor: t.colors.bgSurface,
   }}>
     {count > 1 && <IconButton title="이전 기록" icon="previous" disabled={index <= 0} onPress={() => setIndex(index - 1)} />}
     <View accessibilityLiveRegion="polite" accessible accessibilityLabel={`${label}, ${showValue(value)} ${unit}${detail ? `, ${detail}` : ''}`}
       style={{ flex: 1, minWidth: 0, gap: t.space[0.5] }}>
-      <Text variant="caption1" tone="secondary">{label}</Text>
+      <Text variant="caption" tone="secondary">{label}</Text>
       <Text variant="title2" strong numeric>{showValue(value)} <Text variant="footnote" tone="secondary">{unit}</Text></Text>
       {detail && <Text variant="footnote" tone="secondary">{detail}</Text>}
     </View>
@@ -34,57 +33,43 @@ function ChartFocus({ label, detail, value, unit, index, count, setIndex }: {
   </View>
 }
 
-function PlotGrid({ ticks }: { ticks: number[] }) {
+/**
+ * 주별 막대(PLAN v2.9 DS7 6절): 마지막 칸(이번 주)만 accent.fill, 지난 주는 chart.past, 값은 막대 위 숫자, 0인 주는 낮은 회색 줄.
+ * 세로축 없음, 목표는 점선과 차트 왼쪽 위 칩 "목표 n번". 보이스오버는 차트 하나를 한 문장으로 읽는다
+ */
+export function WeekBars({ rows, unit, target }: { rows: BarRow[]; unit: string; target?: number }) {
   const t = useTheme()
-  return <View pointerEvents="none" style={{ position: 'absolute', inset: 0, justifyContent: 'space-between' }}>
-    {ticks.map((tick, index) => <View key={index} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
-      <Text variant="caption1" tone="secondary" numeric style={{ width: t.space[12], textAlign: 'right' }}>{showTick(tick)}</Text>
-      <View style={{ flex: 1, height: 1, backgroundColor: t.colors.border }} />
-    </View>)}
-  </View>
-}
-
-export function BarChart({ rows, unit, target }: { rows: BarRow[]; unit: string; target?: number }) {
-  const t = useTheme()
-  const [picked, setPicked] = useState<number | null>(null)
-  const [width, setWidth] = useState(0)
-  const chosen = Math.min(picked ?? rows.length - 1, rows.length - 1)
-  if (chosen < 0) return <Text tone="secondary">아직 기록이 없어요. 운동을 마치면 여기에 쌓여요.</Text>
-  const selected = rows[chosen]
-  const tickStep = Math.ceil(Math.max(1, target ?? 0, ...rows.map((row) => row.value)) / 3)
-  const max = tickStep * 3
-  const visibleLabelEvery = Math.max(1, Math.ceil(rows.length / 5))
-  return <View style={{ gap: t.space[2] }}>
-    <ChartFocus label={selected.label} detail={selected.detail} value={selected.value} unit={unit} index={chosen} count={rows.length} setIndex={setPicked} />
-    <View style={{ height: plotHeight }}>
-      <PlotGrid ticks={[max, 2 * tickStep, tickStep, 0]} />
-      <Pressable accessible={false} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        onPress={(event) => { if (width > 0) setPicked(Math.max(0, Math.min(rows.length - 1, Math.floor(event.nativeEvent.locationX / width * rows.length)))) }}
-        style={{ flex: 1, marginLeft: t.space[12] + t.space[1], paddingVertical: t.space[1.5] }}>
-        <View pointerEvents="none" style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: t.space[1] }}>
-          {rows.map(({ label, value }, index) => <View key={`${label}/${index}`} style={{ flex: 1, height: '100%', justifyContent: 'flex-end', alignItems: 'center' }}>
-            <View style={{ width: '68%', minWidth: 4, maxWidth: 40, height: value > 0 ? `${value / max * 100}%` : 2,
-              backgroundColor: value > 0 || index === chosen ? t.colors.accent.fill : t.colors.borderEmphasized,
-              opacity: index === chosen || value === 0 ? 1 : t.scheme === 'dark' ? 0.53 : 0.64,
-              borderTopLeftRadius: t.radius.inner, borderTopRightRadius: t.radius.inner }} />
-          </View>)}
-          {target !== undefined && <View style={{ position: 'absolute', width: '100%', bottom: `${target / max * 100}%`,
-            borderTopWidth: 1, borderStyle: 'dashed', borderColor: t.colors.textSecondary }} />}
-        </View>
-      </Pressable>
+  if (!rows.length) return null
+  const max = Math.max(1, target ?? 0, ...rows.map((row) => row.value))
+  // 막대 위 숫자 한 줄을 남긴 높이
+  const barMax = plotHeight - t.space[6]
+  const now = rows.length - 1
+  const labelEvery = Math.max(1, Math.ceil(rows.length / 5))
+  const summary = rows.map(({ label, value }, index) => `${index === now ? '이번 주' : label} ${showValue(value)}${unit}`).join(', ')
+  return <View accessible accessibilityRole="image" accessibilityLabel={`${summary}${target !== undefined ? `. 목표 ${target}${unit}` : ''}`} style={{ gap: t.space[2] }}>
+    {/* 목표 칩은 차트 왼쪽 위 자기 줄에 — 점선 바로 위에 두면 목표만큼 한 주의 막대 위 숫자를 가린다 */}
+    {target !== undefined && <Badge label={`목표 ${target}${unit}`} />}
+    <View style={{ height: plotHeight, flexDirection: 'row', alignItems: 'flex-end', gap: t.space[1.5] }}>
+      {rows.map(({ label, value }, index) => <View key={`${label}/${index}`} style={{ flex: 1, alignItems: 'center', gap: t.space[1] }}>
+        {value > 0 && <Text variant="footnote" strong rounded numeric tone={index === now ? 'accent' : 'secondary'} numberOfLines={1}>{showValue(value)}</Text>}
+        <View style={{ width: '100%', maxWidth: t.space[10], height: value > 0 ? Math.max(t.space[1.5], value / max * barMax) : t.space[1],
+          borderRadius: t.radius.control, backgroundColor: value === 0 ? t.colors.borderEmphasized : index === now ? t.colors.accent.fill : t.colors.chart.past }} />
+      </View>)}
+      {target !== undefined && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: target / max * barMax,
+        borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: t.colors.borderEmphasized }} />}
     </View>
-    <View style={{ flexDirection: 'row', marginLeft: t.space[12] + t.space[1] }}>
+    <View style={{ flexDirection: 'row', gap: t.space[1.5] }}>
       {rows.map(({ label }, index) => <View key={`${label}/${index}`} style={{ flex: 1, alignItems: 'center' }}>
-        {(index === rows.length - 1 || (index % visibleLabelEvery === 0 && index <= rows.length - 1 - visibleLabelEvery)) && <Text variant="caption1" numeric
-          tone={index === chosen ? 'accent' : 'secondary'} numberOfLines={1} style={{ width: t.space[12], textAlign: 'center' }}>{label}</Text>}
+        {(index === now || (index % labelEvery === 0 && index <= now - labelEvery)) && <Text variant="caption" numeric
+          tone={index === now ? 'accent' : 'secondary'} strong={index === now} numberOfLines={1} style={{ width: t.space[12], textAlign: 'center' }}>{index === now ? '이번 주' : label}</Text>}
       </View>)}
     </View>
-    {target !== undefined && <Text variant="footnote" tone="secondary">점선 · 목표 {target}{unit}</Text>}
   </View>
 }
 
 type TrendPoint = { date: string; value: number; detail?: string }
 
+/** 추이 선(DS7 6절 "축 눈금 줄이기"): 세로축 없음, 처음·마지막·가장 높은 점에만 값 글자. 점을 누르면 위 칸에 그날 값 */
 export function TrendChart({ points, unit }: { points: TrendPoint[]; unit: string }) {
   const t = useTheme()
   const [width, setWidth] = useState(0)
@@ -95,53 +80,58 @@ export function TrendChart({ points, unit }: { points: TrendPoint[]; unit: strin
   const first = shown[0]
   const last = shown[shown.length - 1]
   const selected = shown[chosen]
-  const low = Math.min(...shown.map(({ value }) => value))
-  const high = Math.max(...shown.map(({ value }) => value))
+  const values = shown.map(({ value }) => value)
+  const low = Math.min(...values)
+  const high = Math.max(...values)
   const spread = high - low
   const padding = Math.max(spread * 0.16, 1)
   const minimum = Math.max(0, low - padding)
   const maximum = high + padding
   const duration = daysBetween(first.date, last.date)
-  const innerHeight = plotHeight - 12
+  // 위쪽은 값 글자 한 줄 자리
+  const top = t.space[6]
+  const innerHeight = plotHeight - top - 6
   const nodes = shown.map(({ date, value }, index) => ({
     x: 6 + (duration > 0 ? daysBetween(first.date, date) / duration : shown.length === 1 ? 0.5 : index / (shown.length - 1)) * Math.max(0, width - 12),
-    y: 6 + (maximum - value) / (maximum - minimum) * innerHeight,
+    y: top + (maximum - value) / (maximum - minimum) * innerHeight,
   }))
+  const labelWidth = t.space[12]
+  const labeled = [...new Set([0, values.indexOf(high), shown.length - 1])]
 
   return <View style={{ gap: t.space[2] }}>
     <ChartFocus label={selected.date.slice(5).replace('-', '/')} value={selected.value} unit={unit} detail={selected.detail}
       index={chosen} count={shown.length} setIndex={setPicked} />
-    <View style={{ height: plotHeight }}>
-      <PlotGrid ticks={[maximum, (maximum + minimum) / 2, minimum]} />
-      <Pressable accessible={false} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        onPress={(event) => {
-          const x = event.nativeEvent.locationX
-          setPicked(nodes.reduce((best, point, index) => Math.abs(point.x - x) < Math.abs(nodes[best].x - x) ? index : best, 0))
-        }} style={{ flex: 1, marginLeft: t.space[12] + t.space[1] }}>
-        <View pointerEvents="none" style={{ flex: 1 }}>
-          {width > 0 && <>
-            <View style={{ position: 'absolute', left: nodes[chosen].x, top: 6, height: innerHeight, width: 1, backgroundColor: t.colors.borderEmphasized }} />
-            {nodes.slice(1).map(({ x, y }, i) => {
-              const prev = nodes[i]
-              const dx = x - prev.x
-              const dy = y - prev.y
-              const length = Math.hypot(dx, dy)
-              return <View key={i} style={{ position: 'absolute', left: (prev.x + x - length) / 2, top: (prev.y + y) / 2 - 1.5,
-                width: length, height: 3, backgroundColor: t.colors.accent.fill, transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }] }} />
-            })}
-            {nodes.map(({ x, y }, i) => {
-              const size = chosen === i ? 12 : 6
-              return <View key={i} style={{ position: 'absolute', left: x - size / 2, top: y - size / 2,
-                width: size, height: size, borderRadius: size / 2, backgroundColor: t.colors.accent.fill,
-                borderColor: t.colors.bgCard, borderWidth: chosen === i ? 2 : 0 }} />
-            })}
-          </>}
-        </View>
-      </Pressable>
-    </View>
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingLeft: t.space[12] + t.space[1] }}>
-      <Text variant="caption1" tone="secondary" numeric>{first.date.slice(5).replace('-', '/')}</Text>
-      {last.date !== first.date && <Text variant="caption1" tone="secondary" numeric>{last.date.slice(5).replace('-', '/')}</Text>}
+    <Pressable accessible={false} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      onPress={(event) => {
+        const x = event.nativeEvent.locationX
+        setPicked(nodes.reduce((best, point, index) => Math.abs(point.x - x) < Math.abs(nodes[best].x - x) ? index : best, 0))
+      }} style={{ height: plotHeight }}>
+      <View pointerEvents="none" style={{ flex: 1 }}>
+        {width > 0 && <>
+          <View style={{ position: 'absolute', left: nodes[chosen].x, top, height: innerHeight, width: 1, backgroundColor: t.colors.borderEmphasized }} />
+          {nodes.slice(1).map(({ x, y }, i) => {
+            const prev = nodes[i]
+            const dx = x - prev.x
+            const dy = y - prev.y
+            const length = Math.hypot(dx, dy)
+            return <View key={i} style={{ position: 'absolute', left: (prev.x + x - length) / 2, top: (prev.y + y) / 2 - 1.5,
+              width: length, height: 3, backgroundColor: t.colors.accent.fill, transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }] }} />
+          })}
+          {nodes.map(({ x, y }, i) => {
+            const size = chosen === i ? 12 : 6
+            return <View key={i} style={{ position: 'absolute', left: x - size / 2, top: y - size / 2,
+              width: size, height: size, borderRadius: size / 2, backgroundColor: t.colors.accent.fill,
+              borderColor: t.colors.bgCard, borderWidth: chosen === i ? 2 : 0 }} />
+          })}
+          {labeled.map((i) => <Text key={i} variant="caption" strong rounded numeric tone={i === shown.length - 1 ? 'accent' : 'secondary'} numberOfLines={1}
+            style={{ position: 'absolute', width: labelWidth, textAlign: 'center', top: nodes[i].y - t.space[5],
+              left: Math.min(Math.max(0, nodes[i].x - labelWidth / 2), width - labelWidth) }}>{showValue(values[i])}</Text>)}
+        </>}
+      </View>
+    </Pressable>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <Text variant="caption" tone="secondary" numeric>{first.date.slice(5).replace('-', '/')}</Text>
+      {last.date !== first.date && <Text variant="caption" tone="secondary" numeric>{last.date.slice(5).replace('-', '/')}</Text>}
     </View>
   </View>
 }
