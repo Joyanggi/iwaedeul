@@ -456,7 +456,7 @@ export default function WorkoutScreen() {
     const focused = focus && !editing
     const prHit = prs.get(key)
     // 새 기록 칩은 기록을 깬 세트 줄 바로 아래(시안 ★) — 그 세트를 못 찾을 때만 카드 맨 위
-    const prRow = prHit ? prSetIndex(entry.sets, prHit) : -1
+    const prRow = prHit ? prSetIndex(entry.sets, prHit, workout.date) : -1
     // 값이 더 오르면 key가 바뀌어 다시 튄다
     const prChip = prHit && <PopIn key={prValue(prHit)}>
       <Badge tone="streak" icon="flame" label={`새 기록 · ${PR_LABEL[prHit.kind]} ${prValue(prHit)}`} />
@@ -482,7 +482,8 @@ export default function WorkoutScreen() {
     const memo = entry.sensoryNote ? <Text variant="footnote" tone="secondary" numberOfLines={1}>{entry.sensoryNote}</Text> : null
     // 안내 줄(③-1, B7) — 있는 것만 이 순서: 통증 다음 날 → 증량·감량 제안 → 복귀 여유 횟수 문구 → 주차 처방 근거
     const returnRir = sessionReturnRirText(workout, entry)
-    const verdict = !editing && !entry.weekShift ? prefill?.lastVerdict : undefined
+    // 가볍게 하는 날·오랜만이라 가볍게는 칸이 새 무게를 채우지 않아(defaultSetFor는 normal만) 제안과 칸이 어긋난다 — 보통 세션에서만(지휘자 결정 ⑤c-1)
+    const verdict = !editing && !entry.weekShift && workout.mode === 'normal' ? prefill?.lastVerdict : undefined
     const guides = [
       !editing && pain && <View key="pain" accessible accessibilityLabel={`주의, ${pain}`} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] }}>
         <Icon name="warning" size={t.type.footnote} color={t.colors.warning.fill} />

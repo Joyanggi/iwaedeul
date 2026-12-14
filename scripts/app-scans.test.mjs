@@ -624,7 +624,8 @@ describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
 describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
   const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
   const screens = ['src/app/', 'src/session/', 'src/routine/', 'src/records/', 'src/home/', 'src/settings/', 'src/diet/', 'src/onboarding/', 'src/ui/'].flatMap((dir) => nonTest(dir))
-  const OLD = /본세트|디로드|복귀 조정|추천 근거|완료 세트|무게×횟수|분석할|주간 요약|종목 추이|끼니별|한 종목씩|'전체 종목'|운동 공백|운동 주기|점선 · 주|운동량|볼륨|e1RM|1RM|\}종목|남은 반복수|목표 RIR|직전|체중|업적|운동 변경|가볍게 시작/
+  const OLD = /본세트|디로드|복귀 조정|추천 근거|완료 세트|무게×횟수|분석할|주간 요약|종목 추이|끼니별|한 종목씩|'전체 종목'|운동 공백|운동 주기|점선 · 주|운동량|볼륨|e1RM|(?<!E)1RM|\}종목|남은 반복수|목표 RIR|직전|체중|업적|운동 변경|가볍게 시작/
+  // ⑤c: 상수 이름 E1RM_…(화면 글자가 아님)은 빼고 본다 — prSet.ts가 pr.ts와 같은 12회 규칙을 쓴다
   it('화면 글자에 옛 말(본세트·디로드·복귀 조정·운동량·볼륨·추정 1RM·n종목·직전·체중·업적 …)이 없다 (주석·src/core·테스트 제외)', () => {
     expect(screens.flatMap((f) => stripComments(f.text).split('\n').filter((l) => OLD.test(l)).map((l) => `${f.path}: ${l.trim()}`))).toEqual([])
   })
@@ -677,8 +678,8 @@ describe('app-scans: 운동 중 ③ (v2.9 DS4 ⑤c)', () => {
   it('안내 줄(③-1, B7) 순서: 통증 다음 날(warning ⚠︎) → 증량·감량 제안 → 복귀 여유 횟수 → 주차 처방 근거', () => {
     expect(card).toMatch(/!editing && pain && <View key="pain"[\s\S]*<Icon name="warning"[\s\S]*tone="warning"[\s\S]*verdict && <VerdictLine key="verdict"[\s\S]*returnRir && <Text key="return"[\s\S]*!editing && entry\.weekShift && <Text key="week"/)
     expect(card).not.toMatch(/tone="error"/)
-    // 조건은 지금 그대로: 기록 편집이 아니고 주차 처방 근거가 없을 때(설정이 꺼지면 lastVerdict가 없다)
-    expect(card).toContain('const verdict = !editing && !entry.weekShift ? prefill?.lastVerdict : undefined')
+    // 조건: 기록 편집이 아니고 주차 처방 근거가 없고(설정이 꺼지면 lastVerdict가 없다) 보통 세션일 때 — 가볍게 하는 날·오랜만이라 가볍게는 칸과 어긋나 숨긴다(지휘자 결정 ⑤c-1)
+    expect(card).toContain("const verdict = !editing && !entry.weekShift && workout.mode === 'normal' ? prefill?.lastVerdict : undefined")
   })
   it('증량·감량 제안 줄(20절 H2 A): 증량 success.soft 칸, 감량 bgSurface 칸, 보류 면 없이 textSecondary — 글은 verdictText 그대로, 자르지 않고, 보이스오버 앞말', () => {
     const line = read('src/session/VerdictLine.tsx')
@@ -696,13 +697,13 @@ describe('app-scans: 운동 중 ③ (v2.9 DS4 ⑤c)', () => {
   })
   it('⋯ 종목 시트(B5) 순서: 컨디션 → 종목 메모 → 지난 기록 → 기구 설정 → 자세 팁, 자극 점수·자세 흔들림 칸이 없다', () => {
     const sheet = read('src/session/ExerciseSheet.tsx')
-    expect(sheet).toMatch(/<Section title="컨디션">[\s\S]*<Section title="종목 메모">[\s\S]*<Section title="지난 기록">[\s\S]*<Section title=\{gear\.title\}>[\s\S]*<Section title="자세 팁">/)
+    expect(sheet).toMatch(/<Section title="컨디션">[\s\S]*<Section title="종목 메모">[\s\S]*<Section title="지난 기록">[\s\S]*<Section title=\{gear\.title\}>[\s\S]*<Section title=\{cueTip \? '자세 팁' : '수행 순서'\}>/)
     expect(sheet).toContain('maxLength={200}')
     expect(sheet).toContain('이 운동에서 {entry.performedOrder}번째로 했어요')
     expect(sheet).not.toMatch(/자극 점수|stimulus|흔들림/)
   })
   it('새 기록 칩은 기록을 깬 세트 줄 바로 아래(시안 ★) — 그 세트를 못 찾을 때만 카드 맨 위', () => {
-    expect(card).toContain('const prRow = prHit ? prSetIndex(entry.sets, prHit) : -1')
+    expect(card).toContain('const prRow = prHit ? prSetIndex(entry.sets, prHit, workout.date) : -1')
     expect(card).toContain('{prHit && prRow < 0 && prChip}')
     expect(card).toContain('below={i === prRow ? prChip : undefined}')
   })

@@ -56,7 +56,7 @@ export function ExerciseSheet({ title, entry, close, setPain, setMemo, routineNo
         </View>
       </Panel>
     </Section>
-    {(cueTip || entry.performedOrder !== null) && <Section title="자세 팁">
+    {(cueTip || entry.performedOrder !== null) && <Section title={cueTip ? '자세 팁' : '수행 순서'}>
       <Panel>
         {cueTip && <Text tone="secondary">{cueTip}</Text>}
         {entry.performedOrder !== null && <Text variant="footnote" tone="secondary">이 운동에서 {entry.performedOrder}번째로 했어요</Text>}
