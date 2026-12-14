@@ -37,6 +37,8 @@ function Navigation() {
       <Stack screenOptions={{
         headerShown: false,
         headerBackButtonDisplayMode: 'minimal',
+        // 머리를 켠 화면(루틴·플랜 찾기·운동 완료 등)의 제목도 나눔스퀘어라운드 — iOS 제목 SF 600 → B(PLAN v2.9 23.3, 지휘자 결정)
+        headerTitleStyle: { fontFamily: t.font.face['600'] },
         statusBarStyle: t.scheme === 'dark' ? 'light' : 'dark',
       }}>
         <Stack.Screen name="(tabs)" />

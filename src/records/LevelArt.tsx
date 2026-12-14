@@ -80,7 +80,7 @@ function StackArt({ level, inLevel, rise, bare }: Art) {
               <View style={{ height: ROD, backgroundColor: c.onAccent, opacity: SHINE_OPACITY }} />
             </Animated.View>}
             {lit && <View style={{ height: ROD, backgroundColor: c.onAccent, opacity: SHINE_OPACITY }} />}
-            {!bare && <Text allowFontScaling={false} numeric rounded strong
+            {!bare && <Text allowFontScaling={false} numeric strong
               style={{ position: 'absolute', right: t.space[1], top: 0, bottom: 0, fontSize: PLATE_NUMBER, lineHeight: PLATE, color: lit || lighting ? c.onAccent : c.levelStack.number }}>{n}</Text>}
           </View>
         })}
@@ -124,7 +124,7 @@ function Bell({ number, old, fade }: { number?: number; old?: number; fade?: Pro
   const t = useTheme()
   const c = t.colors
   const digit = (n: number, opacity?: Progress) => <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: BELL_BODY_TOP, bottom: 0, alignItems: 'center', justifyContent: 'center', paddingTop: BELL_HANDLE, opacity }}>
-    <Text allowFontScaling={false} numeric rounded strong numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: BELL_NUMBER, color: c.onAccent, maxWidth: BELL_WIDTH - BELL_HANDLE * 2 }}>{n}</Text>
+    <Text allowFontScaling={false} numeric strong numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: BELL_NUMBER, color: c.onAccent, maxWidth: BELL_WIDTH - BELL_HANDLE * 2 }}>{n}</Text>
   </Animated.View>
   return <View style={{ width: BELL_WIDTH, height: BELL_HEIGHT }}>
     <View style={{ position: 'absolute', top: 0, left: (BELL_WIDTH - BELL_HANDLE_WIDTH) / 2, width: BELL_HANDLE_WIDTH, height: BELL_HANDLE_WIDTH,

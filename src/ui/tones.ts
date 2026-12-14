@@ -1,5 +1,5 @@
 // 부품의 색·글자 규칙(PLAN v2.9 DS1) — 순수 함수라 RN 없이 tones.test.ts가 잰다. 부품(.tsx)은 이 값을 그리기만 한다.
-import type { colors, size, type, weight } from './tokens'
+import { font, type colors, type size, type type, type weight } from './tokens'
 
 export type Colors = (typeof colors)['light']
 type Role = { fill: string; text: string; soft: string }
@@ -43,17 +43,30 @@ export function textColor(c: Colors, tone: TextTone, onHero = false): string {
 }
 
 export type TextVariant = keyof typeof type
-type Look = { weight: keyof typeof weight; letterSpacing?: number; rounded?: boolean; maxScale?: number }
-// 3.3 글자 위계. 제목 다섯은 굵기가 하나로 고정이고 나머지는 strong으로 400/600. 둥근 글꼴은 큰 제목에 기본, 숫자는 rounded로 고른다
+type Look = { weight: keyof typeof weight; letterSpacing?: number; maxScale?: number }
+// 3.3 글자 위계. 제목 다섯은 굵기가 하나로 고정이고 나머지는 strong으로 400/600
 const HEADINGS: Partial<Record<TextVariant, Look>> = {
-  display: { weight: 'heavy', letterSpacing: -0.6, rounded: true, maxScale: 1.4 },
-  largeTitle: { weight: 'heavy', letterSpacing: -0.6, rounded: true },
+  display: { weight: 'heavy', letterSpacing: -0.6, maxScale: 1.4 },
+  largeTitle: { weight: 'heavy', letterSpacing: -0.6 },
   title1: { weight: 'bold', letterSpacing: -0.3, maxScale: 1.4 },
   title2: { weight: 'bold', letterSpacing: -0.3 },
   title3: { weight: 'bold' },
 }
 export const textLook = (variant: TextVariant, strong = false): Look =>
   HEADINGS[variant] ?? { weight: strong ? 'semibold' : 'normal' }
+
+type FontWeight = string | number | undefined
+const FACE_WEIGHTS = (Object.keys(font.face) as (keyof typeof font.face)[]).sort((a, b) => Number(b) - Number(a))
+/** 앱 굵기 → 나눔스퀘어라운드 한 벌(PLAN v2.9 23.3 RF2). 표에 없는 굵기(500 등)는 가까운 아래 굵기, 400보다 가벼우면 400 */
+export function faceFor(weight: FontWeight): string {
+  const n = weight === 'bold' ? 700 : Number(weight) || 400
+  return font.face[FACE_WEIGHTS.find((w) => Number(w) <= n) ?? '400']
+}
+/** Text의 글꼴: style의 fontWeight가 기본 굵기를 이기고, 결과에는 fontWeight가 없다(iOS가 가짜 굵게를 더하지 않게) */
+export function withFace<S extends { fontWeight?: FontWeight }>(style: S | null | undefined, base: FontWeight): Omit<S, 'fontWeight'> & { fontFamily: string } {
+  const { fontWeight, ...rest } = style ?? ({} as S)
+  return { ...rest, fontFamily: faceFor(fontWeight ?? base) }
+}
 
 /** chosen = 고른 기간 칩(검정 면 + 흰 글자, 다크는 흰 면 + 검은 글자 — 분석 시안, #145) */
 export type ButtonVariant = 'primary' | 'secondary' | 'plain' | 'destructive' | 'chosen'

@@ -16,7 +16,7 @@ export function TextField({ style, onFocus, onBlur, maxLength = 100, ...rest }: 
       onFocus={(event) => { setFocused(true); onFocus?.(event) }}
       onBlur={(event) => { setFocused(false); onBlur?.(event) }}
       style={[
-        { minHeight: t.size.textField, fontSize: t.type.body, color: t.colors.textPrimary, backgroundColor: t.colors.fillNeutral, borderColor: focused ? t.colors.accent.text : 'transparent', borderWidth: 1, borderRadius: t.radius.control, paddingHorizontal: t.space[3] },
+        { minHeight: t.size.textField, fontSize: t.type.body, fontFamily: t.font.face['400'], color: t.colors.textPrimary, backgroundColor: t.colors.fillNeutral, borderColor: focused ? t.colors.accent.text : 'transparent', borderWidth: 1, borderRadius: t.radius.control, paddingHorizontal: t.space[3] },
         style,
       ]}
     />

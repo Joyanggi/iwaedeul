@@ -266,7 +266,7 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
           <Animated.View style={[{ position: 'absolute', right: t.size.finishFigure.badgeRight, bottom: t.size.finishFigure.badgeBottom, minWidth: t.size.finishFigure.badge,
             height: t.size.finishFigure.badge, paddingHorizontal: t.space[2],
             borderRadius: t.radius.pill, borderWidth: t.space[1], borderColor: t.colors.bgBody, backgroundColor: t.colors.streak.fill, alignItems: 'center', justifyContent: 'center' }, badgeIn]}>
-            <Text variant="title1" rounded numeric style={{ color: t.colors.bgBody, fontWeight: t.weight.heavy }}>{streak}</Text>
+            <Text variant="title1" numeric style={{ color: t.colors.bgBody, fontWeight: t.weight.heavy }}>{streak}</Text>
           </Animated.View>
         </Animated.View>}
       </View>
@@ -301,8 +301,8 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
           <Text variant="footnote" strong tone="secondary">{hero.label}</Text>
           <CountUp value={hero.amount} format={(n) => n.toLocaleString()} progress={scene} range={SCENE.count} play={play}
             accessibilityLabel={`${hero.amount.toLocaleString()}${hero.unit}`}
-            numeric rounded style={{ fontSize: t.type.display, fontWeight: t.weight.heavy, letterSpacing: -1 }}>
-            <Text variant="title3" strong rounded> {hero.unit}</Text>
+            numeric style={{ fontSize: t.type.display, fontWeight: t.weight.heavy, letterSpacing: -1 }}>
+            <Text variant="title3" strong> {hero.unit}</Text>
           </CountUp>
           {/* 숫자 비교와 비유는 한 줄(시안), 문구는 DS5 그대로 */}
           {(analogy || compare) && <Text variant="footnote" tone="secondary" numeric>{[analogy && `이 운동으로 ${analogy}`, compare].filter(Boolean).join(' · ')}</Text>}
@@ -311,7 +311,7 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
           {stats.map(([label, value]) => <View key={label} style={{ flex: 1, gap: t.space[0.5], paddingVertical: t.space[2], paddingHorizontal: t.space[3],
             borderRadius: t.radius.tile, backgroundColor: t.colors.bgSurface }}>
             <Text variant="caption" tone="secondary">{label}</Text>
-            <Text variant="title3" rounded numeric style={{ fontWeight: t.weight.heavy }}>{value}</Text>
+            <Text variant="title3" numeric style={{ fontWeight: t.weight.heavy }}>{value}</Text>
           </View>)}
         </View>
         {hasPr && <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], padding: t.space[3], borderRadius: t.radius.tile, backgroundColor: t.colors.warning.soft }}>

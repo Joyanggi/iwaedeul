@@ -70,7 +70,7 @@ export function NumberField({ label, value, onChange, onCommit, whole = false, b
       if (normalized !== '' && Number.isFinite(n)) onChange(n)
     }} style={[{ minWidth: 55, textAlign: 'center' }, onStep && {
       minWidth: 0, width: '100%', minHeight: 0, paddingHorizontal: 0, paddingVertical: 0, borderWidth: 0, backgroundColor: 'transparent',
-      fontSize: t.type.title1, fontWeight: t.weight.bold, fontFamily: t.font.rounded, fontVariant: ['tabular-nums'],
+      fontSize: t.type.title1, fontFamily: t.font.face['700'], fontVariant: ['tabular-nums'],
     }, style]} />
   if (!onStep) return field
   const side = (dir: 1 | -1) => <Pressable accessibilityRole="button" accessibilityLabel={`${label} ${dir > 0 ? '올리기' : '줄이기'}`}

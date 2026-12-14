@@ -17,5 +17,7 @@ export function Segmented({ label, values, selectedIndex, onChange }: { label?: 
         divider={index < values.length - 1} onPress={() => onChange(index)} />)}
     </View>
   }
-  return <Control style={{ minHeight: MIN_TOUCH }} accessibilityLabel={label} values={values} selectedIndex={selectedIndex} appearance={t.scheme} onChange={(e) => onChange(e.nativeEvent.selectedSegmentIndex)} />
+  return <Control style={{ minHeight: MIN_TOUCH }} accessibilityLabel={label} values={values} selectedIndex={selectedIndex} appearance={t.scheme}
+    // 색·크기는 넘기지 않는다 — 라이브러리 기본(labelColor·13)을 그대로 쓴다(PLAN v2.9 23.3 RF2)
+    fontStyle={{ fontFamily: t.font.face['400'] }} activeFontStyle={{ fontFamily: t.font.face['600'] }} onChange={(e) => onChange(e.nativeEvent.selectedSegmentIndex)} />
 }
