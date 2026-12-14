@@ -27,6 +27,7 @@ describe('WK1 홈 조립(주차형)', () => {
     expect(m.week.target).toBe(3)
     expect(m.card.staleLine).toBeUndefined()
     expect(m.queue).not.toContain('progression')
+    expect(m.bubbles).toEqual([]) // v2.9 DS3: 주차형은 증량 말풍선도 없다
     expect(m.card.dayName).toBe('3주차 · Day 2')
     expect(m.card.programDone).toBeUndefined()
   })
@@ -36,10 +37,12 @@ describe('WK1 홈 조립(주차형)', () => {
     const [first, second, last] = through(3, plain)
     expect(home(tables(plain, [first, second, ...maturedHistory(last)]), '2026-10-08').queue).toContain('progression')
   })
-  it('끝 Day를 마치면 완료 카드다: dayName "프로그램을 끝까지 마쳤어요", 부제 "다시 시작하면 1주차 · Day 1부터 해요", cta 다시 시작', () => {
+  // v2.9 DS3 B2: Day 이름 자리 "프로그램을 끝까지 마쳤어요" → "루틴을 끝까지 했어요"(hero 셋째 상태). 계획 줄은 없다
+  it('끝 Day를 마치면 완료 카드다: dayName "루틴을 끝까지 했어요", 부제 "다시 시작하면 1주차 · Day 1부터 해요", cta 다시 시작', () => {
     const m = home(tables(r, through(9)), '2026-10-12')
+    expect(m.plan).toBeUndefined()
     expect(m.card).toMatchObject({
-      dayName: '프로그램을 끝까지 마쳤어요', subtitle: '다시 시작하면 1주차 · Day 1부터 해요', cta: '다시 시작', programDone: true, resuming: false,
+      dayName: '루틴을 끝까지 했어요', subtitle: '다시 시작하면 1주차 · Day 1부터 해요', cta: '다시 시작', programDone: true, resuming: false,
     })
     expect(m.card.gapNotice).toBeUndefined()
   })

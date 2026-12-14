@@ -7,6 +7,7 @@ import {
   MIN_SLOTS_FOR_VERDICT,
   SCORE,
   SLOT_MARK,
+  dietDayKnown,
   dietMonthStats,
   formatPlanLabel,
   itemWeight,
@@ -677,5 +678,26 @@ describe('Z6 — 마크 5단', () => {
     expect(slotScore(lunch, { checkedItemIds: [], skipped: true })).toBe(SCORE.skipped)
     const pre = PLAN.slots.find((s) => CRITICAL_SKIP_SLOTS.includes(s.id))
     if (pre) expect(slotScore(pre, { checkedItemIds: [], skipped: true })).toBe(SCORE.skippedCritical)
+  })
+})
+
+describe('dietDayKnown — 식단 탭 합계 카드·오늘 식단 타일이 같이 쓰는 아는 값', () => {
+  const entry = { id: 'a', time: '12:00', name: '김밥', qty: '1줄', count: 1 }
+  it('기록이 없으면 모르는 값, 막대 g는 0', () => {
+    expect(dietDayKnown(PLAN, undefined)).toEqual({ priorSlots: [], hasCalories: false, hasProtein: false, carbsG: undefined, fatG: undefined, macroGrams: { carb: 0, protein: 0, fat: 0 } })
+    expect(dietDayKnown(undefined, day({}, { log: [entry] })).hasCalories).toBe(false) // 영양값 없는 직접 기록뿐
+  })
+  it('직접 기록은 값이 있는 칸만 안다 — 막대 g는 개수를 곱한 합', () => {
+    const k = dietDayKnown(undefined, day({}, { log: [entry, { ...entry, id: 'b', count: 2, kcal: 300, carbsG: 40, fatG: 5 }] }))
+    expect(k).toMatchObject({ hasCalories: true, hasProtein: false, carbsG: 80, fatG: 10, macroGrams: { carb: 80, protein: 0, fat: 10 } })
+    expect(dietDayKnown(undefined, day({}, { log: [{ ...entry, proteinG: 12 }] }))).toMatchObject({ hasCalories: false, hasProtein: true })
+  })
+  it('옛 식단표 끼니를 하나라도 기록한 날 — 열량·단백질은 알고 막대는 없다(탄수·지방을 모른다)', () => {
+    const k = dietDayKnown(PLAN, day({ breakfast: { checkedItemIds: [] } }, { log: [{ ...entry, carbsG: 40 }] }))
+    expect(k.priorSlots.map((slot) => slot.id)).toEqual(['breakfast'])
+    expect(k).toMatchObject({ hasCalories: true, hasProtein: true, carbsG: 40, macroGrams: null })
+    // 플랜에 없는 칸 id는 끼니 기록이 아니다
+    expect(dietDayKnown(PLAN, day({ nope: { checkedItemIds: [] } }))).toMatchObject({ priorSlots: [], hasCalories: false, macroGrams: { carb: 0, protein: 0, fat: 0 } })
+    expect(dietDayKnown(undefined, day({ breakfast: { checkedItemIds: [] } })).macroGrams).not.toBeNull() // 플랜을 못 찾으면 옛 칸도 없다
   })
 })

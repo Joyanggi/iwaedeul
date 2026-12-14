@@ -15,6 +15,14 @@ export function toneRole(c: Colors, tone: ColorTone): Role {
   return 'part' in tone ? c.part[tone.part] : c.macro[tone.macro]
 }
 
+/**
+ * 칩 면·글자·점. hero 위에서는 흰 면 + accent.fill 글자(hero 흰 버튼과 같은 쌍 — 다크에서도 테마와 무관하게 읽힌다), 점은 그 색(PLAN v2.9 DS3, 지휘자 결정 2026-12-14)
+ */
+export function badgeLook(c: Colors, tone: ColorTone, surface: Surface = 'neutral'): { face: string; ink: string; dot: string } {
+  const role = toneRole(c, tone)
+  return surface === 'hero' ? { face: c.onAccent, ink: c.accent.fill, dot: role.fill } : { face: role.soft, ink: role.text, dot: role.fill }
+}
+
 /** 카드 세 종류(3.2): card(neutral), soft(accent·success·warning), hero(accent.fill 면 + 흰 글자 — 화면당 하나) */
 export type SectionTone = 'neutral' | 'accent' | 'hero' | 'success' | 'warning'
 /** 부품이 놓인 면: 화면 바탕(body) 또는 카드 톤 */
