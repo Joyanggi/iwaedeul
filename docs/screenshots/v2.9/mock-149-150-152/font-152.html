@@ -18,8 +18,8 @@
 <script src="common.js"></script>
 <script>
 const q = new URLSearchParams(location.search)
-const FONTS = q.get('fonts') ?? ''
-const S = q.get('scheme') ?? 'light'
+const FONTS = (q.get('fonts') ?? '').replace(/[^\w./:-]/g, '') // 경로 글자만 남긴다(CodeQL js/xss)
+const S = q.get('scheme') === 'dark' ? 'dark' : 'light'
 document.head.insertAdjacentHTML('beforeend', `<style>${[[400, 'Regular'], [600, 'SemiBold'], [700, 'Bold'], [800, 'ExtraBold']]
   .map(([w, n]) => `@font-face { font-family: 'WS'; src: url('${FONTS}WantedSans-${n}.otf'); font-weight: ${w}; }`).join('\n')}</style>`)
 

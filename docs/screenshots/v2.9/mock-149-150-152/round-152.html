@@ -21,8 +21,8 @@
 <script src="common.js"></script>
 <script>
 const q = new URLSearchParams(location.search)
-const RF = q.get('rfonts') ?? ''
-const S = q.get('scheme') ?? 'light'
+const RF = (q.get('rfonts') ?? '').replace(/[^\w./:-]/g, '') // 경로 글자만 남긴다(CodeQL js/xss)
+const S = q.get('scheme') === 'dark' ? 'dark' : 'light'
 // 앱 굵기 400·600·700·800을 후보가 가진 파일에 잇는다 — PLAN 23.3 "굵기 잇기" 표와 같다
 const FACES = [
   // 나눔스퀘어라운드는 같은 이름의 굵기가 SF보다 한 단계 가볍다(Bold ≈ SF 500, ExtraBold ≈ SF 700) — 600 → Bold, 700·800 → ExtraBold
