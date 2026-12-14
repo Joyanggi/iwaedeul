@@ -160,8 +160,8 @@ export default function WorkoutScreen() {
   const completedUnits = completedWork + cardioCount
   const plannedUnits = workSetCount + cardioEntries.length
   const statusLine = [
-    workout.mode === 'deload' ? '디로드' : workout.mode === 'normal' ? '' : '복귀 조정',
-    workSetCount > 0 && `본세트 ${completedWork}/${workSetCount}`,
+    workout.mode === 'deload' ? '가볍게 하는 날' : workout.mode === 'normal' ? '' : '오랜만이라 가볍게',
+    workSetCount > 0 && `${completedWork}세트 끝 · ${workSetCount}세트 중`,
     cardioEntries.length > 0 && `유산소 ${cardioCount}/${cardioEntries.length}`,
   ].filter(Boolean).join(' · ')
   const missing = finishing ? scheduledWork.filter((entry) => entry.cardio ? !entry.cardio.done : doneSets(entry).length === 0) : []
@@ -426,10 +426,10 @@ export default function WorkoutScreen() {
           { title: entry.skipped ? '건너뛰기 해제' : '건너뛰기', onPress: () => save((s) => applySkipped(s, key, !entry.skipped)), disabled: entry.sets.some((s) => s.done) },
         ]} />
         <LabeledField label="종목 메모" placeholder="자극, 자세, 기구 상태 등" value={entry.sensoryNote ?? ''} onChange={(note) => save((s) => applySensoryNote(s, key, note))} maxLength={200} />
-        {((!focused && exercise?.cueTip) || previousNote || entry.performedOrder !== null || line?.note || (!editing && prefill?.lastSets.length)) && <Collapsible title="자세와 직전 세트"><Panel>
+        {((!focused && exercise?.cueTip) || previousNote || entry.performedOrder !== null || line?.note || (!editing && prefill?.lastSets.length)) && <Collapsible title="자세와 지난번 세트"><Panel>
           {!focused && exercise?.cueTip && <Text tone="secondary">{exercise.cueTip}</Text>}
           {line?.note && <Text variant="footnote" tone="secondary">{line.note}</Text>}
-          {!editing && !!prefill?.lastSets.length && <Text variant="footnote" tone="secondary">직전 {prefill.lastSets.map((set) => `${set.weight}kg×${set.reps}`).join(' · ')}</Text>}
+          {!editing && !!prefill?.lastSets.length && <Text variant="footnote" tone="secondary">지난번 {prefill.lastSets.map((set) => `${set.weight}kg × ${set.reps}회`).join(' · ')}</Text>}
           {!editing && !entry.weekShift && prefill?.lastVerdict && <Text variant="footnote" tone={prefill.lastVerdict.kind === 'hold' ? 'secondary' : 'accent'}>{verdictText(prefill.lastVerdict, inverse)}</Text>}
           {previousNote && <Text variant="footnote" tone="secondary">{previousNote}</Text>}
           {entry.performedOrder !== null && <Text variant="footnote" tone="secondary">수행 순서 {entry.performedOrder}</Text>}
@@ -507,8 +507,8 @@ export default function WorkoutScreen() {
         <Text variant="footnote" tone="accent" strong>{calendarDayLabel(workout.date)}</Text>
         <Text variant="title1" strong accessibilityRole="header">{title}</Text>
         {workSetCount > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[4] }}>
-          {stat('완료 세트', `${totalDoneSets(workout)}세트`)}
-          {stat('운동량', `${volume.toLocaleString()}kg`)}
+          {stat('끝낸 세트', `${totalDoneSets(workout)}세트`)}
+          {stat('들어 올린 무게', `${volume.toLocaleString()}kg`)}
         </View>}
         {cardioRecords.map((cardio, index) => <Text key={index} variant="footnote" tone="secondary">{cardioText(cardio)}</Text>)}
       </Panel></Section>
@@ -517,7 +517,7 @@ export default function WorkoutScreen() {
         <Button title="Apple 건강에 보내기" icon="health" variant="secondary" disabled={exportingHealth} onPress={() => { void exportHealth() }} />}
     </> : <View style={{ gap: t.space[2] }}>
       <ProgressBar thin label="운동 진행" value={plannedUnits > 0 ? completedUnits / plannedUnits : 0} />
-      {/* 디로드·복귀 조정은 헤더 제목이 잘려도 보이도록 여기 적는다 */}
+      {/* 가볍게 하는 날·오랜만이라 가볍게는 헤더 제목이 잘려도 보이도록 여기 적는다 */}
       {statusLine !== '' && <Text variant="footnote" tone={workout.mode === 'normal' ? 'secondary' : 'accent'} numeric>{statusLine}</Text>}
     </View>}
     {!editing && restOpen && <RestTimeSheet title="휴식 직접 시작" action="휴식 시작" initial={90} close={() => setRestOpen(false)}
@@ -528,8 +528,8 @@ export default function WorkoutScreen() {
         <Text variant="footnote" tone="accent" strong>{calendarDayLabel(workout.date)}</Text>
         <Text variant="title2" strong>{title}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[4] }}>
-          {workSetCount > 0 && stat('본세트', `${completedWork}/${workSetCount}`)}
-          {workSetCount > 0 && stat('운동량', `${volume.toLocaleString()}kg`)}
+          {workSetCount > 0 && stat(`${workSetCount}세트 중`, `${completedWork}세트 끝`)}
+          {workSetCount > 0 && stat('들어 올린 무게', `${volume.toLocaleString()}kg`)}
           {cardioEntries.length > 0 && stat('유산소', `${cardioCount}/${cardioEntries.length}`)}
         </View>
       </Panel></Section>
@@ -549,7 +549,7 @@ export default function WorkoutScreen() {
       {workout.cardio && <CardioFields cardio={workout.cardio} sessions={tables.sessions} onChange={(cardio) => save((s) => ({ ...s, cardio }))} />}
     </Panel></Collapsible></Section>}
     {!editing && workout.entries.length > 1 && <View style={{ gap: t.space[2] }}>
-      <Segmented label="운동 화면" values={['전체 종목', '한 종목씩']} selectedIndex={focus ? 1 : 0} onChange={(index) => {
+      <Segmented label="운동 화면" values={['전체 보기', '하나씩 보기']} selectedIndex={focus ? 1 : 0} onChange={(index) => {
         if (index === 1) setFocusIndex(null)
         setFocus(index === 1)
       }} />

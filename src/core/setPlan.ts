@@ -226,6 +226,8 @@ export function sessionSetPlan(
 }
 
 const MODE_NAME: Record<SessionMode, string> = { normal: '', return: '복귀', deload: '디로드' }
+/** 마치기 시트·기록 메모에 보이는 세션 방식 이름(PLAN v2.9 DS2 쉬운 말). 화면에 안 나오는 `entrySetLine`은 옛 이름 그대로 */
+const MODE_SCREEN_NAME: Record<SessionMode, string> = { normal: '', return: '오랜만이라 가볍게', deload: '가볍게 하는 날' }
 
 /** 퍼센트 표기. 음수는 `−`(U+2212), 양수는 `+` */
 function signedPct(n: number): string {
@@ -235,7 +237,7 @@ function signedPct(n: number): string {
 }
 
 /**
- * 세션 한 줄 (JJ2) — 내보내기와 종료 시트(JJ3)가 같은 문자열을 쓴다. normal이면 `undefined`.
+ * 세션 한 줄 (JJ2) — 종료 시트(JJ3)와 기록 메모에 보인다(내보내기는 v2.9 ⓪b에서 지웠다). normal이면 `undefined`.
  * 조정률 출처(`재계산`)와 P 출처(`현재 루틴 계획`)는 서로 독립이다.
  */
 export function sessionAdjustText(
@@ -244,10 +246,10 @@ export function sessionAdjustText(
   adjust: ResolvedAdjust,
 ): string | undefined {
   if (session.mode === 'normal' || adjust.kind === 'none') return undefined
-  const name = MODE_NAME[session.mode]
+  const name = MODE_SCREEN_NAME[session.mode]
   let head: string
   if (adjust.kind === 'unknown') {
-    head = `${name} 조정: 기록 없음`
+    head = `${name}: 기록 없음`
   } else {
     const parts =
       adjust.setPct === 0 && adjust.weightPct === 0
@@ -275,7 +277,7 @@ export function sessionAdjustText(
           ? ` (공백 ${adjust.gapDays}일로 재계산)`
           : ' (재계산)'
         : ''
-    head = `${name} 조정: ${parts}${derived}`
+    head = `${name}: ${parts}${derived}`
   }
   if (!plan) return head
   const generated =

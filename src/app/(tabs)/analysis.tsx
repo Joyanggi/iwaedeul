@@ -16,14 +16,14 @@ import { Panel } from '../../ui/Panel'
 
 const WEEK_METRICS = [
   { label: '운동 횟수', key: 'count', unit: '회' },
-  { label: '완료 세트', key: 'sets', unit: '세트' },
-  { label: '운동량', key: 'volume', unit: 'kg' },
+  { label: '끝낸 세트', key: 'sets', unit: '세트' },
+  { label: '들어 올린 무게', key: 'volume', unit: 'kg' },
 ] as const
 
 const METRICS = [
-  { label: '무게×횟수', key: 'topLoad', unit: 'kg·회' },
-  { label: '운동량', key: 'volume', unit: 'kg' },
-  { label: '추정 1RM', key: 'e1rm', unit: 'kg' },
+  { label: '가장 잘한 세트', key: 'topLoad', unit: 'kg·회' },
+  { label: '들어 올린 무게', key: 'volume', unit: 'kg' },
+  { label: '한 번에 들 수 있는 무게(추정)', key: 'e1rm', unit: 'kg' },
 ] as const
 
 export default function AnalysisScreen() {
@@ -38,8 +38,8 @@ export default function AnalysisScreen() {
   const [period, setPeriod] = useState(1)
   const [weekMetricIndex, setWeekMetricIndex] = useState(0)
   const routine = tables && pickActiveRoutine(tables.routines, pickedRoutine ?? settingValue<string | null>(tables.settings, 'activeRoutineId', null))
-  const views = <Segmented label="분석 보기" values={['주간 요약', '종목 추이', '체중', '업적']} selectedIndex={view} onChange={setView} />
-  // 체중·업적은 지금 루틴과 상관없다 — 루틴이 없어도 볼 수 있게 먼저 그린다
+  const views = <Segmented label="분석 보기" values={['한 주 요약', '운동별', '몸무게', '메달']} selectedIndex={view} onChange={setView} />
+  // 몸무게·메달은 지금 루틴과 상관없다 — 루틴이 없어도 볼 수 있게 먼저 그린다
   if (tables && view === 2) return <Screen title="분석">{views}<BodyWeight settings={tables.settings} /></Screen>
   if (tables && view === 3) return <Screen title="분석">{views}<Achievements tables={tables} /></Screen>
   if (!tables || !routine) return <Screen title="분석">
@@ -70,7 +70,7 @@ export default function AnalysisScreen() {
   return <Screen title="분석">
     {views}
     <Section>
-      <ListRow title="분석할 루틴" icon="routine" description={routine.name} divider={false} onPress={() => setChoosing('routine')} />
+      <ListRow title="볼 루틴" icon="routine" description={routine.name} divider={false} onPress={() => setChoosing('routine')} />
     </Section>
     {view === 0 && <Section><Panel><Footprint sessions={tables.sessions} today={today} /></Panel></Section>}
     {view === 0 ? <Section>
@@ -90,7 +90,7 @@ export default function AnalysisScreen() {
     </Section> : <>
     <Section><Panel>
       {recordKey ? <>
-        <ListRow title="분석할 운동" description={label(recordKey)} divider={false} onPress={() => {
+        <ListRow title="볼 운동" description={label(recordKey)} divider={false} onPress={() => {
           setExerciseQuery('')
           setChoosing('exercise')
         }} />
@@ -106,7 +106,7 @@ export default function AnalysisScreen() {
     </Panel></Section>
     </>}
     {choosing && <PageSheet title={choosing === 'routine' ? '루틴 선택' : '운동 종목 선택'} close={() => setChoosing(null)}>
-      {choosing === 'exercise' && <TextField accessibilityLabel="분석할 종목 검색" placeholder="운동 이름 검색"
+      {choosing === 'exercise' && <TextField accessibilityLabel="볼 운동 검색" placeholder="운동 이름 검색"
         value={exerciseQuery} onChangeText={setExerciseQuery} autoCorrect={false} clearButtonMode="while-editing" />}
       <Section>
         {choosing === 'routine' ? tables.routines.map((item, index) => <ListRow key={item.id} title={item.name}

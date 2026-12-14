@@ -79,7 +79,7 @@ export function BarChart({ rows, unit, target }: { rows: BarRow[]; unit: string;
           tone={index === chosen ? 'accent' : 'secondary'} numberOfLines={1} style={{ width: t.space[12], textAlign: 'center' }}>{label}</Text>}
       </View>)}
     </View>
-    {target !== undefined && <Text variant="footnote" tone="secondary">점선 · 주 {target}{unit} 기준</Text>}
+    {target !== undefined && <Text variant="footnote" tone="secondary">점선 · 목표 {target}{unit}</Text>}
   </View>
 }
 

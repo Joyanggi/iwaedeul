@@ -64,8 +64,8 @@ export function HabitRemindersPanel() {
     </Panel>
     {(preferences.workoutSince || preferences.diet) && <Panel>
       {preferences.workoutSince && <>
-        <Text variant="footnote" tone="secondary" strong>운동 공백</Text>
-        <Segmented label="운동 공백" values={habitGaps.map((gap) => `${gap}일`)}
+        <Text variant="footnote" tone="secondary" strong>쉰 날</Text>
+        <Segmented label="쉰 날" values={habitGaps.map((gap) => `${gap}일`)}
           selectedIndex={habitGaps.findIndex((gap) => gap === preferences.gap)}
           onChange={(index) => { if (habitGaps[index]) save({ ...preferences, gap: habitGaps[index] }) }} />
         <ListRow title="운동 알림 시간" value={preferences.time} icon="timer" divider={preferences.diet}

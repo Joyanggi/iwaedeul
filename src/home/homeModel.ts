@@ -162,7 +162,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       id: 'return',
       tone: 'accent',
       title: `${suggestion.gapDays}일 공백 — ${returnStep ? `${returnStepText(returnStep)}로` : '조정 없이'} 복귀할까요?`,
-      message: '복귀 조정은 이번 세션에만 적용',
+      message: '오랜만이라 가볍게는 이번 운동에만 적용돼요',
       actions: ['returnChoice'],
     },
     backup: {

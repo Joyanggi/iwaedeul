@@ -575,11 +575,15 @@ describe('JJ3', () => {
       // KK1(PLAN-v1.13): base()는 buildSession 산출 — 1단계 무게 유지(weightPct 0)
       // KK2(PLAN-v1.13): buildSession 산출 1단계는 KK 문구로 말한다
       expect(line(base())).toBe(
-        '복귀 조정: 세트 −30% · 무게 유지 · 힘 3회 남기기 — 계획 22세트 → 15세트 생성 · 완료 15세트',
+        '오랜만이라 가볍게: 세트 −30% · 무게 유지 · 힘 3회 남기기 — 계획 22세트 → 15세트 생성 · 완료 15세트',
       )
     })
     it('normal → undefined', () => {
       expect(line(allChecked(build('normal')))).toBeUndefined()
+    })
+    it('v2.9 DS2: 머리는 화면 말 — 디로드 세션은 "가볍게 하는 날:", 복귀는 "오랜만이라 가볍게:"(옛 "… 조정:"이 아니다)', () => {
+      expect(line(allChecked(build('deload')))).toMatch(/^가볍게 하는 날: 세트 −50%/)
+      expect(line(base())).toMatch(/^오랜만이라 가볍게: /)
     })
     it('루틴 사본의 sets를 바꿔도 같다 (JJ2 "루틴 변경"과 같은 픽스처)', () => {
       expect(line(base(), withRoutineSets({ 'incline-chest-press': 5 }))).toBe(line(base()))

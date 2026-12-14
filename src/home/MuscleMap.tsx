@@ -117,7 +117,7 @@ export function MuscleMap({ bars, recovery, everWorked }: {
 }) {
   const [view, setView] = useState(0)
   return <Section title="근육 지도"><Panel>
-    <Segmented label="근육 지도 보기" values={['회복', '이번 주 볼륨']} selectedIndex={view} onChange={setView} />
+    <Segmented label="근육 지도 보기" values={['회복', '이번 주 쓴 근육']} selectedIndex={view} onChange={setView} />
     {view === 0 ? <RecoveryView recovery={recovery} everWorked={everWorked} />
       : <VolumeView bars={bars} />}
   </Panel></Section>

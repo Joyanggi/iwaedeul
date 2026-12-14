@@ -199,7 +199,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
           <View style={{ flex: 1, gap: t.space[1] }}>
             <Text strong accessibilityRole="header">운동 종목</Text>
             {current.exercises.length > 0 && <Text variant="footnote" tone="secondary" numeric>
-              {current.exercises.length}종목 · {current.exercises.reduce((sum, line) => sum + line.sets, 0)}세트
+              {current.exercises.length}가지 운동 · {current.exercises.reduce((sum, line) => sum + line.sets, 0)}세트
             </Text>}
           </View>
           {current.exercises.length > 1 && <IconButton title="종목 순서 변경" icon="grip" onPress={() => setOrdering(true)} />}
