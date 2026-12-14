@@ -397,6 +397,14 @@ describe('app-scans: 운동 중 ① (v2.9 DS4 ⑤a)', () => {
   })
 })
 
+// ── PLAN v2.9 DS4 ②(PR ⑤b): 세트 줄(결정 20)·휴식 막대·키보드 도구 줄·원판·0kg·새 기록·미리 채운 값 ──
+describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
+  const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
+  it('빈 고리(0)는 borderEmphasized — 보고 있는 줄(accent.soft) 위에서도 보인다, 채운 고리의 남은 바탕은 bgSurface(⑤a 실기기)', () => {
+    expect(read('src/ui/ProgressRing.tsx')).toContain('borderColor: p > 0 ? t.colors.bgSurface : t.colors.borderEmphasized')
+  })
+})
+
 describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
   const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
   // v2.9 DS6: 범례 줄을 지우고(8절 "지우는 것") 부위 이름은 날 카드의 부위 칩(점 + 이름)이 말한다

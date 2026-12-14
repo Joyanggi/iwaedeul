@@ -5,6 +5,7 @@ import { useTheme } from './theme'
 
 /**
  * 작은 진행 고리(PLAN v2.9 DS4 1.4 보충 — 종목 목록 시트): 바탕 고리 bgSurface 위에 12시부터 시계 방향으로 그 색 fill을 value만큼.
+ * 빈 고리(0)는 입력칸 테두리 색(borderEmphasized) — bgSurface는 선택 줄(accent.soft) 위에서 1:1이라 사라졌다(⑤a 실기기).
  * done이면 초록 원 + 흰 ✓(결정 20의 끝낸 표시와 같은 원). 꾸밈 그림이라 보이스오버에서 빠진다 — 옆 글자("3/4"·"끝")가 같은 값을 말한다.
  * SVG가 없어 반쪽 고리 둘을 반쪽 창에 넣고 돌려 그린다(테두리 두 변만 칠한 원 = 반원 고리).
  */
@@ -24,7 +25,7 @@ export function ProgressRing({ value, tone = 'accent', done }: { value: number; 
       transform: [{ rotate: `${45 + turn * 360}deg` }] }]} />
   </View>
   return <View accessible={false} style={circle}>
-    <View style={[circle, { position: 'absolute', borderWidth: stroke, borderColor: t.colors.bgSurface }]} />
+    <View style={[circle, { position: 'absolute', borderWidth: stroke, borderColor: p > 0 ? t.colors.bgSurface : t.colors.borderEmphasized }]} />
     {p > 0 && half('right', Math.min(p, 0.5))}
     {p > 0.5 && half('left', p - 0.5)}
   </View>

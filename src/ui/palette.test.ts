@@ -119,6 +119,11 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
     expect(ratio(solid(c.borderEmphasized), card(c.bgSurface))).toBeGreaterThanOrEqual(3)
     expect(ratio(solid(c.borderEmphasized), card(c.fillNeutral))).toBeGreaterThanOrEqual(3)
   })
+  // ⑤a 실기기: 목록 시트의 보고 있는 줄(accent.soft) 위에서 bgSurface 빈 고리가 1:1로 사라졌다
+  it('빈 고리(borderEmphasized) vs bgCard·accent.soft(카드 위) ≥ 3 — ProgressRing 0', () => {
+    expect(ratio(solid(c.borderEmphasized), solid(c.bgCard))).toBeGreaterThanOrEqual(3)
+    expect(ratio(solid(c.borderEmphasized), card(c.accent.soft))).toBeGreaterThanOrEqual(3)
+  })
   it('모든 역할의 fill vs bgCard ≥ 3 (그래픽, WCAG 1.4.11)', () => {
     expect(all.filter(([, r]) => ratio(solid(r.fill), solid(c.bgCard)) < 3).map(([n]) => n)).toEqual([])
   })
