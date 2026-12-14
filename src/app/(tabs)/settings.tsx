@@ -31,8 +31,8 @@ export default function SettingsScreen() {
     try { saveSetting(key, value) } catch { Alert.alert('설정을 저장하지 못했습니다.') }
   }
 
-  const toggle = (label: string, value: boolean, onValueChange: (next: boolean) => void, divider = true) => (
-    <ListRow title={label} divider={divider} control={<Switch accessibilityLabel={label}
+  const toggle = (label: string, value: boolean, onValueChange: (next: boolean) => void, divider = true, description?: string) => (
+    <ListRow title={label} description={description} divider={divider} control={<Switch accessibilityLabel={label}
       value={value} onValueChange={onValueChange} trackColor={{ true: t.colors.accent.fill }} />} />
   )
 
@@ -40,7 +40,8 @@ export default function SettingsScreen() {
     <AccountPanel />
     <Section title="운동">
       <ListRow title="루틴 관리" description={routine?.name} icon="routine" onPress={() => router.push('/routines')} />
-      {toggle('증량·감량 제안', progressionHintsOn(settings), (v) => set(PROGRESSION_HINTS_KEY, v), false)}
+      {toggle('증량·감량 제안', progressionHintsOn(settings), (v) => set(PROGRESSION_HINTS_KEY, v), false,
+        '끄면 지난 기록 무게·횟수를 그대로 채우고, 카드·홈·기록의 제안 문구를 숨겨요.')}
     </Section>
     <HabitRemindersPanel />
     <Section title="화면 테마">
@@ -84,9 +85,9 @@ export default function SettingsScreen() {
       </Panel>
     </Section>
     <Section title="쉬었다가 운동할 때">
-      {toggle('복귀 운동 조정 추천', returnPreference.enabled, (v) => set(RETURN_RECOMMENDATIONS_KEY, v), returnPreference.enabled)}
+      {toggle('오랜만이라 가볍게 추천', returnPreference.enabled, (v) => set(RETURN_RECOMMENDATIONS_KEY, v), returnPreference.enabled)}
       {returnPreference.enabled && <Panel>
-        <Segmented label="복귀 조정 방식" values={returnProfiles.map((profile) => profile.label)}
+        <Segmented label="오랜만이라 가볍게 방식" values={returnProfiles.map((profile) => profile.label)}
           selectedIndex={returnProfiles.indexOf(returnPreference.profile)}
           onChange={(i) => { if (returnProfiles[i]) set(RETURN_PROFILE_KEY, returnProfiles[i].id) }} />
         <Text variant="footnote" tone="secondary">{returnPreference.profile.detail}</Text>

@@ -59,12 +59,12 @@ export function SetInputs({ set, label, scale, patch, follow, toggle, remove, ri
           hitSlop={{ top: 8, bottom: 8 }} onPress={() => patch({ weight: previous.weight, reps: previous.reps })}
           style={({ pressed }) => ({ paddingHorizontal: t.space[2], paddingVertical: t.space[0.5], borderRadius: t.radius.page,
             backgroundColor: pressed ? t.colors.overlayPressed : 'transparent' })}>
-          <Text variant="caption1" tone="secondary" numeric numberOfLines={1}>지난번 {formatWeight(previous.weight)}kg × {previous.reps}</Text>
+          <Text variant="caption1" tone="secondary" numeric numberOfLines={1}>지난번 {formatWeight(previous.weight)}kg × {previous.reps}회</Text>
         </Pressable>}
       </View>
       {showRir && <>
-        <Text variant="caption1" tone="secondary">RIR</Text>
-        <View style={{ width: 56 }}><NumberField label={`${label} 남은 반복수`} value={set.rir ?? 0} blank={set.rir === undefined} whole
+        <Text variant="caption1" tone="secondary">여유 횟수</Text>
+        <View style={{ width: 56 }}><NumberField label={`${label} 여유 횟수`} value={set.rir ?? 0} blank={set.rir === undefined} whole
           style={{ minWidth: 0, paddingHorizontal: 0, borderRadius: t.radius.page }} onChange={(value) => patch({ rir: Math.min(value, 10) })} /></View>
       </>}
     </View>

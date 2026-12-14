@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detectPrs, isPrEligible, topPrPerRecord } from './pr'
+import { detectPrs, isPrEligible, PR_LABEL, topPrPerRecord } from './pr'
 import { ROUTINE, completedSession } from './testFixtures'
 import type { Session } from './types'
 
@@ -160,5 +160,11 @@ describe('종목당 하나로 압축', () => {
     expect(top.length).toBe(now.entries.length)
     expect(new Set(top.map((h) => h.kind))).toEqual(new Set(['weight']))
     expect(ROUTINE.days[1].exercises.length).toBe(now.entries.length)
+  })
+})
+
+describe('새 기록 이름 (v2.9 DS2 쉬운 말)', () => {
+  it('칩·완료 카드 줄·요약 값에 e1RM 대신 짧은 꼴 "최대 무게(추정)"를 쓴다 — 용어집 긴 말은 "한 번에 들 수 있는 무게(추정)"', () => {
+    expect(PR_LABEL).toEqual({ weight: '최고 무게', e1rm: '최대 무게(추정)', reps: '최다 반복' })
   })
 })

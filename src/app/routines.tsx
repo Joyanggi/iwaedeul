@@ -48,7 +48,7 @@ export default function RoutinesScreen() {
             </>}>
             {r.days.length === 0 ? <Text tone="secondary" style={{ padding: t.space[4] }}>운동일이 없어요.</Text>
               : r.days.map((day, dayIndex) => <ListRow key={day.id} title={dayTitle(day)} description={day.subtitle || undefined}
-                value={`${day.exercises.length}종목 · ${day.exercises.reduce((total, line) => total + (line.cardio ? 0 : line.sets), 0)}세트`} divider={dayIndex < r.days.length - 1} />)}
+                value={`${day.exercises.length}가지 운동 · ${day.exercises.reduce((total, line) => total + (line.cardio ? 0 : line.sets), 0)}세트`} divider={dayIndex < r.days.length - 1} />)}
           </Collapsible>
           {index < routines.length - 1 && <Divider />}
         </Panel>

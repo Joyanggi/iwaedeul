@@ -205,27 +205,27 @@ describe('WK5 e1RM 무게 제안', () => {
   })
 })
 
-describe('WK5 weekShiftText', () => {
+describe('WK5 weekShiftText (v2.9 DS2 쉬운 말)', () => {
   const rx = (repMin: number, repMax: number, rir?: [number, number]) => ({ repMin, repMax, ...(rir ? { rir: { min: rir[0], max: rir[1] } } : {}) })
   const base = { e1rm: 120, weight: 105, reps: 3 }
   it('단일 횟수·RIR 없음', () => {
     expect(weekShiftText({ ...base, fromWeek: 2, toWeek: 3, from: rx(6, 6), to: rx(3, 3) })).toEqual({
-      text: '2주차 6회 → 3주차 3회 · 기록 e1RM으로 계산한 무게예요',
-      label: '무게 계산 근거. 2주차 6회에서 3주차 3회로 바뀌어, 기록으로 추정한 1회 최대 무게로 계산했어요',
+      text: '2주차 6회 → 3주차 3회 · 한 번에 들 수 있는 무게(추정)로 계산했어요',
+      label: '무게 계산 근거. 2주차 6회에서 3주차 3회로 바뀌어, 기록으로 짐작한 한 번에 들 수 있는 무게로 계산했어요',
     })
   })
   it('RIR 있음', () => {
     expect(weekShiftText({ ...base, fromWeek: 2, toWeek: 3, from: rx(6, 6, [2, 2]), to: rx(3, 3, [1, 1]) }).text)
-      .toBe('2주차 6회 RIR 2 → 3주차 3회 RIR 1 · 기록 e1RM으로 계산한 무게예요')
+      .toBe('2주차 6회, 힘 2회 남기기 → 3주차 3회, 힘 1회 남기기 · 한 번에 들 수 있는 무게(추정)로 계산했어요')
   })
   it('범위는 글자는 ~, 라벨은 "에서"', () => {
     const t = weekShiftText({ ...base, fromWeek: 1, toWeek: 2, from: rx(8, 10, [1, 2]), to: rx(6, 8) })
-    expect(t.text).toBe('1주차 8~10회 RIR 1~2 → 2주차 6~8회 · 기록 e1RM으로 계산한 무게예요')
-    expect(t.label).toBe('무게 계산 근거. 1주차 8에서 10회 RIR 1에서 2에서 2주차 6에서 8회로 바뀌어, 기록으로 추정한 1회 최대 무게로 계산했어요')
+    expect(t.text).toBe('1주차 8~10회, 힘 1~2회 남기기 → 2주차 6~8회 · 한 번에 들 수 있는 무게(추정)로 계산했어요')
+    expect(t.label).toBe('무게 계산 근거. 1주차 8에서 10회, 힘 1에서 2회 남기기에서 2주차 6에서 8회로 바뀌어, 기록으로 짐작한 한 번에 들 수 있는 무게로 계산했어요')
   })
   it('직전 Day의 주차를 모르면 "지난번 → 이번"', () => {
     const t = weekShiftText({ ...base, toWeek: 3, from: rx(8, 10, [1, 2]), to: rx(3, 3) })
-    expect(t.text).toBe('지난번 8~10회 RIR 1~2 → 이번 3회 · 기록 e1RM으로 계산한 무게예요')
-    expect(t.label.startsWith('무게 계산 근거. 지난번 8에서 10회 RIR 1에서 2에서 이번 3회로')).toBe(true)
+    expect(t.text).toBe('지난번 8~10회, 힘 1~2회 남기기 → 이번 3회 · 한 번에 들 수 있는 무게(추정)로 계산했어요')
+    expect(t.label.startsWith('무게 계산 근거. 지난번 8에서 10회, 힘 1에서 2회 남기기에서 이번 3회로')).toBe(true)
   })
 })

@@ -8,6 +8,7 @@ import { pickedIdFor } from '../../core/dayChoice'
 import { dayTitle } from '../../core/weekly'
 import { todayLocal } from '../../core/dates'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
+import { MODE_SCREEN_NAME } from '../../core/setPlan'
 import { stopRest } from '../../session/rest'
 import { startWorkout } from '../../session/startWorkout'
 import { currentRecords, finishSession, removeSession, saveRoutine, startFresh, useRecords } from '../../state/store'
@@ -59,7 +60,7 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
         <Panel style={{ padding: t.space[5] }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
             <Text variant="footnote" tone="accent" strong style={{ flex: 1 }}>
-              {card.resuming ? '진행 중인 운동' : '다음 운동'}
+              {card.resuming ? '하던 운동 이어 하기' : '오늘 할 운동'}
             </Text>
             <Pressable accessibilityRole="button" accessibilityLabel={`루틴 변경 · 현재 ${header.routineName}`} onPress={openRoutines}
               style={({ pressed }) => ({
@@ -84,8 +85,8 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
       </Section>
 
       {returnChoice && <Section>
-        <Banner tone="accent" title="복귀 조정" message={returnChoice.title}>
-          <Segmented label="복귀 조정" values={['적용', '안 함']} selectedIndex={applyReturn ? 0 : 1} onChange={(i) => setApplyReturn(i === 0)} />
+        <Banner tone="accent" title={MODE_SCREEN_NAME.return} message={returnChoice.title}>
+          <Segmented label={MODE_SCREEN_NAME.return} values={['적용', '안 함']} selectedIndex={applyReturn ? 0 : 1} onChange={(i) => setApplyReturn(i === 0)} />
         </Banner>
       </Section>}
       <WeekDots dots={m.week.dots} target={m.week.target} strengthCount={m.week.strengthCount} streak={m.week.streak} openHistory={openHistory} />
@@ -106,7 +107,7 @@ function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, open
 
       {(details.length > 0 || m.scores.length > 0) && (
         <Section>
-          <Collapsible title="추천 근거">
+          <Collapsible title="왜 이 운동이에요?">
             {details.length > 0 && <Text tone="secondary" style={{ paddingHorizontal: t.space[4], paddingBottom: t.space[3] }}>
               {details.join(' · ')}
             </Text>}
@@ -231,8 +232,8 @@ export default function Index() {
                 ? <Button size="large" title="다시 시작" accessibilityLabel={`다시 시작, ${routine ? dayTitle(routine.days[0]) : ''}부터`} icon="repeat" onPress={restart} />
                 : <Button size="large" title={model.card.resuming ? '운동 이어서 하기' : '운동 시작'} accessibilityLabel={model.card.cta} icon="play" onPress={() => begin()} />}
               <View style={{ flexDirection: stackedActions ? 'column' : 'row', gap: t.space[2] }}>
-                <View style={stackedActions ? undefined : { flex: 1 }}><Button title="운동 변경" icon="swap" variant="secondary" onPress={() => setSheet('day')} /></View>
-                {!model.card.programDone && <View style={stackedActions ? undefined : { flex: 1 }}><Button title="가볍게 시작" accessibilityLabel="가볍게 시작, 디로드" icon="lighter"
+                <View style={stackedActions ? undefined : { flex: 1 }}><Button title="다른 Day" icon="swap" variant="secondary" onPress={() => setSheet('day')} /></View>
+                {!model.card.programDone && <View style={stackedActions ? undefined : { flex: 1 }}><Button title="가볍게 하기" icon="lighter"
                   variant="secondary" onPress={() => setSheet('deload')} disabled={model.card.resuming} /></View>}
               </View>
             </>} />
@@ -242,7 +243,7 @@ export default function Index() {
               setPicked(next === null ? null : { routineId: routine.id, dayId: next })
               setSheet(null)
             }} />}
-          {sheet === 'deload' && <PageSheet title="가볍게 시작 · 디로드" close={() => setSheet(null)}
+          {sheet === 'deload' && <PageSheet title={MODE_SCREEN_NAME.deload} close={() => setSheet(null)}
             footer={<Button size="large" title="가벼운 운동 시작" icon="play" onPress={() => { setSheet(null); begin(true) }} />}>
             <Section><Panel>
               <Text variant="title2" strong>{model.card.dayName}</Text>

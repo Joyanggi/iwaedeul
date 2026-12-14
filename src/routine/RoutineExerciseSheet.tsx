@@ -127,7 +127,7 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
               <LabeledField label="주 부위" maxLength={20} value={line.muscle} onChange={(muscle) => patch({ muscle })} />
             </Panel>
           </Section>
-          <Section title={weekly ? '주차 처방' : '목표 RIR'}>
+          <Section title={weekly ? '주차 처방' : '여유 횟수 목표'}>
             <Panel>
               {weekly && <Segmented label="반복 방식" values={['횟수 범위', '횟수 자유']} selectedIndex={line.openReps ? 1 : 0}
                 onChange={(index) => setLine((previous) => {
@@ -140,13 +140,13 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
               {weekly && line.openReps && <Text variant="footnote" tone="secondary">최소·최대 반복은 증량 판단 기준으로만 써요.</Text>}
               <View style={{ flexDirection: 'row', gap: t.space[3] }}>
                 {(['min', 'max'] as const).map((key) => <View key={key} style={{ flex: 1, gap: t.space[1] }}>
-                  <Text variant="footnote" tone="secondary" style={{ minHeight: t.space[5] }}>{key === 'min' ? '목표 RIR 최소' : '목표 RIR 최대'}</Text>
-                  <NumberField label={key === 'min' ? '목표 RIR 최소' : '목표 RIR 최대'} value={rir[key] ?? 0} whole blank={rir[key] === undefined}
+                  <Text variant="footnote" tone="secondary" style={{ minHeight: t.space[5] }}>{key === 'min' ? '여유 횟수 최소' : '여유 횟수 최대'}</Text>
+                  <NumberField label={key === 'min' ? '여유 횟수 최소' : '여유 횟수 최대'} value={rir[key] ?? 0} whole blank={rir[key] === undefined}
                     onChange={(value) => setRir((previous) => ({ ...previous, [key]: value }))}
                     onClear={() => setRir((previous) => ({ ...previous, [key]: undefined }))} />
                 </View>)}
               </View>
-              <Text variant="footnote" tone="secondary">비워 두면 목표 RIR 없이 운동해요.</Text>
+              <Text variant="footnote" tone="secondary">비워 두면 여유 횟수 목표 없이 운동해요.</Text>
             </Panel>
           </Section>
           </>}

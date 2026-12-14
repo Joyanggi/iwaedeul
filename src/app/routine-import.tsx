@@ -10,6 +10,7 @@ import {
 import { buildImportedRoutine, IMPORT_TEXT_MAX, matchExerciseName, parseRoutineText, type ParsedText } from '../core/routineText'
 import type { Exercise, MuscleKey } from '../core/types'
 import { validateRoutine } from '../core/validateRoutine'
+import { targetRirText } from '../core/weekly'
 import { newId } from '../platform/id'
 import { currentRecords, removeCustomExercise, saveCustomExercise, saveRoutine, useRecords } from '../state/store'
 import { Banner, Button, Collapsible, ListRow, PageSheet, Panel, Screen, Section, Text, TextField, useTheme } from '../ui'
@@ -93,7 +94,7 @@ export default function RoutineImportScreen() {
   const newCount = names.filter((n) => links[n]?.kind === 'new').length
   const weeks = new Set(program.days.map((d) => d.week)).size
   const perWeek = Math.max(...[...program.days.reduce((m, d) => m.set(d.week, (m.get(d.week) ?? 0) + 1), new Map<number | undefined, number>()).values()])
-  const summary = `${program.weekly ? `${weeks}주 · 주 ${perWeek}일 · ` : ''}운동일 ${program.days.length}개 · 종목 ${names.length}가지`
+  const summary = `${program.weekly ? `${weeks}주 · 주 ${perWeek}일 · ` : ''}운동일 ${program.days.length}개 · ${names.length}가지 운동`
   const sorted = [...names].sort((a, b) => rankOf(links[a]) - rankOf(links[b]))
   const reason = blocked ? '진행 중인 운동을 마치거나 버리면 가져올 수 있어요.'
     : name.trim() === '' ? '루틴 이름을 적어 주세요.'
@@ -156,7 +157,7 @@ export default function RoutineImportScreen() {
         title={`${day.week ? `${day.week}주차 · ` : ''}${day.name}${day.subtitle ? ` ${day.subtitle}` : ''}`}>
         {day.lines.map((l, j) => <ListRow key={l.name} title={l.name} divider={j < day.lines.length - 1}
           value={`${l.sets}세트 · ${l.openReps ? '횟수 자유' : l.repMin === l.repMax ? `${l.repMin}회` : `${l.repMin}~${l.repMax}회`}`}
-          description={[l.targetRir ? `RIR ${l.targetRir.min === l.targetRir.max ? l.targetRir.min : `${l.targetRir.min}~${l.targetRir.max}`}` : '', l.note].filter(Boolean).join(' · ') || undefined} />)}
+          description={[l.targetRir ? targetRirText(l.targetRir) : '', l.note].filter(Boolean).join(' · ') || undefined} />)}
       </Collapsible>)}
     </Panel></Section>
     <Text variant="footnote" tone="secondary">같은 글을 다시 가져오면 기록이 새로 시작돼요. 고칠 곳은 루틴 편집에서 고쳐 주세요.</Text>
