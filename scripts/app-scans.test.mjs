@@ -292,7 +292,7 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
     expect(src).toMatch(/<SurfaceContext\.Provider value="neutral">/)
     expect(src).toMatch(/<SurfaceContext\.Provider value="body">/)
   })
-  // SetInputs는 ⑤b(결정 20 — 완료 버튼을 칸 아래로)에서 이 칸을 쓴다. 지금 줄(완료 원이 오른쪽)에서는 숫자 자리가 31pt라 넘친다(리뷰 반영)
+  // SetInputs는 ⑤b(결정 20 — 완료 버튼을 칸 아래로)부터 이 칸을 쓴다(아래 '운동 중 ②')
   it('세트 숫자 칸(NumberField onStep): 높이 64 이상·반경 18·fillNeutral, 기호만 20, 누름 44 × 칸 높이, 숫자 title1 둥근, 증감하면 입력 중 글을 버린다', () => {
     const src = read('src/ui/Fields.tsx')
     expect(src).toMatch(/minHeight: t\.size\.setField\.height/)
@@ -403,6 +403,68 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
   it('빈 고리(0)는 borderEmphasized — 보고 있는 줄(accent.soft) 위에서도 보인다, 채운 고리의 남은 바탕은 bgSurface(⑤a 실기기)', () => {
     expect(read('src/ui/ProgressRing.tsx')).toContain('borderColor: p > 0 ? t.colors.bgSurface : t.colors.borderEmphasized')
   })
+  const set = read('src/session/SetInputs.tsx')
+  const screen = read('src/app/workout.tsx')
+  it('세트 숫자 칸은 NumberField onStep(64 칸, −/+ 기호만) 하나 — 옛 증감 칸(34 폭 원 버튼·caption2 단위)이 없다', () => {
+    expect(set).toMatch(/onStep=\{\(dir\) => step\(name, dir\)\}/)
+    expect(set).toContain("unit={weight ? 'kg' : '회'}")
+    expect(set).not.toMatch(/width: 34|caption2|accentMuted|textAccent/)
+  })
+  it('결정 20: 끝낸 세트는 색 면 없이 카드 면 + border 구분선, 초록은 작은 ✓ 원(ProgressRing done)뿐, 파랑은 현재 세트 테두리·완료 버튼에만', () => {
+    expect(set).toContain('...(set.done ? { borderBottomWidth: 1, borderColor: t.colors.border } : { backgroundColor: t.colors.bgSurface, borderRadius: t.radius.tile })')
+    expect(set).toContain('<ProgressRing value={0} done={set.done} />')
+    expect(set).toContain('borderColor: current ? t.colors.accent.fill : t.colors.border')
+    expect(set).not.toMatch(/success\.(soft|fill)|accent\.soft/)
+    // ✓·○는 체크박스로 남는다(누르면 완료·완료 취소), 누름 44
+    expect(set).toMatch(/accessibilityRole="checkbox" accessibilityLabel=\{`\$\{label\} 완료`\} accessibilityState=\{\{ checked: set\.done \}\} onPress=\{toggle\}\n\s+hitSlop=\{\(MIN_TOUCH - t\.size\.doneMark\.size\) \/ 2\}/)
+  })
+  it('결정 20: 현재 세트 아래 꽉 찬 large "n세트 완료"(워밍업이면 "워밍업 n 완료") — 도구 줄 [세트 완료]와 같은 toggle', () => {
+    expect(set).toContain("const doneTitle = set.warmup ? `${label} 완료` : `${ordinal}세트 완료`")
+    expect(set).toContain('{current && <Button size="large" icon="done" title={doneTitle} onPress={toggle} />}')
+    expect(set).toContain('const finish = () => { Keyboard.dismiss(); toggle() }')
+    expect(set).toMatch(/<KeyboardTools id=\{`\$\{id\}-weight`\} rest=\{tools\.rest\} next=\{\(\) => repsRef\.current\?\.focus\(\)\} done=\{finish\} doneLabel=\{doneTitle\} \/>/)
+    expect(set).toMatch(/<KeyboardTools id=\{`\$\{id\}-reps`\} rest=\{tools\.rest\} done=\{finish\} doneLabel=\{doneTitle\} \/>/)
+  })
+  it('결정 19: 도구 줄은 iOS InputAccessoryView(KeyboardBar)이고 현재 세트에만 — [다음 칸]은 무게 칸에서만, 버튼은 small(36, 누름 44)', () => {
+    const bar = read('src/ui/KeyboardBar.tsx')
+    expect(bar).toContain("if (Platform.OS !== 'ios') return null")
+    expect(bar).toMatch(/<InputAccessoryView nativeID=\{id\}/)
+    // 제자리 자리는 0 크기 창에 가둔다 — 다음 세트 줄 머리를 빈 띠가 덮던 것(⑤b 첫 빌드 실기기)
+    expect(bar).toContain("<View style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden' }}>")
+    expect(set).toContain("const tools = mode === 'current' ? keyboard : undefined")
+    expect(set).toMatch(/\{next && <Button size="small" variant="secondary" title="다음 칸"/)
+    expect(set).toMatch(/<Button size="small" icon="done" title="세트 완료"/)
+    expect(screen).toContain('keyboard={current ? { rest: activeRest } : undefined}')
+  })
+  it('미리 채운 값: 손대지 않은 칸은 textSecondary·보통 굵기 + 보이스오버 "미리 채운 값", 끝낸 세트·기록 고치기는 늘 진하다', () => {
+    expect(set).toContain("const faint = (field: 'weight' | 'reps') => mode !== 'edit' && !set.done && !touched?.[field]")
+    expect(set).toContain('const faintStyle = { color: t.colors.textSecondary, fontWeight: t.weight.normal }')
+    expect(set).toContain("note={faint(name) ? '미리 채운 값' : undefined}")
+    expect(read('src/ui/Fields.tsx')).toContain("accessibilityLabel={[unit ? `${label}(${unit})` : label, note].filter(Boolean).join(', ')}")
+    // 손댄 칸은 편집 앞뒤를 견줘(뒤로 따라간 값 포함) 화면 상태로만 든다 — 세트를 지우거나 워밍업을 앞에 넣으면 같이 민다
+    expect(screen).toContain('if (after && !editing) setMarks((m) => markEdited(m, key, entry.sets, after))')
+    expect(screen).toContain('touched={touchedOf(marks, key, i)}')
+    expect(screen).toContain('setMarks((m) => shiftMarks(m, key, { removed: i }))')
+    expect(screen).toContain("setMarks((m) => shiftMarks(m, key, 'prepended'))")
+    expect(screen).toContain('setMarks((m) => dropMarks(m, replacementKey))')
+  })
+  it('세트 줄 모양: 운동 중 현재 세트만 숫자 칸, 나머지는 한 줄, 기록 고치기는 모든 줄 숫자 칸(지휘자 결정 ⑤b-2)', () => {
+    expect(screen).toContain("mode={editing ? 'edit' : current ? 'current' : 'row'}")
+    expect(screen).toContain('const current = i === nextSet')
+  })
+  it('원판 줄(B8)은 현재 세트 안 caption, 0kg 경고는 그 세트 아래 warning, 새 기록 칩은 streak 면 + 불꽃', () => {
+    expect(screen).toMatch(/const plates = current && barbell \? plateText\(/)
+    expect(set).toContain('{plates && <Text variant="caption" tone="secondary" numeric>{plates}</Text>}')
+    expect(screen).toContain('{zeroWeightHint(set, inverse, exercise?.allowZeroWeight) && <Text variant="footnote" tone="warning">무게가 0kg으로 기록됐어요</Text>}')
+    expect(screen).toContain('<Badge tone="streak" icon="flame" label={`새 기록 · ${PR_LABEL[prHit.kind]} ${prValue(prHit)}`} />')
+  })
+  it('여유 횟수는 ±만(기호 16, 누름 44) — 직접 입력 칸이 없고, 값이 없으면 "–", 0~10', () => {
+    expect(set).toContain("{set.rir === undefined ? '– ' : set.rir}회")
+    expect(set).toContain('onPress={() => patch({ rir: Math.min(10, Math.max(0, (set.rir ?? 0) + dir)) })}')
+    expect(set).toContain('hitSlop={(MIN_TOUCH - t.space[8]) / 2}')
+    expect(set).toContain('size={t.size.stepGlyph.small}')
+    expect(set).not.toMatch(/여유 횟수`\} value=/)
+  })
 })
 
 describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
@@ -482,7 +544,8 @@ describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
     ['src/home/WeekDots.tsx', ['근력 {strengthCount}번 · 유산소까지 {total}번']],
     ['src/diet/FoodLog.tsx', ["day.date === todayLocal() ? '오늘 먹은 것' : '먹은 것'"]],
     ['src/settings/HabitRemindersPanel.tsx', ['<Segmented label="쉰 날"']],
-    ['src/session/SetInputs.tsx', ['>여유 횟수</Text>']],
+    // ⑤b: 캡션 "여유 횟수"가 세트 칸 아래 줄 "힘이 n회 더 남았어요"(8절 ④)로 — 증감 이름은 "여유 횟수"
+    ['src/session/SetInputs.tsx', ['> 더 남았어요', '여유 횟수 ${dir > 0 ? \'올리기\' : \'줄이기\'}', ' · 힘 ${set.rir}회 남김']],
   ])('%s에 5절 표의 새 말이 있다', (file, words) => {
     const src = read(file)
     for (const word of words) expect(src).toContain(word)

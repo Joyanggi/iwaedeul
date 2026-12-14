@@ -30,7 +30,7 @@ export function LabeledField({ label, value, onChange, multiline, numeric, place
   )
 }
 
-export function NumberField({ label, value, onChange, onCommit, whole = false, blank = false, style, onClear, onStep, unit, inputRef, accessoryId }: {
+export function NumberField({ label, value, onChange, onCommit, whole = false, blank = false, style, onClear, onStep, unit, note, inputRef, accessoryId }: {
   label: string
   value: number
   onChange: (value: number) => void
@@ -44,6 +44,8 @@ export function NumberField({ label, value, onChange, onCommit, whole = false, b
   onStep?: (dir: 1 | -1) => void
   /** 숫자 아래 작은 단위(kg·회) — 세트 숫자 칸에서만 */
   unit?: string
+  /** 칸 보이스오버 이름 끝에 붙이는 말(예: "미리 채운 값" — 색만으로 가르지 않는다). −/+ 이름에는 붙이지 않는다 */
+  note?: string
   /** 다른 칸에서 이 칸으로 초점을 옮길 때(키보드 도구 줄 [다음 칸]) */
   inputRef?: Ref<TextInputInstance>
   /** 숫자 키보드 위 도구 줄(InputAccessoryView nativeID, iOS) */
@@ -52,7 +54,7 @@ export function NumberField({ label, value, onChange, onCommit, whole = false, b
   const t = useTheme()
   const [draft, setDraft] = useState<string | null>(null)
   const [start, setStart] = useState<number | null>(null)
-  const field = <TextField ref={inputRef} inputAccessoryViewID={accessoryId} accessibilityLabel={label} value={draft ?? (blank ? '' : String(value))} placeholder={blank ? '–' : undefined} keyboardType={whole ? 'number-pad' : 'decimal-pad'} maxLength={whole ? 4 : LIMIT.number}
+  const field = <TextField ref={inputRef} inputAccessoryViewID={accessoryId} accessibilityLabel={[unit ? `${label}(${unit})` : label, note].filter(Boolean).join(', ')} value={draft ?? (blank ? '' : String(value))} placeholder={blank ? '–' : undefined} keyboardType={whole ? 'number-pad' : 'decimal-pad'} maxLength={whole ? 4 : LIMIT.number}
     autoComplete="off" textContentType="none" selectTextOnFocus maxFontSizeMultiplier={onStep ? 1.4 : undefined}
     onFocus={() => setStart(value)}
     onBlur={() => { setDraft(null); if (start !== null && start !== value) onCommit?.(start, value); setStart(null) }} onChangeText={(text) => {
