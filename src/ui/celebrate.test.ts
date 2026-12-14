@@ -51,7 +51,8 @@ describe('DS5 confettiParticles', () => {
 
 describe('DS5 countUpValue', () => {
   it('마지막 표시값 = 목표값(반올림 오차 없음), 세는 동안 목표를 넘지 않고 줄지 않는다', () => {
-    const target = fc.double({ min: 0, max: 200_000, noNaN: true }).map((v) => Math.round(v * 10) / 10)
+    // 화면 값은 0.1kg 단위 — fc.double은 0 근처로 쏠려 소수를 거의 만들지 않아 정수 / 10으로 만든다
+    const target = fc.integer({ min: 0, max: 2_000_000 }).map((n) => n / 10)
     fc.assert(fc.property(target, fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), (value, a, b) => {
       expect(countUpValue(value, true, 1)).toBe(value)
       const [lo, hi] = a < b ? [a, b] : [b, a]
@@ -61,7 +62,10 @@ describe('DS5 countUpValue', () => {
       expect(late).toBeLessThanOrEqual(value)
     }))
     expect(countUpValue(16_175.5, true, 0)).toBe(0)
+    // 소수 목표의 끝값은 내림이 아니라 목표 그대로, 끝 직전에 반올림으로 목표(10.6)를 넘지 않는다(11이 아니다)
+    expect(countUpValue(16_175.5, true, 1)).toBe(16_175.5)
     expect(countUpValue(16_175.5, true, 1.2)).toBe(16_175.5)
+    expect(countUpValue(10.6, true, 0.9)).toBe(10)
   })
 
   it('동작 줄이기·설정 끔(play false)이면 처음부터 목표값, 동작 줄이기 값이 오기 전(null)에는 그리지 않는다', () => {
