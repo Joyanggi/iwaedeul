@@ -77,6 +77,15 @@ export function strengthSessions(sessions: Session[]): Session[] {
 }
 
 /**
+ * 마지막 근력 세션과 `today` 사이 일수. 근력 세션이 없으면 null.
+ * 복귀 공백(`RETURN_GAP_DAYS`)을 재는 유일한 식 — 다음 Day 제안·주차형·Day 공백 줄·다시 시작 메달이 같이 쓴다(PLAN v2.9 DS11)
+ */
+export function daysSinceLastStrength(sessions: Session[], today: string): number | null {
+  const last = strengthSessions(sessions)[0]
+  return last ? daysBetween(last.date, today) : null
+}
+
+/**
  * 근력 수행이 있었던 날짜들 (X3).
  *
  * "그날 훈련했나"를 묻는 곳이 **네 곳**이었고 (식단 정규화·오늘 식단·과거 식단 편집·홈 칩)

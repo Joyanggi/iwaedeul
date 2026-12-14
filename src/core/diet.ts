@@ -561,6 +561,11 @@ export function hasDietRecord(summary: DietDaySummary): boolean {
   return summary.loggedSlots > 0 || summary.logCount > 0
 }
 
+/** 그날 식단 기록이 있는가 — 월 통계·식단 메달·식단 저장 토스트가 같이 쓰는 한 판정(PLAN v2.9 DS11). 식단표가 없으면 개인 식단으로 본다 */
+export function dietDayRecorded(day: DietDay, plans: readonly DietPlan[]): boolean {
+  return hasDietRecord(summarizeDietDay(plans.find((p) => p.id === day.planId) ?? PERSONAL_DIET_PLAN, day))
+}
+
 /** 영양값 글자의 **유일한 자리**. 없는 쪽을 0으로 적지 않는다 */
 export function nutritionText(kcal?: number, proteinG?: number): string {
   if (kcal !== undefined && proteinG !== undefined) return `${kcal}kcal · 단 ${proteinG}g`
@@ -803,7 +808,6 @@ export function dietMonthStats(
 ): DietMonthStats {
   const inMonth = days.filter((d) => isSameMonth(d.date, anyDateInMonth))
   const byDate = adherenceByDate(inMonth, plans)
-  const byId = new Map(plans.map((p) => [p.id, p]))
   let logged = 0
   let good = 0
   const partialDates = new Set<string>()
@@ -814,8 +818,7 @@ export function dietMonthStats(
        * 슬롯 수는 `summarizeDietDay`에서 가져온다 — 여기서 세면 판정과 다른 기준이 생긴다.
        */
       const day = inMonth.find((d) => d.date === date)
-      const plan = day ? byId.get(day.planId) : undefined
-      if (day && hasDietRecord(summarizeDietDay(plan ?? PERSONAL_DIET_PLAN, day))) partialDates.add(date)
+      if (day && dietDayRecorded(day, plans)) partialDates.add(date)
       continue
     }
     logged += 1

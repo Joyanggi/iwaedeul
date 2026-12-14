@@ -109,9 +109,11 @@ export function removeSession(id: string) {
   if (upgradeLegacy()) refreshRecords(true)
 }
 
+/** 저장한 날을 돌려준다 — 식단 화면이 저장 직후 새 식단 메달을 판정한다(PLAN v2.9 DS11) */
 export function changeDietDay(date: string, change: Parameters<typeof records.writeDietDay>[2]) {
   const day = records.writeDietDay(db, date, change)
   replaceRow('dietDays', (d) => d.date, date, day)
+  return day
 }
 
 export function removeDietDay(date: string) {
