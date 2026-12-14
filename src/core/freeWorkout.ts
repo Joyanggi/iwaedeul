@@ -25,7 +25,7 @@ export function sessionDayOf(routine: RoutineTemplate, dayId: string): RoutineDa
  * 화면에 보이는 세션 Day 이름. 세션 `dayId`를 글자로 보이는 곳은 모두 이것을 쓴다 — 자유 운동이 날 글자 "free"로
  * 보이지 않게(지휘자 결정 2026-12-15, `app-scans` "dayId를 글자로"가 지킨다). 루틴에서도 못 찾으면 id 그대로
  */
-export function sessionDayName(routine: RoutineTemplate | undefined, dayId: string): string {
+export function sessionDayName(routine: RoutineTemplate | null | undefined, dayId: string): string {
   const day = dayId === FREE_DAY_ID ? FREE_DAY : routine && findDayForRecord(routine, dayId)
   return day ? dayTitle(day) : dayId
 }

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { ActivityIndicator, Alert, AppState, Pressable, useWindowDimensions, View } from 'react-native'
 import type { BannerId } from '../../core/bannerQueue'
 import { pickedIdFor } from '../../core/dayChoice'
+import { FREE_DAY_ID } from '../../core/freeWorkout'
 import { findDay } from '../../core/derive'
 import { dayTitle } from '../../core/weekly'
 import { todayLocal, weekdayKo } from '../../core/dates'
@@ -289,7 +290,7 @@ export default function Index() {
         <View style={{ gap: t.space[6] }}>
           <Home m={model} parts={heroDay ? dayPlanParts(heroDay) : []} stacked={stackedActions} openDiet={() => router.navigate({ pathname: '/diet', params: { date: today } })}
             openAccount={() => router.navigate('/settings')} openHistory={() => router.navigate('/history')}
-            openWhy={!model.card.programDone && (why.length > 0 || model.scores.length > 0) ? () => setSheet('why') : undefined}
+            openWhy={!model.card.programDone && model.card.dayId !== FREE_DAY_ID && (why.length > 0 || model.scores.length > 0) ? () => setSheet('why') : undefined}
             openRoutines={() => router.push('/routines')} applyReturn={applyReturn} setApplyReturn={setApplyReturn} dismiss={(id) => setDismissed((d) => ({ ...d, [id]: true }))}
             actions={<>
               {model.card.programDone
@@ -297,7 +298,8 @@ export default function Index() {
                 : <Button size="large" title={model.card.resuming ? '운동 이어서 하기' : '운동 시작'} accessibilityLabel={model.card.cta} icon="play" onPress={() => begin()} />}
               <View style={{ flexDirection: stackedActions ? 'column' : 'row', gap: t.space[2] }}>
                 <View style={stackedActions ? undefined : { flex: 1 }}><Button title="다른 Day" icon="swap" variant="secondary" onPress={() => setSheet('day')} /></View>
-                {!model.card.programDone && <View style={stackedActions ? undefined : { flex: 1 }}><Button title="가볍게 하기" icon="lighter"
+                {/* 자유 운동 카드에는 줄일 계획 세트가 없어 가볍게 하기가 없다 — "다른 Day"가 한 줄을 다 쓴다(#155) */}
+                {!model.card.programDone && model.card.dayId !== FREE_DAY_ID && <View style={stackedActions ? undefined : { flex: 1 }}><Button title="가볍게 하기" icon="lighter"
                   variant="secondary" onPress={() => setSheet('deload')} disabled={model.card.resuming} /></View>}
               </View>
             </>} />
