@@ -1462,57 +1462,61 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 - 화면 검증 더하기(라이트·다크): 기록 달력 — 근력만·유산소만·둘 다·식단만·운동 + 식단·고른 날·오늘 테두리 칸(채운 점 하나 + 빈 점 하나까지). 운동 중 — 진행 막대 한 색, 유산소 카드의 기호·칩, 종목 목록 시트의 고리·칩. 오늘 hero 칩(점 없음). 분석 › 부위 균형 막대·칩은 지금 색 그대로.
 - 실기기: 다크에서 유산소 기호가 회색 칸 위에서 읽히는가, 라이트에서 부위 빨강이 몸 위에서 또렷한가.
 
-## 23. #149 가볍게 하는 날 시트 · #150 플랜 찾기 · #152 Wanted Sans — 시안과 설계 (2026-12-15)
+## 23. #149 가볍게 하는 날 시트 · #150 플랜 찾기 · #152 앱 글꼴 — 시안과 설계 (2026-12-15)
 
-작성 2026-12-15, Claude Opus 5.5(설계자). 근거: 이슈 #149·#150·#152, 지휘자 `task_a256e48fdac0`. 기준 `main` `f0f27de`(#141 머지 뒤).
-작업 ID **LS1**(#149), **PF1~PF4**(#150), **WS1~WS3**(#152). 시안 그림은 23.8, 고를 것은 **23.9 — 사람이 고르기 전에는 구현을 시작하지 않는다.**
-이 절은 안마다 구현 방법을 적고, 설계자 추천 안(★)은 구현자가 바로 시작할 수 있게 자세히 적는다.
+작성 2026-12-15, Claude Opus 5.5(설계자). 근거: 이슈 #149·#150·#152, 지휘자 `task_a256e48fdac0`(시안), **사람 결정 2026-12-15**(지휘자 `task_a365c95b4abb` 전달 — 23.9). 기준 `main` `f0f27de`(#141 머지 뒤).
+작업 ID **LS1**(#149), **PF1~PF4**(#150), **RF1~RF3**(#152, 처음 WS였다). 시안 그림은 23.8. **#149·#150은 정해져 바로 구현할 수 있다. #152는 사람이 글꼴을 고른 뒤 시작한다**(23.9 고를 것).
+★는 설계자 추천이다. 정해진 안은 "정해짐"으로 적었다.
 
 **지키는 것.** 저장 구조·백업 형식·`APP_ID`, 과거 판정(볼륨·e1RM·디로드·회복), 세션을 만드는 세트 수(`adjustedSetCount`·`DELOAD_SET_PCT`)는 그대로다. 새로 저장하는 것은 없다.
 "분"은 저장하지 않는 어림이라(세션·루틴 어디에도 없다) PF4로 숫자가 바뀌어도 과거 기록은 바뀌지 않는다. 그림은 레포에 있는 것(근육 지도 층·`PartIcon`·번쩍이·SF Symbols)만 쓴다 — 새 그림 없음.
-글꼴 파일은 시안을 찍을 때 임시 폴더에서만 읽었고 레포에 넣지 않았다(WS1이 넣는다).
+글꼴 파일은 시안을 찍을 때 임시 폴더에서만 읽었고 레포에 넣지 않았다(RF1이 넣는다).
 
-### 23.1 #149 가볍게 하는 날 시트 (LS1)
+### 23.1 #149 가볍게 하는 날 시트 (LS1) — 사람 결정: B
 
 **진단.**
 
 | 무엇 | 코드 근거 |
 |---|---|
 | "가볍게 하기"가 여는 시트는 `PageSheet`(compact 아님) = iOS `pageSheet` — 화면 거의 전체 높이에 Day 이름 한 줄·설명 한 줄뿐이라 가운데가 빈다 | `src/app/(tabs)/index.tsx:307-316` |
-| 시트는 Day 수와 상관없이 **오늘 Day 하나만** 보인다(다른 Day를 가볍게 하려면 "다른 Day"를 먼저 누른다). 그래서 지금 구조에서 시트 높이는 Day 수에 따라 바뀌지 않는다 | `index.tsx:297-298·307`, `model.card.dayId` |
-| 짧은 시트 부품이 이미 있다: `PageSheet compact`(투명 `Modal` + 어두운 막 + 아래 카드, 내용 높이) — ⓘ 시트(`HelpSheet`)·휴식 시간 시트가 쓴다 | `src/ui/PageSheet.tsx:10-21`, `src/ui/HelpSheet.tsx:14` |
-| 시트가 "가볍게"가 얼마인지 숫자로 말하지 않는다. 같은 계산이 이미 있다: `dayPlanSummary(day, DELOAD_SET_PCT)` — 세션을 만들 때와 같은 `adjustedSetCount` | `src/core/setPlan.ts:41-45·59` |
+| 시트는 Day 수와 상관없이 **오늘 Day 하나만** 보인다(다른 Day를 가볍게 하려면 "다른 Day"를 먼저 누른다) | `index.tsx:297-298·307`, `model.card.dayId` |
+| 시작은 화면 안 함수 `begin(true)` — 열린 세션이 있으면 "진행 중인 운동" Alert(이어서 하기 / 마치고 시작)를 거친다. `startWorkout(…, dayId, deload, applyReturn)`은 `deload`면 모드가 `deload`다 | `index.tsx:202-230`, `src/session/startWorkout.ts:14-28` |
+| "다른 Day" 시트(`WorkoutDayPicker`)는 주차형이면 지금 차례 주차만 펼치고 나머지는 접으며, 짧은 운동일(`fallbackDays`)을 따로 보인다 | `src/home/WorkoutDayPicker.tsx:15-37` |
+| 시트가 "가볍게"가 얼마인지 숫자로 말하지 않는다. 같은 계산이 이미 있다: `dayPlanSummary(day, DELOAD_SET_PCT)` | `src/core/setPlan.ts:41-45·59` |
 
-**iOS에서 되는 모양(확인한 것).** ① RN `Modal` `presentationStyle="formSheet"`는 아이폰에서 `pageSheet`와 같은 높이라 **뺐다**. ② RN `Modal`에는 detent(높이 단계)가 없다. ③ expo-router 58.0.33 + react-native-screens 4.30.1의 native-stack `presentation: 'formSheet'` + `sheetAllowedDetents: 'fitToContents'` + `sheetGrabberVisible`은 내용 높이 시트·손잡이·끌어 닫기를 준다 — 단 **경로(route)여야** 한다. ④ `PageSheet compact`는 지금도 쓰는 모양이다.
+**iOS에서 되는 모양(확인한 것).** RN `Modal`의 `formSheet`는 아이폰에서 `pageSheet`와 같은 높이고 detent가 없다. expo-router 58.0.33 + react-native-screens 4.30.1 native-stack의 `presentation: 'formSheet'` + `sheetAllowedDetents: 'fitToContents'` + `sheetGrabberVisible: true`가 내용 높이 시트·손잡이·끌어 닫기를 준다 — **경로(route)여야** 한다.
 
-**안.**
+**안(기록).** 지금(전체 높이) / A 짧은 시트 `PageSheet compact` / **B 네이티브 시트 + Day 고르기 — 사람 결정 2026-12-15** / C 시트 없음. 설계자 추천은 A였다.
 
-| 안 | 모양 | 장점 | 단점 |
-|---|---|---|---|
-| 지금 | `PageSheet` 전체 높이 | — | 가운데가 텅 빈다 |
-| **A ★** | `PageSheet compact` — Day 이름 · 오늘 세트·분 한 줄 · 설명 + ⓘ · 큰 버튼 | 바꾸는 줄이 적다(`compact` + 숫자 한 줄). ⓘ 시트·휴식 시간 시트와 같은 모양 | 손잡이·끌어 닫기가 없다(바깥을 누르거나 ×) |
-| B | 경로 `formSheet` `fitToContents` + 손잡이. Day가 둘 이상이면 "어느 Day를 가볍게 할까요?" 고르기 줄(라디오) | iOS 시트 그대로, 다른 Day를 바로 가볍게 | 시트를 경로로 옮기고 시작 흐름(`begin`)을 나눠야 해 가장 크다. 그 위에 ⓘ 시트(`Modal`)를 띄우는 것은 실기기로 먼저 봐야 한다 |
-| C | 시트 없음 — 누르면 오늘 카드가 "가볍게 하는 날"로 바뀌고 큰 버튼이 "가벼운 운동 시작", 옆 버튼이 "평소대로 하기" | 한 번 덜 누른다 | 잘못 눌렀을 때 바뀐 것이 칩·버튼 글뿐이라 놓치기 쉽다 |
+**"다른 Day"와 겹치는 것 — 정리(설계자 제안 한 줄).** "다른 Day"는 *평소대로* 할 Day를 카드에 고르는 곳, 시트의 Day 고르기는 *가볍게* 할 Day를 그 시트 안에서만 고르는 곳으로 나눈다 — 시트는 카드에 보이는 Day를 골라 둔 채 열리고, 시트에서 바꾼 Day는 카드로 돌아가지 않으며, 두 목록은 같은 줄 모양(라디오 + "추천")을 쓴다.
 
-**A ★ 구현.**
+**LS1 구현 순서 — 첫 단계는 실기기 시험.**
+0. **실기기 시험(구현 첫 커밋 전)**: 빈 `src/app/lighter.tsx`(formSheet, `fitToContents`)에 `HelpButton topic="lighter"`와 줄 7개를 넣고 USB 아이폰에서 ① ⓘ → `HelpSheet`(RN `Modal`)가 시트 위에 뜨고 닫히는가, 닫은 뒤 가볍게 시트가 그대로 남는가 ② 줄 1·3·7개에서 시트 높이가 내용에 맞는가, 7개에서 본문이 스크롤되는가 ③ 손잡이·아래로 끌어 닫기 ④ 다크·동작 줄이기를 본다. 결과를 DEV-RECORD에 적는다. **①이 안 되면** ⓘ를 빼고 설명 문장만 둔다(도움말 주제 `lighter`는 이미 문장과 같은 말이다). **②가 안 되면**(내용 높이를 못 잰다) `sheetAllowedDetents: [0.5, 1]`로 바꾸고 DEV-RECORD에 적는다.
+1. 시작 흐름 나누기 → 2. 경로·시트 → 3. 오늘 화면 버튼 → 4. 검사.
 
 | 자리 | 지금 | 바뀐 뒤 | 부품 |
 |---|---|---|---|
-| 시트 | `<PageSheet title={MODE_SCREEN_NAME.deload} …>` | `<PageSheet compact title={MODE_SCREEN_NAME.deload} …>` — 제목·`close`·`footer`(큰 버튼 "가벼운 운동 시작")는 그대로 | `PageSheet` |
-| 본문 | `Section` > `Panel` > Day 이름(`title2`) + 설명 + ⓘ | `Section`·`Panel`을 벗기고(compact 시트는 카드 면 위다 — `HelpSheet`와 같다) ① Day 이름 `title2` ② **숫자 한 줄**: `<Text strong numeric>{n}세트 · 약 {m}분</Text>` + 옆에 `footnote` `secondary` "평소 {N}세트" ③ 설명 + `HelpButton topic="lighter"`는 지금 문장 그대로 | `Text`·`HelpButton` |
-| 숫자 | — | `day = routine.days.find((d) => d.id === model.card.dayId)` — `begin(true)`가 시작하는 그 Day(R9). `{n, m} = dayPlanSummary(day, DELOAD_SET_PCT)`, `N = dayPlanSummary(day, 0).sets`. 화면에서 부른다(`homeModel`에 칸을 더하지 않는다 — WK0 골든이 그대로다). 유산소만 있는 Day(`n === 0`)는 숫자 줄을 숨긴다 | `dayPlanSummary` |
+| 시작 흐름 | `index.tsx`의 `begin(deload)` 안에 열린 세션 Alert와 `startWorkout`·`router.push('/workout')` | **`src/home/beginWorkout.ts`로 옮긴다**: `beginWorkout({ dayId, deload, applyReturn, resuming, onStarted })` — Alert 문구·순서·`currentRecords()` 다시 읽기는 그대로. `index.tsx`의 `begin`은 이것을 부르고 `onStarted`에서 지금처럼 `setPicked(null)`·`setApplyReturn(true)` | 지금 코드 옮기기 |
+| 경로 | — | `src/app/lighter.tsx` 새로. `_layout.tsx` Stack에 `<Stack.Screen name="lighter" options={{ presentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true, sheetCornerRadius: t.radius.card, contentStyle: { backgroundColor: t.colors.bgCard } }} />` — `PageSheet compact`와 같은 면·모서리(`PageSheet.tsx:24`). 본문은 `SurfaceContext` `neutral`(compact와 같다). 매개변수 `dayId`(카드에 보이는 Day)·`applyReturn`('1'·'0') | expo-router |
+| 시트 머리 | `PageSheet` 머리(× + 제목) | 같은 모양을 시트 안에 그린다: × `IconButton` + `title3` "가볍게 하는 날"(`MODE_SCREEN_NAME.deload`). ×와 끌어 내리기 둘 다 닫는다 | `IconButton`·`Text` |
+| Day가 하나 | — | Day 이름 `title2` + 숫자 한 줄 `<Text strong numeric>{n}세트 · 약 {m}분</Text>` + `footnote secondary` "평소 {N}세트" | `Text` |
+| Day가 둘 이상 | — | `subhead secondary` "어느 Day를 가볍게 할까요?" + `Section`(카드 안 면) > `ListRow radio` 줄: 제목 Day 이름, 설명 `{n}세트 · 약 {m}분`, 값 "추천"(`valueTone="accent"`, `WorkoutDayPicker`와 같은 규칙). 기본 선택 = 매개변수 `dayId` | `ListRow radio` |
+| 어느 Day를 보이나 | — | **`lighterDays(routine, recommendedDayId)`**(새 순수 함수, `src/home/`): 주차형이면 지금 차례 주차(`WorkoutDayPicker`의 `nowWeek` 규칙)의 Day, 아니면 `routine.days` 전부. **짧은 운동일은 넣지 않는다**(가볍게 하는 날은 정규 Day를 줄인 것). 매개변수 `dayId`가 목록 밖(짧은 운동일·다른 주차를 "다른 Day"로 고른 경우)이면 그 Day를 맨 앞에 더한다 — 카드에 보이는 Day가 늘 고를 수 있게(R9) | — |
+| 숫자 | — | Day마다 `dayPlanSummary(day, DELOAD_SET_PCT)`(n·m), `dayPlanSummary(day, 0).sets`(N). 유산소만 있는 Day(`n === 0`)는 숫자 대신 "유산소만 있는 날이에요"를 설명 줄에 | `dayPlanSummary` |
+| 설명 | 문장 + ⓘ | 지금 문장("평소 중량으로 세트 수를 절반 정도로 줄여요.") + `HelpButton topic="lighter"` — 0단계 ①이 안 되면 ⓘ만 뺀다 | `HelpButton` |
+| 시작 버튼 | `PageSheet footer` 큰 버튼 | 시트 아래 큰 버튼 "가벼운 운동 시작"(`icon="play"`): `router.back()` 뒤 `beginWorkout({ dayId: 고른 Day, deload: true, applyReturn, resuming: false })`. 열린 세션이 있으면 지금처럼 Alert가 뜬다(시트가 닫힌 뒤라 Alert가 오늘 화면 위에 뜬다) | `Button size="large"` |
+| 오늘 화면 | `setSheet('deload')` + `sheet === 'deload'` 시트 | "가볍게 하기" → `router.push({ pathname: '/lighter', params: { dayId: model.card.dayId, applyReturn: applyReturn ? '1' : '0' } })`. `sheet` 상태에서 `'deload'`와 그 시트 줄을 지운다. 버튼의 `disabled={model.card.resuming}`·`!programDone` 조건은 그대로 | — |
 
-- **시안과 다른 곳**: 시안의 "오늘" 파랑 배지는 뺀다(원칙 3 — 파랑은 누를 것·지금 여기). 시안의 줄인 설명 "평소 무게로 세트를 절반만 해요."는 쓰지 않는다 — 세트가 홀수면 `adjustedSetCount`가 반올림해 "절반만"이 틀린다. 지금 문장("평소 중량으로 세트 수를 절반 정도로 줄여요.")을 둔다.
-- B를 고르면: `src/app/lighter.tsx` 경로(`Stack.Screen name="lighter"` `presentation: 'formSheet'`, `sheetAllowedDetents: 'fitToContents'`, `sheetGrabberVisible: true`), Day 고르기는 `ListRow radio`(기본 = `model.card.dayId`, Day 하나면 줄 없음), 시작은 `startWorkout(…, 고른 dayId, true, applyReturn)` 뒤 `router.replace('/workout')`. `index.tsx`의 `begin`에 있는 열린 세션 확인을 같이 옮긴다. **먼저 실기기 시험 하나**: formSheet 위에서 `HelpButton` → `HelpSheet`가 뜨고 닫히는가. 안 되면 ⓘ를 빼고 설명 문장만 둔다.
-- C를 고르면: `index.tsx`에 `lighter` 상태(Day를 바꾸거나 화면을 떠나면 끈다), 켜지면 hero 칩 줄에 `Badge icon="lighter" label="가볍게 하는 날"` + `HelpButton topic="lighter" inline`, hero 숫자 줄은 `dayPlanSummary(day, DELOAD_SET_PCT)`, 큰 버튼 "가벼운 운동 시작" → `begin(true)`, 옆 버튼 "평소대로 하기" → 끈다. 시트(`sheet === 'deload'`)는 지운다.
+- **시안과 다른 곳**: 시안 B는 Day가 둘 이상일 때 숫자 줄("오늘 9세트 · 평소 18세트")을 뺐다 — 구현은 줄마다 설명에 숫자를 둔다(시안과 같다). 시안의 "오늘" 파랑 배지는 쓰지 않는다(원칙 3). 시안의 줄인 설명("세트를 절반만")은 쓰지 않는다 — 세트가 홀수면 `adjustedSetCount`가 반올림해 틀린다.
 
 **검증(LS1).**
-- `scripts/app-scans.test.mjs:671` 줄(`'title={MODE_SCREEN_NAME.deload}'`)은 A에서 그대로 통과한다. 더하는 줄: "가볍게 하는 날 시트는 `PageSheet compact`이고 숫자는 `dayPlanSummary(…, DELOAD_SET_PCT)`에서 온다"(A). B·C는 671 줄을 그 안에 맞게 고친다.
-- 결함 복원: `compact`를 지우거나 숫자를 `DELOAD_SET_PCT` 대신 `0`으로 바꿔 검사가 빨갛게 되는지 보고 `cp` 백업으로 되돌린다.
-- 화면 검증(라이트·다크): Day 1개 루틴·Day 3개 루틴, 유산소만 있는 Day(숫자 줄 없음), 글자 최대(시트가 화면을 넘으면 본문이 스크롤되고 큰 버튼이 보이는가), ⓘ → 도움말 시트 → 닫기 → 가볍게 시트가 남아 있는가, 바깥 누르기·×로 닫기, 동작 줄이기(페이드 없음).
-- 실기기: 위 + "가벼운 운동 시작" 뒤 운동 화면의 세트 수가 시트 숫자와 같은가(R7·R9).
+- 테스트: `lighterDays` — 보통 루틴(Day 전부), 주차형(지금 차례 주차만, 끝까지 마친 루틴이면 1주차), 짧은 운동일 제외, 목록 밖 `dayId`를 맨 앞에 더하기, Day 하나. `beginWorkout` — 열린 세션 없음(바로 시작), 있음(Alert 두 갈래)을 지금 `index.tsx` 동작과 같게(옮기기 전 동작을 먼저 테스트로 잡고 옮긴다).
+- `app-scans`: 671 줄의 `'title={MODE_SCREEN_NAME.deload}'`는 `index.tsx`에서 빠진다 — `src/app/lighter.tsx` 줄로 옮기고 `'<Button title="가볍게 하기" icon="lighter"'`는 `index.tsx`에 그대로. 더하는 줄: "`_layout.tsx`에 `name=\"lighter\"`·`presentation: 'formSheet'`·`sheetAllowedDetents: 'fitToContents'`", "`lighter.tsx`의 숫자는 `dayPlanSummary(…, DELOAD_SET_PCT)`", "`index.tsx`에 `sheet === 'deload'`가 없다".
+- 결함 복원: `lighterDays`에서 짧은 운동일 거르기를 빼거나, 시작에 넘기는 Day를 매개변수 `dayId`로 바꿔(고른 Day 무시) 테스트가 빨갛게 되는지 보고 `cp` 백업으로 되돌린다.
+- 화면 검증(라이트·다크): Day 1개·3개·7개 루틴, 주차형 루틴(지금 차례 주차만), "다른 Day"로 Day 3을 고른 뒤 가볍게(Day 3이 골라져 있다), 짧은 운동일을 고른 뒤 가볍게(그 Day가 맨 앞), 유산소만 있는 Day, 글자 최대, ⓘ → 닫기, 끌어 닫기·× 닫기, 동작 줄이기, 보이스오버(라디오 줄 "Day 2 — Pull, 8세트 약 28분, 추천, 선택됨").
+- 실기기: 0단계 + "가벼운 운동 시작" 뒤 운동 화면이 고른 Day이고 세트 수가 시트 숫자와 같은가(R7·R9), 열린 세션이 있을 때 Alert 두 갈래.
 
-### 23.2 #150 플랜 찾기 (PF1 목록 · PF2 결과 · PF3 질문과 말 · PF4 시간 어림)
+### 23.2 #150 플랜 찾기 (PF1 목록 · PF2 결과 · PF3 질문과 말 · PF4 시간 어림) — 사람 결정: 추천대로
 
 **진단.**
 
@@ -1531,14 +1535,14 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 |---|---|---|---|
 | 지금 | 글 목록 | — | 훑기 어렵다(첫 화면 4개 반) |
 | A | 줄 그대로, 앞에 장소 아이콘 칸, 설명 한 줄, 칩 "n가지 날 · 약 N분"(아이콘) | 바꾸는 부품이 적다 | 여전히 목록 느낌 |
-| **B ★** | 플랜마다 카드: 이름 + 한 줄 + **Day 그림 띠**(Day마다 몸 앞·뒤, 목표 근육 빨강) + 칩 셋. 맨 위 번쩍이 말풍선이 질문 길을 연다 | 나누는 방식이 한눈에 보인다 | 길다(첫 화면 2개 반), 그림 부품 하나를 새로 내보낸다 |
+| **B ★ 정해짐** | 플랜마다 카드: 이름 + 한 줄 + **Day 그림 띠**(Day마다 몸 앞·뒤, 목표 근육 빨강) + 칩 셋. 맨 위 번쩍이 말풍선이 질문 길을 연다 | 나누는 방식이 한눈에 보인다 | 길다(첫 화면 2개 반), 그림 부품 하나를 새로 내보낸다 |
 | C | 장소를 먼저 고르고(Segmented) 그 장소 플랜만 B 카드로 | 한 번에 2~4개 | 한 번 더 누른다, 다른 장소를 보려면 칸을 바꾼다 |
 
-**안 — 결과(PF2).** **A ★** 지금 순서 그대로 + 이유를 아이콘 줄로 + Day 머리에 몸 그림과 "약 N분 · n가지 운동" + 휴식 "쉬기 2분" + **"이 플랜으로 시작"을 아래 고정 큰 버튼**(`Screen footer`) + "답 바꾸기·다른 플랜 보기"는 글자 버튼. / B hero(플랜 이름·Day 그림 띠·칩 셋) + 바꾸기 한 줄(누르면 지금 Segmented 셋을 짧은 시트로) + 종목 줄은 "2×8~12"만 + 질문은 접기 + 아래 고정 큰 버튼. B는 첫 사용자가 목표를 바꾸는 길이 한 단계 숨는다.
+**안 — 결과(PF2).** **A ★ 정해짐** 지금 순서 그대로 + 이유를 아이콘 줄로 + Day 머리에 몸 그림과 "약 N분 · n가지 운동" + 휴식 "쉬기 2분" + **"이 플랜으로 시작"을 아래 고정 큰 버튼**(`Screen footer`) + "답 바꾸기·다른 플랜 보기"는 글자 버튼. / B hero(플랜 이름·Day 그림 띠·칩 셋) + 바꾸기 한 줄(누르면 지금 Segmented 셋을 짧은 시트로) + 종목 줄은 "2×8~12"만 + 질문은 접기 + 아래 고정 큰 버튼. B는 첫 사용자가 목표를 바꾸는 길이 한 단계 숨는다.
 
-**안 — 질문(PF3).** **A ★** 질문만 `ListRow`(앞 `info` 아이콘, 끝 화살표), 누르면 `HelpSheet`(compact)에 답 — 앱의 "~가 뭔가요?"와 같은 조작. / B `Collapsible`로 그 자리에서 펼친다 — UI-STANDARD 1-5("접기는 가끔 쓰는 기록 도구에만")를 고쳐야 한다.
+**안 — 질문(PF3).** **A ★ 정해짐** 질문만 `ListRow`(앞 `info` 아이콘, 끝 화살표), 누르면 `HelpSheet`(compact)에 답 — 앱의 "~가 뭔가요?"와 같은 조작. / B `Collapsible`로 그 자리에서 펼친다 — UI-STANDARD 1-5("접기는 가끔 쓰는 기록 도구에만")를 고쳐야 한다.
 
-**줄인 말(PF3, 고를 것 5).** 질문 세 줄은 그대로다(`app-scans:718`이 잠근 글).
+**줄인 말(PF3) — 정해짐: 쓴다.** 질문 세 줄은 그대로다(`app-scans:718`이 잠근 글).
 
 | 자리 | 지금 | 줄인 말 |
 |---|---|---|
@@ -1550,7 +1554,7 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 
 이유 문장(`buildPlan().reasons`)은 줄이지 않는다 — `plans.test`가 문장으로 잠그고 있고, 조심할 곳·시간 맞추기 이유가 정확해야 한다. 시안의 줄인 이유 셋은 모양 예시다.
 
-**PF1 B ★ 구현.**
+**PF1 B 구현(정해짐).**
 
 | 자리 | 바뀐 뒤 | 부품 |
 |---|---|---|
@@ -1561,7 +1565,7 @@ Theme = { scheme, colors(역할), radius, space, type, font, size, motion }
 | 질문 | PF3 A ★ — `ListRow`(`info`) 셋 → `HelpSheet` | `ListRow`·`HelpSheet` |
 | 보이스오버 | 카드는 한 덩어리: "전신 A/B, 매번 전신, 자세를 빨리 익혀요, 전신 A: 하체·가슴·등, 전신 B: …, 헬스장, 2가지 날, 약 45분" | — |
 
-**PF2 A ★ 구현.**
+**PF2 A 구현(정해짐).**
 
 | 자리 | 바뀐 뒤 | 부품 |
 |---|---|---|
@@ -1609,9 +1613,9 @@ export function warmupSets(line: Pick<PlanLine, 'restSec' | 'repMax' | 'cardio'>
 | 맨몸 전신 | 23 · 24 | 23 · 24 | 25 → 25 | 45 → 45 |
 | 맨몸 전신 A/B/C | 23 · 24 · 23 | 23 · 24 · 23 | 25 → 25 | 45 → 45 |
 
-- **PF4 안**: ① ★ 표시 + 맞추기 — 한 식을 세 곳이 다 쓴다(지금 구조 그대로, 바꾸는 곳은 식 하나). 1년 이상 60분은 작은 동작이 더 빠진다(위 표 마지막 칸). ② 표시만 — 맞추기 루프는 옛 식(`estimateDayMinutes(lines, { warmup: false })`), 화면은 새 식. 빠지는 종목은 그대로지만 "60분"을 고르고 "약 70분"(5×5 1년 이상)을 보게 된다. 지금 — 바꾸지 않는다.
-- **5×5 세트(①일 때)**: (가) 깎음 — 지금 루프 그대로, 1년 이상 60분이면 스쿼트가 5×5 → 4×5. (나) ★ 안 깎음 — 세트 줄이기 루프에서 `templateId === 'strength-5x5' && kind === 'compound'`를 건너뛴다(이름이 5×5다, `lineFor` 주석과 같은 뜻). 그래도 넘으면 이유 한 줄 "5×5는 세트를 줄이지 않아 {minutes}분을 조금 넘어요."(kind `time`)를 더한다.
-- **칩 버그 고침(어느 안이든)**: `browseAnswers(template, answers)`를 칩과 `onPress`가 같이 쓴다. `app-scans:722-723`의 문자열 두 줄을 새 모양에 맞춘다.
+- **PF4 — 정해짐: ① 표시 + 맞추기** — 한 식을 세 곳이 다 쓴다(지금 구조 그대로, 바꾸는 곳은 식 하나). 1년 이상 60분은 작은 동작이 더 빠진다(위 표 마지막 칸). (고르지 않은 안: ② 표시만 — 맞추기는 옛 식, 화면만 새 식 / 지금.)
+- **5×5 세트 — 정해짐: (나) 안 깎는다** — 세트 줄이기 루프에서 `templateId === 'strength-5x5' && kind === 'compound'`를 건너뛴다(이름이 5×5다, `lineFor` 주석과 같은 뜻). 그래도 넘으면 이유 한 줄 "5×5는 세트를 줄이지 않아 {minutes}분을 조금 넘어요."(kind `time`)를 더한다.
+- **칩 버그 고침(정해짐 — 구현 범위)**: `browseAnswers(template, answers)`를 칩과 `onPress`가 같이 쓴다. `app-scans:722-723`의 문자열 두 줄을 새 모양에 맞춘다.
 - **오늘 hero "약 N분"도 같이 바뀐다**(①·②). 쉬는 시간 2분 이상 종목이 있는 루틴은 몇 분 늘어난다. 세트 수·시작되는 세션은 그대로다(R7).
 
 **검증(PF).**
@@ -1623,134 +1627,146 @@ export function warmupSets(line: Pick<PlanLine, 'restSec' | 'repMax' | 'cardio'>
 - 화면 검증(라이트·다크): 목록 끝까지(8 카드), Day 4개(상체·하체 분할) 띠가 좁은 폭(375pt)에서 줄바꿈 없이 들어가는가(안 되면 그림 높이를 56으로), 글자 최대, 결과의 아래 고정 버튼이 마지막 질문 줄을 가리지 않는가, 질문 → 시트 → 닫기, 보이스오버(카드 한 덩어리, 그림은 읽지 않고 이름만).
 - 실기기: 목록 스크롤이 매끄러운가(근육 그림 20쌍 — 23.6 위험), 오늘 hero 분이 결과 화면 Day 분과 같은가.
 
-### 23.3 #152 Wanted Sans (WS1 파일 · WS2 적용 · WS3 문서)
+### 23.3 #152 한글까지 둥근 글꼴 (RF1 파일 · RF2 적용 · RF3 시스템 부품·문서·라이선스) — 사람이 고를 것
 
-**진단.**
+**사람 결정 2026-12-15.** Wanted Sans 안(지금 · 1안 · 2안, `compare-152-font*.png`)은 고르지 않았다 — 사람은 **모든 글자(한글·영문·숫자)가 끝이 둥근 글꼴**을 원하고, Wanted Sans는 획 끝이 둥글지 않다. 그래서 한글까지 둥근 글꼴 후보를 찾아 다시 그렸다(`compare-152-round.png`·`-dark.png`). 작업 ID는 WS → **RF**로 바꾼다.
+
+**진단(그대로).**
 
 | 무엇 | 코드 근거 |
 |---|---|
-| 글꼴 지정은 `Text` 한 곳 + 숫자 칸 하나: `rounded`일 때만 `fontFamily: 'ui-rounded'`(SF Pro Rounded), 나머지는 시스템(SF Pro + Apple SD 산돌고딕 Neo) | `src/ui/Text.tsx:20-21`, `src/ui/tokens.ts:180`, `src/ui/Fields.tsx:73` |
-| `display`·`largeTitle`은 기본이 둥근 글꼴인데 Day 이름·탭 제목처럼 **한글이 섞인다** — 한글은 산돌고딕으로 떨어진다(iOS 글꼴 대체는 시스템 목록을 탄다. RN은 글자마다 사용자 글꼴로 떨어뜨릴 수 없다) | `src/ui/tones.ts:49-50` |
+| 글꼴 지정은 `Text` 한 곳 + 숫자 칸 하나: `rounded`일 때만 `fontFamily: 'ui-rounded'`(SF Pro Rounded), 나머지는 시스템(SF Pro + Apple SD 산돌고딕 Neo) — 한글은 둥글지 않다 | `src/ui/Text.tsx:20-21`, `src/ui/tokens.ts:180`, `src/ui/Fields.tsx:73` |
+| `display`·`largeTitle`은 기본이 둥근 글꼴인데 한글이 섞이면 산돌고딕으로 떨어진다(RN iOS는 글자마다 사용자 글꼴로 떨어뜨리지 못한다) | `src/ui/tones.ts:49-50` |
 | `rounded`를 직접 쓰는 곳 10파일 | `Fields`·`StatTile`·`Text`·`Medal`·`Achievements`·`Charts`·`LevelArt`·`(tabs)/index`·`FinishReport`·`SetInputs` |
 | 앱이 쓰는 굵기는 400·600·700·800뿐 — `weight.medium`(500)은 쓰는 곳이 없다 | `tokens.ts:175`, `tones.ts:49-59` |
 | 입력 칸(`TextInput`)은 `TextField`·`Fields` 두 곳 | `src/ui/TextField.tsx:9`, `Fields.tsx:73` |
-| 시스템 부품: `NativeTabs`(라벨 `labelStyle`에 `fontFamily`를 받는다), `Segmented`(`fontStyle`·`activeFontStyle`), `Alert`·키보드·날짜 고르기(바꿀 수 없다). Stack 머리는 숨겨져 있다(`headerShown: false`, 제목은 `Screen`이 `Text`로 그린다) | `src/app/(tabs)/_layout.tsx:17`, `src/ui/Segmented.tsx`, `src/app/_layout.tsx:37-38` |
+| 시스템 부품: `NativeTabs`(`labelStyle`에 `fontFamily`), `Segmented`(`fontStyle`·`activeFontStyle`), `Alert`·키보드·상태 막대(바꿀 수 없다). Stack 머리는 숨겨져 있다 | `src/app/(tabs)/_layout.tsx:17`, `src/ui/Segmented.tsx`, `src/app/_layout.tsx:37-38` |
+| 앱 안에 오픈소스·라이선스 고지 화면이 없다 | `src/app/(tabs)/settings.tsx`(구역: 운동·화면·운동 중 소리·바벨 원판 계산·쉬었다가 운동할 때) |
 
-**글꼴 파일(Wanted Sans v1.0.3, github.com/wanteddev/wanted-sans 릴리스 `WantedSans-1.0.3.zip`, SIL OFL 1.1).** 굵기 이름: OTF `WantedSans-Regular`(400)·`-SemiBold`(600)·`-Bold`(700)·`-ExtraBold`(800), 묶음 이름(typographic family) "Wanted Sans". 주의: 옛 묶음 이름(name ID 1)은 SemiBold·ExtraBold가 "Wanted Sans SemiBold"·"Wanted Sans ExtraBold"로 따로다. `WantedSansStd`는 **한글이 없다**(라틴 전용) — 쓸 수 없다. 글꼴 파일 안(name ID 0·13·14)에 저작권과 OFL 고지가 들어 있다.
+**후보(직접 받은 파일을 fontTools로 잰 값, 2026-12-15).**
 
-| 넣을 것 | 바이트 | gzip | 메모 |
-|---|---|---|---|
-| **OTF 4굵기 ★** | **5,389,100 (+5.4 MB)** | 3,783,128 | 굵기 400·600·700·800과 1:1, 한글 11,172자 |
-| TTF 4굵기 | 9,443,448 | 4,082,253 | OTF보다 크다 |
-| 가변 TTF 1개 | 4,669,352 | 1,877,324 | RN iOS가 굵기마다 이름을 찾는 방식이라 가변 축 연결을 실기기로 먼저 봐야 한다 |
-| OTF 4굵기 · KS X 1001 2,350자 | 1,411,392 | — | 음식·종목 이름의 드문 글자가 시스템 글꼴로 섞인다 |
+| 후보 | 라이선스 · 앱에 넣어 배포 | 원문 | 한글 | 굵기(가진 것 → 앱 400·600·700·800) | 숫자 폭 | 넣을 파일 · 늘어나는 크기 | 공식 배포처 |
+|---|---|---|---|---|---|---|---|
+| **R1 나눔스퀘어라운드 ★** | 나눔글꼴 라이선스(OFL 1.1 기반) — 상업 사용·앱 번들 가능, **라이선스 전문을 같이 넣는다**. 글꼴 파일 자체 판매만 금지 | hangeul.naver.com/font "오픈 라이선스(상업적 사용 허용)", 네이버 보도자료 <https://navercorp.com/media/pressReleasesDetail?seq=27958>("라이선스 전문을 포함하면 다른 소프트웨어에 번들해 재배포 가능") | 11,172 전부 | 4(300·400·700·800) → 400 R · 600 B · **700·800 EB** | 원래 고정폭(굵기마다 10자 같은 폭: R 600·B 610·EB 620/1000) | OTF 3개 1,375,504 B (**+1.4 MB**, gzip 0.87 MB) | <https://hangeul.naver.com/font> — zip 바로 받기 |
+| R2 티머니 둥근바람 | 티머니 전용서체 규정 — 무료, "어플리케이션 GUI·디바이스 탑재·임베딩" 가능. **임의 수정·개작 재배포 금지, 배포 형태 그대로**(글자 줄이기 불가), CI/BI 금지 | 「티머니 둥근바람 서체규정」 PDF(배포처에서 받음) 8쪽 | 11,172 전부(규정 PDF) | 2(400·800) → 400 R · **600·700·800 EB** | 원래 고정폭(규정 PDF "숫자 고정폭") | OTF 2개 6,258,196 B (**+6.3 MB**, gzip 1.5 MB) | <https://www.tmoney.co.kr/aeb/cmnctn/ci/ci.dev> — zip 바로 받기 |
+| R3 학교안심 둥근미소 | OFL 1.1(KERIS 공모 오픈폰트) — UI/UX·임베딩 가능 | <https://copyright.keris.or.kr/wft/fntDwnldView?fntGrpId=GFT202408200000000000003> | 11,172 전부 | 2(400·600) → 400 R · 600·700·800 B | **고정폭 아님**(1이 좁다, `tnum` 없음) | OTF 2개 853,904 B (+0.9 MB) | KERIS 교육저작권지원센터 — 사이트에서만 받는다(시안은 GitHub `fonts-archive` 미러 파일로 찍었다) |
+| R4 Resource Han Rounded KR | OFL 1.1(Adobe 부분은 예약 이름 "Source") | <https://github.com/CyanoHao/Resource-Han-Rounded> `LICENSE.md` | 11,172 전부 + KS 한자 | 7(200~900) → 400 R · 600·700 B · 800 Heavy(900) | 원래 고정폭 | TTF 3개 24,686,028 B (**+24.7 MB**) · 한글·영문만 남기면 약 10.0 MB(남겨도 OFL 수정본) | GitHub 릴리스 v0.990(2018) — 바로 받기. 뒤 v1.910은 가변 CFF2 시험판뿐 |
 
-SHA-256(OTF, DEV-RECORD에 옮긴다): Regular `1944767d…2fd2fb`, SemiBold `b17b0a59…f65fc`, Bold `bf29dc54…a5c7`, ExtraBold `9289a057…bea1`.
+- **굵기 주의(R1)**: 나눔스퀘어라운드는 같은 이름의 굵기가 SF보다 한 단계 가볍다 — 나란히 찍어 보니 Bold ≈ SF 500, ExtraBold ≈ SF 700. 그래서 한 칸씩 올려 잇는다(위 표). 제목(700)과 큰 제목(800)이 둘 다 ExtraBold라 제목 위계는 크기만으로 갈린다.
+- **고정폭 숫자**: 시안에서 700·40px로 잰 값 — 지금 1111 = 0000 = 103.5, R1 99.2 = 99.2, R2 105.6 = 105.6, R4 94.3 = 94.3, **R3 64.5 ≠ 105.0**. R1·R2·R4는 `tnum` 기능이 없지만 숫자 10자가 원래 같은 폭이라 `tabular-nums` 없이도 휴식 타이머가 흔들리지 않는다.
+- **뺀 것**: 머니그라피 Rounded(같은 서체를 두고 "수정·재배포 불가"와 "OFL" 안내가 엇갈려 라이선스가 불분명), 카페24 써라운드(제목용 장식 글꼴), 배민 주아(굵기 하나)·동글(제목용, 글자가 작고 좁다), Neutronic Hangeul Rounded(상업 글꼴 — 앱 탑재는 따로 산다), LINE Seed Sans KR·Wanted Sans(획 끝이 둥글지 않다). 페이북체는 이번에 확인하지 못했다.
 
 **안.**
 
-| 안 | 무엇 | 장점 | 단점 |
-|---|---|---|---|
-| 지금 | 시스템 글꼴 + 숫자·큰 제목 SF Rounded | 앱 크기 그대로 | 이슈가 바꾸자고 한 것 |
-| 1안 | Wanted Sans + **숫자만 SF Rounded**(`rounded`가 붙은 순수 숫자). `display`·`largeTitle`의 기본 둥근 글꼴은 끈다(한글이 섞여서) | 지금 둥근 숫자 느낌을 지킨다 | `rounded` 글에 한글이 한 자라도 섞이면 산돌고딕으로 떨어진다 — 숫자·한글을 글마다 떼고 검사로 지켜야 한다 |
-| **2안 ★** | **전부 Wanted Sans**, 숫자도 Wanted Sans 고정폭(tnum). `font.rounded`·`rounded`를 지운다 | 이슈의 사람 결정("한글·영문·숫자 모두")과 같다. 숫자 옆 한글("12주")이 어긋나지 않는다. 시안에서 잰 고정폭: 1111 = 0000 = 106.3, 1:11 = 0:00(700, 40px) | 둥근 숫자 느낌이 사라진다 |
+| 안 | 장점 | 단점 |
+|---|---|---|
+| 지금 | 앱 크기 그대로 | 한글이 둥글지 않다(사람이 원하는 것이 아니다) |
+| **R1 나눔스퀘어라운드 ★** | 한글·영문·숫자 모두 둥글다, 숫자 원래 고정폭, 굵기 넷(셋을 쓴다), 가장 작다(+1.4 MB), 공식 배포처에서 바로 받는다 | 굵기가 SF보다 가벼워 한 칸씩 올려 잇는다(제목 700 = 800). 글자가 넓적해 줄바꿈이 늘 수 있다. 라이선스 전문을 앱 안에 보여야 한다(RF3) |
+| R2 티머니 둥근바람 | 가장 둥글고 부드럽다, 숫자 원래 고정폭 | 굵기 둘 — 굵은 본문·제목·숫자가 모두 ExtraBold. +6.3 MB이고 줄일 수 없다(수정 금지). 자체 라이선스(규정은 "타 서체와 무분별한 혼용 금지"를 권한다 — Alert·키보드는 시스템 글꼴로 남는다). 시안에서 줄 높이가 커 첫 화면에 덜 들어간다 |
+| R3 학교안심 둥근미소 | 작다(+0.9 MB), OFL | KERIS가 "스텐실 스타일 타이틀 폰트"라고 소개한다 — 본문용이 아니다. 숫자 고정폭 아님 |
+| R4 Resource Han Rounded KR | 본고딕을 둥글게 한 본문용, 굵기 7 | +24.7 MB(줄여도 약 10 MB), 600·800이 없다, 2018년 뒤 정식판 없음. 시안에서 줄 높이가 커 첫 화면에 덜 들어간다 |
 
-**WS1 — 파일과 연결(1안·2안 같다).**
-- `assets/fonts/WantedSans-{Regular,SemiBold,Bold,ExtraBold}.otf` + `assets/fonts/OFL.txt`(릴리스의 것 그대로). `gh release download v1.0.3 -R wanteddev/wanted-sans -p 'WantedSans-1.0.3.zip'` → `otf/`에서 넷. 해시를 위 값과 맞춘다.
-- `npx expo install expo-font`(지금 `expo`의 의존성으로 58.0.12가 이미 있다 — 직접 의존성으로 올린다). `app.config.ts` `plugins`에 `['expo-font', { fonts: [네 파일] }]`(iOS는 빌드 때 `UIAppFonts`로 넣는다 — 실행 중 내려받기 없음, 첫 화면 깜빡임 없음). 안드로이드는 같은 플러그인의 `android.fonts`에 `fontFamily: 'Wanted Sans'`, `fontDefinitions` 넷(`weight` 400·600·700·800).
-- **네이티브를 다시 빌드한다**(설정 플러그인) — JS만 바꾼 업데이트로는 안 들어간다. DEV-RECORD에 빌드 크기 전·후(`.ipa` 또는 앱 묶음 크기)를 적는다.
+**RF1 — 파일과 연결(R1 기준, 다른 후보는 파일 이름만 바뀐다).**
+- `assets/fonts/NanumSquareRoundOTFR.otf`·`NanumSquareRoundOTFB.otf`·`NanumSquareRoundOTFEB.otf`(Light는 넣지 않는다) + `assets/fonts/LICENSE-NanumFont.txt`(네이버 나눔글꼴 라이선스 전문 — **네이버가 공개한 원문을 그대로 옮긴다**, zip에는 라이선스 파일이 없다). 받기: `curl -L -o nsr.zip https://hangeul.naver.com/hangeul_static/webfont/zips/nanum-square-round.zip`. SHA-256(2026-12-15 받은 것, DEV-RECORD에 옮긴다)은 구현자가 받은 파일로 다시 재서 적는다 — 파일 날짜 2017-09-21, 크기 R 465,904 · B 476,920 · EB 432,680 B와 같아야 한다.
+- `npx expo install expo-font`(지금 `expo`의 의존성으로 58.0.12가 이미 있다 — 직접 의존성으로). `app.config.ts` `plugins`에 `['expo-font', { fonts: [세 파일] }]`(iOS는 빌드 때 `UIAppFonts`). 안드로이드는 같은 플러그인의 `android.fonts`에 `fontFamily: 'NanumSquareRound'`, `fontDefinitions` 400 → R, 600 → B, 700 → EB, 800 → EB.
+- **네이티브를 다시 빌드한다** — JS만 바꾼 업데이트로는 안 들어간다. DEV-RECORD에 앱 크기 전·후.
 
-**WS2 — 적용(2안 ★ 기준).**
+**RF2 — 적용.**
 
 | 자리 | 지금 | 바뀐 뒤 |
 |---|---|---|
-| `tokens.ts` | `font = { rounded: 'ui-rounded' }`, `weight.medium` | `font = { family: 'Wanted Sans' }`, `weight.medium` 지운다(파일이 없는 굵기는 400으로 떨어진다) |
-| `Text.tsx` | `rounded`면 `fontFamily: font.rounded` | 늘 `fontFamily: theme.font.family` + 지금처럼 `fontWeight`. `rounded` 속성을 지운다 |
-| `tones.ts` `textLook` | `display`·`largeTitle`에 `rounded: true` | 지운다 — `tones.test.ts:48-49` 기대값도 |
-| `rounded`를 쓰는 10파일 | `rounded` 속성 | 지운다(`numeric`·`tabular-nums`는 그대로) |
-| `TextField`·`Fields.tsx:73` | 시스템 / `fontFamily: t.font.rounded` | `fontFamily: t.font.family` — `app-scans:391` 문자열을 고친다 |
-| 굵기 연결 | — | **실기기로 먼저 본다**: `fontFamily: 'Wanted Sans'` + `fontWeight: '600'`·`'800'`이 SemiBold·ExtraBold를 찾는가(옛 묶음 이름이 달라서 묶음으로 안 잡힐 수 있다). 안 되면 `font.face = { 400: 'WantedSans-Regular', 600: 'WantedSans-SemiBold', 700: 'WantedSans-Bold', 800: 'WantedSans-ExtraBold' }`로 굵기마다 PostScript 이름을 `fontFamily`에 넣고 `fontWeight`는 넣지 않는다(`Text`·입력 두 곳에서만 고른다) |
+| `tokens.ts` | `font = { rounded: 'ui-rounded' }`, `weight.medium` | `font = { face: { '400': 'NanumSquareRoundOTFR', '600': 'NanumSquareRoundOTFB', '700': 'NanumSquareRoundOTFEB', '800': 'NanumSquareRoundOTFEB' } }`(PostScript 이름 — 묶음 이름이 굵기마다 달라(name ID 1 "NanumSquareRoundOTF Bold" 등) `fontFamily` + `fontWeight`로는 못 고른다). `weight.medium`을 지운다 |
+| `Text.tsx` | `fontWeight: weight[look]` + `rounded`면 `fontFamily: font.rounded` | `fontFamily: font.face[굵기]`만 넣고 `fontWeight`는 지운다(iOS가 가짜 굵게를 더하지 않게). 굵기 = `StyleSheet.flatten(style).fontWeight ?? weight[look]` — 부르는 곳이 `style`로 넘기는 `fontWeight`(`Button.tsx:55`, `Badge.tsx:19`, `SetInputs.tsx:71`, `FinishReport.tsx` 넷)도 `Text`가 한 곳에서 바꾸므로 부르는 곳은 고치지 않는다. 표에 없는 굵기(500 등)는 가까운 아래 굵기로. `rounded` 속성을 지운다 |
+| `tones.ts` `textLook` | `display`·`largeTitle`에 `rounded: true` | 지운다 — `tones.test.ts:48-49`도 |
+| `rounded`를 쓰는 10파일 | `rounded` | 지운다(`numeric`·`tabular-nums`는 그대로 — 해는 없다) |
+| `TextField`·`Fields.tsx:73` | 시스템 / `fontWeight: bold, fontFamily: font.rounded` | `fontFamily: font.face['400']` / `font.face['700']` — `app-scans:391` 문자열을 고친다 |
+| 자간 | `largeTitle`·`display` −0.6, `title1·2` −0.3 | 그대로 두고 화면 검증에서 본다(나눔스퀘어라운드는 넓다 — 줄바꿈이 많이 늘면 자간이 아니라 글을 줄인다) |
 
-1안을 고르면: `font = { family: 'Wanted Sans', rounded: 'ui-rounded' }`, `Text`는 `rounded`면 `font.rounded` 아니면 `font.family`, `textLook`의 `display`·`largeTitle` `rounded: true`는 지운다. 새 검사: "`rounded`가 붙은 `Text`의 글에 한글이 없다"(정적으로 못 보는 곳은 `numeric`과 함께만 쓰게 한다).
+**RF3 — 시스템 부품·문서·라이선스.**
+- 탭 바 라벨·`Segmented`: **사람이 고를 것 3**. 바꾸면 `NativeTabs labelStyle.default/selected`에 `fontFamily: font.face['400'/'600']`, `Segmented`에 `fontStyle`·`activeFontStyle` `{ fontFamily }`. `Alert`·키보드·상태 막대는 못 바꿔 시스템 글꼴로 남는다.
+- **글꼴 라이선스 줄(R1이면 필수)**: 나눔글꼴은 번들할 때 라이선스 전문을 같이 두라고 하고, 글꼴 파일 안(name ID 13)에는 고지가 없다("NAVER Corporation"뿐). 그래서 설정 맨 아래 `Section title="앱 정보"` > `ListRow title="글꼴 라이선스" value="나눔스퀘어라운드"` → `PageSheet`(전체 높이, 글이 길다)에 `LICENSE-NanumFont.txt` 전문을 `Text`로(문자열 상수 `src/ui/fontLicense.ts` — 빌드에 들어가게 파일이 아니라 코드로 둔다). R2는 규정에 고지 의무가 없고 R4는 파일 안에 OFL 고지가 있어 이 줄이 없어도 된다.
+- `docs/UI-STANDARD.md` 6절: "둥근 글꼴(`t.font.rounded`)은 숫자와 큰 제목에만." → "글꼴은 나눔스퀘어라운드 하나(`t.font.face`, 앱 굵기 400·600·700·800 → R·B·EB·EB). `fontWeight`를 직접 쓰지 않고 굵기는 `face`로 고른다. Alert·키보드·상태 막대는 시스템 글꼴. 숫자가 나란히 있거나 변하는 곳은 고정폭 숫자(`tabular-nums`)." 표의 굵기 칸은 그대로(앱 굵기 이름).
 
-**WS3 — 시스템 부품·문서.**
-- 탭 바·`Segmented`·`Alert`·키보드는 **시스템 글꼴 그대로**(설계자 추천, 원칙 1 "시스템 부품은 손대지 않는다". `Alert`·키보드는 어차피 못 바꿔 바꾸면 섞인다). 사람이 "바꾼다"를 고르면 `NativeTabs labelStyle.default/selected`에 `fontFamily`, `Segmented`에 `fontStyle`·`activeFontStyle` `{ fontFamily }`.
-- `docs/UI-STANDARD.md` 6절: "둥근 글꼴(`t.font.rounded`)은 숫자와 큰 제목에만." → "글꼴은 Wanted Sans 하나(`t.font.family`, 굵기 400·600·700·800). 시스템 부품(탭 바·Segmented·Alert·키보드)은 시스템 글꼴. 숫자가 나란히 있거나 변하는 곳은 고정폭 숫자(`tabular-nums`)."
-- 라이선스: OFL 1.1은 고지를 글꼴 파일의 메타데이터에 두는 것을 허락한다(파일에 들어 있다). 레포에는 `assets/fonts/OFL.txt`를 둔다. 앱 안 "오픈소스 고지" 화면은 지금 없고 이 일에서 만들지 않는다(23.5).
-
-**검증(WS).**
-- 새 스캔: "`src`에 `ui-rounded`·`font.rounded`·`rounded` 속성이 없다"(2안), "`fontFamily`를 쓰는 곳은 `Text.tsx`·`TextField.tsx`·`Fields.tsx`뿐", "`app.config.ts`에 `expo-font` 플러그인과 네 파일", "`assets/fonts`에 OTF 넷과 `OFL.txt`". 결함 복원: `Fields.tsx`에 `fontFamily: 'ui-rounded'`를 다시 넣어 빨갛게 되는지 보고 `cp`로 되돌린다.
+**검증(RF).**
+- 새 스캔: "`src`에 `ui-rounded`·`font.rounded`·`rounded` 속성이 없다", "`src`에서 `fontFamily`는 `Text.tsx`·`TextField.tsx`·`Fields.tsx`에만", "`app.config.ts`에 `expo-font` 플러그인과 세 파일", "`assets/fonts`에 OTF 셋과 `LICENSE-NanumFont.txt`", "설정에 `title=\"글꼴 라이선스\"`". 결함 복원: `Fields.tsx`에 `fontFamily: 'ui-rounded'`를 다시 넣거나 `Text.tsx`에서 `fontWeight`를 지우는 줄을 빼(가짜 굵게) 테스트가 빨갛게 되는지 보고 `cp`로 되돌린다.
+- 테스트: `font.face`의 네 굵기가 모두 있고 값이 `app.config.ts`의 파일 이름과 맞는다(파일 이름 = PostScript 이름 + `.otf`). `Text`의 굵기 고르기(순수 함수로 떼어 `faceFor(weight)`): 400·600·700·800, `style`의 `fontWeight`가 이긴다, 500 → 400, 결과에 `fontWeight`가 없다.
 - 변이 테스트: 바뀐 `src/core` 없음 — "대상 없음".
-- 화면 검증(라이트·다크, 오늘·운동 중·분석·기록·식단·설정·플랜 찾기): 줄바꿈이 새로 생긴 곳(Wanted Sans가 SF보다 약간 넓다 — 버튼 글, 칩, 표 값), 글자 최대에서 잘림, 굵기 넷이 서로 다르게 보이는가(600과 700).
-- 실기기: ① 굵기 연결(위 표) ② 휴식 타이머·세트 숫자 칸이 바뀌는 동안 폭이 흔들리지 않는가(tnum) ③ 입력 칸 글꼴 ④ 드문 글자(음식 이름) ⑤ 첫 실행에 글꼴이 늦게 붙지 않는가 ⑥ 앱 크기 전·후.
+- 화면 검증(라이트·다크, 오늘·운동 중·분석·기록·식단·설정·플랜 찾기·설정 › 글꼴 라이선스): 줄바꿈이 새로 생긴 곳(버튼 글·칩·표 값·hero 칩 줄), 높이가 고정된 칸(칩 28·세트 숫자 칸 64·탭 타일)에서 글자 위아래가 잘리지 않는가, 글자 최대, 굵기 400·600·700이 서로 다르게 보이는가.
+- 실기기: ① PostScript 이름으로 세 굵기가 잡히는가(가짜 굵게 없이) ② 휴식 타이머·세트 숫자가 바뀌는 동안 폭이 흔들리지 않는가 ③ 입력 칸 글꼴 ④ 드문 글자(음식·종목 이름) ⑤ 첫 실행에 글꼴이 늦게 붙지 않는가 ⑥ 앱 크기 전·후.
 
 ### 23.4 구현 순서와 검증
 
-순서 **LS1 → PF4 → PF1·PF2·PF3 → WS1 → WS2 → WS3**. PR은 이슈마다 하나(#149·#150·#152 — 리뷰 단위 **작업별**: 셋이 서로 다른 파일 묶음이고, WS는 네이티브 빌드가 따로 필요하다). 작업마다 커밋 하나.
-PF4를 PF1·2보다 먼저 하는 까닭: 칩·Day 분이 새 식의 값으로 그려져야 화면 검증이 한 번에 끝난다.
+순서 **LS1(0단계 실기기 시험부터) → PF4 → PF1·PF2·PF3**, #152는 사람이 글꼴을 고른 뒤 **RF1 → RF2 → RF3**. PR은 이슈마다 하나(#149·#150·#152 — 리뷰 단위 **작업별**: 셋이 서로 다른 파일 묶음이고, RF는 네이티브 빌드가 따로 필요하다). 작업마다 커밋 하나(LS1은 0단계 결과 기록 + 시작 흐름 옮기기 + 시트를 나눠 셋까지).
+PF4를 PF1·2보다 먼저 하는 까닭: 칩·Day 분이 새 식의 값으로 그려져야 화면 검증이 한 번에 끝난다. LS1 시트의 숫자도 같은 `estimateDayMinutes`를 쓰므로 PF4 뒤 값이 바뀐다 — LS1 화면 검증은 PF4가 머지된 뒤 한 번 더 본다.
 
 - `npm run check` 출력 끝부분 · 커밋 개수 실행 출력 복사(PR마다).
-- 과거 판정 불변: `adjustedSetCount`·`DELOAD_SET_PCT`·`buildSession`·볼륨·e1RM·회복을 고치지 않는다. 골든이 골든 파일을 고치지 않고 통과한다. "분"은 저장하지 않는 어림이다 — 화면 값만 바뀐다(R18: 범위를 PR에 적는다).
-- 완료 후 `docs/DEV-RECORD-v2.9.md`에 #149·#150·#152 절(PF4 셈 표, 글꼴 해시·앱 크기 전·후, 굵기 연결 결과, 실기기 목록 결과).
+- 과거 판정 불변: `adjustedSetCount`·`DELOAD_SET_PCT`·`buildSession`·`startWorkout`·볼륨·e1RM·회복을 고치지 않는다(LS1은 `begin`을 옮기기만 한다). 골든이 골든 파일을 고치지 않고 통과한다. "분"은 저장하지 않는 어림이다 — 화면 값만 바뀐다(R18: 범위를 PR에 적는다).
+- 완료 후 `docs/DEV-RECORD-v2.9.md`에 #149·#150·#152 절(LS1 0단계 결과, PF4 셈 표, 글꼴 해시·앱 크기 전·후, 굵기 연결 결과, 실기기 목록 결과).
 - `package.json` 버전은 올리지 않는다.
-- RELIABILITY(main 판본): **R7**(시트·hero 숫자가 깎은 세트를 "계획"으로 만들지 않는다 — 표시만), **R9**(시트 숫자의 Day = 시작되는 Day, B면 고른 Day), **R12**(다크에서 Day 그림 빨강·글꼴 굵기가 읽히는가), **R18**(시간 어림 규칙이 바뀐다 — 저장 안 함, 화면 값만).
+- RELIABILITY(main 판본): **R7**(시트·hero 숫자가 깎은 세트를 "계획"으로 만들지 않는다 — 표시만), **R9**(시트에서 고른 Day = 시작되는 Day, 카드에 보이는 Day는 시트 목록에 늘 있다), **R12**(다크에서 Day 그림 빨강·글꼴 굵기가 읽히는가), **R18**(시간 어림 규칙이 바뀐다 — 저장 안 함, 화면 값만).
 
-**실기기 확인**(`verify-device`, USB 아이폰) — 23.1·23.2·23.3의 실기기 줄을 한 번에 돈다. 글꼴(WS)은 다시 빌드한 앱으로.
+**실기기 확인**(`verify-device`, USB 아이폰) — 23.1·23.2·23.3의 실기기 줄을 한 번에 돈다. 글꼴(RF)은 다시 빌드한 앱으로.
 
 ### 23.5 범위 밖
 
 - 워밍업 세트를 세션에 만들거나 기록하지 않는다 — 시간 어림에만 센다.
 - 이유 문장(`reasons`)의 글은 줄이지 않는다(모양만 바꾼다).
-- 앱 안 "오픈소스 고지" 화면(글꼴 파일 메타데이터로 OFL 조건을 채운다 — 필요하면 따로 이슈).
+- 가볍게 시트에서 짧은 운동일·다른 주차 Day를 고르는 것(그런 Day는 "다른 Day"로 먼저 고른다).
+- 앱 전체 "오픈소스 고지" 화면(RF3은 글꼴 라이선스 한 줄만).
 - 안드로이드 실기기 확인(설정은 넣되 확인은 iOS 기준, v2.0 원칙).
-- README: 바꿀 줄 없음("핵심 설계 결정"에 분 어림·글꼴 줄이 없다).
+- README: 바꿀 줄 없음("핵심 설계 결정"에 분 어림·글꼴·가볍게 시트 줄이 없다).
 
 ### 23.6 위험
 
 | 위험 | 대응 |
 |---|---|
+| LS1: formSheet 경로 위에 ⓘ 시트(RN `Modal`)가 안 뜨거나 닫힌 뒤 가볍게 시트가 사라질 수 있다 | 0단계 실기기 시험을 구현 첫 단계로. 안 되면 ⓘ만 뺀다(23.1) |
+| LS1: `fitToContents`가 줄 7개(주 7일 루틴)에서 내용 높이를 못 재거나 스크롤이 안 될 수 있다 | 0단계 ②. 안 되면 `[0.5, 1]` detent로 |
+| LS1: 시작 흐름(`begin`)을 옮기다 열린 세션 Alert 흐름이 바뀔 수 있다 | 옮기기 전 지금 동작을 테스트로 잡고 옮긴다. 시트를 먼저 닫고 Alert를 띄운다 |
 | PF4로 오늘 hero "약 N분"이 늘어 "갑자기 길어졌다"로 읽힐 수 있다 | 늘어나는 것은 쉬는 시간 2분 이상 종목이 있는 루틴뿐이고 워밍업을 세는 쪽이 실제에 가깝다. DEV-RECORD에 전·후를 적는다 |
-| PF4 ①에서 1년 이상 60분 플랜은 작은 동작이 1~2개 더 빠진다 | 23.2 표 마지막 칸에 그대로 보였다. 결과 화면 이유 줄("60분 안에 끝나게 작은 동작 n개를 뺐어요.")이 말한다 |
+| PF4 ①에서 1년 이상 60분 플랜은 작은 동작이 1~2개 더 빠진다 | 23.2 표 마지막 칸. 결과 화면 이유 줄이 말한다 |
 | 워밍업 1세트(중간 무게)·40초·준비 5분은 근거가 약하거나 없다 | 근거 표에 세기를 적었다. 어림이라 화면은 "약"을 붙인다 |
-| PF1 B 목록에 근육 그림이 20쌍(8 플랜의 Day 합) — 스크롤이 무거울 수 있다 | 그림은 지금 근육 지도 층을 다시 쓴다(새 그림 없음). 실기기에서 끊기면 목록의 띠만 `PartIcon` 줄로 바꾼다(결과 화면 그림은 그대로) |
-| 글꼴로 앱이 +5.4 MB(OTF 4굵기) | 사람이 고를 것 9. KS X 1001로 줄이면 1.4 MB지만 드문 글자가 섞인다 |
-| 굵기 600·800이 묶음 이름으로 안 잡힐 수 있다 | WS2 표의 PostScript 이름 대안. 실기기 ①을 첫 커밋 전에 본다 |
-| Wanted Sans가 SF보다 약간 넓어 줄바꿈이 생긴다 | 화면 검증 목록. 글 크기·여백 토큰은 바꾸지 않고 줄바꿈된 곳만 본다 |
-| LS1 B·PF2의 시트 위 시트(formSheet·compact 위 ⓘ) | B는 실기기 시험을 먼저(23.1). A는 지금도 같은 구조다(시트 위 ⓘ) |
+| PF1 B 목록에 근육 그림이 20쌍(8 플랜의 Day 합) — 스크롤이 무거울 수 있다 | 그림은 지금 근육 지도 층을 다시 쓴다. 실기기에서 끊기면 목록의 띠만 `PartIcon` 줄로 바꾼다 |
+| RF(R1): 나눔스퀘어라운드는 넓어 줄바꿈이 늘고, 세로 여백(글꼴 높이)이 SF와 달라 높이가 고정된 칸에서 글자가 위아래로 치우칠 수 있다 | 화면 검증 목록(칩 28·세트 칸 64). 토큰은 바꾸지 않고 문제 자리만 고친다 |
+| RF(R1): 굵기를 한 칸씩 올려 잇는다 — 제목(700)과 큰 제목(800)이 같은 굵기 | 크기(28·34·44)가 위계를 만든다. 시안 "가까이" 줄로 사람이 본다 |
+| RF: 나눔글꼴 라이선스 전문을 앱 안에 두지 않으면 번들 조건을 못 채운다 | RF3 "글꼴 라이선스" 줄을 같은 PR에 넣는다(스캔이 지킨다) |
+| R2를 고르면 굵기 둘·+6.3 MB·줄이기 불가 | 23.3 안 표 |
 
 ### 23.7 시안과 다른 곳 (구현이 따르는 것은 이 PLAN)
 
-- 149 A: "오늘" 파랑 배지를 뺀다, 설명 문장은 지금 것(23.1).
-- 150 결과 A: 목표 이유 줄 아이콘은 `target`(시안 `timer`). 목록 B 시안의 질문은 접기로 그렸다 — 질문 A를 고르면 줄 → 시트.
+- 149 B: Day 하나일 때 "오늘" 파랑 배지를 뺀다, 설명 문장은 지금 것(23.1). 시안에는 주차형·짧은 운동일·유산소만 있는 Day가 없다 — 23.1 표를 따른다.
+- 150 결과 A: 목표 이유 줄 아이콘은 `target`(시안 `timer`). 목록 B 시안의 질문은 접기로 그렸다 — 사람 결정(질문 A)대로 줄 → 짧은 시트.
 - 150 시간 표의 칩 "약 45분*"(5×5)은 칩 버그를 고친 값이다.
-- 152 시안은 탭 바·Segmented를 시스템 글꼴로 그렸다(WS3 추천과 같다).
+- 152 둥근 글꼴 시안은 탭 바·Segmented를 시스템 글꼴로 그렸다(고를 것 3이 정한다). 상태 막대는 iOS가 그려 바뀌지 않는다.
 
 ### 23.8 시안 그림
 
 | 그림 | 무엇 |
 |---|---|
-| `docs/screenshots/v2.9/compare-149-sheet.png` | #149 지금 · A · B · C, Day 1개·3개 루틴, 라이트·다크 |
-| `docs/screenshots/v2.9/compare-150-plans.png` | #150 목록 지금 · A · B · C(라이트 끝까지·다크 첫 화면), 질문 지금 · A · B, 줄인 말 표 |
-| `docs/screenshots/v2.9/compare-150-result.png` | #150 결과 지금 · A · B, 시간 어림 표(PF4) |
-| `docs/screenshots/v2.9/compare-152-font.png` · `compare-152-font-dark.png` | #152 오늘 · 운동 중 · 분석 × 지금 · 1안 · 2안, 고정폭 숫자 폭, 파일 크기 표 |
+| `docs/screenshots/v2.9/compare-149-sheet.png` | #149 지금 · A · **B(정해짐)** · C, Day 1개·3개 루틴, 라이트·다크 |
+| `docs/screenshots/v2.9/compare-150-plans.png` | #150 목록 지금 · A · **B(정해짐)** · C, 질문 지금 · **A(정해짐)** · B, 줄인 말 표 |
+| `docs/screenshots/v2.9/compare-150-result.png` | #150 결과 지금 · **A(정해짐)** · B, 시간 어림 표(PF4) |
+| `docs/screenshots/v2.9/compare-152-round.png` · `compare-152-round-dark.png` | **#152 둥근 글꼴**: 오늘 · 운동 중 · 분석 × 지금 · R1 · R2 · R3 · R4, 가까이 본 글자(굵기 400~800·고정폭 숫자 폭), 후보 표, 뺀 것 |
+| `docs/screenshots/v2.9/compare-152-font.png` · `compare-152-font-dark.png` | (기록) 고르지 않은 Wanted Sans 안 |
 
-시안 소스: `docs/screenshots/v2.9/mock-149-150-152/` — `render.sh [149|150|152]`로 다시 찍는다(토큰은 `tokens.ts`가 `src/ui/tokens.ts`에서 `tokens.css`를 만든다, #152는 글꼴을 공식 릴리스에서 임시 폴더로 받는다). `minutes.ts`가 PF4 표를 낸다.
+시안 소스: `docs/screenshots/v2.9/mock-149-150-152/` — `render.sh [149|150|152|152r]`로 다시 찍는다. `152r`은 후보 글꼴 넷을 임시 폴더(`ROUND_FONTS_DIR`)로 받는다(나눔스퀘어라운드·티머니는 공식 배포처, Resource Han Rounded는 공식 GitHub 릴리스, 둥근미소는 KERIS가 자동 받기 주소를 주지 않아 GitHub `fonts-archive` 미러) — 레포에 넣지 않는다. `minutes.ts`가 PF4 표를 낸다.
 
-참고한 것: ACSM Position Stand 2009 <https://pubmed.ncbi.nlm.nih.gov/19204579/> · Ribeiro B 외 2020 <https://pubmed.ncbi.nlm.nih.gov/32971729/> · Ribeiro AS 외 2014, *Perceptual and Motor Skills* 119(1):133–145 · NSCA *Essentials of Strength Training and Conditioning*(1RM 절차, HPRC 요약으로 확인) · Wanted Sans <https://github.com/wanteddev/wanted-sans> v1.0.3(OFL 1.1) · react-native-screens 4.30.1 `formSheet`·`sheetAllowedDetents` · expo-font 58 설정 플러그인.
+참고한 것: ACSM Position Stand 2009 <https://pubmed.ncbi.nlm.nih.gov/19204579/> · Ribeiro B 외 2020 <https://pubmed.ncbi.nlm.nih.gov/32971729/> · Ribeiro AS 외 2014, *Perceptual and Motor Skills* 119(1):133–145 · NSCA *Essentials of Strength Training and Conditioning*(1RM 절차, HPRC 요약으로 확인) · 나눔글꼴 <https://hangeul.naver.com/font>, 네이버 보도자료 <https://navercorp.com/media/pressReleasesDetail?seq=27958> · 티머니 둥근바람 <https://www.tmoney.co.kr/aeb/cmnctn/ci/ci.dev>(서체규정 PDF) · 학교안심 둥근미소 <https://copyright.keris.or.kr/wft/fntDwnldView?fntGrpId=GFT202408200000000000003> · Resource Han Rounded <https://github.com/CyanoHao/Resource-Han-Rounded> · 산돌구름 무료 글꼴 안내(후보 찾기에만, 라이선스 판단은 원문으로) · react-native-screens 4.30.1 `formSheet`·`sheetAllowedDetents` · expo-font 58 설정 플러그인.
 
-### 23.9 사람이 고를 것
+### 23.9 사람이 정한 것과 고를 것
+
+**정한 것(사람 결정 2026-12-15, 지휘자 `task_a365c95b4abb` 전달).**
+
+| 이슈 | 정한 것 | 설계 반영 |
+|---|---|---|
+| #149 | 가볍게 하는 날 시트 **B**(formSheet + Day 고르기) — 설계자 추천 A가 아니다 | 23.1 — 0단계 실기기 시험이 먼저, "다른 Day"와 나누는 한 줄 제안 |
+| #150 | 목록 **B**, 질문 **A**, 줄인 말 **쓴다**, 결과 **A**, 시간 어림 **① 표시 + 맞추기**, 5×5 **(나) 안 깎는다**, 목록 칩 30 ≠ 결과 35 버그 고침을 범위에 넣는다 | 23.2 |
+| #152 | Wanted Sans(지금·1안·2안)는 고르지 않는다 — 한글·영문·숫자 모두 끝이 둥근 글꼴을 원한다 | 23.3 — 후보 R1~R4를 다시 찾았다 |
+
+**고를 것.**
 
 | # | 이슈 | 고를 것 | 안 | 설계자 추천 |
 |---|---|---|---|---|
-| 1 | #149 | 가볍게 하는 날 시트 | 지금 / **A 짧은 시트** / B 네이티브 시트 + Day 고르기 / C 시트 없음 | **A** — 줄 몇 개로 빈 화면이 사라지고 앱의 다른 짧은 시트와 같다 |
-| 2 | #150 | 플랜 목록 | 지금 / A 아이콘 목록 / **B 그림 카드** / C 장소 먼저 | **B** — 이슈가 말한 "한눈에"를 그림이 한다, 있는 그림만 쓴다 |
-| 3 | #150 | 결과(플랜 상세) | 지금 / **A 지금 구조 + 그림·아이콘** / B hero 요약 | **A** — 시작 버튼이 늘 보이고 목표 바꾸기가 숨지 않는다 |
-| 4 | #150 | 자주 묻는 질문 | 지금 / **A 줄 → 짧은 시트** / B 접기 | **A** — 규칙(UI-STANDARD 1-5)을 바꾸지 않는다 |
-| 5 | #150 | 줄인 말(23.2 표) | **쓴다** / 안 쓴다 | **쓴다** — 질문 글은 그대로 |
-| 6 | #150 | 시간 어림 PF4 | **① 표시 + 맞추기** / ② 표시만 / 지금 | **①** — 식이 하나라 칩·결과·오늘이 어긋나지 않는다 |
-| 7 | #150 | 5×5 세트(①일 때) | (가) 깎는다 / **(나) 깎지 않는다** | **(나)** — 이름이 5×5다. 1년 이상 60분이면 약 65분이라고 말한다 |
-| 8 | #152 | 글꼴 | 지금 / 1안 숫자만 SF Rounded / **2안 전부 Wanted Sans** | **2안** — 사람 결정("모두")과 같고 한글 섞인 숫자가 어긋나지 않는다 |
-| 9 | #152 | 넣을 파일 | **OTF 4굵기(+5.4 MB)** / 가변 1개(+4.7 MB, 실기기 먼저) / KS X 1001(+1.4 MB) | **OTF 4굵기** |
-| 10 | #152 | 시스템 부품(탭 바·Segmented) 글꼴 | **시스템 그대로** / Wanted Sans로 | **그대로** — 원칙 1, Alert·키보드는 못 바꾼다 |
-
-어느 안이든 하는 것: 목록 칩 = 누른 뒤 결과 분(지금 버그, 23.2).
+| 1 | #152 | 글꼴 | 지금 / **R1 나눔스퀘어라운드** / R2 티머니 둥근바람 / R3 학교안심 둥근미소 / R4 Resource Han Rounded KR | **R1** — 모두 둥글고, 숫자가 원래 고정폭이고, 굵기 셋을 쓰고, +1.4 MB로 가장 작다 |
+| 2 | #149 | "다른 Day"와 시트 Day 고르기 정리(설계자 제안) | **제안대로**(시트 안에서만 고르고 카드는 그대로) / 시트에서 고르면 카드 Day도 바뀐다 | **제안대로** — 가볍게를 닫았을 때 카드가 몰래 바뀌지 않는다 |
+| 3 | #152 | 탭 바 라벨·Segmented 글꼴 | 시스템 그대로 / **고른 글꼴로** | **고른 글꼴로** — 사람이 원한 "모든 글자"에 더 가깝다. Alert·키보드·상태 막대만 시스템으로 남는다(원칙 1 "시스템 부품은 손대지 않는다"는 조작 이야기라 글꼴은 바꿀 수 있다 — UI-STANDARD 6절에 적는다) |

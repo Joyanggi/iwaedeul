@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>#152 둥근 글꼴 후보</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="common.css">
+<style>
+  .grid { display: grid; grid-template-columns: 120px repeat(5, 372px); gap: 14px 26px; margin-top: 14px; align-items: start; }
+  .grid .ph { zoom: .8; }
+  .rowlab { font: 800 20px -apple-system; padding-top: 40px; }
+  .colhead { display: flex; flex-direction: column; gap: 6px; }
+  /* 후보마다 글꼴 한 벌 — 숫자·큰 제목(rounded 자리)도 같은 글꼴. 지금은 common.css 기본값 */
+  .r1 { --f-text: 'NSR', sans-serif; --f-round: 'NSR', sans-serif; }
+  .r2 { --f-text: 'TMR', sans-serif; --f-round: 'TMR', sans-serif; }
+  .r3 { --f-text: 'HDM', sans-serif; --f-round: 'HDM', sans-serif; }
+  .r4 { --f-text: 'RHR', sans-serif; --f-round: 'RHR', sans-serif; }
+  .sample { background: #fff; border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; color: #14161B; font-family: var(--f-text); }
+  .dark .sample, .sample.dk { background: #1A1B21; color: #F2F3F5; }
+  .sample .k { font: 600 12px -apple-system; color: #5A5F6B; }
+  .sample.dk .k { color: #A3A8B4; }
+  .phone .status { font-family: -apple-system, sans-serif; } /* 상태 막대는 iOS가 그린다 — 글꼴이 바뀌지 않는다 */
+</style></head>
+<body><div id="app"></div>
+<script src="common.js"></script>
+<script>
+const q = new URLSearchParams(location.search)
+const RF = q.get('rfonts') ?? ''
+const S = q.get('scheme') ?? 'light'
+// 앱 굵기 400·600·700·800을 후보가 가진 파일에 잇는다 — PLAN 23.3 "굵기 잇기" 표와 같다
+const FACES = [
+  // 나눔스퀘어라운드는 같은 이름의 굵기가 SF보다 한 단계 가볍다(Bold ≈ SF 500, ExtraBold ≈ SF 700) — 600 → Bold, 700·800 → ExtraBold
+  ['NSR', [['100 500', 'NanumSquareRoundOTFR.otf'], ['501 650', 'NanumSquareRoundOTFB.otf'], ['651 1000', 'NanumSquareRoundOTFEB.otf']]],
+  ['TMR', [['100 500', 'TmoneyRoundWindRegular.otf'], ['501 1000', 'TmoneyRoundWindExtraBold.otf']]],
+  ['HDM', [['100 500', 'HakgyoansimDunggeunmiso-R.otf'], ['501 1000', 'HakgyoansimDunggeunmiso-B.otf']]],
+  ['RHR', [['100 500', 'ResourceHanRoundedKR-Regular.ttf'], ['501 750', 'ResourceHanRoundedKR-Bold.ttf'], ['751 1000', 'ResourceHanRoundedKR-Heavy.ttf']]],
+]
+document.head.insertAdjacentHTML('beforeend', `<style>${FACES.flatMap(([fam, faces]) => faces.map(([w, file]) =>
+  `@font-face { font-family: '${fam}'; src: url('${RF}${file}'); font-weight: ${w}; }`)).join('\n')}</style>`)
+
+// ─── 오늘 ───
+const weekCard = () => section(panel(`<div class="row g2"><span class="title3 f1">이번 주</span>${ic.flame(26, 'w1')}<span class="title2 rd num">2<span class="subhead sec">/3번</span></span></div>
+  <div class="row" style="justify-content:space-between">${['월', '화', '수', '목', '금', '토', '일'].map((d, i) => `<div class="col" style="align-items:center;gap:4px"><span class="caption sec">${d}</span>
+  <div style="width:44px;height:44px;border-radius:99px;display:flex;align-items:center;justify-content:center;${i === 0 || i === 2 ? 'background:var(--streak-soft)' : i === 1 ? 'box-shadow:inset 0 0 0 2px var(--accent-fill)' : 'background:var(--bgSurface)'}">${i === 0 || i === 2 ? ic.flame(26, 'w' + i) : `<span class="subhead rd num ${i === 1 ? 'acc strong' : 'sec'}">${15 + i - 1}</span>`}</div></div>`).join('')}</div>`))
+const bubbleUp = () => `<div class="row" style="align-items:flex-start;gap:8px">${mascot(64)}<div class="bubble"><span class="tx strong">무게를 올려 볼까요?</span>
+  <div class="row g2"><span style="width:20px;height:20px;border-radius:99px;background:var(--success-soft);display:flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24"><path fill="none" stroke="var(--success-text)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></span><span class="tx num">벤치 프레스 60 → 62.5kg</span></div></div></div>`
+const tiles = () => `<div class="row g3" style="align-items:stretch">
+  <div class="f1">${section(panel(`<span class="subhead strong">근육 회복</span><div class="row g2">${partIcon('chest', 52)}<span class="subhead f1">가슴은 아직 회복 중이에요</span></div>`))}</div>
+  <div class="f1">${section(panel(`<div class="row"><span class="subhead strong f1">오늘 식단</span><span style="width:28px;height:28px;border-radius:99px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center">${ic.add(15, 'var(--accent-text)')}</span></div>
+    <span class="title1 rd num">1,240<span class="footnote sec" style="font-family:var(--f-text);font-weight:400;letter-spacing:0"> / 2,000 kcal</span></span>
+    <div style="display:flex;gap:2px;height:8px;border-radius:9px;overflow:hidden"><div style="flex:5;background:var(--macro-carb-fill)"></div><div style="flex:3;background:var(--macro-protein-fill)"></div><div style="flex:2;background:var(--macro-fat-fill)"></div></div>`))}</div></div>`
+const today = (s) => phone({ scheme: s, tab: '오늘', body: `<div class="scr" style="padding-top:8px">${todayTop().replace(/^<div class="scr"[^>]*>/, '').replace(/<\/div>\s*$/, '')}${bubbleUp()}${weekCard()}${tiles()}</div>` })
+
+// ─── 운동 중 ───
+const doneRow = (n, w, r, rir) => `<div class="row g3" style="min-height:44px;padding:4px 12px;border-bottom:1px solid var(--border)"><span class="subhead strong sec num" style="min-width:16px">${n}</span>
+  <span class="f1 title3 num" style="font-weight:400"><span class="rd strong" style="font-weight:600">${w}</span><span class="footnote sec"> kg</span><span>  ×  </span><span class="rd" style="font-weight:600">${r}</span><span class="footnote sec"> 회</span><span class="footnote sec"> · 힘 ${rir}회 남김</span></span>
+  <span style="width:26px;height:26px;border-radius:99px;background:var(--success-fill);display:flex;align-items:center;justify-content:center">${ic.check(14, '#fff', 3)}</span></div>`
+const field = (v, unit) => `<div class="f1 row" style="min-height:64px;border-radius:18px;background:var(--fillNeutral);overflow:hidden"><span style="width:44px;display:flex;justify-content:center">${ic.remove(20, 'var(--textPrimary)')}</span>
+  <div class="f1 col" style="align-items:center"><span class="title1 rd num" style="letter-spacing:0">${v}</span><span class="caption sec">${unit}</span></div><span style="width:44px;display:flex;justify-content:center">${ic.add(20, 'var(--textPrimary)')}</span></div>`
+const workout = (s) => phone({ scheme: s, body: `<div class="row" style="padding:2px 16px 6px;gap:8px"><span class="ibtn">${ic.close(17, 'var(--textPrimary)')}</span><div class="f1 col" style="align-items:center"><span class="subhead strong">Day 1 — Push</span><span class="caption sec num">32:10</span></div><span class="ibtn">${ic.next(15, 'var(--textPrimary)')}</span></div>
+  <div class="row" style="gap:4px;padding:0 20px 12px">${[1, 1, .5, 0, 0, 0].map((f) => `<div class="f1" style="height:8px;border-radius:9px;background:var(--bgSurface);overflow:hidden"><div style="height:8px;width:${f * 100}%;background:var(--accent-fill)"></div></div>`).join('')}</div>
+  <div class="scr" style="padding-top:0;gap:12px">${section(panel(`<div class="row g3">${partIcon('chest', 52)}<div class="col f1 g1"><span class="title2">바벨 벤치 프레스</span>${badge('가슴')}</div></div>
+    <div>${doneRow(1, 60, 8, 2)}${doneRow(2, 60, 8, 1)}</div>
+    <div class="col g2" style="padding:12px;border-radius:16px;box-shadow:inset 0 0 0 1.5px var(--accent-fill)"><div class="row g2"><span class="footnote strong acc f1">3세트째</span><span class="footnote sec num">지난번 60kg × 8회</span></div>
+      <div class="row g2">${field('60', 'kg')}${field('8', '회')}</div>
+      <div class="row g1"><span class="subhead f1">힘이 <b class="rd num">2</b>회 더 남았어요 ${ic.info(15, 'var(--textSecondary)')}</span>${ic.remove(16, 'var(--textPrimary)')}<span class="title3 rd num" style="width:28px;text-align:center">2</span>${ic.add(16, 'var(--textPrimary)')}</div></div>
+    ${button('3세트 완료', 'large', ic.check(18, '#fff', 3))}`))}
+    ${section(listRow({ leading: partIcon('shoulders', 40), overline: '다음 운동', title: '오버헤드 프레스', titleCls: 'strong', chevron: true, divider: false }))}</div>`,
+  overlay: `<div style="position:absolute;left:16px;right:16px;bottom:40px;z-index:7;border-radius:999px;background:var(--inverse);padding:8px 10px 8px 8px;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow-float);color:#fff">
+    <div style="width:44px;height:44px;border-radius:99px;background:conic-gradient(var(--restRing-fill) 0 62%, var(--restRing-track) 62% 100%);display:flex;align-items:center;justify-content:center"><div style="width:34px;height:34px;border-radius:99px;background:var(--inverse);display:flex;align-items:center;justify-content:center">${ic.timer(15, '#fff')}</div></div>
+    <div class="col f1"><span class="title2 num" style="color:#fff">1:45</span><span class="caption" style="color:#fff;opacity:.8">벤치 프레스 · 남은 세트 2/4</span></div>
+    <div class="btn small hero2" style="padding:4px 8px">−10초</div><div class="btn small hero2" style="padding:4px 8px">+10초</div><div class="btn small" style="padding:4px 8px">그만 쉬기</div></div>` })
+
+// ─── 분석 ───
+const bars = [[1, '11.24', 2], [2, '12.1', 3], [3, '12.8', 2], [4, '이번 주', 3]]
+const analysis = (s) => phone({ scheme: s, tab: '분석', body: `<div class="scr" style="padding-top:8px;gap:16px"><span class="largeTitle">분석</span>
+  <div style="display:flex;background:var(--fillNeutral);border-radius:9px;padding:2px;min-height:36px">${['한 주 요약', '운동별'].map((v, i) => `<div style="flex:1;display:flex;align-items:center;justify-content:center;border-radius:7px;font:${i ? 500 : 600} 13px -apple-system,'Apple SD Gothic Neo';${i ? '' : 'background:var(--bgCard);box-shadow:0 1px 4px rgba(0,0,0,.12)'}">${v}</div>`).join('')}</div>
+  ${section(panel(`<div class="col g1"><span class="subhead strong sec">이번 주</span><div class="row g2" style="flex-wrap:wrap"><span class="title2">3번 운동했어요</span>${badge('지난주보다 1번 더', 'success')}</div><span class="footnote sec">4주 동안 목표(주 3번)를 2번 채웠어요</span></div>
+    <div class="row" style="align-items:flex-end;gap:14px;height:132px;padding:0 6px;position:relative"><div style="position:absolute;left:0;right:0;bottom:${22 + 3 * 28}px;border-top:1.5px dashed var(--borderEmphasized)"></div>
+    ${bars.map(([, l, v], i) => `<div class="f1 col" style="align-items:center;gap:4px"><span class="footnote strong rd num ${i === 3 ? 'acc' : 'sec'}">${v}</span><div style="width:100%;height:${v * 28}px;border-radius:8px;background:${i === 3 ? 'var(--accent-fill)' : 'var(--chart-past)'}"></div><span class="caption strong rd num ${i === 3 ? 'acc' : 'sec'}">${l}</span></div>`).join('')}</div>
+    <div class="row g2">${button('4주', 'small chosen')}${button('8주', 'small secondary')}${button('12주', 'small secondary')}</div>`))}
+  <div class="row g3" style="align-items:stretch">${[['끝낸 세트', '42', '', '+6세트', ''], ['들어 올린 무게', '12,340', ' kg', '+1,200kg', '소형차 열 대쯤이에요']].map(([l, v, u, ch, note], i) =>
+    `<div class="col g1" style="flex:${i ? 1.35 : 1};min-width:0;padding:18px;border-radius:22px;background:var(--bgCard)"><div class="row g1"><span class="footnote strong sec">${l}</span>${i ? ic.info(13, 'var(--textSecondary)') : ''}</div>
+     <span class="title1 rd num" style="white-space:nowrap">${v}<span class="subhead strong">${u}</span></span>${badge(ch, 'success')}${note ? `<span class="footnote sec">${note}</span>` : ''}</div>`).join('')}</div>
+  ${section(panel(`<span class="title3">하체 운동을 가장 많이 했어요</span><div style="display:flex;gap:2px;height:12px;border-radius:99px;overflow:hidden">${[['legs', 34], ['chest', 24], ['back', 22], ['shoulders', 12], ['arms', 8]].map(([k, p]) => `<div style="flex:${p};background:var(--chartPart-${k}-fill)"></div>`).join('')}</div>
+    <div class="chips">${[['legs', '하체', 34], ['chest', '가슴', 24], ['back', '등', 22], ['shoulders', '어깨', 12], ['arms', '팔', 8]].map(([k, n, p]) => `<span class="badge" style="background:var(--chartPart-${k}-soft);color:var(--chartPart-${k}-text)">${n} ${p}%</span>`).join('')}</div>`))}</div>` })
+
+
+const MODES = [
+  ['', '지금', 'SF Pro + Apple SD 산돌고딕 Neo, 큰 제목·숫자만 SF Pro Rounded. 한글은 둥글지 않다.', 'now', "'SFR'"],
+  ['r1', 'R1 나눔스퀘어라운드', '<span class="pro">한글·영문·숫자 모두 둥글다. 숫자는 원래 고정폭. 가장 작다(+1.4 MB).</span> <span class="con">굵기가 SF보다 한 단계 가벼워 제목(700)과 큰 제목(800)이 둘 다 ExtraBold — 제목 위계는 크기로만 갈린다. 글자가 넓적해 줄바꿈이 늘 수 있다.</span>', '', "'NSR'"],
+  ['r2', 'R2 티머니 둥근바람', '<span class="pro">가장 둥글고 부드럽다. 숫자는 원래 고정폭.</span> <span class="con">굵기가 Regular·ExtraBold 둘뿐이라 600·700·800이 모두 ExtraBold. +6.3 MB이고 줄일 수 없다(수정 금지). 자체 라이선스.</span>', '', "'TMR'"],
+  ['r3', 'R3 학교안심 둥근미소', '<span class="con">KERIS가 "스텐실 스타일 타이틀 폰트"라고 소개한다 — 본문에 맞지 않는다. 숫자 1만 좁아 고정폭이 아니다(타이머가 흔들린다).</span> 굵기 둘.', '', "'HDM'"],
+  ['r4', 'R4 Resource Han Rounded KR', '<span class="pro">본고딕을 둥글게 한 본문용, 굵기 7.</span> <span class="con">파일이 크다(굵기 셋 24.7 MB, 줄여도 약 10 MB). 600·800이 없어 Bold·Heavy(900)로. 2018년 이후 정식판 없음.</span>', '', "'RHR'"],
+]
+const cell = (m, inner) => `<div class="ph ${m}">${inner}</div>`
+const lab = (t) => `<div class="rowlab">${t}</div>`
+// 같은 굵기 700·40px에서 1111과 0000 폭(고정폭 숫자) — 이 브라우저가 그 글꼴로 잰 값
+const probe = (family) => { const el = document.createElement('span'); el.style.cssText = `position:absolute;visibility:hidden;font:700 40px ${family};font-variant-numeric:tabular-nums;white-space:nowrap`; document.body.append(el)
+  const w = (s) => { el.textContent = s; return el.getBoundingClientRect().width.toFixed(1) }; const out = [w('1111'), w('0000'), w('1:11'), w('0:00')]; el.remove(); return out }
+
+const ROWS = [
+  // 이름, 라이선스, 원문, 한글, 굵기(앱 400·600·700·800 →), 숫자, 넣을 파일·크기, 공식 배포처
+  ['R1 나눔스퀘어라운드 ★', '나눔글꼴 라이선스(OFL 1.1 기반) — 상업 사용·앱 번들 가능, 라이선스 전문을 같이 넣는다. 글꼴 파일 자체 판매만 금지', '<a>hangeul.naver.com/font</a> "오픈 라이선스(상업적 사용 허용)", 네이버 보도자료(번들·재배포는 전문 포함 조건)', '11,172 전부', '4(300·400·700·800) → 400 R · 600 B · 700·800 EB(같은 이름 굵기가 SF보다 한 단계 가볍다)', '원래 고정폭(굵기마다 10자 같은 폭)', 'OTF 3개 1,375,504 B (<b>+1.4 MB</b>, gzip 0.87 MB)', 'hangeul.naver.com — zip 직접 받기'],
+  ['R2 티머니 둥근바람', '티머니 전용서체 규정 — 무료, "어플리케이션 GUI·디바이스 탑재·임베딩" 가능, <b>수정·개작 재배포 금지, 배포 형태 그대로</b>(줄이기 불가), CI/BI 금지', '티머니 둥근바람 서체규정 PDF(tmoney.co.kr)', '11,172 전부', '2(400·800) → 400 R · 600·700·800 EB', '원래 고정폭(규정 PDF에 "숫자 고정폭")', 'OTF 2개 6,258,196 B (<b>+6.3 MB</b>, gzip 1.5 MB)', 'tmoney.co.kr 브랜드 소개 — zip 직접 받기'],
+  ['R3 학교안심 둥근미소', 'OFL 1.1(KERIS 공모 오픈폰트) — UI/UX·임베딩 가능', 'copyright.keris.or.kr 학교 안심폰트 다운로드 페이지', '11,172 전부', '2(400·600) → 400 R · 600·700·800 B', '<b>고정폭 아님</b>(1이 좁다, tnum 없음)', 'OTF 2개 853,904 B (+0.9 MB)', 'copyright.keris.or.kr — 사이트에서만 받기(시안은 GitHub fonts-archive 미러로 찍음)'],
+  ['R4 Resource Han Rounded KR', 'OFL 1.1(Adobe 부분은 예약 이름 "Source")', 'github.com/CyanoHao/Resource-Han-Rounded LICENSE.md', '11,172 전부 + KS 한자', '7(200~900) → 400 R · 600·700 B · 800 Heavy(900)', '원래 고정폭', 'TTF 3개 24,686,028 B (<b>+24.7 MB</b>) · 한글·영문만 남기면 약 10.0 MB', 'GitHub 릴리스 v0.990(2018) — 직접 받기'],
+]
+const OUT = [
+  ['머니그라피 Rounded', '라이선스가 불분명 — 같은 서체를 두고 "수정·재배포 불가"와 "OFL"이 다른 안내 페이지에 함께 있다'],
+  ['카페24 써라운드', '제목용 장식 글꼴(두 벌), 본문·숫자 칸에 맞지 않는다'],
+  ['배민 주아 · 동글(Dongle)', '굵기 하나(주아) · 제목용으로 글자가 작고 좁다(동글)'],
+  ['Neutronic Hangeul Rounded', '상업 글꼴 — 앱 탑재는 따로 사야 한다'],
+  ['LINE Seed Sans KR · Wanted Sans', '획 끝이 둥글지 않다'],
+]
+
+function render() {
+  const nums = MODES.map((m) => probe(m[4]))
+  const sample = (m, t, i, dk) => `<div class="sample ${m} ${dk ? 'dk' : ''}"><span class="k">${t}</span>
+    <span class="ttl" style="font-family:var(--f-round);font-weight:800;font-size:34px;letter-spacing:-.6px">Day 1 — Push · 스트렝스 A</span>
+    <span style="font-size:17px">오늘 할 운동 · 평소 무게로 세트를 절반만 해요.</span>
+    <span style="font-size:17px;font-weight:600">벤치 프레스 Bench Press 3×8 · 힘 2회 남김</span>
+    <span style="font-family:var(--f-round);font-weight:700;font-size:28px;font-variant-numeric:tabular-nums">12,340 kg · 1:45 · 62.5</span>
+    <span style="font-size:20px">${[400, 600, 700, 800].map((w) => `<span style="font-weight:${w}">운동${w}</span>`).join(' · ')}</span>
+    <span class="k">고정폭 숫자(700, 40px): 1111 = ${nums[i][0]} · 0000 = ${nums[i][1]} · 1:11 = ${nums[i][2]} · 0:00 = ${nums[i][3]} ${nums[i][0] === nums[i][1] && nums[i][2] === nums[i][3] ? '→ 같음' : '→ <b style="color:#E5484D">다름</b>'}</span></div>`
+  document.getElementById('app').innerHTML = streakCss + `
+<h1>#152 한글까지 둥근 글꼴 — 고를 것: 지금 · R1 · R2 · R3 · R4 (${S === 'dark' ? '다크' : '라이트'})</h1>
+<p class="lead">오늘 · 운동 중 · 분석, 430pt. 크기·색은 지금 토큰 그대로, 글꼴만 바꿨다 — 한글·영문·숫자·큰 제목 모두 그 후보 하나(숫자만 다른 글꼴로 떼지 않는다). 굵기 400·600·700·800은 후보가 가진 파일에 이었다(가까이 줄 "운동400…800"). 글꼴 파일은 찍을 때만 임시 폴더에서 읽었다 — 레포에 넣지 않았다. 탭 바·Segmented·Alert는 시스템 부품이라 지금 글꼴 그대로다.</p>
+<div class="grid ${S}">
+  <div></div>${MODES.map(([m, t, note, now]) => `<div class="colhead"><div class="tag"><b class="${now ? 'now' : ''}">${t}</b></div><div class="note">${note}</div></div>`).join('')}
+  ${lab('오늘')}${MODES.map(([m]) => cell(m, today(S))).join('')}
+  ${lab('운동 중')}${MODES.map(([m]) => cell(m, workout(S))).join('')}
+  ${lab('분석')}${MODES.map(([m]) => cell(m, analysis(S))).join('')}
+  ${lab('가까이')}${MODES.map(([m, t], i) => sample(m, t, i, S === 'dark')).join('')}
+</div>
+<h2>후보 표 (직접 받은 파일을 fontTools로 잰 값)</h2>
+<table class="t"><tr><th>후보</th><th>라이선스 · 앱에 넣어 배포</th><th>원문</th><th>한글</th><th>굵기(가진 것 → 앱 굵기 잇기)</th><th>숫자 폭</th><th>넣을 파일 · 늘어나는 앱 크기</th><th>공식 배포처</th></tr>
+${ROWS.map((r) => `<tr>${r.map((c, j) => `<td${j === 0 ? '' : ''}>${j === 0 ? `<b>${c}</b>` : c}</td>`).join('')}</tr>`).join('')}</table>
+<h2>뺀 것</h2>
+<table class="t"><tr><th>글꼴</th><th>뺀 까닭</th></tr>${OUT.map(([n, why]) => `<tr><td>${n}</td><td>${why}</td></tr>`).join('')}</table>
+<div class="verdict"><b>설계자 추천: R1 나눔스퀘어라운드(OTF 3개, 앱 +1.4 MB)</b> — 한글·영문·숫자가 모두 둥글고, 숫자가 원래 고정폭이라 휴식 타이머·세트 숫자가 흔들리지 않으며, 굵기가 넷(쓰는 것은 셋)이고, 네 후보 중 가장 작고, 공식 배포처에서 바로 받는다.
+아쉬운 점은 같은 이름의 굵기가 SF보다 한 단계 가벼워(Bold ≈ SF 500) 굵기를 한 칸씩 올려 잇는 것 — 제목(700)과 큰 제목(800)이 둘 다 ExtraBold가 되어 굵기 단계가 400 / 600 / 700·800 셋이 된다.
+R2는 가장 둥글지만 굵기가 둘이라 제목·숫자·굵은 본문이 모두 ExtraBold가 되고 6.3 MB를 줄일 수 없다. R3은 제목용·숫자 비고정폭, R4는 본문 품질은 좋지만 크기가 10~25 MB다.</div>
+`
+  done()
+}
+Promise.all(['NSR', 'TMR', 'HDM', 'RHR', 'SFR'].flatMap((f) => [400, 700, 800].map((w) => document.fonts.load(`${w} 40px '${f}'`, '가1')))).then(render, render)
+</script></body></html>
