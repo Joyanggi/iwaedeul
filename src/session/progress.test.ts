@@ -3,6 +3,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { completedEntryCardio } from '../core/cardio'
 import { doneSets, workSetRows } from '../core/derive'
+import { isPendingExercise } from '../core/focusNavigation'
 import type { SessionEntry, SetRecord } from '../core/types'
 import { entryProgress, fillOf, isFinished, statusOf, workoutProgress } from './progress'
 
@@ -68,6 +69,11 @@ describe('DS4 검증 — 진행 막대·헤더·목록 시트의 숫자가 같�
         cardioDone: cardioEntries.filter(completedEntryCardio).length,
         cardioTotal: cardioEntries.length,
       })
+    }))
+  })
+  it('속성: 화면이 다음 종목을 고르는 규칙(isPendingExercise)과 목록 시트 "끝"이 같다 — 본세트가 있는 종목·유산소 (지휘자 결정 (가))', () => {
+    fc.assert(fc.property(entryArb.filter((entry) => Boolean(entry.cardio) || entry.skipped || workSetRows(entry) > 0), (entry) => {
+      expect(isFinished(entryProgress(entry))).toBe(!entry.skipped && !isPendingExercise(entry))
     }))
   })
 })
