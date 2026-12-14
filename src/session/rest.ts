@@ -38,10 +38,10 @@ export function stopRest(sessionId: string, owner?: string) {
   queue(async () => { cancelRest(rest.id) })
 }
 
-/** notice: 휴식 끝 알림에 적을 말(보통 다음 세트). 없으면 종목 이름 */
-export function startRest(sessionId: string, owner: string, seconds: number, label: string, progress?: RestProgress, notice?: string) {
+/** notice: 휴식 끝 알림에 적을 말(보통 다음 세트). 없으면 종목 이름. total: 고리의 전체 길이(±10초로 고칠 때 처음 길이에 더한 값 — 없으면 seconds) */
+export function startRest(sessionId: string, owner: string, seconds: number, label: string, progress?: RestProgress, notice?: string, total?: number) {
   const before = restFor(currentRecords()?.settings ?? [])
-  const rest: RestState = { sessionId, id: owner, label, at: Date.now() + seconds * 1000, seconds, alerts: 'pending', progress: progress ?? (before?.id === owner ? before.progress : undefined) }
+  const rest: RestState = { sessionId, id: owner, label, at: Date.now() + seconds * 1000, seconds: total ?? seconds, alerts: 'pending', progress: progress ?? (before?.id === owner ? before.progress : undefined) }
   saveSetting(setting, rest)
   queue(async () => {
     if (before) cancelRest(before.id)
@@ -91,7 +91,8 @@ export function useRestCountdown(rest: RestState | null) {
     const id = setInterval(() => { if (tick() >= end) clearInterval(id) }, 250)
     return () => { clearTimeout(first); clearInterval(id) }
   }, [end])
-  return end && clock.end === end ? Math.max(0, Math.ceil((end - clock.now) / 1000)) : null
+  // 남은 초는 휴식 막대와 같은 셈(restClock) 하나 — 끝난 뒤에는 0
+  return end && clock.end === end ? restClock(end, clock.now)?.remaining ?? 0 : null
 }
 
 /** 휴식 막대 시계(남은 초 · 끝난 뒤 지난 초). 끝난 뒤 5분이 지나면 null이고 시계를 멈춘다 — 새 휴식이면 그리는 쪽이 key로 다시 만든다 */

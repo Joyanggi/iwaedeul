@@ -62,6 +62,11 @@ function RestDock({ rest }: { rest: RestState }) {
   if (!clock) return null
   const { remaining, over } = clock
   const restart = (seconds: number) => startRest(rest.sessionId, rest.id, seconds, rest.label, rest.progress)
+  // ±10초는 쉬던 휴식을 고치는 것 — 고리의 전체 길이에도 더해 고리가 가득으로 튀지 않게(시트에서 고른 시간은 새 휴식)
+  const adjust = (delta: number) => {
+    const next = Math.max(1, remaining + delta)
+    startRest(rest.sessionId, rest.id, next, rest.label, rest.progress, undefined, Math.max(next, (rest.seconds ?? remaining) + delta))
+  }
   const progress = rest.progress ? `, 남은 세트 ${rest.progress.remaining}/${rest.progress.total}` : ''
   return <SafeAreaView edges={['bottom', 'left', 'right']} style={{ paddingHorizontal: t.space.screen, paddingVertical: t.space[2], gap: t.space[1] }}>
     <SurfaceContext.Provider value="hero">
@@ -76,8 +81,8 @@ function RestDock({ rest }: { rest: RestState }) {
               <Text variant="title2" numeric>{mmss(remaining)}</Text>
             </View>
           </Pressable>
-          <Button size="small" variant="secondary" title="−10초" accessibilityLabel="휴식 10초 줄이기" onPress={() => restart(Math.max(1, remaining - 10))} />
-          <Button size="small" variant="secondary" title="+10초" accessibilityLabel="휴식 10초 늘리기" onPress={() => restart(remaining + 10)} />
+          <Button size="small" variant="secondary" title="−10초" accessibilityLabel="휴식 10초 줄이기" onPress={() => adjust(-10)} />
+          <Button size="small" variant="secondary" title="+10초" accessibilityLabel="휴식 10초 늘리기" onPress={() => adjust(10)} />
         </> : <View accessible accessibilityLabel={`쉬는 시간이 끝났어요, ${mmss(over)} 더 쉬는 중`}
           style={{ flex: 1, minWidth: 118, flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
           <View style={{ width: t.size.doneMark.size, height: t.size.doneMark.size, borderRadius: t.radius.pill, backgroundColor: t.colors.warning.fill, alignItems: 'center', justifyContent: 'center' }}>

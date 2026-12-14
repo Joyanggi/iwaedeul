@@ -485,8 +485,11 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     // 막대는 새 휴식마다 다시 만든다(시계가 새 종료 시각에서 시작) — 다음 세트를 완료하면 초과 표시가 사라진다
     expect(screen).toContain('footer={activeRest ? <RestDock key={activeRest.at} rest={activeRest} /> : null}')
     // 종료 시각에서만 파생한다 — 초과 시간을 따로 저장하지 않는다. 휴식 길이는 고리용으로 RestState.seconds에 같이 적는다
-    expect(read('src/session/rest.ts')).toContain('at: Date.now() + seconds * 1000, seconds,')
     expect(read('src/session/rest.ts')).toContain('return restClock(at, now)')
+    // 남은 초는 한 셈(도구 줄·탭 바 액세서리의 useRestCountdown도 restClock), ±10초는 고리 전체 길이에도 더한다(리뷰 Nit)
+    expect(read('src/session/rest.ts')).toContain('restClock(end, clock.now)?.remaining ?? 0')
+    expect(read('src/session/rest.ts')).toContain('seconds: total ?? seconds,')
+    expect(screen).toContain('Math.max(next, (rest.seconds ?? remaining) + delta)')
   })
   it('여유 횟수는 ±만(기호 16, 누름 44) — 직접 입력 칸이 없고, 값이 없으면 "–", 0~10', () => {
     expect(set).toContain("{set.rir === undefined ? '– ' : set.rir}회")
