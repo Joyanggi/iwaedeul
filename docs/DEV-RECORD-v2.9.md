@@ -1522,7 +1522,9 @@ PLAN v2.9 10절 DS0, 3.1~3.7, 12절. 기준: `main`(#131·#132 머지 뒤). **�
 | `02eb203` | 입력 중에 세트를 완료해도 뒤 세트가 따라간다(칸이 사라질 때 입력을 마침) | `Fields`, `workout.tsx`, `app-scans` |
 | `72ab002` | `origin/main`(⑤a·⑧) 합침 | — |
 | `4cf304e` | 리뷰 반영 Nit 둘(아래) | `rest`, `workout.tsx`, `app-scans` |
-| (이 기록) | DEV-RECORD PR ⑤b 절 | 문서 1 |
+| `70b43fc` | DEV-RECORD PR ⑤b 절 | 문서 1 |
+| `6082bf4` | `origin/main`(④ #140) 합침 — DEV-RECORD 제목 줄·절 자리만 충돌 | — |
+| (다음 커밋) | 합친 뒤 검사 숫자 | 문서 1 |
 
 `git diff --stat origin/main...HEAD`(이 기록 전): 17 files changed, 552 insertions(+), 113 deletions(-). 새 테스트 35개(`prefillMarks.test` 10, `restClock.test` 5, `app-scans` 운동 중 ② 12, `palette.test` 4 × 두 테마 8). **`src/core`는 건드리지 않았다** — 판정 함수·골든 파일 그대로.
 
@@ -1631,7 +1633,7 @@ PLAN v2.9 10절 DS0, 3.1~3.7, 12절. 기준: `main`(#131·#132 머지 뒤). **�
 
 - `npm run check` 통과 — 흔적·경계·린트·knip·타입·테스트·번들 전부(`72ab002` 합친 뒤, 리뷰 반영 뒤 `--fast` 다시 통과).
 - `Test Files  111 passed (111)` / `Tests  1944 passed (1944)` (main 1909 + 이번 35).
-- `git rev-list --count origin/main..HEAD` = 9(이 기록 커밋·`72ab002` 포함, ④를 합치기 전).
+- ④ #140을 `6082bf4`로 합친 뒤 `npm run check` 다시 통과(번들 포함): `Test Files  113 passed (113)` / `Tests  1995 passed (1995)` (main 1960 + 이번 35). `git diff --stat origin/main...HEAD` 18 files changed, 716 insertions(+), 114 deletions(-)(이 기록 포함). `git rev-list --count origin/main..HEAD` = 11(이 숫자 고침 커밋까지).
 
 ### 실기기 확인 목록(지휘자)
 
