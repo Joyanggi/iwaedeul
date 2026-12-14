@@ -9,6 +9,7 @@ import { pickOpenSession } from '../core/readModel'
 import { newId } from '../platform/id'
 import { blankRoutine, DEFAULT_ROUTINE_RULES, finalizeRoutine, takenDayIds, uniqueId, uniqueRoutineName, usedKeys, USER_ROUTINE_PREFIX } from '../core/routineEdit'
 import { validateRoutine } from '../core/validateRoutine'
+import { PlanFaq } from '../onboarding/PlanFaq'
 import { currentRecords, saveRoutine, useRecords } from '../state/store'
 import { Button, Icon, ListRow, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
 
@@ -70,6 +71,7 @@ export default function PlansScreen() {
           setView('result')
         }} />)}
     </Panel></Section>
+    <PlanFaq />
     <Button title="질문에 답하고 찾기" variant="secondary" onPress={() => { setForced(undefined); setStep(0); setView('ask') }} />
   </Screen>
 
@@ -111,6 +113,7 @@ export default function PlansScreen() {
             divider={index < day.lines.length - 1} />)}
         </Panel>
       </Section>)}
+      <PlanFaq />
       <Text variant="footnote" tone="secondary">첫 무게는 비워 두고 시작해요. 목표 횟수를 다 채우면 오늘 탭이 다음 무게를 제안해요. 날마다 할 운동일은 오늘 탭이 골라 줘요.</Text>
       {blocked && <Text tone="warning" variant="footnote">진행 중인 운동을 마치거나 버리면 플랜을 시작할 수 있어요.</Text>}
       <Button title="이 플랜으로 시작" icon="play" disabled={blocked} onPress={() => start(plan)} />

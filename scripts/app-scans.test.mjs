@@ -191,7 +191,7 @@ describe('app-scans: 운동 방식 표기 (v2.8 GR5)', () => {
   it('운동 화면: 방식 배지는 섞인 운동(hasMixedStyles)에서만 목표 배지 줄 맨 앞에 붙는다', () => {
     const src = read('src/app/workout.tsx')
     expect(src).toMatch(/const mixedStyles = hasMixedStyles\(/)
-    expect(src).toMatch(/\{mixedStyles && <Badge icon=\{EXERCISE_STYLE\[line\.group\]\.icon\} label=\{EXERCISE_STYLE\[line\.group\]\.label\} \/>\}\s+<Badge label=\{line\.openReps/)
+    expect(src).toMatch(/\{mixedStyles && <><Badge icon=\{EXERCISE_STYLE\[line\.group\]\.icon\} label=\{EXERCISE_STYLE\[line\.group\]\.label\} \/><HelpButton topic="style" \/><\/>\}\s+<Badge label=\{line\.openReps/)
   })
   it('Badge의 아이콘은 글자 크기·글자 색이고 Icon이 보이스오버에서 빠져 있다(label만 읽힌다)', () => {
     // v2.9 PR ②: 칩 글자가 footnote(3.3 "라벨·칩")로, 색 이름이 onMuted → text로 바뀌었다. 규칙(아이콘 = 글자 크기·색)은 그대로
@@ -633,7 +633,7 @@ describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
     ['src/app/(tabs)/index.tsx', ["'하던 운동 이어 하기' : '오늘 할 운동'", 'title="다른 Day"', '<Button title="가볍게 하기" icon="lighter"', 'title={MODE_SCREEN_NAME.deload}', "'평소대로 할게요'", "'가볍게 할게요'", 'title="왜 이 운동이에요?"']],
     ['src/app/workout.tsx', ['MODE_SCREEN_NAME[workout.mode],', '세트 끝 · ${workSetCount}세트 중', "stat('끝낸 세트'", "stat('들어 올린 무게'", "const viewLabel = focus ? '전체 보기' : '하나씩 보기'", '지난번 {prefill.lastSets']],
     // v2.9 DS7: 운동별 지표 Segmented를 지워 추이 선은 '최대 무게(추정)' 하나(사람 결정 2026-12-14), '가장 잘한 세트'는 그 ⓘ 안으로 옮겼다
-    ['src/app/(tabs)/analysis.tsx', ["['한 주 요약', '운동별', '몸무게', '메달']", "'최대 무게(추정)가 뭔가요?'", '가장 잘한 세트가 ${bestSetText(latest)}', 'title="볼 루틴"', 'title="볼 운동"']],
+    ['src/app/(tabs)/analysis.tsx', ["['한 주 요약', '운동별', '몸무게', '메달']", 'title={helpTitle}', 'HELP_TOPICS.e1rm.title', '가장 잘한 세트가 ${bestSetText(latest)}', 'title="볼 루틴"', 'title="볼 운동"']],
     ['src/app/(tabs)/settings.tsx', ["'끄면 지난 기록 무게·횟수를 그대로 채우고, 카드·홈·기록의 제안 문구를 숨겨요.'", "'오랜만이라 가볍게 추천'"]],
     ['src/home/WeekDots.tsx', ['근력 {strengthCount}번 · 유산소까지 {total}번']],
     ['src/diet/FoodLog.tsx', ["day.date === todayLocal() ? '오늘 먹은 것' : '먹은 것'"]],
@@ -643,5 +643,41 @@ describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
   ])('%s에 5절 표의 새 말이 있다', (file, words) => {
     const src = read(file)
     for (const word of words) expect(src).toContain(word)
+  })
+})
+
+// ── PLAN v2.9 DS9: 첫 사용·도움말 — ⓘ 시트 6개는 HelpButton/HelpSheet로, 첫 운동 팁은 파생으로, 앱 사용법 시트는 되살리지 않는다 ──
+describe('app-scans: 도움말 (v2.9 DS9)', () => {
+  const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
+  it.each([
+    ['src/app/workout.tsx', ['<HelpButton topic="style" />', '<HelpButton topic="rir" />', "workout.mode === 'return' ? 'return' : 'lighter'"]],
+    ['src/app/(tabs)/index.tsx', ['<HelpButton topic="return" />', '<HelpButton topic="lighter" />']],
+    ['src/routine/RoutineExerciseSheet.tsx', ['<HelpButton topic="style" />']],
+    ['src/app/(tabs)/analysis.tsx', ['{...HELP_TOPICS.volume}', 'HELP_TOPICS.e1rm.lines']],
+  ])('%s에 ⓘ가 붙어 있다', (file, words) => {
+    const src = read(file)
+    for (const word of words) expect(src).toContain(word)
+  })
+  it('ⓘ 시트 6개가 모두 어느 화면에서 열린다 — 쓰이지 않는 글이 없다', () => {
+    const screens = ['src/app/', 'src/routine/'].flatMap((dir) => listFiles(dir).map((f) => stripComments(f.text))).join('\n')
+    for (const topic of ['rir', 'lighter', 'return', 'e1rm', 'volume', 'style']) expect(screens).toMatch(new RegExp(`topic="${topic}"|HELP_TOPICS\\.${topic}\\b`))
+  })
+  it('첫 운동 팁은 열린 운동 화면에서만(고치는 화면 제외), 같은 자리에서 한 번 그린다', () => {
+    const src = read('src/app/workout.tsx')
+    expect(src.match(/<FirstWorkoutTips /g)).toHaveLength(1)
+    expect(src).toContain('{!editing && <FirstWorkoutTips session={workout} sessions={tables.sessions} />}')
+  })
+  it('첫 운동 팁은 저장소를 쓰지 않는다(파생 + 화면 상태) — 7절 "저장 없음"', () => {
+    const src = read('src/session/FirstWorkoutTips.tsx') + read('src/session/firstTips.ts')
+    expect(src).not.toMatch(/saveSetting|writeSetting|AsyncStorage|useRecords|state\/store/)
+  })
+  it('플랜 고르기 목록과 결과에 자주 묻는 질문 셋이 있다', () => {
+    expect(read('src/app/plans.tsx').match(/<PlanFaq \/>/g)).toHaveLength(2)
+    const faq = read('src/onboarding/PlanFaq.tsx')
+    for (const q of ['못 지킨 날이 있어도 돼요', '플랜과 루틴은 뭐가 달라요', '무게는 어떻게 정해요']) expect(faq).toContain(q)
+  })
+  it('앱 사용법 시트를 되살리지 않는다 — ⓪b A5', () => {
+    const screens = ['src/app/', 'src/onboarding/', 'src/settings/', 'src/session/', 'src/help/'].flatMap((dir) => listFiles(dir).map((f) => stripComments(f.text))).join('\n')
+    expect(screens).not.toMatch(/앱 사용법|HowToUse|UsageSheet/)
   })
 })

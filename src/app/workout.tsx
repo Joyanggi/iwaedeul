@@ -37,6 +37,8 @@ import { restRingValue } from '../session/restClock'
 import { restNotice } from '../session/nextSet'
 import { EXERCISE_STYLE, hasMixedStyles } from '../session/exerciseStyle'
 import { SetInputs } from '../session/SetInputs'
+import { FirstWorkoutTips } from '../session/FirstWorkoutTips'
+import { HelpButton } from '../help/HelpButton'
 import { WorkoutSummary } from '../session/WorkoutSummary'
 import { FinishReport, prValue } from '../session/FinishReport'
 import { detectPrs, PR_LABEL, topPrPerRecord, type PrHit } from '../core/pr'
@@ -451,10 +453,10 @@ export default function WorkoutScreen() {
         {prHit && <PopIn key={prValue(prHit)}>
           <Badge tone="streak" icon="flame" label={`새 기록 · ${PR_LABEL[prHit.kind]} ${prValue(prHit)}`} />
         </PopIn>}
-        {line && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
-          {mixedStyles && <Badge icon={EXERCISE_STYLE[line.group].icon} label={EXERCISE_STYLE[line.group].label} />}
+        {line && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[2] }}>
+          {mixedStyles && <><Badge icon={EXERCISE_STYLE[line.group].icon} label={EXERCISE_STYLE[line.group].label} /><HelpButton topic="style" /></>}
           <Badge label={line.openReps ? '횟수 자유' : `목표 ${line.repMin}~${line.repMax}회`} />
-          {line.targetRir && <Badge label={targetRirText(line.targetRir)} />}
+          {line.targetRir && <><Badge label={targetRirText(line.targetRir)} /><HelpButton topic="rir" /></>}
           <Badge icon="timer" label={`휴식 ${mmss(line.restSec)}`} />
         </View>}
         {sessionReturnRirText(workout, entry) && <Text variant="footnote" tone="secondary">{sessionReturnRirText(workout, entry)}</Text>}
@@ -602,6 +604,7 @@ export default function WorkoutScreen() {
         <Text variant="footnote" tone="secondary" numeric>{position}</Text>
       </View>
     </Pressable>}
+    {!editing && <FirstWorkoutTips session={workout} sessions={tables.sessions} />}
     {!editing && restOpen && <RestTimeSheet title="휴식 직접 시작" action="휴식 시작" initial={90} close={() => setRestOpen(false)}
       onPick={(seconds) => startRest(workout.id, `${workout.id}:manual`, seconds, restEntry ? exerciseName(restEntry.recordKey) : '운동 휴식', restProgress(restEntry), restNotice(workout, catalog))} />}
     {!editing && finishing && <PageSheet title="운동 마치기" close={() => setFinishing(false)}
@@ -633,7 +636,10 @@ export default function WorkoutScreen() {
     {/* 종목 목록 시트(진행 막대를 누르면): 끝난 종목 ✓, 하는 중 부위 색 고리, 아직 빈 고리. 맨 아래 종목 추가는 같은 시트에서 내용만 바꾼다(시트를 겹쳐 띄우지 않게) */}
     {!editing && jumpOpen && <PageSheet title={addKind === null ? `종목 ${workout.entries.length}가지` : '종목 추가'} close={() => { setJumpOpen(false); setAddKind(null) }}>
       {addKind === null ? <>
-        {statusLine !== '' && <Text variant="footnote" tone="secondary" numeric>{statusLine}</Text>}
+        {statusLine !== '' && <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+          <Text variant="footnote" tone="secondary" numeric style={{ flex: 1, minWidth: 0 }}>{statusLine}</Text>
+          {workout.mode !== 'normal' && <HelpButton topic={workout.mode === 'return' ? 'return' : 'lighter'} />}
+        </View>}
         {workout.entries.length > 0 && <Section>
           {workout.entries.map((entry, index) => {
             const row = progress.rows[index]

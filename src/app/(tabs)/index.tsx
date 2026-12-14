@@ -20,6 +20,7 @@ import { dayPlanParts } from '../../home/dayPlanParts'
 import { MuscleMap } from '../../home/MuscleMap'
 import { MACRO_LABEL, macroShares } from '../../diet/mealLook'
 import { FirstRunStart } from '../../onboarding/GettingStarted'
+import { HelpButton } from '../../help/HelpButton'
 import { SyncNotice } from '../../home/SyncNotice'
 import { WeekDots } from '../../home/WeekDots'
 import { Badge, Banner, Bubble, Button, Flame, Icon, IconButton, ListRow, PageSheet, Panel, PartIcon, ProgressBar, Screen, Section, Text, useTheme } from '../../ui'
@@ -33,7 +34,10 @@ function BubbleBody({ bubble, applyReturn, setApplyReturn, stacked }: {
   const t = useTheme()
   if (bubble.kind === 'gap') return <Text>{bubble.message}</Text>
   if (bubble.kind === 'return') return <>
-    <Text strong>{bubble.title}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+      <Text strong style={{ flex: 1, minWidth: 0 }}>{bubble.title}</Text>
+      <HelpButton topic="return" />
+    </View>
     <Text tone="secondary">{bubble.message}</Text>
     <View style={{ flexDirection: stacked ? 'column' : 'row', gap: t.space[2], marginTop: t.space[1] }}>
       {[{ title: '평소대로 할게요', on: !applyReturn, value: false }, { title: '가볍게 할게요', on: applyReturn, value: true }].map((choice) =>
@@ -298,7 +302,10 @@ export default function Index() {
             footer={<Button size="large" title="가벼운 운동 시작" icon="play" onPress={() => { setSheet(null); begin(true) }} />}>
             <Section><Panel>
               <Text variant="title2" strong>{model.card.dayName}</Text>
-              <Text tone="secondary">평소 중량으로 세트 수를 절반 정도로 줄여요.</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+                <Text tone="secondary" style={{ flex: 1, minWidth: 0 }}>평소 중량으로 세트 수를 절반 정도로 줄여요.</Text>
+                <HelpButton topic="lighter" />
+              </View>
             </Panel></Section>
           </PageSheet>}
           {sheet === 'why' && <PageSheet title="왜 이 운동이에요?" close={() => setSheet(null)}>

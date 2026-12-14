@@ -15,6 +15,7 @@ import { BodyWeight } from '../../records/BodyWeight'
 import { TrendChart, WeekBars } from '../../records/Charts'
 import { ExerciseDays } from '../../records/ExerciseDays'
 import { Footprint } from '../../records/Footprint'
+import { HELP_TOPICS } from '../../help/helpTopics'
 import { useRecords } from '../../state/store'
 import { Badge, Button, HelpSheet, IconButton, ListRow, PageSheet, Screen, Section, Segmented, StatTile, Text, TextField, useTheme } from '../../ui'
 import { Panel } from '../../ui/Panel'
@@ -112,7 +113,7 @@ export default function AnalysisScreen() {
     const trend = picked.chart ? exerciseTrend(sessions, picked.recordKey) : undefined
     const points = trend?.points.slice(-12) ?? []
     const byWeight = trend?.kind === 'weight'
-    const helpTitle = byWeight ? '가장 잘한 세트 무게가 뭔가요?' : '최대 무게(추정)가 뭔가요?'
+    const helpTitle = byWeight ? '가장 잘한 세트 무게가 뭔가요?' : HELP_TOPICS.e1rm.title
     const days = exerciseDays(sessions, picked.recordKey, { inverse: isInverse(picked.recordKey), limit: DAY_PAGE * dayPages })
     const latest = points[points.length - 1]
     body = <>
@@ -137,8 +138,8 @@ export default function AnalysisScreen() {
       </Section>
       {help === 'trend' && latest && byWeight && <HelpSheet title={helpTitle} close={() => setHelp(null)} lines={['12회 넘게 한 세트만 있어 무게로 보여 줘요.']} />}
       {help === 'trend' && latest && !byWeight && <HelpSheet title={helpTitle} close={() => setHelp(null)}
-        chips={['무게 × (1 + 횟수 ÷ 30)', '들어 올린 무게 = 세트 × 횟수 × 무게']}
-        lines={['그날 세트로 한 번에 들 수 있는 무게를 어림한 값이에요. 12회를 넘는 세트는 어림이 어긋나 빼고, 1회 세트는 든 무게 그대로예요. 13회 이상만 한 날은 점을 찍지 않아요.',
+        chips={[...(HELP_TOPICS.e1rm.chips ?? []), '들어 올린 무게 = 세트 × 횟수 × 무게']}
+        lines={[...HELP_TOPICS.e1rm.lines, '12회를 넘는 세트는 어림이 어긋나 빼고, 1회 세트는 든 무게 그대로예요. 13회 이상만 한 날은 점을 찍지 않아요.',
           `${calendarDayLabel(latest.date)}엔 가장 잘한 세트가 ${bestSetText(latest)}, 모두 ${Math.round(latest.volume).toLocaleString()}kg을 들어 올렸어요.`]} />}
     </>
   }
@@ -151,8 +152,7 @@ export default function AnalysisScreen() {
     {views}
     {routineRow}
     {body}
-    {help === 'week' && <HelpSheet title="들어 올린 무게가 뭔가요?" close={() => setHelp(null)} chips={['세트 × 횟수 × 무게']}
-      lines={['끝낸 세트마다 무게와 횟수를 곱해 모두 더한 값이에요. 워밍업 세트는 넣지 않아요.', '줄어드는 주도 있어요. 쉬어 가는 주예요.']} />}
+    {help === 'week' && <HelpSheet {...HELP_TOPICS.volume} close={() => setHelp(null)} lines={[...HELP_TOPICS.volume.lines, '워밍업 세트는 넣지 않아요.']} />}
     {choosing && <PageSheet title={choosing === 'routine' ? '루틴 선택' : '운동 종목 선택'} close={() => setChoosing(null)}>
       {choosing === 'exercise' && <TextField accessibilityLabel="볼 운동 검색" placeholder="운동 이름 검색"
         value={exerciseQuery} onChangeText={setExerciseQuery} autoCorrect={false} clearButtonMode="while-editing" />}
