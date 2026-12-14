@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { achievementLabel, achievements, achievementTiers, MEDAL_GROUP, medalMetal, medalName, newDietTier, newlyEarned, tierText } from './achievements'
+import { achievementLabel, achievements, achievementTiers, MEDAL_GROUP, medalMetal, medalName, newDietTier, newlyEarned, tierNumber, tierText } from './achievements'
 import { addDays } from './dates'
 import { dietDayRecorded } from './diet'
 import exercisesJson from '../data/exercises.json'
@@ -197,6 +197,12 @@ describe('새 메달 종류 (PLAN v2.9 DS11)', () => {
     expect(suggestNextDay({ sessions: [incline('2026-12-01'), first], routine: ROUTINE, today: '2026-12-15' }).gapDays).toBe(0)
   })
 
+  it('comeback: 나중에 적은 지난 기록(시작 시각이 더 늦다)도 날짜로 앞뒤를 본다 — 받은 날이 그 기록 날짜다', () => {
+    // 11-20 기록을 11-25 운동 뒤에 적었다: 11-20은 11-01과 19일 공백(복귀), 11-25는 11-20과 5일
+    const sessions = [lift('2026-11-01', [[40, 10]]), lift('2026-11-25', [[40, 10]]), lift('2026-11-20', [[40, 10]], undefined, '2026-11-26T09:00:00.000Z')]
+    expect(find(achievements(sessions, CATALOG, '2026-12-31', never, NO_DIET), 'comeback').earned).toEqual([{ tier: 1, date: '2026-11-20' }])
+  })
+
   it('comeback: 유산소만 3주 한 뒤 근력 → 1이고, 같은 기록으로 그날 부른 suggestNextDay·nextWeeklyDay의 gapDays ≥ 14(복귀)', () => {
     const before = [incline('2026-11-02'), run('2026-11-09', 30), run('2026-11-16', 30), run('2026-11-23', 30)]
     const back = incline('2026-11-24')
@@ -227,6 +233,16 @@ describe('새 메달 종류 (PLAN v2.9 DS11)', () => {
     expect(a.earned).toEqual([{ tier: 1, date: '2026-12-01' }])
   })
 
+  it('diet: 그날의 식단표로 판정한다 — 둘째 식단표의 끼니만 기록한 날도 센다', () => {
+    // 첫 식단표에 없는 끼니(운동 전 'pre' 같은)만 기록한 날 — 식단표를 잘못 고르면 기록이 안 보인다
+    const own = (id: string) => !PLAN.slots.some((s) => s.id === id)
+    const other = DIET_PLANS.find((p) => p.slots.some((slot) => own(slot.id)))!
+    const slot = other.slots.find((x) => own(x.id))!
+    const day: DietDay = { date: '2026-12-01', planId: other.id, isTrainingDay: true, slots: { [slot.id]: { checkedItemIds: [slot.items[0].id] } } }
+    expect(dietDayRecorded(day, DIET_PLANS)).toBe(true)
+    expect(find(achievements([], CATALOG, '2026-12-09', never, { plans: DIET_PLANS, days: [day] }), 'diet').value).toBe(1)
+  })
+
   it('diet: 7일 기록 → 일곱째 날 "식단 일주일"', () => {
     const days = Array.from({ length: 7 }, (_, i) => eaten(addDays('2026-12-01', i))).reverse()
     const a = find(achievements([], CATALOG, '2026-12-09', never, { plans: DIET_PLANS, days }), 'diet')
@@ -246,9 +262,13 @@ describe('새 메달 종류 (PLAN v2.9 DS11)', () => {
     expect(newDietTier({ plans: DIET_PLANS, days: six }, eaten('2026-12-07'))).toBe(7)
     expect(newDietTier({ plans: DIET_PLANS, days: [...six, blank('2026-12-07')] }, slotOnly('2026-12-07'))).toBe(7)
     expect(newDietTier({ plans: DIET_PLANS, days: [...six, eaten('2026-12-07')] }, eaten('2026-12-07'))).toBeNull()
+    // 기록이 있던 여섯째 날을 고쳐도 일곱째가 되지 않는다(이미 센 날)
+    expect(newDietTier({ plans: DIET_PLANS, days: six }, eaten('2026-12-06'))).toBeNull()
     expect(newDietTier({ plans: DIET_PLANS, days: six }, blank('2026-12-07'))).toBeNull()
     expect(newDietTier({ plans: DIET_PLANS, days: six.slice(1) }, eaten('2026-12-07'))).toBeNull()
     expect(newDietTier({ plans: DIET_PLANS, days: [] }, eaten('2026-12-07'))).toBe(1)
+    // 기록 없는 다른 날은 세지 않는다
+    expect(newDietTier({ plans: DIET_PLANS, days: [...six, blank('2026-11-30')] }, eaten('2026-12-07'))).toBe(7)
   })
 
   it('이름(사람 결정 14): 조건 표 그대로, 이름이 없는 단계는 조건 글자', () => {
@@ -259,6 +279,8 @@ describe('새 메달 종류 (PLAN v2.9 DS11)', () => {
     expect([100, 500, 1000].map((t) => medalName('muscle', t, '가슴'))).toEqual(['가슴 입문', '가슴 단골', '가슴 장인'])
     expect([medalName('volume', 10_000), medalName('steadyWeeks', 4), medalName('cardio', 6_000)]).toEqual(['누적 10톤', '꾸준한 주 4번', '유산소 100시간'])
     expect(achievementLabel({ kind: 'workouts' }, 30)).toBe('운동 30번')
+    expect([achievementLabel({ kind: 'comeback' }, 3), achievementLabel({ kind: 'diet' }, 7), achievementLabel({ kind: 'steadyWeeks' }, 12)])
+      .toEqual(['다시 시작 3번', '식단 기록 7일', '꾸준한 주 12번'])
   })
 
   it('tierText: 지금 값은 내리고 남은 양은 올린다 — 남았는데 "0톤"이 되지 않는다', () => {
@@ -267,6 +289,7 @@ describe('새 메달 종류 (PLAN v2.9 DS11)', () => {
     expect(tierText('volume', 700, true)).toBe('0.7톤')
     expect(tierText('cardio', 90)).toBe('1.5시간')
     expect(tierText('workouts', 1000)).toBe('1,000번')
+    expect([tierNumber('volume', 1_999), tierNumber('cardio', 18_000)]).toEqual(['1.9', '300'])
   })
 
   it('MEDAL_GROUP·단계·이름이 모든 종류의 모든 단계를 덮고, 묶음은 꾸준함·힘·몸·식단', () => {

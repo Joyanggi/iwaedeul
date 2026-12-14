@@ -241,6 +241,7 @@ export function newlyEarned(sessions: Session[], session: Session, catalog: Map<
 export function newDietTier(diet: DietInput, next: DietDay): number | null {
   const before = diet.days.find((d) => d.date === next.date)
   if ((before && dietDayRecorded(before, diet.plans)) || !dietDayRecorded(next, diet.plans)) return null
-  const total = diet.days.filter((d) => d.date !== next.date && dietDayRecorded(d, diet.plans)).length + 1
+  // 그날의 저장 전 기록은 위에서 '기록 없음'으로 걸렀으니 그대로 세도 들어가지 않는다
+  const total = diet.days.filter((d) => dietDayRecorded(d, diet.plans)).length + 1
   return TIERS.diet.includes(total) ? total : null
 }
