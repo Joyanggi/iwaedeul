@@ -519,6 +519,13 @@ describe('FW1 자유 운동 카드 (PLAN v2.9 24.1 — 계획·Day 공백·복�
     // 같은 기록에서 Day 카드는 복귀 말풍선이 있다 — 숨긴 것은 자유 운동 카드뿐
     expect(at(gap, null).queue).toContain('return')
   })
+  it('예전 자유 운동(20일 전) + 최근 Day 운동이 있어도 자유 운동 카드에는 Day 공백 줄·오래 안 한 줄이 없다', () => {
+    const old: Session = { id: 'old-free', date: '2026-11-07', dayId: 'free', routineId: ROUTINE.id, mode: 'normal', startedAt: '2026-11-07T08:00:00.000Z', endedAt: '2026-11-07T09:00:00.000Z',
+      entries: [{ recordKey: 'lateral-raise@d1', plannedOrder: 1, performedOrder: 1, extra: true, skipped: false, sets: [{ weight: 8, reps: 12, done: true, doneAt: '2026-11-07T08:10:00.000Z' }] }] }
+    const m = at([old, done('d2', '2026-11-25')], 'free')
+    expect(m.card.gapNotice).toBeUndefined()
+    expect(m.card.staleLine).toBeUndefined()
+  })
   it('진행 중 자유 운동 → "자유 운동" 이어 하기 카드', () => {
     const open: Session = { id: 'open-free', date: TODAY, dayId: 'free', routineId: ROUTINE.id, mode: 'normal', startedAt: `${TODAY}T08:30:00.000Z`, entries: [] }
     const m = at([open], null)

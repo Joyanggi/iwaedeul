@@ -33,7 +33,7 @@ function freeSession(date: string, entries: SessionEntry[], o: { id?: string; ro
 
 describe('FW1 자유 운동 Day', () => {
   it('FREE_DAY는 루틴에 없는 가상 Day다 — 이름 "자유 운동", 계획 종목·부위 없음', () => {
-    expect(FREE_DAY).toMatchObject({ id: 'free', name: '자유 운동', subtitle: '종목을 직접 골라 넣어요', exercises: [], muscleSets: {} })
+    expect(FREE_DAY).toEqual({ id: 'free', name: '자유 운동', subtitle: '종목을 직접 골라 넣어요', isBuffer: false, exercises: [], muscleSets: {} })
     expect(findDay(ROUTINE, FREE_DAY_ID)).toBeUndefined()
     expect(sessionDayOf(ROUTINE, FREE_DAY_ID)).toBe(FREE_DAY)
     expect(sessionDayOf(ROUTINE, 'd1')?.id).toBe('d1')
