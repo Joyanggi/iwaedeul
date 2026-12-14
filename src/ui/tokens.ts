@@ -136,8 +136,9 @@ const dark: typeof light = {
     fat: role('#2FCB9E', '#7FE6C8', '#2FCB9E2E'),
   },
   chart: { past: '#1F3977' },
-  // 근육 지도 회색 몸
-  muscleBase: '#D3D4DA',
+  // 근육 지도 회색 몸 — 라이트와 같은 값. #D3D4DA는 실기기 다크에서 카드 안 밝은 덩어리로 튀어 회색 단계 한 칸 아래로(사람 결정 2026-12-15, #141).
+  // 다음 칸 #A3A7B3(textSecondary)은 방금 빨강과 2.46이라 3:1(palette.test MM4 ①)에 못 미친다
+  muscleBase: '#C4C8D1',
   recovery,
   recoveryTone: { recovering: role(RECOVERING, '#FFB37A', '#EE7B222E'), just: role(JUST, '#FF9AA0', '#C0262E38') },
   // 메달(PLAN v2.8 GR6): 금속은 어두운 카드에서도 금속으로 읽히게 라이트와 비슷한 밝기, 잠금은 카드와 금속 사이 회색
