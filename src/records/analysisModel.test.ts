@@ -8,7 +8,7 @@ import { e1rm, weeklyVolume } from '../core/derive'
 import { MUSCLE_SUGGESTIONS } from '../core/routineEdit'
 import { ROUTINE, completedSession } from '../core/testFixtures'
 import type { RoutineTemplate, Session } from '../core/types'
-import { DAY_PAGE, analysisExercises, bestSetText, coveredColumns, exerciseDays, exerciseTrend, goalChipBottom, partBalance, setSummary, trendTitle, weekChange } from './analysisModel'
+import { DAY_PAGE, analysisExercises, bestSetText, coveredColumns, exerciseDays, exerciseTrend, goalChipBottom, otherRoutineInPeriod, partBalance, setSummary, trendTitle, weekChange } from './analysisModel'
 
 const never = () => false
 const sum = (rows: { percent: number }[]) => rows.reduce((n, row) => n + row.percent, 0)
@@ -345,5 +345,21 @@ describe('#145 목표 칩 높이 goalChipBottom·coveredColumns', () => {
     expect(coveredColumns(70, 0, 6)).toBe(0)
     expect(coveredColumns(70, 36, 6)).toBe(2)
     expect(coveredColumns(30, 36, 6)).toBe(1)
+  })
+})
+
+// #145 리뷰 Important(REVIEW 1.3): 한 주 요약 숫자는 고른 루틴만 센다 — 보는 기간에 다른 루틴 운동이 있을 때만 머리에 루틴 이름
+describe('#145 한 주 요약 머리 루틴 이름 otherRoutineInPeriod', () => {
+  it('보는 기간 안에 고른 루틴이 아닌 끝낸 운동이 있으면 true, 기간 밖·진행 중·같은 루틴뿐이면 false', () => {
+    const mine = completedSession({ dayId: 'd1', date: '2026-12-08' })
+    const other = { ...completedSession({ dayId: 'd1', date: '2026-12-09' }), id: 'o1', routineId: 'other' }
+    expect(otherRoutineInPeriod([mine], mine.routineId, '2026-11-16')).toBe(false)
+    expect(otherRoutineInPeriod([mine, other], mine.routineId, '2026-11-16')).toBe(true)
+    expect(otherRoutineInPeriod([mine, other], mine.routineId, '2026-12-14')).toBe(false)
+    expect(otherRoutineInPeriod([mine, { ...other, endedAt: undefined }], mine.routineId, '2026-11-16')).toBe(false)
+  })
+  it('화면은 이 값으로 "이번 주 · 루틴 이름"(한 줄 말줄임) 또는 "이번 주"', () => {
+    const screen = readFileSync('src/app/(tabs)/analysis.tsx', 'utf8')
+    expect(screen).toContain("numberOfLines={1}>{otherRoutineInPeriod(tables.sessions, routine.id, weekly[0].weekStart) ? `이번 주 · ${routine.name}` : '이번 주'}</Text>")
   })
 })

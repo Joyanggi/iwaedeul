@@ -10,7 +10,7 @@ import { parseRecordKey } from '../../core/types'
 import { isInverseKey } from '../../core/weightScale'
 import { PART_LABEL } from '../../home/bodyRegions'
 import { Achievements } from '../../records/Achievements'
-import { DAY_PAGE, analysisExercises, bestSetText, exerciseDays, exerciseTrend, partBalance, trendTitle, weekChange } from '../../records/analysisModel'
+import { DAY_PAGE, analysisExercises, bestSetText, exerciseDays, exerciseTrend, otherRoutineInPeriod, partBalance, trendTitle, weekChange } from '../../records/analysisModel'
 import { BodyWeight } from '../../records/BodyWeight'
 import { TrendChart, WeekBars } from '../../records/Charts'
 import { ExerciseDays } from '../../records/ExerciseDays'
@@ -72,7 +72,8 @@ export default function AnalysisScreen() {
     body = <>
       <Section><Panel>
         <View style={{ gap: t.space[1] }}>
-          <Text variant="subhead" strong tone="secondary">이번 주</Text>
+          {/* 보는 기간에 다른 루틴 운동이 있으면 무엇을 센 숫자인지 루틴 이름을 붙인다(한 줄 말줄임, #145) */}
+          <Text variant="subhead" strong tone="secondary" numberOfLines={1}>{otherRoutineInPeriod(tables.sessions, routine.id, weekly[0].weekStart) ? `이번 주 · ${routine.name}` : '이번 주'}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[2] }}>
             <Text variant="title2" accessibilityRole="header" accessibilityLabel={`이번 주 ${now.count}번 운동했어요`}>{now.count}번 운동했어요</Text>
             {countChange && <Badge {...countChange} />}
