@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { previousSameDay, weekStreak, workoutOrdinal } from './consistency'
 import { homeCardState, pickedIdFor } from './dayChoice'
-import { findDay, weeklyVolume } from './derive'
+import { daysSinceDay, findDay, weeklyVolume } from './derive'
 import { FREE_DAY, FREE_DAY_ID, isFreeSession, sessionDayName, sessionDayOf } from './freeWorkout'
 import { healthWorkoutFrom } from './healthWorkout'
 import { summarize } from './history'
@@ -150,5 +150,16 @@ describe('FW1 세는 것 — 마친 운동 한 기준, Day 순서는 그대로',
   })
   it('healthWorkoutFrom(유산소만 자유 운동) → 러닝', () => {
     expect(healthWorkoutFrom(freeSession('2026-12-09', [cardio('러닝', 30)]))?.kind).toBe('running')
+  })
+})
+
+describe('FW1 Day 순서·하체 가드는 움직이지 않는다 (리뷰 지적)', () => {
+  it('하체 줄(@d3)을 먼저 넣은 자유 운동은 하체 Day를 한 것이 아니다 — 하체 가드가 그대로 걸린다', () => {
+    const d3 = completedSession({ dayId: 'd3', date: '2026-12-01' }) // 하체 가드 10일
+    const d1 = completedSession({ dayId: 'd1', date: '2026-12-08' })
+    const legs = freeSession('2026-12-11', [strength('leg-extension', 'd3', 3, '2026-12-11T18:00:00.000Z'), strength('pec-deck-fly', 'd1', 3, '2026-12-11T18:10:00.000Z')])
+    expect(daysSinceDay([legs, d1, d3], 'd3', '2026-12-12')).toBe(11)
+    const s = suggestNextDay({ sessions: [legs, d1, d3], routine: ROUTINE, today: '2026-12-12', now: new Date('2026-12-12T12:00:00.000Z') })
+    expect([s.rule, s.day.id]).toEqual(['lowerBodyGuard', 'd3'])
   })
 })

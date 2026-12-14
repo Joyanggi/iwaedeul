@@ -12,6 +12,12 @@ describe('directionParticle — 으로/로', () => {
     ['상체 집중', '으로'],
     ['기본 루틴 서울', '로'],
     ['', '로'],
+    ['Day 3', '으로'],
+    ['Day 10', '으로'],
+    ['Day 6', '으로'],
+    ['Day 1', '로'],
+    ['Day 2', '로'],
+    ['Day 7', '로'],
   ] as const)('%s → %s', (word, particle) => {
     expect(directionParticle(word)).toBe(particle)
   })

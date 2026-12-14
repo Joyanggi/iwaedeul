@@ -36,8 +36,10 @@ export function withObjectParticle(word: string): string {
   return `${word}${objectParticle(word)}`
 }
 
-/** 방향 조사. 받침 있으면 "으로", 받침 없거나 ㄹ 받침이면 "로". 한글이 아니면(영문 Day 이름 등) "로" */
+/** 방향 조사. 받침 있으면 "으로", 받침 없거나 ㄹ 받침이면 "로". 숫자는 읽는 소리로(영·삼·육 → "으로", 일·칠·팔은 ㄹ), 그 밖의 글자(영문 Day 이름 등)는 "로" */
 export function directionParticle(word: string): '으로' | '로' {
+  const last = word.trim().slice(-1)
+  if (/[0-9]/.test(last)) return '036'.includes(last) ? '으로' : '로'
   if (hasFinalConsonant(word) !== true) return '로'
   // ㄹ 받침(종성 번호 8)은 "로" — "서울로"
   return (word.trim().slice(-1).charCodeAt(0) - HANGUL_START) % JONGSEONG_COUNT === 8 ? '로' : '으로'
