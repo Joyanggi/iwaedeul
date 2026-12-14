@@ -41,12 +41,15 @@ function FigurePair({ label, level, colors }: { label: string; level: (region: R
   </View>
 }
 
-function Chip({ text, label, selected, onPress }: { text: string; label: string; selected: boolean; onPress: () => void }) {
+/** 부위 칩은 그 단계의 색(#141 MM3): 안 고름 = soft 면 + text 글, 고름 = text 면 + bgCard 글. 단계 이름이 글자에 있어 색만으로 말하지 않는다 */
+function Chip({ text, label, stage, selected, onPress }: { text: string; label: string; stage: RecoveryStage; selected: boolean; onPress: () => void }) {
   const t = useTheme()
+  // 회복됨은 목록에 오지 않는다(homeModel이 거른다)
+  const tone = t.colors.recoveryTone[stage === 'just' ? 'just' : 'recovering']
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress}
     style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: t.space[3],
-      backgroundColor: selected ? t.colors.accent.fill : t.colors.accentMuted, borderRadius: t.radius.element }}>
-    <Text variant="footnote" strong numeric style={{ color: selected ? t.colors.onAccent : t.colors.textAccent }}>{text}</Text>
+      backgroundColor: selected ? tone.text : tone.soft, borderRadius: t.radius.element }}>
+    <Text variant="footnote" strong numeric style={{ color: selected ? t.colors.bgCard : tone.text }}>{text}</Text>
   </Pressable>
 }
 
@@ -76,7 +79,7 @@ function RecoveryView({ recovery, everWorked }: { recovery: MuscleRecovery[]; ev
     <FigurePair level={level} colors={t.colors.recovery}
       label={recovery.length ? recovery.map(({ muscle, stage }) => `${muscle} ${RECOVERY_STAGE_LABEL[stage]}`).join(', ') : '모든 부위가 회복됐습니다'} />
     {recovery.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
-      {recovery.map(({ muscle, stage }) => <Chip key={muscle} text={`${muscle} ${RECOVERY_STAGE_LABEL[stage]}`} label={`${muscle} ${RECOVERY_STAGE_LABEL[stage]}, 설명 보기`}
+      {recovery.map(({ muscle, stage }) => <Chip key={muscle} text={`${muscle} ${RECOVERY_STAGE_LABEL[stage]}`} label={`${muscle} ${RECOVERY_STAGE_LABEL[stage]}, 설명 보기`} stage={stage}
         selected={muscle === active?.muscle} onPress={() => setSelected(muscle === selected ? null : muscle)} />)}
       {active && <Text accessibilityLiveRegion="polite" variant="footnote" tone="secondary" style={{ width: '100%' }}>
         {active.muscle} · {RECOVERY_STAGE_LABEL[active.stage]} · 세트 수와 지난 시간으로 어림했어요

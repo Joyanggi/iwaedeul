@@ -273,6 +273,12 @@ describe('app-scans: 근육 지도 (v2.8 GR2)', () => {
     expect(icon).toContain('muscleMap.front.regions[r]')
     expect(icon).not.toContain('glow')
   })
+  it('#141 MM3: Chip이 accentMuted·textAccent·accent.fill을 쓰지 않고 recoveryTone을 쓴다(고른 칩 = text 면 + bgCard 글)', () => {
+    expect(map).not.toMatch(/accentMuted|textAccent|accent\.fill|onAccent/)
+    expect(map).toContain("const tone = t.colors.recoveryTone[stage === 'just' ? 'just' : 'recovering']")
+    expect(map).toContain('backgroundColor: selected ? tone.text : tone.soft')
+    expect(map).toContain('color: selected ? t.colors.bgCard : tone.text')
+  })
   it('영역 규칙(bodyRegion)은 bodyRegions.ts 한 곳에만 있다', () => {
     expect(map).not.toMatch(/function bodyRegion|상부가슴/)
   })

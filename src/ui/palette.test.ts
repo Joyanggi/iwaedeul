@@ -60,6 +60,7 @@ describe('tokens: 두 테마의 모양', () => {
       'accent', 'success', 'streak', 'warning', 'danger',
       'part.chest', 'part.back', 'part.shoulders', 'part.arms', 'part.legs', 'part.core', 'part.cardio',
       'macro.carb', 'macro.protein', 'macro.fat',
+      'recoveryTone.recovering', 'recoveryTone.just',
     ])
   })
   it('옛 이름은 새 값의 별칭이다(textAccent·accentMuted·error·muted·onMuted)', () => {
@@ -86,6 +87,10 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
   const c = colors[mode]
   const card = (hex: string) => over(hex, c.bgCard)
   const all = roles(c)
+  // 카드·막대 바탕에 fill을 그리지 않는 역할 — 이름으로 하나씩만 뺀다(새 역할이 같은 길로 빠지지 않게).
+  // recoveryTone.*: fill은 몸 색(muscleBase) 위에만 그림, 대비는 회복 지도 검사가 잼(PLAN v2.9 22절)
+  const NOT_ON_CARD = ['recoveryTone.recovering', 'recoveryTone.just']
+  const painted = all.filter(([n]) => !NOT_ON_CARD.includes(n))
   const SURFACES = { bgCard: card(c.bgCard), bgBody: solid(c.bgBody), bgSurface: card(c.bgSurface), fillNeutral: card(c.fillNeutral), 'accent.soft': card(c.accent.soft) }
 
   it('textPrimary vs bgCard·bgBody ≥ 7', () => {
@@ -164,11 +169,11 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
     expect(ratio(solid(c.borderEmphasized), card(c.accent.soft))).toBeGreaterThanOrEqual(3)
   })
   it('모든 역할의 fill vs bgCard ≥ 3 (그래픽, WCAG 1.4.11)', () => {
-    expect(all.filter(([, r]) => ratio(solid(r.fill), solid(c.bgCard)) < 3).map(([n]) => n)).toEqual([])
+    expect(painted.filter(([, r]) => ratio(solid(r.fill), solid(c.bgCard)) < 3).map(([n]) => n)).toEqual([])
   })
   // 3이 아니라 2.5: 막대·점·고리는 같은 값을 글자로 같이 둔다(PLAN v2.9 3.1 "막대 하한", 결정 21)
   it('막대·점·고리 채움(모든 fill) vs 막대 바탕 bgSurface ≥ 2.5', () => {
-    expect(all.filter(([, r]) => ratio(solid(r.fill), card(c.bgSurface)) < 2.5).map(([n]) => n)).toEqual([])
+    expect(painted.filter(([, r]) => ratio(solid(r.fill), card(c.bgSurface)) < 2.5).map(([n]) => n)).toEqual([])
   })
   // 역할 fill은 위에서 잰다. 곧 받을 메달 막대는 리본 색이라(Medal.tsx ribbonColor) 역할 밖의 고정 색 ribbon.prs만 따로
   it('메달 리본 고정 색(ribbon.prs) 막대 채움 vs bgSurface ≥ 2.5', () => {
@@ -208,20 +213,29 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
   })
 })
 
-// PLAN v2.8 GR2: 회복 지도 색 — 라이트·다크 값이 같아도 각각 잰다(R12)
-describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 회복 지도 색 (v2.8 GR2)', (mode) => {
+// PLAN v2.8 GR2 → v2.9 #141 MM3: 회복 지도 색 — 라이트·다크 값이 같아도 각각 잰다(R12).
+// 그려지는 순서 = recoveryLevel 0·2·3의 색 [muscleBase, recovery[1], recovery[2]]. recovery[0]은 그리지 않는 칸이라 재지 않는다(PLAN 22.1)
+describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 회복 지도 색 (v2.8 GR2, #141 MM3)', (mode) => {
   const c = colors[mode]
-  // 라이트 하한 1.15: 몸 색을 #C4C8D1로 어둡게 한 B1 그림(2026-12-10)에서 1단계 청록은 밝기 대신 채도 차이와
-  // 조각의 그늘·틈으로 갈린다. 다크는 그대로 1.3
+  const drawn = [c.muscleBase, c.recovery[1], c.recovery[2]]
+  // 라이트 하한 1.15: 몸 색을 #C4C8D1로 어둡게 한 B1 그림(2026-12-10)에서 정한 값. 다크는 1.3
   const floor = mode === 'light' ? 1.15 : 1.3
-  it(`세 단계 각각이 몸 색(muscleBase)과 구분된다(≥ ${floor}, 라이트는 채도·그늘·틈으로 갈려 1.15)`, () => {
-    for (const color of c.recovery) expect(ratio(solid(color), solid(c.muscleBase))).toBeGreaterThanOrEqual(floor)
+  it(`그리는 두 단계(회복 중·방금) 각각이 몸 색(muscleBase)과 구분된다(≥ ${floor})`, () => {
+    for (const color of drawn.slice(1)) expect(ratio(solid(color), solid(c.muscleBase))).toBeGreaterThanOrEqual(floor)
   })
   it('몸 색(muscleBase)이 근육 지도 바탕(bgSurface)에서 떨어진다(≥ 1.4)', () => {
     expect(ratio(solid(c.muscleBase), solid(c.bgSurface))).toBeGreaterThanOrEqual(1.4)
   })
-  it('이웃 단계끼리 구분된다(≥ 1.5)', () => {
-    for (let i = 1; i < c.recovery.length; i++) expect(ratio(solid(c.recovery[i]), solid(c.recovery[i - 1]))).toBeGreaterThanOrEqual(1.5)
+  it('그려지는 순서의 이웃끼리 구분된다(몸 ↔ 회복 중 ↔ 방금, ≥ 1.5)', () => {
+    for (let i = 1; i < drawn.length; i++) expect(ratio(solid(drawn[i]), solid(drawn[i - 1]))).toBeGreaterThanOrEqual(1.5)
+  })
+  it('지도 아래 칩: 단계마다 text vs soft(카드 위) ≥ 4.5, 고른 칩 bgCard 글 vs text 면 ≥ 4.5, fill은 지도 색과 같은 상수', () => {
+    for (const tone of [c.recoveryTone.recovering, c.recoveryTone.just]) {
+      expect(ratio(solid(tone.text), over(tone.soft, c.bgCard))).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(solid(tone.text), solid(c.bgCard))).toBeGreaterThanOrEqual(4.5)
+    }
+    expect(c.recoveryTone.recovering.fill).toBe(c.recovery[1])
+    expect(c.recoveryTone.just.fill).toBe(c.recovery[2])
   })
 })
 
