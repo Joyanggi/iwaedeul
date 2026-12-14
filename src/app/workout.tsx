@@ -483,7 +483,9 @@ export default function WorkoutScreen() {
     // 안내 줄(③-1, B7) — 있는 것만 이 순서: 통증 다음 날 → 증량·감량 제안 → 복귀 여유 횟수 문구 → 주차 처방 근거
     const returnRir = sessionReturnRirText(workout, entry)
     // 가볍게 하는 날·오랜만이라 가볍게는 칸이 새 무게를 채우지 않아(defaultSetFor는 normal만) 제안과 칸이 어긋난다 — 보통 세션에서만(지휘자 결정 ⑤c-1)
-    const verdict = !editing && !entry.weekShift && workout.mode === 'normal' ? prefill?.lastVerdict : undefined
+    const shown = !editing && !entry.weekShift && workout.mode === 'normal' ? prefill?.lastVerdict : undefined
+    // 통증 다음 날 경고가 "· 증량 보류"까지 말하므로 보류 이유가 통증인 제안 줄은 겹친다 — 숨긴다(실기기 build98)
+    const verdict = !editing && pain && shown?.kind === 'hold' && shown.reason.kind === 'pain' ? undefined : shown
     const guides = [
       !editing && pain && <View key="pain" accessible accessibilityLabel={`주의, ${pain}`} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] }}>
         <Icon name="warning" size={t.type.footnote} color={t.colors.warning.fill} />

@@ -679,7 +679,9 @@ describe('app-scans: 운동 중 ③ (v2.9 DS4 ⑤c)', () => {
     expect(card).toMatch(/!editing && pain && <View key="pain"[\s\S]*<Icon name="warning"[\s\S]*tone="warning"[\s\S]*verdict && <VerdictLine key="verdict"[\s\S]*returnRir && <Text key="return"[\s\S]*!editing && entry\.weekShift && <Text key="week"/)
     expect(card).not.toMatch(/tone="error"/)
     // 조건: 기록 편집이 아니고 주차 처방 근거가 없고(설정이 꺼지면 lastVerdict가 없다) 보통 세션일 때 — 가볍게 하는 날·오랜만이라 가볍게는 칸과 어긋나 숨긴다(지휘자 결정 ⑤c-1)
-    expect(card).toContain("const verdict = !editing && !entry.weekShift && workout.mode === 'normal' ? prefill?.lastVerdict : undefined")
+    expect(card).toContain("const shown = !editing && !entry.weekShift && workout.mode === 'normal' ? prefill?.lastVerdict : undefined")
+    // 통증 다음 날 경고가 보일 때 보류 이유가 통증인 제안 줄("○ 통증 있음")은 같은 말이라 숨긴다(실기기 build98)
+    expect(card).toContain("const verdict = !editing && pain && shown?.kind === 'hold' && shown.reason.kind === 'pain' ? undefined : shown")
   })
   it('증량·감량 제안 줄(20절 H2 A): 증량 success.soft 칸, 감량 bgSurface 칸, 보류 면 없이 textSecondary — 글은 verdictText 그대로, 자르지 않고, 보이스오버 앞말', () => {
     const line = read('src/session/VerdictLine.tsx')
