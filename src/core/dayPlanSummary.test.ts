@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { buildPlan, DEFAULT_PLAN_ANSWERS, estimateDayMinutes, planToRoutine } from './plans'
+import { BUNDLED_EXERCISES } from './seed'
 import { buildSession } from './sessionFactory'
 import { dayPlanSummary, DELOAD_SET_PCT, modeAdjustFor } from './setPlan'
 import { ROUTINE } from './testFixtures'
@@ -7,8 +9,21 @@ import type { RoutineDay, RoutineExercise } from './types'
 const push = ROUTINE.days[0]
 
 describe('dayPlanSummary — 오늘 hero "n가지 운동 · n세트 · 약 n분" (PLAN v2.9 DS3·R7)', () => {
-  it('setPct 0이면 루틴 세트 합 — Push 7가지 운동 22세트, (세트 × (45초 + 쉬는 시간)) 3390초 → 약 55분', () => {
-    expect(dayPlanSummary(push, 0)).toEqual({ exercises: 7, sets: 22, minutes: 55 })
+  it('setPct 0이면 루틴 세트 합 — Push 7가지 운동 22세트, 분은 플랜 화면과 같은 estimateDayMinutes', () => {
+    expect(dayPlanSummary(push, 0)).toEqual({ exercises: 7, sets: 22, minutes: estimateDayMinutes(push.exercises) })
+  })
+  it('같은 Day에 두 숫자가 보이지 않는다 — 플랜에서 만든 루틴의 Day마다 hero 분 = 플랜 화면 분(지휘자 결정)', () => {
+    const names = (id: string) => BUNDLED_EXERCISES.find((e) => e.id === id)?.name ?? id
+    for (const daysPerWeek of [2, 3, 4, 5, 6]) {
+      const plan = buildPlan({ ...DEFAULT_PLAN_ANSWERS, daysPerWeek }, names)
+      const routine = planToRoutine(plan, 'user-test', '2026-12-08T00:00:00Z', new Set(), ROUTINE.rules)
+      expect(routine.days.map((day) => dayPlanSummary(day, 0).minutes)).toEqual(plan.days.map((day) => day.minutes))
+    }
+  })
+  it('복귀로 세트를 깎으면 분도 깎은 세트 수로 — 늘지 않는다', () => {
+    const cut = push.exercises.map((ex) => ({ ...ex, sets: Math.max(1, Math.round(ex.sets * 0.7)) }))
+    expect(dayPlanSummary(push, -30).minutes).toBe(estimateDayMinutes(cut))
+    expect(dayPlanSummary(push, -30).minutes).toBeLessThan(dayPlanSummary(push, 0).minutes)
   })
   it('복귀 적용에서 sets = 같은 Day·returnStep으로 buildSession(mode return)이 만든 근력 세트 줄 수 합(세 단계 × 네 Day)', () => {
     for (const step of ROUTINE.rules.returnProtocol) {
@@ -25,14 +40,14 @@ describe('dayPlanSummary — 오늘 hero "n가지 운동 · n세트 · 약 n분"
     const { session } = buildSession({ routine: ROUTINE, day: { ...push, exercises: [...push.exercises] }, mode: 'deload', sessions: [], today: '2026-11-27', sessionId: 's' })
     expect(dayPlanSummary(push, DELOAD_SET_PCT).sets).toBe(session.entries.reduce((n, entry) => n + entry.sets.length, 0))
   })
-  it('유산소는 세트에 넣지 않고 계획 분만 더한다 — 근력 3세트(쉬기 60초) 5.25분 + 유산소 20분 = 25.25 → 25분', () => {
+  it('유산소는 세트에 넣지 않고 계획 분만 더한다 — 준비 5분 + 근력(1분 + 3세트 × 40초 + 쉬기 2번 × 60초) 5분 + 유산소 20분 = 30분', () => {
     const day = { ...push, exercises: [
       { ...push.exercises[0], sets: 3, restSec: 60 },
       { ...push.exercises[1], sets: 4, cardio: { type: 'treadmill', minutes: 20 } } as RoutineExercise,
     ] } as RoutineDay
-    expect(dayPlanSummary(day, 0)).toEqual({ exercises: 2, sets: 3, minutes: 25 })
+    expect(dayPlanSummary(day, 0)).toEqual({ exercises: 2, sets: 3, minutes: 30 })
   })
-  it('종목 0개면 모두 0', () => {
+  it('종목 0개면 모두 0 — 준비 5분만 보이지 않게', () => {
     expect(dayPlanSummary({ ...push, exercises: [] }, -30)).toEqual({ exercises: 0, sets: 0, minutes: 0 })
   })
 })
