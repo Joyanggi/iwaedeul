@@ -16,7 +16,7 @@ import { MuscleMap } from '../../home/MuscleMap'
 import { FirstRunStart } from '../../onboarding/GettingStarted'
 import { SyncNotice } from '../../home/SyncNotice'
 import { WeekDots } from '../../home/WeekDots'
-import { Banner, Button, Collapsible, Icon, ListRow, PageSheet, Panel, Screen, Section, Segmented, Text, useTheme } from '../../ui'
+import { Banner, Button, Collapsible, Icon, IconButton, ListRow, PageSheet, Panel, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 import { WorkoutDayPicker } from '../../home/WorkoutDayPicker'
 
 function BannerCard({ banner, dismiss, openAccount }: {
@@ -29,7 +29,7 @@ function BannerCard({ banner, dismiss, openAccount }: {
     <Banner tone={banner.tone} title={banner.title} message={banner.message}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] }}>
         {banner.actions.includes('openAccount') && <Button title="계정 설정" variant="secondary" onPress={openAccount} />}
-        {banner.actions.includes('dismiss') && <Button title="알림 닫기" icon="close" iconOnly variant="plain" onPress={() => dismiss(banner.id)} />}
+        {banner.actions.includes('dismiss') && <IconButton title="알림 닫기" icon="close" onPress={() => dismiss(banner.id)} />}
       </View>
     </Banner>
   )
@@ -228,12 +228,12 @@ export default function Index() {
             openRoutines={() => router.push('/routines')} applyReturn={applyReturn} setApplyReturn={setApplyReturn} dismiss={(id) => setDismissed((d) => ({ ...d, [id]: true }))}
             actions={<>
               {model.card.programDone
-                ? <Button title="다시 시작" accessibilityLabel={`다시 시작, ${routine ? dayTitle(routine.days[0]) : ''}부터`} icon="repeat" onPress={restart} />
-                : <Button title={model.card.resuming ? '운동 이어서 하기' : '운동 시작'} accessibilityLabel={model.card.cta} icon="play" onPress={() => begin()} />}
+                ? <Button size="large" title="다시 시작" accessibilityLabel={`다시 시작, ${routine ? dayTitle(routine.days[0]) : ''}부터`} icon="repeat" onPress={restart} />
+                : <Button size="large" title={model.card.resuming ? '운동 이어서 하기' : '운동 시작'} accessibilityLabel={model.card.cta} icon="play" onPress={() => begin()} />}
               <View style={{ flexDirection: stackedActions ? 'column' : 'row', gap: t.space[2] }}>
-                <View style={stackedActions ? undefined : { flex: 1 }}><Button title="운동 변경" icon="swap" variant="outline" onPress={() => setSheet('day')} /></View>
+                <View style={stackedActions ? undefined : { flex: 1 }}><Button title="운동 변경" icon="swap" variant="secondary" onPress={() => setSheet('day')} /></View>
                 {!model.card.programDone && <View style={stackedActions ? undefined : { flex: 1 }}><Button title="가볍게 시작" accessibilityLabel="가볍게 시작, 디로드" icon="lighter"
-                  variant="outline" onPress={() => setSheet('deload')} disabled={model.card.resuming} /></View>}
+                  variant="secondary" onPress={() => setSheet('deload')} disabled={model.card.resuming} /></View>}
               </View>
             </>} />
           {sheet === 'day' && routine && <WorkoutDayPicker routine={routine} currentDayId={model.card.dayId}
@@ -243,7 +243,7 @@ export default function Index() {
               setSheet(null)
             }} />}
           {sheet === 'deload' && <PageSheet title="가볍게 시작 · 디로드" close={() => setSheet(null)}
-            footer={<Button title="가벼운 운동 시작" icon="play" onPress={() => { setSheet(null); begin(true) }} />}>
+            footer={<Button size="large" title="가벼운 운동 시작" icon="play" onPress={() => { setSheet(null); begin(true) }} />}>
             <Section><Panel>
               <Text variant="title2" strong>{model.card.dayName}</Text>
               <Text tone="secondary">평소 중량으로 세트 수를 절반 정도로 줄여요.</Text>

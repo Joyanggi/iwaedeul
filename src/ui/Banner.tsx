@@ -3,18 +3,18 @@ import { View } from 'react-native'
 import { Text } from './Text'
 import { useTheme } from './theme'
 
-export type BannerTone = 'info' | 'success' | 'warning' | 'error' | 'accent'
+export type BannerTone = 'success' | 'warning' | 'error' | 'accent'
 
-/** 상태 muted 면 + onMuted 글. 단추 같은 것은 children으로 */
+/** 상태 soft 면 + text 글. 단추 같은 것은 children으로 */
 export function Banner({ tone, title, message, children }: { tone: BannerTone; title: string; message?: string; children?: ReactNode }) {
   const t = useTheme()
-  const c = tone === 'accent' ? { muted: t.colors.accentMuted, onMuted: t.colors.textAccent } : t.colors[tone]
+  const c = t.colors[tone === 'error' ? 'danger' : tone]
   return (
-    <View accessibilityRole="alert" style={{ backgroundColor: c.muted, borderRadius: t.radius.container, padding: t.space[4], gap: t.space[1] }}>
-      <Text strong style={{ color: c.onMuted }}>
+    <View accessibilityRole="alert" style={{ backgroundColor: c.soft, borderRadius: t.radius.card, padding: t.space.card, gap: t.space[1] }}>
+      <Text strong style={{ color: c.text }}>
         {title}
       </Text>
-      {message ? <Text variant="footnote" style={{ color: c.onMuted }}>{message}</Text> : null}
+      {message ? <Text variant="footnote" style={{ color: c.text }}>{message}</Text> : null}
       {children}
     </View>
   )

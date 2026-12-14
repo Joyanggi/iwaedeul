@@ -9,7 +9,7 @@ import { calendarCells, summarize } from '../../core/history'
 import { buildDietData } from '../../core/readModel'
 import { isInverseKey } from '../../core/weightScale'
 import { useRecords } from '../../state/store'
-import { Button, DateStrip, EmptyState, Icon, ListRow, Screen, Section, Text, useTheme } from '../../ui'
+import { Button, DateStrip, EmptyState, Icon, IconButton, ListRow, Screen, Section, Text, useTheme } from '../../ui'
 import { Panel } from '../../ui/Panel'
 import { MIN_TOUCH } from '../../ui/theme'
 
@@ -101,7 +101,7 @@ export default function HistoryScreen() {
     <Section><Panel>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
         <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1 }}>{calendarDayLabel(date)}</Text>
-        <Button title="선택한 날의 식단 기록" icon="food" iconOnly variant="plain" onPress={() => router.navigate({ pathname: '/diet', params: { date } })} />
+        <IconButton title="선택한 날의 식단 기록" icon="food" onPress={() => router.navigate({ pathname: '/diet', params: { date } })} />
       </View>
       {selected.length === 0 && <EmptyState title={date > todayLocal() ? '아직 오지 않은 날이에요' : '이날은 운동 기록이 없어요'}
         description={date > todayLocal() ? '그날 운동을 마치면 여기에 기록돼요.' : latest ? '쉬는 날도 운동의 일부예요.' : '첫 운동을 마치면 달력에 표시돼요.'}

@@ -4,7 +4,7 @@ import { bodyLogKey, bodyTrend, fourWeekChange, parseBodyKg, readBodyLog, withBo
 import { calendarDayLabel, todayLocal } from '../core/dates'
 import { settingValue } from '../core/readModel'
 import { saveSetting, type useRecords } from '../state/store'
-import { Button, Collapsible, LabeledField, ListRow, Panel, Section, Text, useTheme } from '../ui'
+import { Button, Collapsible, IconButton, LabeledField, ListRow, Panel, Section, Text, useTheme } from '../ui'
 import { TrendChart } from './Charts'
 
 type Settings = NonNullable<ReturnType<typeof useRecords>['tables']>['settings']
@@ -52,8 +52,8 @@ export function BodyWeight({ settings }: { settings: Settings }) {
       <LabeledField numeric label={todays ? `오늘 체중 (kg) · 지금 ${todays.kg}` : '오늘 체중 (kg)'} value={draft} onChange={setDraft} maxLength={5}
         placeholder={typeof hint === 'number' ? `지난 기록 ${hint}` : '예: 72.4'} />
       <View style={{ flexDirection: 'row', gap: t.space[2] }}>
-        <Button title="0.1 kg 줄이기" icon="remove" iconOnly variant="secondary" disabled={typeof (kg ?? hint) !== 'number'} onPress={() => nudge(-0.1)} />
-        <Button title="0.1 kg 늘리기" icon="add" iconOnly variant="secondary" disabled={typeof (kg ?? hint) !== 'number'} onPress={() => nudge(0.1)} />
+        <IconButton title="0.1 kg 줄이기" icon="remove" disabled={typeof (kg ?? hint) !== 'number'} onPress={() => nudge(-0.1)} />
+        <IconButton title="0.1 kg 늘리기" icon="add" disabled={typeof (kg ?? hint) !== 'number'} onPress={() => nudge(0.1)} />
         <View style={{ flex: 1 }}>
           <Button title={todays ? '오늘 체중 고치기' : '오늘 체중 기록'} disabled={kg === undefined} onPress={() => {
             if (kg === undefined) return
@@ -67,7 +67,7 @@ export function BodyWeight({ settings }: { settings: Settings }) {
     </Panel></Section>
     {log.length > 0 && <Section><Collapsible title={`지난 기록 ${log.length}개`}><Panel style={{ padding: 0, gap: 0 }}>
       {[...log].reverse().slice(0, 30).map((entry, index, shown) => <ListRow key={entry.date} title={calendarDayLabel(entry.date)} value={`${entry.kg} kg`}
-        divider={index < shown.length - 1} control={<Button title={`${calendarDayLabel(entry.date)} 체중 삭제`} icon="trash" iconOnly variant="plain"
+        divider={index < shown.length - 1} control={<IconButton title={`${calendarDayLabel(entry.date)} 체중 삭제`} icon="trash"
           onPress={() => Alert.alert('이 체중 기록을 지울까요?', `${calendarDayLabel(entry.date)} · ${entry.kg} kg`, [
             { text: '취소', style: 'cancel' },
             { text: '삭제', style: 'destructive', onPress: () => recordBodyWeight(settings, entry.date, null) },

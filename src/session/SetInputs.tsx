@@ -49,7 +49,7 @@ export function SetInputs({ set, label, scale, patch, follow, toggle, remove, ri
     </View>
   }
 
-  const row = <View style={{ gap: t.space[1], padding: t.space[2], borderRadius: t.radius.container, borderWidth: 1.5,
+  const row = <View style={{ gap: t.space[1], padding: t.space[2], borderRadius: t.radius.tile, borderWidth: 1.5,
     borderColor: active ? t.colors.accent.fill : 'transparent', backgroundColor: set.done ? t.colors.accentMuted : t.colors.bgSurface }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], minHeight: 28 }}>
       <Text variant="footnote" strong tone={active || set.done ? 'accent' : 'secondary'} style={{ paddingHorizontal: t.space[1] }}>{label}</Text>

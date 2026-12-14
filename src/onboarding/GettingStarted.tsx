@@ -14,7 +14,7 @@ export function FirstRunStart({ findPlan, createRoutine, importText, signIn }: {
       <Mascot size={t.space[12] * 2} />
       <Text variant="title1" strong accessibilityRole="header">오늘 운동부터 시작해요</Text>
       <Button title="나에게 맞는 플랜 찾기" icon="play" onPress={findPlan} />
-      <Button title="루틴 직접 만들기" icon="add" variant="outline" onPress={createRoutine} />
+      <Button title="루틴 직접 만들기" icon="add" variant="secondary" onPress={createRoutine} />
       <Button title="텍스트로 가져오기" icon="paste" variant="plain" onPress={importText} />
     </Panel></Section>
     {signIn && <Button title="기존 계정으로 로그인" variant="plain" onPress={signIn} />}

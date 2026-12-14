@@ -1,34 +1,24 @@
 import { Text as RNText, type TextProps as RNTextProps } from 'react-native'
-import { useTheme, type Theme } from './theme'
+import { textColor, textLook, type TextTone, type TextVariant } from './tones'
+import { useSurface, useTheme } from './theme'
 
-export type TextVariant = keyof Theme['type']
-export type TextTone = 'primary' | 'secondary' | 'accent' | 'info' | 'success' | 'warning' | 'error'
-export type TextProps = RNTextProps & { variant?: TextVariant; tone?: TextTone; numeric?: boolean; strong?: boolean }
+export type { TextTone } from './tones'
+/** rounded: 둥근 숫자(SF Pro Rounded). display·largeTitle은 기본으로 켜져 있다(PLAN v2.9 3.3) */
+export type TextProps = RNTextProps & { variant?: TextVariant; tone?: TextTone; numeric?: boolean; strong?: boolean; rounded?: boolean }
 
-export function toneColor(theme: Theme, tone: TextTone): string {
-  const c = theme.colors
-  switch (tone) {
-    case 'primary':
-      return c.textPrimary
-    case 'secondary':
-      return c.textSecondary
-    case 'accent':
-      return c.textAccent
-    default:
-      return c[tone].text
-  }
-}
-
-// 글꼴은 지정하지 않는다(시스템 — SF Pro + Apple SD Gothic Neo). 크기는 시스템 글자 크기를 따른다(allowFontScaling 기본)
-export function Text({ variant = 'body', tone = 'primary', numeric, strong, style, ...rest }: TextProps) {
+// 글꼴은 시스템(SF Pro + Apple SD Gothic Neo). 둥근 글꼴도 시스템 것이라 한글은 기본 글꼴로 떨어진다. 크기는 시스템 글자 크기를 따른다
+export function Text({ variant = 'body', tone = 'primary', numeric, strong, rounded, style, ...rest }: TextProps) {
   const theme = useTheme()
+  const onHero = useSurface() === 'hero'
+  const look = textLook(variant, strong)
   return (
     <RNText
       lineBreakStrategyIOS="hangul-word"
+      maxFontSizeMultiplier={look.maxScale}
       {...rest}
       style={[
-        { fontSize: theme.type[variant], color: toneColor(theme, tone), fontWeight: strong ? theme.weight.semibold : theme.weight.normal },
-        (variant === 'largeTitle' || variant === 'title1' || variant === 'title2') && { letterSpacing: -0.3 },
+        { fontSize: theme.type[variant], color: textColor(theme.colors, tone, onHero), fontWeight: theme.weight[look.weight], letterSpacing: look.letterSpacing },
+        (rounded ?? look.rounded) && { fontFamily: theme.font.rounded },
         numeric && { fontVariant: ['tabular-nums'] },
         style,
       ]}

@@ -3,7 +3,7 @@ import { Alert, View } from 'react-native'
 import { deletableRoutineIds, pickActiveRoutine, pickOpenSession, settingValue, usedRoutineIds } from '../core/readModel'
 import { dayTitle, isWeeklyRoutine, weekNumbers } from '../core/weekly'
 import { removeRoutine, saveRoutine, useRecords } from '../state/store'
-import { Badge, Button, Collapsible, Divider, ListRow, Screen, Section, SwipeToDelete, Text, useTheme } from '../ui'
+import { Badge, Button, Collapsible, Divider, IconButton, ListRow, Screen, Section, SwipeToDelete, Text, useTheme } from '../ui'
 import { Panel } from '../ui/Panel'
 
 export default function RoutinesScreen() {
@@ -40,10 +40,10 @@ export default function RoutinesScreen() {
               <Text tone="secondary" variant="footnote">{isWeeklyRoutine(r) ? `${weekNumbers(r).length}주 · 주 ${r.weeklySessions ?? r.days.length}일` : `운동일 ${r.days.length}개${r.fallbackDays.length > 0 ? ` / 축소 ${r.fallbackDays.length}개` : ''}`}{used.has(r.id) ? ' · 기록 있음' : ''}</Text>
             </View>}
             action={<>
-              {r.id !== active?.id && <Button title={`${r.name}(으)로 바꾸기`} icon="swap" iconOnly variant="secondary" disabled={blocked} onPress={() => {
+              {r.id !== active?.id && <IconButton title={`${r.name}(으)로 바꾸기`} icon="swap" disabled={blocked} onPress={() => {
                 try { saveRoutine(r) } catch { Alert.alert('루틴을 변경하지 못했습니다.') }
               }} />}
-              <Button title={`${r.name} 편집`} icon="edit" iconOnly variant="secondary" disabled={blocked}
+              <IconButton title={`${r.name} 편집`} icon="edit" disabled={blocked}
                 onPress={() => router.push({ pathname: '/routine-editor', params: { id: r.id } })} />
             </>}>
             {r.days.length === 0 ? <Text tone="secondary" style={{ padding: t.space[4] }}>운동일이 없어요.</Text>

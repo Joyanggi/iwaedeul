@@ -12,7 +12,7 @@ export function Segmented({ label, values, selectedIndex, onChange }: { label?: 
   const { fontScale, width } = useWindowDimensions()
   if (fontScale > 1.25 || (width < 355 && values.length > 3)) {
     return <View accessibilityRole="radiogroup" accessibilityLabel={label}
-      style={{ borderRadius: t.radius.element, overflow: 'hidden', backgroundColor: t.colors.fillNeutral }}>
+      style={{ borderRadius: t.radius.control, overflow: 'hidden', backgroundColor: t.colors.fillNeutral }}>
       {values.map((value, index) => <ListRow key={`${value}-${index}`} title={value} radio selected={index === selectedIndex}
         divider={index < values.length - 1} onPress={() => onChange(index)} />)}
     </View>

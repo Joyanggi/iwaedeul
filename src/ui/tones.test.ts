@@ -1,0 +1,105 @@
+// PLAN v2.9 DS1 부품 규칙 — 부품(.tsx)은 RN이 있어야 그려지므로 색·글자 규칙은 tones.ts 순수 함수로 잰다
+import { describe, expect, it } from 'vitest'
+import { buttonLook, clampRatio, sectionFace, textColor, textLook, toneRole } from './tones'
+import { colors, size } from './tokens'
+
+describe.each(['light', 'dark'] as const)('DS1 Badge 색(toneRole) — %s', (mode) => {
+  const c = colors[mode]
+  it('부위·식단·상태 키를 받는다: { part }는 그 부위, { macro }는 그 영양소, 문자열은 3.1 역할', () => {
+    expect(toneRole(c, { part: 'back' })).toBe(c.part.back)
+    expect(toneRole(c, { part: 'cardio' })).toBe(c.part.cardio)
+    expect(toneRole(c, { macro: 'protein' })).toBe(c.macro.protein)
+    expect(toneRole(c, 'streak')).toBe(c.streak)
+    expect(toneRole(c, 'danger')).toBe(c.danger)
+  })
+  it('중립 칩은 fillNeutral 면 + textSecondary 글자', () => {
+    expect(toneRole(c, 'neutral')).toEqual({ fill: c.textSecondary, text: c.textSecondary, soft: c.fillNeutral })
+  })
+  it('info는 지웠다(3.1 "지우는 것") — 토큰에 info·accessoryTint·borderAccent가 없다', () => {
+    for (const key of ['info', 'accessoryTint', 'borderAccent']) expect(key in c).toBe(false)
+  })
+})
+
+describe.each(['light', 'dark'] as const)('DS1 Section 톤 — %s', (mode) => {
+  const c = colors[mode]
+  it('neutral = bgCard, hero = accent.fill, accent·success·warning = 그 soft', () => {
+    expect(sectionFace(c, 'neutral')).toBe(c.bgCard)
+    expect(sectionFace(c, 'hero')).toBe(c.accent.fill)
+    expect(sectionFace(c, 'accent')).toBe(c.accent.soft)
+    expect(sectionFace(c, 'success')).toBe(c.success.soft)
+    expect(sectionFace(c, 'warning')).toBe(c.warning.soft)
+  })
+  it('hero 안의 글자는 톤과 상관없이 onAccent, 밖에서는 톤 색(error = danger.text)', () => {
+    for (const tone of ['primary', 'secondary', 'accent', 'success', 'warning', 'error'] as const) expect(textColor(c, tone, true)).toBe(c.onAccent)
+    expect(textColor(c, 'primary')).toBe(c.textPrimary)
+    expect(textColor(c, 'secondary')).toBe(c.textSecondary)
+    expect(textColor(c, 'accent')).toBe(c.accent.text)
+    expect(textColor(c, 'error')).toBe(c.danger.text)
+  })
+})
+
+describe('DS1 Text 위계(3.3)', () => {
+  it('display·largeTitle은 800·자간 −0.6·둥근 글꼴, display만 글자 크기 1.4배까지', () => {
+    expect(textLook('display')).toEqual({ weight: 'heavy', letterSpacing: -0.6, rounded: true, maxScale: 1.4 })
+    expect(textLook('largeTitle')).toEqual({ weight: 'heavy', letterSpacing: -0.6, rounded: true })
+  })
+  it('title1은 700·−0.3·1.4배 제한(운동 중 숫자 칸이 넘치지 않게), title2 700·−0.3, title3 700', () => {
+    expect(textLook('title1')).toEqual({ weight: 'bold', letterSpacing: -0.3, maxScale: 1.4 })
+    expect(textLook('title2')).toEqual({ weight: 'bold', letterSpacing: -0.3 })
+    expect(textLook('title3')).toEqual({ weight: 'bold' })
+  })
+  it('제목이 아니면 strong으로 400/600, 둥근 글꼴은 기본으로 끔', () => {
+    for (const v of ['body', 'subhead', 'footnote', 'caption'] as const) {
+      expect(textLook(v)).toEqual({ weight: 'normal' })
+      expect(textLook(v, true)).toEqual({ weight: 'semibold' })
+    }
+  })
+})
+
+describe.each(['light', 'dark'] as const)('DS1 Button 모양 — %s', (mode) => {
+  const c = colors[mode]
+  it('outline 변형이 없다 — 테두리는 hero 안 보조 버튼에만', () => {
+    for (const v of ['primary', 'secondary', 'plain', 'destructive'] as const) expect(buttonLook(c, v).border).toBeUndefined()
+  })
+  it('기본: primary = accent.fill + onAccent, secondary = fillNeutral + textPrimary, plain = accent.text, destructive = danger.text', () => {
+    expect(buttonLook(c, 'primary')).toEqual({ face: c.accent.fill, ink: c.onAccent })
+    expect(buttonLook(c, 'secondary')).toEqual({ face: c.fillNeutral, ink: c.textPrimary })
+    expect(buttonLook(c, 'plain').ink).toBe(c.accent.text)
+    expect(buttonLook(c, 'destructive').ink).toBe(c.danger.text)
+  })
+  // 리뷰 반영(PR ②): outline을 secondary로 옮기자 accent.soft 카드·화면 바탕 위에서 fillNeutral 면이 1.0~1.1:1로 사라졌다
+  it('보조 면은 카드(neutral) 위에서만 fillNeutral, 화면 바탕·옅은 색 카드 위에서는 bgCard', () => {
+    expect(buttonLook(c, 'secondary').face).toBe(c.fillNeutral)
+    expect(buttonLook(c, 'secondary', { surface: 'neutral' }).face).toBe(c.fillNeutral)
+    for (const surface of ['body', 'accent', 'success', 'warning'] as const) expect(buttonLook(c, 'secondary', { surface }).face).toBe(c.bgCard)
+  })
+  it('꺼진 버튼은 textDisabled 글자, 꺼진 primary는 fillNeutral 면', () => {
+    expect(buttonLook(c, 'primary', { disabled: true })).toEqual({ face: c.fillNeutral, ink: c.textDisabled })
+    expect(buttonLook(c, 'secondary', { disabled: true }).ink).toBe(c.textDisabled)
+  })
+  it('hero 안(onHero): primary = 흰 면 + accent.fill 글자, secondary = 흰색 6% 면 + 흰 글자 + 흰 테두리', () => {
+    expect(buttonLook(c, 'primary', { surface: 'hero' })).toEqual({ face: c.onAccent, ink: c.accent.fill })
+    expect(buttonLook(c, 'secondary', { surface: 'hero' })).toEqual({ face: c.onAccentSoft, ink: c.onAccent, border: c.onAccent })
+    expect(buttonLook(c, 'plain', { surface: 'hero' }).ink).toBe(c.onAccent)
+  })
+  it('hero 안에서 꺼진 버튼은 테두리 없는 6% 면 + 흰 글자(4.5를 지킨다 — palette.test)', () => {
+    expect(buttonLook(c, 'secondary', { surface: 'hero', disabled: true })).toEqual({ face: c.onAccentSoft, ink: c.onAccent })
+    expect(buttonLook(c, 'primary', { surface: 'hero', disabled: true }).border).toBeUndefined()
+  })
+})
+
+describe('DS1 크기 고정표(3.4)', () => {
+  it('버튼 large 56 · medium 48 · small 36, IconButton 44, 칩 28, 세트 숫자 칸 64·반경 18, 증감 기호 20·16', () => {
+    expect(size.button).toEqual({ large: 56, medium: 48, small: 36 })
+    expect(size.iconButton).toBe(44)
+    expect(size.badge).toBe(28)
+    expect(size.setField).toEqual({ height: 64, radius: 18 })
+    expect(size.stepGlyph).toEqual({ field: 20, small: 16 })
+  })
+})
+
+describe('DS1 ProgressBar 값', () => {
+  it('0~1로 자르고 NaN·무한은 0', () => {
+    expect([clampRatio(-0.2), clampRatio(0.4), clampRatio(1.7), clampRatio(Number.NaN), clampRatio(Number.POSITIVE_INFINITY)]).toEqual([0, 0.4, 1, 0, 0])
+  })
+})

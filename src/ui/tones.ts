@@ -1,0 +1,75 @@
+// 부품의 색·글자 규칙(PLAN v2.9 DS1) — 순수 함수라 RN 없이 tones.test.ts가 잰다. 부품(.tsx)은 이 값을 그리기만 한다.
+import type { colors, size, type, weight } from './tokens'
+
+export type Colors = (typeof colors)['light']
+type Role = { fill: string; text: string; soft: string }
+export type PartKey = keyof Colors['part']
+export type MacroKey = keyof Colors['macro']
+/** 칩·막대 색: 상태 키, 부위({ part }), 식단({ macro }) — 3.1 역할 이름 그대로 */
+export type ColorTone = 'neutral' | 'accent' | 'success' | 'streak' | 'warning' | 'danger' | { part: PartKey } | { macro: MacroKey }
+
+/** 중립은 누르는 것의 면(fillNeutral) 위 보조 글자 */
+export function toneRole(c: Colors, tone: ColorTone): Role {
+  if (tone === 'neutral') return { fill: c.textSecondary, text: c.textSecondary, soft: c.fillNeutral }
+  if (typeof tone === 'string') return c[tone]
+  return 'part' in tone ? c.part[tone.part] : c.macro[tone.macro]
+}
+
+/** 카드 세 종류(3.2): card(neutral), soft(accent·success·warning), hero(accent.fill 면 + 흰 글자 — 화면당 하나) */
+export type SectionTone = 'neutral' | 'accent' | 'hero' | 'success' | 'warning'
+/** 부품이 놓인 면: 화면 바탕(body) 또는 카드 톤 */
+export type Surface = 'body' | SectionTone
+export const sectionFace = (c: Colors, tone: SectionTone): string =>
+  tone === 'neutral' ? c.bgCard : tone === 'hero' ? c.accent.fill : c[tone].soft
+
+export type TextTone = 'primary' | 'secondary' | 'accent' | 'success' | 'warning' | 'error'
+/** hero 면 위 글자는 톤과 상관없이 onAccent — accent.fill 위에서 4.5를 넘는 글자 색은 그것뿐이다 */
+export function textColor(c: Colors, tone: TextTone, onHero = false): string {
+  if (onHero) return c.onAccent
+  switch (tone) {
+    case 'primary': return c.textPrimary
+    case 'secondary': return c.textSecondary
+    case 'error': return c.danger.text
+    default: return c[tone].text
+  }
+}
+
+export type TextVariant = keyof typeof type
+type Look = { weight: keyof typeof weight; letterSpacing?: number; rounded?: boolean; maxScale?: number }
+// 3.3 글자 위계. 제목 다섯은 굵기가 하나로 고정이고 나머지는 strong으로 400/600. 둥근 글꼴은 큰 제목에 기본, 숫자는 rounded로 고른다
+const HEADINGS: Partial<Record<TextVariant, Look>> = {
+  display: { weight: 'heavy', letterSpacing: -0.6, rounded: true, maxScale: 1.4 },
+  largeTitle: { weight: 'heavy', letterSpacing: -0.6, rounded: true },
+  title1: { weight: 'bold', letterSpacing: -0.3, maxScale: 1.4 },
+  title2: { weight: 'bold', letterSpacing: -0.3 },
+  title3: { weight: 'bold' },
+}
+export const textLook = (variant: TextVariant, strong = false): Look =>
+  HEADINGS[variant] ?? { weight: strong ? 'semibold' : 'normal' }
+
+export type ButtonVariant = 'primary' | 'secondary' | 'plain' | 'destructive'
+export type ButtonSize = keyof typeof size.button
+/**
+ * 버튼 면·글자·테두리. hero 안에서는 흰 면(primary)과 흰색 6% 면 + 흰 테두리(그 밖)로 바뀐다 — 6%가 흰 글자 4.5를 지키는
+ * 최대치라 모양은 테두리로 낸다(PR ② 지휘자 결정, 시안은 16%). 꺼진 hero 버튼은 테두리 없이 같은 흰 글자.
+ * 보조(secondary) 면은 카드(bgCard) 위에서만 fillNeutral이고 화면 바탕·옅은 색 카드 위에서는 bgCard다 — fillNeutral은
+ * bgBody·accent.soft와 1.0~1.1:1이라 버튼 면이 사라진다(지운 outline의 흰 면 자리).
+ */
+export function buttonLook(c: Colors, variant: ButtonVariant, { surface = 'neutral', disabled = false }: { surface?: Surface; disabled?: boolean } = {}): { face: string; ink: string; border?: string } {
+  if (surface === 'hero') {
+    if (disabled) return { face: c.onAccentSoft, ink: c.onAccent }
+    if (variant === 'primary') return { face: c.onAccent, ink: c.accent.fill }
+    if (variant === 'secondary') return { face: c.onAccentSoft, ink: c.onAccent, border: c.onAccent }
+    return { face: 'transparent', ink: c.onAccent }
+  }
+  const look = {
+    primary: { face: disabled ? c.fillNeutral : c.accent.fill, ink: c.onAccent },
+    secondary: { face: surface === 'neutral' ? c.fillNeutral : c.bgCard, ink: c.textPrimary },
+    plain: { face: 'transparent', ink: c.accent.text },
+    destructive: { face: 'transparent', ink: c.danger.text },
+  }[variant]
+  return disabled ? { ...look, ink: c.textDisabled } : look
+}
+
+/** 막대 칸: 값은 0~1로 자른다(NaN·무한은 0) */
+export const clampRatio = (value: number): number => Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0))

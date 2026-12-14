@@ -10,7 +10,7 @@ import type { DietDay, DietMeal, Food, FoodLogEntry, FoodNutrients } from '../co
 import { newId } from '../platform/id'
 import { saveSetting } from '../state/store'
 import { PublicFoodPicker } from './PublicFoodPicker'
-import { Button, Collapsible, Divider, LabeledField, ListRow, NumberField, PageSheet, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
+import { Button, Collapsible, Divider, IconButton, LabeledField, ListRow, NumberField, PageSheet, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
 
 const hhmm = () => new Date().toTimeString().slice(0, 5)
 const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/
@@ -209,7 +209,7 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
     footer={batch?.length ? <>
       {!preset && batch.length === 1 && (source === 'recent' || source === 'saved')
         && <Button title="분량과 영양 수정" variant="plain" onPress={() => editPortion(batch[0])} />}
-      <Button title={preset && selected.length === 0 ? '이 식사 세트 기록' : `${batch.length}개 음식 기록`} onPress={() => {
+      <Button size="large" title={preset && selected.length === 0 ? '이 식사 세트 기록' : `${batch.length}개 음식 기록`} onPress={() => {
         Keyboard.dismiss()
         if (meal) saveBatch(mealLogEntries(batch, meal, newId))
       }} />
@@ -226,7 +226,7 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
       <Panel style={{ gap: 0, padding: 0 }}>
         {pending.map((food, index) => <ListRow key={index} title={food.name} description={food.qty}
           divider={index < pending.length - 1}
-          control={<Button title={`${food.name} 담은 목록에서 빼기`} icon="remove" iconOnly variant="plain"
+          control={<IconButton title={`${food.name} 담은 목록에서 빼기`} icon="remove"
             onPress={() => setSelected((items) => items.filter((item) => item !== food))} />} />)}
       </Panel>
     </Collapsible>}

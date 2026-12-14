@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { View, type StyleProp, type TextStyle } from 'react-native'
+import { Pressable, View, type StyleProp, type TextStyle } from 'react-native'
 import { Button } from './Button'
+import { Icon, type IconName } from './Icon'
 import { Text } from './Text'
 import { TextField } from './TextField'
-import type { IconName } from './Icon'
-import { useTheme } from './theme'
+import { MIN_TOUCH, useTheme } from './theme'
 
 // 글자 수 상한: 짧은 이름·숫자는 한 줄에 보이게, 메모는 넉넉히. 필요한 곳만 maxLength로 좁힌다
 const LIMIT = { line: 60, multiline: 500, number: 7 }
@@ -30,7 +30,7 @@ export function LabeledField({ label, value, onChange, multiline, numeric, place
   )
 }
 
-export function NumberField({ label, value, onChange, onCommit, whole = false, blank = false, style, onClear }: {
+export function NumberField({ label, value, onChange, onCommit, whole = false, blank = false, style, onClear, onStep, unit }: {
   label: string
   value: number
   onChange: (value: number) => void
@@ -40,11 +40,16 @@ export function NumberField({ label, value, onChange, onCommit, whole = false, b
   blank?: boolean
   onClear?: () => void
   style?: StyleProp<TextStyle>
+  /** 주면 세트 숫자 칸(PLAN v2.9 3.4 결정 20): 높이 64·fillNeutral 면, 숫자 title1 둥근, 칸 안 양 끝 −/+ 기호(누름 44 × 64) */
+  onStep?: (dir: 1 | -1) => void
+  /** 숫자 아래 작은 단위(kg·회) — 세트 숫자 칸에서만 */
+  unit?: string
 }) {
+  const t = useTheme()
   const [draft, setDraft] = useState<string | null>(null)
   const [start, setStart] = useState<number | null>(null)
-  return <TextField accessibilityLabel={label} value={draft ?? (blank ? '' : String(value))} placeholder={blank ? '–' : undefined} keyboardType={whole ? 'number-pad' : 'decimal-pad'} maxLength={whole ? 4 : LIMIT.number}
-    autoComplete="off" textContentType="none" selectTextOnFocus
+  const field = <TextField accessibilityLabel={label} value={draft ?? (blank ? '' : String(value))} placeholder={blank ? '–' : undefined} keyboardType={whole ? 'number-pad' : 'decimal-pad'} maxLength={whole ? 4 : LIMIT.number}
+    autoComplete="off" textContentType="none" selectTextOnFocus maxFontSizeMultiplier={onStep ? 1.4 : undefined}
     onFocus={() => setStart(value)}
     onBlur={() => { setDraft(null); if (start !== null && start !== value) onCommit?.(start, value); setStart(null) }} onChangeText={(text) => {
       const normalized = text.replace(',', '.')
@@ -53,7 +58,25 @@ export function NumberField({ label, value, onChange, onCommit, whole = false, b
       if (normalized === '') onClear?.()
       const n = Number(normalized)
       if (normalized !== '' && Number.isFinite(n)) onChange(n)
-    }} style={[{ minWidth: 55, textAlign: 'center' }, style]} />
+    }} style={[{ minWidth: 55, textAlign: 'center' }, onStep && {
+      minWidth: 0, width: '100%', minHeight: 0, paddingHorizontal: 0, paddingVertical: 0, borderWidth: 0, backgroundColor: 'transparent',
+      fontSize: t.type.title1, fontWeight: t.weight.bold, fontFamily: t.font.rounded, fontVariant: ['tabular-nums'],
+    }, style]} />
+  if (!onStep) return field
+  const side = (dir: 1 | -1) => <Pressable accessibilityRole="button" accessibilityLabel={`${label} ${dir > 0 ? '올리기' : '줄이기'}`}
+    onPress={() => { setDraft(null); onStep(dir) }} style={({ pressed }) => ({ width: MIN_TOUCH, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center',
+      backgroundColor: pressed ? t.colors.overlayPressed : 'transparent' })}>
+    <Icon name={dir > 0 ? 'add' : 'remove'} size={t.size.stepGlyph.field} color={t.colors.textPrimary} />
+  </Pressable>
+  return <View style={{ flex: 1, minWidth: 0, minHeight: t.size.setField.height, flexDirection: 'row', alignItems: 'center', overflow: 'hidden',
+    borderRadius: t.size.setField.radius, backgroundColor: t.colors.fillNeutral }}>
+    {side(-1)}
+    <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
+      {field}
+      {unit && <Text variant="caption" tone="secondary">{unit}</Text>}
+    </View>
+    {side(1)}
+  </View>
 }
 
 export function ButtonRow({ items }: { items: {
@@ -62,7 +85,6 @@ export function ButtonRow({ items }: { items: {
   disabled?: boolean
   accessibilityLabel?: string
   icon?: IconName
-  iconOnly?: boolean
   /** 고른 항목은 채움 색(primary)과 접근성 선택 상태로 보인다 — 제목에 ✓를 붙이면 누를 때 버튼 폭이 변한다 */
   selected?: boolean
 }[] }) {

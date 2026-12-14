@@ -210,7 +210,7 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
         {next.detail !== '' && <Text variant="footnote" tone="secondary" numberOfLines={1}>{next.detail}</Text>}
       </View>
     </View>}
-    {finish && <Button title="완료" onPress={onDone} />}
+    {finish && <Button size="large" title="완료" onPress={onDone} />}
     {finish && <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>기록을 고치려면 기록 탭에서 이 운동을 열어 주세요.</Text>}
   </View>
 }
