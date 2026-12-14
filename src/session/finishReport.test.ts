@@ -191,6 +191,8 @@ describe('⑪b 레벨 그림 옵션 — 설정 행·고르는 화면·그림 (DS
     expect(bar).toMatch(/const BARBELL_SCALE = 132 \/ BAR_LENGTH/)
     // 봉이 차는 레벨(25kg 8장)은 판을 얇게 줄여 끼울 길이 안에 — 봉 끝을 넘지 않는다
     expect(bar).toMatch(/const squeeze = Math\.min\(1, \(SLEEVE - SLEEVE_END\) \/ total\)/)
+    // 오름 장면은 앞뒤 중 두꺼운 쪽으로 같이 줄여 남는 판이 첫 장면에서 튀지 않는다(리뷰 Nit)
+    expect(bar).toMatch(/const total = Math\.max\(thickness\(scene\.now\), thickness\(prev\)\)/)
     expect(bar).toMatch(/rise && i >= scene\.kept \? \{ opacity: rise, transform: \[\{ scale: rise \}\] \}/)
     expect(bar).toMatch(/plate\(slot, right, `o\$\{i\}`, \{ opacity: fade \}\)/)
     expect(bar).not.toMatch(/translateX|kg['`]|>\s*kg|킬로/)

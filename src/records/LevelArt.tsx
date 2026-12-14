@@ -162,7 +162,8 @@ function KettlebellArt({ level, rise, bare }: Art) {
         <Bell number={bare ? undefined : level} old={oldNumber === null || bare ? undefined : oldNumber} fade={rise} />
       </Animated.View>
       {side > 0 && <View style={{ alignItems: 'center', gap: BELL_SIDE_GAP }}>
-        <Animated.View style={{ opacity: arriving ?? 1 }}>
+        {/* 첫 다 키운 케틀벨은 ×1과 같이 나타나고, 그 뒤로는 글자가 남은 채 숫자만 바뀐다 */}
+        <Animated.View style={{ opacity: arriving && done === 1 ? arriving : 1 }}>
           <Text variant="caption" allowFontScaling={false} numeric strong>×{done}</Text>
         </Animated.View>
         {Array.from({ length: side }, (_, i) => <Animated.View key={i} style={i === 0 && arriving ? {
@@ -192,10 +193,15 @@ const PLATE_TALL = [70, 70, 70, 70, 42, 32, 24]
 const BARBELL_SCALE = 132 / BAR_LENGTH
 const WHITE_PLATE = BARBELL_KG.indexOf(5)
 
-/** 한쪽 원판의 자리(멈춤쇠에서 바깥으로). 봉이 차는 레벨(25kg 8장)은 끼울 길이에 맞춰 판을 얇게 줄인다 */
-function plateSlots(plates: readonly number[]) {
-  const kinds = plates.map((kg) => BARBELL_KG.indexOf(kg as typeof BARBELL_KG[number]))
-  const total = kinds.reduce((sum, k) => sum + PLATE_THICK[k] + PLATE_GAP, 0)
+const kindOf = (kg: number) => BARBELL_KG.indexOf(kg as typeof BARBELL_KG[number])
+const thickness = (plates: readonly number[]) => plates.reduce((sum, kg) => sum + PLATE_THICK[kindOf(kg)] + PLATE_GAP, 0)
+
+/**
+ * 한쪽 원판의 자리(멈춤쇠에서 바깥으로). 봉이 차는 레벨(25kg 8장)은 끼울 길이에 맞춰 판을 얇게 줄인다.
+ * total은 줄이는 기준 두께 — 오름 장면은 앞뒤 중 두꺼운 쪽 하나로 맞춰 남는 판이 움직이지 않는다
+ */
+function plateSlots(plates: readonly number[], total = thickness(plates)) {
+  const kinds = plates.map(kindOf)
   const squeeze = Math.min(1, (SLEEVE - SLEEVE_END) / total)
   let at = 0
   return kinds.map((k) => {
@@ -212,9 +218,11 @@ function plateSlots(plates: readonly number[]) {
 function BarbellArt({ level, rise }: Art) {
   const c = useTheme().colors
   const scene = barbellScene(level, rise !== undefined)
-  const now = plateSlots(scene.now)
+  const prev = [...scene.now.slice(0, scene.kept), ...scene.leaving]
+  const total = Math.max(thickness(scene.now), thickness(prev))
+  const now = plateSlots(scene.now, total)
   // 사라지는 판은 앞 장면 자리 그대로 — 그대로 둔 안쪽 판들 바깥에 이어 붙인다
-  const before = plateSlots([...scene.now.slice(0, scene.kept), ...scene.leaving]).slice(scene.kept)
+  const before = plateSlots(prev, total).slice(scene.kept)
   const fade = rise?.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })
   const collarLeft = SLEEVE
   const collarRight = BAR_LENGTH - SLEEVE - COLLAR

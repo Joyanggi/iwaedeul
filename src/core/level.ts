@@ -96,7 +96,7 @@ export function levelRise(art: LevelArtKind, level: number) {
 const KETTLEBELL_SIDE_MAX = 3
 /**
  * 케틀벨 그림 장면(그림은 records/LevelArt). side = 옆 줄에 그릴 수, rising이면 레벨이 막 오른 장면:
- * fromSize = 앞 장면 크기(커질 때만 다르다), oldNumber = 사라지는 앞 숫자(다 키움·숫자만 바뀜), arriving = 옆 줄 맨 위 케틀벨이 옮겨 온다
+ * fromSize = 앞 장면 크기(커질 때만 다르다), oldNumber = 사라지는 앞 숫자(앞 장면은 앞 레벨 숫자), arriving = 옆 줄 맨 위 케틀벨이 옮겨 온다
  */
 export function kettlebellScene(level: number, rising = false) {
   const { size, done } = kettlebellStage(level)
@@ -106,7 +106,7 @@ export function kettlebellScene(level: number, rising = false) {
     done,
     side: Math.min(done, KETTLEBELL_SIDE_MAX),
     fromSize: kind === 'grow' ? kettlebellStage(level - 1).size : size,
-    oldNumber: kind === 'done' || kind === 'number' ? level - 1 : null,
+    oldNumber: kind === null ? null : level - 1,
     arriving: kind === 'done' && done <= KETTLEBELL_SIDE_MAX,
   }
 }
