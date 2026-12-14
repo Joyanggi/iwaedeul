@@ -7,7 +7,7 @@ import { useTheme } from '../../ui'
 const { Trigger } = NativeTabs
 
 export default function TabsLayout() {
-  const { colors, font } = useTheme()
+  const { colors, font, size } = useTheme()
   const { tables } = useRecords()
   const open = tables ? pickOpenSession(tables.sessions) : undefined
   return (
@@ -15,7 +15,7 @@ export default function TabsLayout() {
       tintColor={colors.textAccent}
       iconColor={{ default: colors.textSecondary, selected: colors.textAccent }}
       // 고른 탭도 같은 굵기(B) — 굵기가 바뀌면 글 폭이 흔들린다(PLAN v2.9 23.3 RF2)
-      labelStyle={{ default: { color: colors.textSecondary, fontFamily: font.face['600'] }, selected: { color: colors.textAccent, fontFamily: font.face['600'] } }}
+      labelStyle={{ default: { color: colors.textSecondary, fontFamily: font.face['600'], fontSize: size.tabLabel }, selected: { color: colors.textAccent, fontFamily: font.face['600'], fontSize: size.tabLabel } }}
       backgroundColor={colors.bgCard}
     >
       {open && <NativeTabs.BottomAccessory><WorkoutAccessory session={open} /></NativeTabs.BottomAccessory>}

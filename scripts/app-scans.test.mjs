@@ -924,9 +924,9 @@ describe('app-scans: 둥근 글꼴 (#152 RF)', () => {
     expect(fields).toContain("fontFamily: t.font.face['700']")
     expect(fields).not.toMatch(/fontWeight/)
   })
-  it('탭 바 라벨은 고른 탭·안 고른 탭 모두 B(600), 색은 그대로', () => {
+  it('탭 바 라벨은 고른 탭·안 고른 탭 모두 B(600)·iOS 기본 10pt(크기를 안 주면 RN이 14로 그린다), 색은 그대로', () => {
     const tabs = stripComments(readFileSync(new URL('src/app/(tabs)/_layout.tsx', ROOT), 'utf8'))
-    expect(tabs).toContain("labelStyle={{ default: { color: colors.textSecondary, fontFamily: font.face['600'] }, selected: { color: colors.textAccent, fontFamily: font.face['600'] } }}")
+    expect(tabs).toContain("labelStyle={{ default: { color: colors.textSecondary, fontFamily: font.face['600'], fontSize: size.tabLabel }, selected: { color: colors.textAccent, fontFamily: font.face['600'], fontSize: size.tabLabel } }}")
   })
   it('Segmented는 fontStyle R·activeFontStyle B만 넘긴다(색·크기는 라이브러리 기본)', () => {
     const seg = stripComments(readFileSync(new URL('src/ui/Segmented.tsx', ROOT), 'utf8'))

@@ -193,6 +193,8 @@ export const size = {
   setField: { height: 64, radius: 18 },
   stepGlyph: { field: 20, small: 16 },
   badge: 28,
+  /** 탭 바 라벨 = iOS 기본 크기(UITabBarItem 10pt). 글꼴을 주면 크기도 같이 줘야 한다 — 안 주면 RN이 14로 그린다(RCTFont 기본, #152) */
+  tabLabel: 10,
   /** 오늘 제목 옆 "n주 연속" 칩: 높이 34, 불꽃 20(시안, #145) */
   streakBadge: { height: 34, flame: 20 },
   /** 말풍선 마스코트(시안 notices B 64, #145) */
