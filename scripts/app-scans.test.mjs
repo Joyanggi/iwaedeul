@@ -376,6 +376,9 @@ describe('app-scans: 운동 중 ① (v2.9 DS4 ⑤a)', () => {
     expect(src).toMatch(/\.\.\.\(workSetCount > 0 \? \[\{ type: 'button' as const, label: '휴식 직접 시작'/)
     expect(src).toContain('<Button title="마치기" size="small" onPress={() => setFinishing(true)} />')
     expect(src).toContain('headerTitle: editing ? undefined : () => <WorkoutTitle title={title} startedAt={workout.startedAt} />')
+    // 마친 뒤·운동이 없을 때는 남은 제목(옵션은 합쳐진다)을 비운다 — 리뷰 지적
+    expect(src).toContain("title: '운동 완료', headerTitle: undefined,")
+    expect(src).toContain("title: '운동', headerTitle: undefined }")
   })
   it('종목 추가는 목록 시트 맨 아래 하나뿐이고, 추가 흐름은 같은 시트 안에서 열린다(시트를 겹쳐 띄우지 않는다)', () => {
     expect(src.match(/title="종목 추가"/g)).toHaveLength(1)

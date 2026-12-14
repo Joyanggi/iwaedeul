@@ -135,7 +135,7 @@ export default function WorkoutScreen() {
   const shown = finishedId ? tables?.sessions.find((s) => s.id === finishedId) : session
   const shownRoutine = routine ?? (shown && tables?.routines.find((r) => r.id === shown.routineId))
   if (!tables) return <Screen><ActivityIndicator /></Screen>
-  if (!shown) return <Screen><Stack.Screen options={{ headerShown: true, title: '운동' }} /><Text>열려 있는 운동이 없습니다.</Text></Screen>
+  if (!shown) return <Screen><Stack.Screen options={{ headerShown: true, title: '운동', headerTitle: undefined }} /><Text>열려 있는 운동이 없습니다.</Text></Screen>
 
   const workout = shown
   const editing = Boolean(workout.endedAt)
@@ -148,8 +148,8 @@ export default function WorkoutScreen() {
     const home = homeModel({ tables, today: todayLocal(), now: new Date(), applyReturn: false, dismissed: {} })
     const next = home.empty ? undefined : { name: home.card.dayName, detail: home.card.programDone ? '오늘 탭에서 다시 시작할 수 있어요' : home.card.subtitle || home.card.exerciseLine }
     return <Screen>
-    {/* 운동 화면에서 넘어오면 머리 오른쪽 버튼(휴식·마치기)이 남아 있어 비운다 */}
-    <Stack.Screen options={{ headerShown: true, title: '운동 완료', headerStyle: { backgroundColor: t.colors.bgBody }, headerTintColor: t.colors.textPrimary, headerShadowVisible: false,
+    {/* 운동 화면에서 넘어오면 머리 제목(Day 이름 + 운동한 시간)과 오른쪽 버튼(보기·휴식·마치기)이 남아 있어 비운다 */}
+    <Stack.Screen options={{ headerShown: true, title: '운동 완료', headerTitle: undefined, headerStyle: { backgroundColor: t.colors.bgBody }, headerTintColor: t.colors.textPrimary, headerShadowVisible: false,
       headerRight: () => null, unstable_headerRightItems: () => [] }} />
     <FinishReport session={workout} sessions={tables.sessions} catalog={catalog} title={title} healthSaved={healthSaved} next={next} weekGoal={home.empty ? 0 : home.week.target} onDone={() => router.back()} />
   </Screen>
