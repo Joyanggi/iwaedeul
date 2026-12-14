@@ -7,6 +7,8 @@ import { useTheme } from './theme'
 
 type Props = {
   title: string
+  /** 제목 위 작은 글(다음 운동 카드의 "다음 운동" — 시안은 위 작은 글, 아래 이름) */
+  overline?: string
   description?: string
   value?: string
   valueTone?: TextTone
@@ -21,9 +23,9 @@ type Props = {
   radio?: boolean
 }
 
-export function ListRow({ title, description, value, valueTone = 'secondary', divider = true, onPress, control, icon, leading, checked, selected, radio }: Props) {
+export function ListRow({ title, overline, description, value, valueTone = 'secondary', divider = true, onPress, control, icon, leading, checked, selected, radio }: Props) {
   const t = useTheme()
-  const label = [title, description, value].filter(Boolean).join(', ')
+  const label = [overline, title, description, value].filter(Boolean).join(', ')
   const marked = radio ? selected ?? false : checked
   const role = radio || checked === undefined ? 'button' : 'checkbox'
   const row = (
@@ -37,7 +39,8 @@ export function ListRow({ title, description, value, valueTone = 'secondary', di
     }}>
       {leading ?? (icon && <Icon name={icon} color={selected ? t.colors.accent.text : undefined} />)}
       <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
-        <Text tone={selected ? 'accent' : 'primary'} strong={selected}>{title}</Text>
+        {overline && <Text variant="caption" tone="secondary">{overline}</Text>}
+        <Text tone={selected ? 'accent' : 'primary'} strong={selected || overline !== undefined}>{title}</Text>
         {description && <Text variant="footnote" tone="secondary">{description}</Text>}
       </View>
       {value !== undefined && <Text numeric tone={valueTone} style={{ flexShrink: 1, maxWidth: '46%', textAlign: 'right' }}>{value}</Text>}

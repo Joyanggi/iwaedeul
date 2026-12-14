@@ -58,6 +58,7 @@ const symbols = {
   comeback: { ios: 'arrow.counterclockwise', android: 'replay' },
   heart: { ios: 'heart.fill', android: 'favorite' },
   leaf: { ios: 'leaf.fill', android: 'eco' },
+  warning: { ios: 'exclamationmark.triangle.fill', android: 'warning' },
 } satisfies Record<string, SymbolViewProps['name']>
 
 export type IconName = keyof typeof symbols
