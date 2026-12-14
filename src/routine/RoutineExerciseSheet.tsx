@@ -10,6 +10,7 @@ import { routineSubstitutes } from '../core/substitute'
 import { rirInputProblem } from '../core/weekly'
 import { exerciseMuscles, parseRecordKey, type Exercise, type RoutineDay, type RoutineExercise, type RoutineTemplate, type Session } from '../core/types'
 import { newId } from '../platform/id'
+import { HelpButton } from '../help/HelpButton'
 import { EXERCISE_STYLE } from '../session/exerciseStyle'
 import { currentRecords, removeCustomExercise, saveCustomExercise } from '../state/store'
 import { Button, Collapsible, Divider, Icon, IconButton, LabeledField, ListRow, NumberField, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
@@ -163,7 +164,10 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
               {!line.cardio && <>
                 <Segmented label="운동 방식" values={groups.map((group) => EXERCISE_STYLE[group].label)} selectedIndex={groups.indexOf(line.group)}
                   onChange={(index) => { if (groups[index]) patch({ group: groups[index] }) }} />
-                <Text variant="footnote" tone="secondary">{EXERCISE_STYLE[line.group].hint}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+                  <Text variant="footnote" tone="secondary" style={{ flex: 1, minWidth: 0 }}>{EXERCISE_STYLE[line.group].hint}</Text>
+                  <HelpButton topic="style" />
+                </View>
               </>}
               <LabeledField label="운동 메모" value={line.note} onChange={(note) => patch({ note })} multiline />
             </Panel></Collapsible>

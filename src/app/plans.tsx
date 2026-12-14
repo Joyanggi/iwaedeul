@@ -9,6 +9,7 @@ import { pickOpenSession } from '../core/readModel'
 import { newId } from '../platform/id'
 import { blankRoutine, DEFAULT_ROUTINE_RULES, finalizeRoutine, takenDayIds, uniqueId, uniqueRoutineName, usedKeys, USER_ROUTINE_PREFIX } from '../core/routineEdit'
 import { validateRoutine } from '../core/validateRoutine'
+import { PlanFaq } from '../onboarding/PlanFaq'
 import { currentRecords, saveRoutine, useRecords } from '../state/store'
 import { Button, Icon, ListRow, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
 
@@ -18,6 +19,15 @@ const dayChoices = [2, 3, 4, 5, 6]
 const minuteChoices = [30, 45, 60, 90]
 const placeLabel = Object.fromEntries(PLAN_PLACES.map((p) => [p.id, p.title]))
 const levelShort = { new: '처음', some: '해 봤어요', experienced: '1년 이상' } as const
+
+/**
+ * 플랜 카드 칩 "약 45분"(PLAN v2.9 7절) — 시작하면 나오는 플랜(`buildPlan`)의 가장 긴 하루와 같은 값이라 결과 화면의 시간 칸과 어긋나지 않는다.
+ * 7절의 "주 3번"과 "처음이라면 좋아요"는 뺐다: 빈도는 템플릿의 성질이 아니라 사용자의 답(`answers.daysPerWeek`)이라 모든 카드에 같은 값이 붙고,
+ * 난이도는 `PlanTemplate`에 자료가 없다(`buildPlan().level`도 답 그대로다).
+ */
+function planChips(id: PlanTemplateId, answers: PlanAnswers, names: (id: string) => string): string[] {
+  return [`약 ${buildPlan(answers, names, id).minutes}분`]
+}
 
 function repText(repMin: number, repMax: number) {
   return repMin === repMax ? `${repMin}회` : `${repMin}~${repMax}회`
@@ -62,7 +72,7 @@ export default function PlansScreen() {
     {header}
     <Text tone="secondary">설문 없이 바로 고를 수 있어요. 목표와 경험은 다음 화면에서 바꿔요.</Text>
     <Section title="기본 플랜"><Panel style={{ padding: 0, gap: 0 }}>
-      {PLAN_TEMPLATES.map((template, index) => <ListRow key={template.id} title={template.name}
+      {PLAN_TEMPLATES.map((template, index) => <ListRow key={template.id} title={template.name} chips={planChips(template.id, answers, names)}
         description={`${placeLabel[template.place]} · ${template.days.map((d) => d.name).join(' / ')}\n${template.why}`}
         divider={index < PLAN_TEMPLATES.length - 1} onPress={() => {
           setForced(template.id)
@@ -70,6 +80,7 @@ export default function PlansScreen() {
           setView('result')
         }} />)}
     </Panel></Section>
+    <PlanFaq />
     <Button title="질문에 답하고 찾기" variant="secondary" onPress={() => { setForced(undefined); setStep(0); setView('ask') }} />
   </Screen>
 
@@ -111,6 +122,7 @@ export default function PlansScreen() {
             divider={index < day.lines.length - 1} />)}
         </Panel>
       </Section>)}
+      <PlanFaq />
       <Text variant="footnote" tone="secondary">첫 무게는 비워 두고 시작해요. 목표 횟수를 다 채우면 오늘 탭이 다음 무게를 제안해요. 날마다 할 운동일은 오늘 탭이 골라 줘요.</Text>
       {blocked && <Text tone="warning" variant="footnote">진행 중인 운동을 마치거나 버리면 플랜을 시작할 수 있어요.</Text>}
       <Button title="이 플랜으로 시작" icon="play" disabled={blocked} onPress={() => start(plan)} />

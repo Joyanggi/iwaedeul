@@ -6,6 +6,7 @@ import { formatWeight, stepDown, stepUp, type WeightScale } from '../core/weight
 import { Button, Icon, KeyboardBar, ProgressRing, SwipeToDelete, Text, useTheme } from '../ui'
 import { NumberField } from '../ui/Fields'
 import { MIN_TOUCH } from '../ui/theme'
+import { HelpButton } from '../help/HelpButton'
 import { useRestCountdown, type RestState } from './rest'
 
 function RestLeft({ rest }: { rest: RestState }) {
@@ -137,9 +138,11 @@ export function SetInputs({ set, label, ordinal, mode, scale, patch, follow, tog
         {field('reps')}
       </View>
       {showRir && <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
-        <Text variant="subhead" tone="secondary" style={{ flex: 1, minWidth: 0 }}>
+        <Text variant="subhead" tone="secondary" style={{ flexShrink: 1 }}>
           힘이 <Text variant="subhead" strong numeric>{set.rir === undefined ? '– ' : set.rir}회</Text> 더 남았어요
         </Text>
+        <HelpButton topic="rir" inline />
+        <View style={{ flex: 1 }} />
         {rirStep(-1)}
         {rirStep(1)}
       </View>}

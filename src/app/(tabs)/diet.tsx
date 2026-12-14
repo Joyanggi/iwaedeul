@@ -50,6 +50,8 @@ export default function DietScreen() {
   const date = typeof requested === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(requested) && toDateStr(parseDateStr(requested)) === requested ? requested : todayLocal()
   const { tables } = useRecords()
   const [editingGoals, setEditingGoals] = useState(false)
+  // 빈 상태 버튼 → 첫 끼니 음식 추가 시트(FoodLog가 열고 비운다)
+  const [addMeal, setAddMeal] = useState<DietMeal | null>(null)
   // 저장 동작 직후에만 정한다(화면 상태로 다시 계산하지 않는다 — 다시 열면 안 나온다, DS11)
   const [newMedal, setNewMedal] = useState<number | null>(null)
   if (!tables) return <Screen title="식단"><Text>식단을 여는 중입니다.</Text></Screen>
@@ -102,9 +104,9 @@ export default function DietScreen() {
         {isToday && <Button size="small" variant="plain" icon="edit" title={goals.kcal || goals.proteinG ? '목표' : '목표 정하기'}
           accessibilityLabel={goals.kcal || goals.proteinG ? '하루 목표 바꾸기' : '하루 목표 정하기'} onPress={() => setEditingGoals(true)} />}
       </View>}
-      {nothingLogged && <EmptyState title="아직 기록한 음식이 없어요" description={['끼니의 ‘음식 추가’로 한 끼부터 적어 보세요.',
-        (goals.kcal || goals.proteinG) && `오늘 목표 ${[goals.kcal && `${goals.kcal.toLocaleString()} kcal`, goals.proteinG && `단백질 ${goals.proteinG} g`].filter(Boolean).join(' · ')}`,
-      ].filter(Boolean).join('\n')} />}
+      {nothingLogged && <EmptyState title={meals[0] ? `${meals[0].name}부터 하나 적어 볼까요?` : '아직 기록한 음식이 없어요'}
+        description={(goals.kcal || goals.proteinG) ? `오늘 목표 ${[goals.kcal && `${goals.kcal.toLocaleString()} kcal`, goals.proteinG && `단백질 ${goals.proteinG} g`].filter(Boolean).join(' · ')}` : undefined}
+        action={meals[0] ? <Button title={`${meals[0].name} 음식 추가`} icon="add" variant="secondary" onPress={() => setAddMeal(meals[0])} /> : undefined} />}
       {!nothingLogged && <>
       <View style={{ gap: t.space[1] }}>
         <Text variant="largeTitle" strong numeric tone={hasCalories ? 'accent' : 'secondary'}
@@ -136,7 +138,7 @@ export default function DietScreen() {
     </Panel></Section>
     {isToday && editingGoals && <DietGoalsSheet goals={goals} close={() => setEditingGoals(false)}
       maintenance={maintenanceKcal(diet.days.map((d) => ({ date: d.date, kcal: summarizeDietDay(diet.plans.find((p) => p.id === d.planId) ?? PERSONAL_DIET_PLAN, d).kcal })), readBodyLog(tables.settings), date)} />}
-    <FoodLog key={date} day={day} meals={meals} history={diet.days} foods={diet.userFoods} presets={presets} mutate={mutate} />
+    <FoodLog key={date} openMeal={addMeal} opened={() => setAddMeal(null)} day={day} meals={meals} history={diet.days} foods={diet.userFoods} presets={presets} mutate={mutate} />
     {priorSlots.length > 0 && <Section><Collapsible title="이전 식단 기록"><Panel>
       {priorSlots.map((slot) => {
         const record = day.slots[slot.id]

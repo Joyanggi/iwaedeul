@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
+import { Badge } from './Badge'
 import { Chevron } from './Chevron'
 import { Icon, type IconName } from './Icon'
 import { Text, type TextTone } from './Text'
@@ -10,6 +11,8 @@ type Props = {
   /** 제목 위 작은 글(다음 운동 카드의 "다음 운동" — 시안은 위 작은 글, 아래 이름) */
   overline?: string
   description?: string
+  /** 설명 아래 칩 줄(플랜 목록 "주 3번 · 약 45분") — 글자만, 읽기 이름에 같이 들어간다 */
+  chips?: string[]
   value?: string
   valueTone?: TextTone
   divider?: boolean
@@ -23,9 +26,9 @@ type Props = {
   radio?: boolean
 }
 
-export function ListRow({ title, overline, description, value, valueTone = 'secondary', divider = true, onPress, control, icon, leading, checked, selected, radio }: Props) {
+export function ListRow({ title, overline, description, chips, value, valueTone = 'secondary', divider = true, onPress, control, icon, leading, checked, selected, radio }: Props) {
   const t = useTheme()
-  const label = [overline, title, description, value].filter(Boolean).join(', ')
+  const label = [overline, title, description, chips?.join(' · '), value].filter(Boolean).join(', ')
   const marked = radio ? selected ?? false : checked
   const role = radio || checked === undefined ? 'button' : 'checkbox'
   const row = (
@@ -42,6 +45,9 @@ export function ListRow({ title, overline, description, value, valueTone = 'seco
         {overline && <Text variant="caption" tone="secondary">{overline}</Text>}
         <Text tone={selected ? 'accent' : 'primary'} strong={selected || overline !== undefined}>{title}</Text>
         {description && <Text variant="footnote" tone="secondary">{description}</Text>}
+        {chips && chips.length > 0 && <View accessible={false} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1.5], marginTop: t.space[0.5] }}>
+          {chips.map((chip) => <Badge key={chip} label={chip} />)}
+        </View>}
       </View>
       {value !== undefined && <Text numeric tone={valueTone} style={{ flexShrink: 1, maxWidth: '46%', textAlign: 'right' }}>{value}</Text>}
       {control}

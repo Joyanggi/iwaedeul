@@ -37,6 +37,9 @@ import { restRingValue } from '../session/restClock'
 import { restNotice } from '../session/nextSet'
 import { EXERCISE_STYLE, hasMixedStyles } from '../session/exerciseStyle'
 import { SetInputs } from '../session/SetInputs'
+import { FirstWorkoutTips } from '../session/FirstWorkoutTips'
+import { doneButtonLabel } from '../session/firstTips'
+import { HelpButton } from '../help/HelpButton'
 import { WorkoutSummary } from '../session/WorkoutSummary'
 import { ExerciseSheet } from '../session/ExerciseSheet'
 import { VerdictLine } from '../session/VerdictLine'
@@ -628,6 +631,7 @@ export default function WorkoutScreen() {
         <Text variant="footnote" tone="secondary" numeric>{position}</Text>
       </View>
     </Pressable>}
+    {!editing && <FirstWorkoutTips session={workout} sessions={tables.sessions} doneLabel={workout.entries.slice(focus ? visibleIndex : openIndex).map((entry) => entry.skipped ? null : doneButtonLabel(entry.sets)).find(Boolean) ?? null} />}
     {!editing && restOpen && <RestTimeSheet title="휴식 직접 시작" action="휴식 시작" initial={90} close={() => setRestOpen(false)}
       onPick={(seconds) => startRest(workout.id, `${workout.id}:manual`, seconds, restEntry ? exerciseName(restEntry.recordKey) : '운동 휴식', restProgress(restEntry), restNotice(workout, catalog))} />}
     {!editing && finishing && <PageSheet title="운동 마치기" close={() => setFinishing(false)}
@@ -659,7 +663,10 @@ export default function WorkoutScreen() {
     {/* 종목 목록 시트(진행 막대를 누르면): 끝난 종목 ✓, 하는 중 부위 색 고리, 아직 빈 고리. 맨 아래 종목 추가는 같은 시트에서 내용만 바꾼다(시트를 겹쳐 띄우지 않게) */}
     {!editing && jumpOpen && <PageSheet title={addKind === null ? `종목 ${workout.entries.length}가지` : '종목 추가'} close={() => { setJumpOpen(false); setAddKind(null) }}>
       {addKind === null ? <>
-        {statusLine !== '' && <Text variant="footnote" tone="secondary" numeric>{statusLine}</Text>}
+        {statusLine !== '' && <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+          <Text variant="footnote" tone="secondary" numeric style={{ flex: 1, minWidth: 0 }}>{statusLine}</Text>
+          {workout.mode !== 'normal' && <HelpButton topic={workout.mode === 'return' ? 'return' : 'lighter'} />}
+        </View>}
         {workout.entries.length > 0 && <Section>
           {workout.entries.map((entry, index) => {
             const row = progress.rows[index]

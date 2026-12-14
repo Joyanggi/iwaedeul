@@ -34,22 +34,27 @@ type ChangeDay = (change: (day: DietDay) => DietDay) => boolean
 type SheetKind = { kind: 'entry'; meal?: DietMeal; entry?: FoodLogEntry } | { kind: 'meals' } | { kind: 'foods' }
   | { kind: 'preset'; meal: DietMeal }
 
-export function FoodLog({ day, meals, history, foods, presets, mutate }: {
+export function FoodLog({ day, meals, history, foods, presets, mutate, openMeal, opened }: {
   day: DietDay
   meals: DietMeal[]
   history: DietDay[]
   foods: Food[]
   presets: MealPreset[]
   mutate: ChangeDay
+  /** 빈 상태 버튼이 첫 끼니의 음식 추가 시트를 열어 달라고 할 때(DS9) — 시트를 닫으면 opened로 알려 비운다 */
+  openMeal?: DietMeal | null
+  opened?: () => void
 }) {
   const t = useTheme()
   const { width, fontScale } = useWindowDimensions()
   const stackMealAction = width < 355 || fontScale > 1.25
-  const [sheet, setSheet] = useState<SheetKind | null>(null)
+  const [own, setSheet] = useState<SheetKind | null>(null)
+  // 빈 상태 버튼의 요청은 상태로 옮기지 않고 시트를 바로 그린다 — 닫을 때 요청을 비운다
+  const sheet: SheetKind | null = own ?? (openMeal ? { kind: 'entry', meal: openMeal } : null)
   const log = sortedLog(day.log)
   const mealIds = new Set(meals.map(({ id }) => id))
   const unassigned = log.filter((item) => !item.mealId || !mealIds.has(item.mealId))
-  const close = () => setSheet(null)
+  const close = () => { setSheet(null); opened?.() }
 
   function saveEntry(value: FoodLogEntry, existing: boolean) {
     if (!existing) { saveBatch([value]); return }
