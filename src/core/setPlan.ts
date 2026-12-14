@@ -90,8 +90,9 @@ export function returnWeightText(rule: ReturnWeightRule, weightPct: number): str
   return `무게 ${signedPct(weightPct)} (기구 무게로 내림)`
 }
 
+/** 복귀 목표 RIR의 화면 말(PLAN v2.9 DS2 — 목표 RIR 배지 `targetRirText`와 같은 "힘 n회 남기기") */
 export function returnRirText(targetRIR: number): string {
-  return `반복 ${targetRIR}회 남기기`
+  return `힘 ${targetRIR}회 남기기`
 }
 
 /** 홈 복귀 배너의 조정 요약 (KK1 8번) */

@@ -236,7 +236,7 @@ describe('VV8 배너 글 — 다섯 종류의 제목·설명', () => {
     expect(b).toEqual({
       id: 'return',
       tone: 'accent',
-      title: '38일 공백 — 세트 −40% · 무게 한 단계 내림 · 반복 3회 남기기로 복귀할까요?',
+      title: '38일 공백 — 세트 −40% · 무게 한 단계 내림 · 힘 3회 남기기로 복귀할까요?',
       message: '복귀 조정은 이번 세션에만 적용',
       actions: ['returnChoice'],
     })
