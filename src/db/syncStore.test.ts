@@ -67,6 +67,7 @@ describe('TT1 행과 계정 판정', () => {
     expect(isSyncedRow('settings', { key: 'gistToken' })).toBe(false)
     expect(isSyncedRow('settings', { key: 'nativeRestTimer' })).toBe(false)
     expect(isSyncedRow('settings', { key: 'themePreference' })).toBe(false)
+    expect(isSyncedRow('settings', { key: 'celebrations' })).toBe(false)
     expect(isSyncedRow('settings', { key: 'currentPhase' })).toBe(true)
     expect(isSyncedRow('sessions', { id: 'open' })).toBe(false)
     expect(isSyncedRow('sessions', { id: 'done', endedAt: '2026-12-01T08:00:00Z' })).toBe(true)

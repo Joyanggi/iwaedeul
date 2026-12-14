@@ -101,6 +101,10 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
   it('success.text vs streak.soft(카드 위) ≥ 4.5 — 새 기록 칩의 "+2.5"', () => {
     expect(ratio(solid(c.success.text), card(c.streak.soft))).toBeGreaterThanOrEqual(4.5)
   })
+  // v2.9 DS5 완료 화면 연속 주 숫자 배지: 주황 동그라미 위 큰 굵은 숫자(title3 strong)는 바탕색 — 흰 글자는 다크 streak.fill 위 2.6이다
+  it('bgBody vs streak.fill ≥ 3 (완료 화면 연속 주 숫자 배지)', () => {
+    expect(ratio(solid(c.bgBody), solid(c.streak.fill))).toBeGreaterThanOrEqual(3)
+  })
   it('onAccent vs accent.fill ≥ 4.5 (강조 버튼과 선택 날짜의 글자)', () => {
     expect(ratio(solid(c.onAccent), solid(c.accent.fill))).toBeGreaterThanOrEqual(4.5)
   })
@@ -111,6 +115,17 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
   it('hero 흰 버튼: accent.fill 글자 vs onAccent 면 ≥ 4.5', () => {
     expect(ratio(solid(c.accent.fill), solid(c.onAccent))).toBeGreaterThanOrEqual(4.5)
   })
+  // ⑤b 휴식 막대: 어두운 면(inverse) 위 흰 글자·hero 보조 버튼 글자, 초과 시계(warning.fill 원 + inverse 시계)
+  it('휴식 막대: onAccent vs inverse·onAccentSoft(inverse 위) ≥ 4.5', () => {
+    expect(ratio(solid(c.onAccent), solid(c.inverse))).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(solid(c.onAccent), over(c.onAccentSoft, c.inverse))).toBeGreaterThanOrEqual(4.5)
+  })
+  it('휴식 막대: 초과 시계 원(warning.fill) vs inverse ≥ 3 (그래픽 — 원 위 시계도 같은 두 색)', () => {
+    expect(ratio(solid(c.warning.fill), solid(c.inverse))).toBeGreaterThanOrEqual(3)
+  })
+  it('휴식 막대 면(inverse)이 화면 바탕(bgBody)에서 떨어진다(≥ 1.25)', () => {
+    expect(ratio(solid(c.inverse), solid(c.bgBody))).toBeGreaterThanOrEqual(1.25)
+  })
   it('비활성 버튼 글자(textDisabled) vs fillNeutral·bgCard ≥ 4.5', () => {
     expect(ratio(solid(c.textDisabled), card(c.fillNeutral))).toBeGreaterThanOrEqual(4.5)
     expect(ratio(solid(c.textDisabled), solid(c.bgCard))).toBeGreaterThanOrEqual(4.5)
@@ -118,6 +133,11 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
   it('입력칸 테두리(borderEmphasized) vs bgSurface·fillNeutral ≥ 3', () => {
     expect(ratio(solid(c.borderEmphasized), card(c.bgSurface))).toBeGreaterThanOrEqual(3)
     expect(ratio(solid(c.borderEmphasized), card(c.fillNeutral))).toBeGreaterThanOrEqual(3)
+  })
+  // ⑤a 실기기: 목록 시트의 보고 있는 줄(accent.soft) 위에서 bgSurface 빈 고리가 1:1로 사라졌다
+  it('빈 고리(borderEmphasized) vs bgCard·accent.soft(카드 위) ≥ 3 — ProgressRing 0', () => {
+    expect(ratio(solid(c.borderEmphasized), solid(c.bgCard))).toBeGreaterThanOrEqual(3)
+    expect(ratio(solid(c.borderEmphasized), card(c.accent.soft))).toBeGreaterThanOrEqual(3)
   })
   it('모든 역할의 fill vs bgCard ≥ 3 (그래픽, WCAG 1.4.11)', () => {
     expect(all.filter(([, r]) => ratio(solid(r.fill), solid(c.bgCard)) < 3).map(([n]) => n)).toEqual([])
