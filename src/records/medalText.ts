@@ -1,7 +1,7 @@
 // 메달 글자·목록 규칙(PLAN v2.8 GR4) — 그림(Medal.tsx)과 떼어 RN 없이 테스트한다
 import { achievementLabel, achievementTiers, medalMetal, medalName, newlyEarned, tierText, type Achievement, type AchievementKind, type MedalMetal } from '../core/achievements'
 import { isMilestone, volumeAnalogy, workoutOrdinal } from '../core/consistency'
-import { calendarDayLabel } from '../core/dates'
+import { calendarDayLabel, monthDayLabel } from '../core/dates'
 import type { Exercise, MuscleKey, Session } from '../core/types'
 import { isInverseKey } from '../core/weightScale'
 
@@ -58,6 +58,13 @@ export function upcomingMedals(list: readonly Achievement[]): Achievement[] {
 
 /** 진열장 맨 위 주 연속 문장 — 2주 미만이면 없다("0주 연속"은 벌처럼 읽힌다). 숫자는 오늘 탭 불꽃 칩과 같은 weekStreak */
 export const streakText = (weeks: number) => weeks >= 2 ? `${weeks}주 연속 운동 중이에요` : null
+
+/** 묶음 안 대표 메달(지휘자 결정 B, 시안 compare-medals): 받은 가장 높은 단계, 받은 게 없으면 다음 단계(잠금) */
+export const representative = (a: Achievement): { tier: number; date: string | null } =>
+  a.earned.at(-1) ?? { tier: a.next!, date: null }
+
+/** 받은 칸 셋째 줄 "11월 28일 · 동" — 시안은 날짜만이지만 등급을 색만으로 말하지 않는다(GR4) */
+export const earnedText = (kind: AchievementKind, tier: number, date: string) => `${monthDayLabel(date)} · ${METAL_LABEL[medalMetal(kind, tier)]}`
 
 /** 진열장 한 종류: 다음 단계(잠금) 뒤로 남은 단계 수 — "+n개" */
 export const shelfRest = (a: Achievement) => achievementTiers(a.kind).length - a.earned.length - (a.next === null ? 0 : 1)

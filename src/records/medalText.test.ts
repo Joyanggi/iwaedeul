@@ -6,7 +6,7 @@ import { addDays } from '../core/dates'
 import exercisesJson from '../data/exercises.json'
 import { completedSession } from '../core/testFixtures'
 import type { Exercise } from '../core/types'
-import { finishCaption, finishMedals, medalCaption, medalLabel, medalLines, nextText, remainText, shelfRest, streakText, upcomingMedals } from './medalText'
+import { earnedText, finishCaption, finishMedals, medalCaption, medalLabel, medalLines, nextText, remainText, representative, shelfRest, streakText, upcomingMedals } from './medalText'
 /** 식단 메달 입력 없음 — 운동 메달만 보는 테스트 */
 const NO_DIET = { plans: [], days: [] }
 
@@ -104,6 +104,17 @@ describe('메달 두 줄·곧 받을 메달·주 연속 문장 (PLAN v2.9 DS11)'
     expect(remainText(ach({ kind: 'volume', value: 9_950, next: 10_000 }))).toBe('0.1톤 남았어요')
   })
 
+  it('대표 메달(지휘자 결정 B): 받은 가장 높은 단계와 그날, 받은 게 없으면 다음 단계(잠금)', () => {
+    expect(representative(ach({ kind: 'workouts', value: 35, earned: [{ tier: 1, date: '2026-10-01' }, { tier: 30, date: '2026-11-28' }], next: 50 })))
+      .toEqual({ tier: 30, date: '2026-11-28' })
+    expect(representative(ach({ kind: 'comeback', value: 0, next: 1 }))).toEqual({ tier: 1, date: null })
+  })
+
+  it('받은 칸 셋째 줄: "11월 28일 · 동" — 시안의 날짜에 등급 글자를 붙인다(색만으로 말하지 않는다)', () => {
+    expect(earnedText('workouts', 30, '2026-11-28')).toBe('11월 28일 · 동')
+    expect(earnedText('streak', 26, '2027-06-01')).toBe('6월 1일 · 금')
+  })
+
   it('주 연속 줄: weekStreak 0·1 → 없음, 2 → "2주 연속 운동 중이에요"', () => {
     expect([0, 1].map(streakText)).toEqual([null, null])
     expect(streakText(2)).toBe('2주 연속 운동 중이에요')
@@ -127,13 +138,21 @@ describe('메달 그림·진열장 소스 (PLAN v2.9 DS11)', () => {
     expect(medal).not.toMatch(/earned \? SYMBOL\[kind\] : 'lock'/)
     expect(medal).toMatch(/\{!earned && <View[\s\S]*?<Icon name="lock"/)
   })
-  it('단계 숫자는 글자로 얹고(그림에 굽지 않는다) 크기 56 미만이면 생략', () => {
+  it('단계 숫자는 글자로 얹고(그림에 굽지 않는다) 크기 56 미만이면 생략, 단위는 주 연속 "주"·누적 무게 "t"·유산소 "h"만(시안·지휘자 결정)', () => {
     expect(medal).toMatch(/size >= NUMBER_MIN_SIZE && <Text/)
     expect(medal).toMatch(/const NUMBER_MIN_SIZE = 56/)
+    expect(medal).toMatch(/FACE_UNIT: Partial<Record<AchievementKind, string>> = \{ streak: '주', volume: 't', cardio: 'h' \}/)
+    expect(medal).toMatch(/\{tierNumber\(kind, tier\)\}\{FACE_UNIT\[kind\] \?\? ''\}/)
   })
   it('리본은 역할 색 — 테마에 고정 hex는 새 기록 보라 하나뿐, 부위 메달은 부위 색', () => {
     expect(medal).toMatch(/c\.part\[part\]\.fill/)
     expect(readFileSync('src/ui/tokens.ts', 'utf8').match(/ribbon: \{[^}]*\}/g)).toEqual(["ribbon: { prs: '#8A4FD8' }", "ribbon: { prs: '#9B66E6' }"])
+  })
+  it('묶음 안은 종류마다 대표 메달 한 칸(셋이 한 줄) + 머리 오른쪽 "받은 메달 n개", 단계 전부는 상세 시트의 작은 메달 줄(지휘자 결정 B)', () => {
+    expect(shelf).toMatch(/const \{ tier, date \} = representative\(a\)/)
+    expect(shelf).toMatch(/trailing=\{<Text[^>]*>받은 메달 \{count\}개<\/Text>\}/)
+    expect(shelf).toMatch(/achievementTiers\(a\.kind\)\.map\(\(step\)/)
+    expect(shelf).toMatch(/<ProgressBar value=\{a\.value \/ tier\} color=\{ribbonColor\(t\.colors, a\.kind, a\.muscle\)\}/)
   })
   it('진열장: 주 연속 줄 → 곧 받을 메달 → 묶음 넷(꾸준함·힘·몸·식단), 새 전체 조회 없이 tables에서', () => {
     expect(shelf.indexOf('{streak &&')).toBeLessThan(shelf.indexOf('title="곧 받을 메달"'))
