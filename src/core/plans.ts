@@ -231,7 +231,7 @@ export function choosePlanTemplate(answers: PlanAnswers): { id: PlanTemplateId; 
 }
 
 /** 세트당 40초 + 휴식, 종목 사이 1분, 준비 5분 */
-export function estimateDayMinutes(lines: PlanLine[]): number {
+export function estimateDayMinutes(lines: readonly Pick<PlanLine, 'sets' | 'restSec' | 'cardio'>[]): number {
   let seconds = 5 * 60
   for (const line of lines) {
     if (line.cardio) { seconds += line.cardio.minutes * 60; continue }

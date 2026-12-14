@@ -8,6 +8,8 @@ export function mealIcon(name: string): IconName {
   return MEAL_ICONS.find(([pattern]) => pattern.test(name))?.[1] ?? 'food'
 }
 
+export const MACRO_LABEL = { carb: '탄수화물', protein: '단백질', fat: '지방' } as const
+
 /** 탄단지 막대 칸(DS8): 열량 비율(g × 4·4·9), 0인 칸은 뺀다. pct는 반올림해 합 100(가장 큰 칸이 나머지를 가진다) */
 export function macroShares(grams: { carb: number; protein: number; fat: number }) {
   const cells = (['carb', 'protein', 'fat'] as const).map((macro) => ({ macro, kcal: grams[macro] * (macro === 'fat' ? 9 : 4) }))

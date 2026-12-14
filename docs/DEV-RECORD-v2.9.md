@@ -1,4 +1,4 @@
-# v2.9 개발 기록 (PR ⓪: 템포 가이드 삭제 · PR ⓪b: 기능 정리 삭제 · PR ⓪c: 운동 단계 삭제와 증량·감량 제안 · PR ⓪d: 운동학 보정 · PR ①: DS0 토큰 · PR ②: DS1 부품 · PR ③: DS2 쉬운 말 · PR ⑦: DS6 기록·DS8 식단 · PR ⑤a: DS4 운동 중 ① · PR ⑫: 4.1 앱 아이콘·마스코트)
+# v2.9 개발 기록 (PR ⓪: 템포 가이드 삭제 · PR ⓪b: 기능 정리 삭제 · PR ⓪c: 운동 단계 삭제와 증량·감량 제안 · PR ⓪d: 운동학 보정 · PR ①: DS0 토큰 · PR ②: DS1 부품 · PR ③: DS2 쉬운 말 · PR ⑦: DS6 기록·DS8 식단 · PR ⑤a: DS4 운동 중 ① · PR ⑧: DS7 분석 · PR ④: DS3 오늘 · PR ⑫: 4.1 앱 아이콘·마스코트)
 
 사람 결정(2026-12-11): 템포 가이드를 삭제한다 — "구현 완성도가 매우 낮았다". v2.9 디자인 시안에도 템포 버튼이 없다. v2.9 PR ①(토큰) 전에 먼저 머지해 운동 중 화면(⑤) 작업을 가볍게 한다.
 **실기기 빌드·설치·조작은 하지 않았다** — 확인 목록만 아래에 있다.
@@ -1333,6 +1333,179 @@ PLAN v2.9 10절 DS0, 3.1~3.7, 12절. 기준: `main`(#131·#132 머지 뒤). **�
 - 날짜 줄 날짜는 "12월 7일 (일)"로 해를 적지 않는다(`calendarDayLabel`) — 1년 넘은 기록은 해가 안 보인다.
 - 수정표 밖: `scripts/app-scans.test.mjs` "… 5절 표의 새 말이 있다"의 analysis 줄에서 `'가장 잘한 세트'` → `title="가장 잘한 세트가 뭔가요?"`(DS7이 지표 `Segmented`를 지워 ⓘ로 옮김 — PLAN 변경의 기계적 결과).
 
+## PR ④ DS3 오늘 화면 — hero·말풍선·이번 주 카드·백업 작은 카드·회복·식단 타일·"왜 이 운동이에요?"
+
+기준 `Joyanggi/v2.9-pr3-words` `6185ed9`(③ — 작업 중 `main`에 머지됐다). 작업 중 `origin/main`을 두 번 합쳤다: `6f9e75c`(⑦ #136 — 지휘자 결정 4의 탄단지 막대를 붙이려고, 지휘자 승인), `a0adc45`(⑤a #137·⑧ #138 — `app-scans` 충돌을 풀려고). 설계서 PLAN v2.9 8절 "오늘"·10절 DS3·11절 ④·12절, 20절 H1 = B. **11절의 ④a/④b로 나누지 않았다** — hero·말풍선(④a)과 회복 타일·지도·시트(④b)가 같은 `homeModel.ts`·`index.tsx`를 고쳐 나누면 같은 줄을 두 번 고친다. 대신 커밋을 core → 부위 → 화면 → 테스트로 나눴다. **실기기 빌드·설치·조작은 하지 않았다** — 확인 목록만 아래에 있다.
+
+### 범위 표
+
+| 커밋 | 한 일 | 파일 |
+|---|---|---|
+| `506eec0` | `dayPlanSummary(day, setPct)` — hero "n가지 운동 · n세트 · 약 n분"(분 공식은 `bd05295`에서 바꿈) | `src/core/setPlan.ts`, 테스트(새) |
+| `2db1e4c` | `partOf`·`PART_LABEL`·`dayParts`를 ⑦ `1574fe7`에서 글자 그대로(**⑦과 겹침** — 지휘자 지시, 합친 뒤 `main`과 diff 0) | `src/home/bodyRegions.ts`·테스트 |
+| `985a95e` | 오늘 화면 전체(아래 "화면에 보이는 변화"), `homeModel` 새 칸(`plan`·`bubbles`·`backup`·`diet`·`recoveryTile`), `dayPlanParts`(hero 부위 칩), `WeekDots` 새 모양, 근육 지도 범례 세 칸·`setCountText`, 부품 손질(`badgeLook` hero 칩·`Badge leading`·`PartIcon tint`·`Bubble mascot`·`Screen subtitle`), UI-STANDARD 두 줄 | 화면 1, `src/home` 6, `src/ui` 7, 테스트 4, 문서 1 |
+| `99e431b` | 테스트 보강(볼륨 소수 세트·섞인 증량·감량 제목·다 회복된 부위·부위 칩 세트 순서) | 테스트 2 |
+| `5abaa00` | 1차 리뷰 반영(아래) — 식단 타일 모르는 값 "–", 운동을 끝까지 한 루틴에서 "왜 이 운동이에요?" 숨김, "0세트" 생략 | 화면 1, `homeModel`·테스트, `app-scans` |
+| `6f9e75c` | `origin/main`(⑦) 합침 | — |
+| `4c78401` | 오늘 식단 타일 탄단지 막대 — 지휘자 결정 4(⑦이 먼저 머지됨) | 화면 2(`diet.tsx`는 `MACRO_LABEL` 옮김만), `mealLook.ts`, `homeModel`·테스트, `app-scans` |
+| `5fe6ae4` | 2차 리뷰 반영: 아는 값·막대 숨김 판단을 `src/core/diet.ts` `dietDayKnown` 한 곳으로(식단 탭·오늘 타일 공용) | core 1·테스트, 화면 1, `homeModel`, `app-scans` |
+| `bd05295` | 2차 리뷰 반영: hero "약 n분"을 플랜 화면과 같은 `estimateDayMinutes`로(지휘자 결정 (나)) | `setPlan.ts`, `plans.ts`(매개변수 타입만), 테스트 2 |
+| `ab7023c` | hero 분 = 플랜 화면 분을 모든 템플릿 조합으로(리뷰 Nit) | 테스트 1 |
+| `a0adc45` | `origin/main`(⑤a·⑧) 합침 — `app-scans` DS2 낱말 줄 충돌: 이 PR의 index 줄 + ⑤a의 workout 줄 + ⑧의 analysis 줄 | `app-scans` |
+| `a46bd30` | PLAN DS3 검증 속성 둘(빠뜨렸던 것) | 테스트 1 |
+| (이 기록) | DEV-RECORD PR ④ 절 | 문서 1 |
+
+`git diff --stat origin/main...HEAD`(이 기록 전): 23 files changed, 728 insertions(+), 178 deletions(-) — 그 뒤 `a46bd30` 테스트 1파일 +19. **판정 골든 diff 0줄**(`git diff origin/main...HEAD -- 'src/core/*.golden.json'`). 판정 함수는 고치지 않았다 — `bannerQueue`·`homeCardState`·`suggestNextDay`·회복 판정 그대로, 화면이 결과를 나눠 보일 뿐이다. 골든이 잠근 `card`·`week`·`scores`·`queue`와 증량 배너 모양은 그대로 두고 새 값은 `HomeModel` 맨 위 칸에 더했다(`banners`는 골든 비교용으로 남김).
+
+### 화면에 보이는 변화
+
+| 자리 | 전 | 후 |
+|---|---|---|
+| 헤더 | "오늘" + 동기화 표시 | "오늘" + 아래 날짜 "12월 14일 일요일"(`Screen subtitle`), 오른쪽 동기화 표시 + 불꽃 칩 "n주 연속"(2주 이상일 때, 좁으면 "n주" — B3). 칩을 누르면 기록 탭 |
+| hero | 흰 카드 "오늘 할 운동"·Day 이름·종목 줄 | 강조색 면(`Section tone="hero"`): 작은 "오늘 할 운동" + 루틴 이름 칩(누르면 루틴 화면), `largeTitle` Day 이름, 부위 칩 최대 3개(흰 면 + 강조색 글자 + 부위 색 점), "7가지 운동 · 22세트 · 약 n분"(복귀를 고르면 깎인 세트·분), 흰 "운동 시작" + 반투명 "다른 Day"·"가볍게 하기". 진행 중이면 "하던 운동 이어 하기", 주차형 끝이면 "루틴을 끝까지 했어요" + "다시 시작"(B2) |
+| 알림 | `Banner` 카드 큐(복귀 `Segmented`, 증량, 백업) | 마스코트 말풍선 하나 — 복귀 선택(동작 버튼 "평소대로 할게요"/"가볍게 할게요", 고른 쪽이 선택 상태) > 공백 안내 > 증량·감량 제안(종목 줄 3개 + "외 n가지", ↑ 초록 원 / ↓ 회색 원). 둘 이상이면 "다른 알림 n개"로 펼침, "알림 접기" |
+| 이번 주 | 점 7개 + 연속 주 | 카드: 큰 불꽃 + "이번 주 n번 했어요" + "목표 n번까지 n번 남았어요"/"목표 n번을 채웠어요", "기록" 글자 버튼, 요일 원 7개(한 날 = 불꽃, 오늘 = 강조 테두리). "근력 n번 · 유산소까지 n번" 줄은 그대로 |
+| 백업 | `Banner` 카드 | 이번 주 카드 아래 작은 카드: 아이콘 + 제목·글 + small "계정 설정" + 닫기(H1 B) |
+| 타일 둘 | 식단 한 줄(▸) | **근육 회복**: 부위 미니 그림(회복 색) + "광배는 방금 운동했어요 외 3곳"/"…는 아직 회복 중이에요"/"모든 부위가 회복됐어요" + "(추정)". **오늘 식단**: kcal 큰 숫자 "/ 목표 kcal", 탄단지 막대(식단 탭과 같은 값·같은 숨김), 점 + "단백질 n g · 탄수화물 n g · 지방 n g"(모르면 "–"), "+"(식단 탭) |
+| 근육 지도 | 회복 범례 그라데이션 "옅은 색은 회복됨, 진한 색은 지침" | 범례 칸 셋 "회복됨 · 회복 중 · 방금", 제목 "회복(추정)". 볼륨 값은 "4.5/10세트"처럼 소수 한 자리(반올림 안 함) |
+| 추천 근거 | `Collapsible` "추천 근거" | small 글자 버튼 "왜 이 운동이에요?" → 시트: 근거 한 문장·오래 안 한 Day 줄·Day별 점수 목록("· 회복 우선")·각주 "★ 이번 주 아직 운동하지 않은 부위"(B4). 운동을 끝까지 한 루틴에서는 버튼이 없다 |
+
+### PLAN에 없어 정한 것 · 지휘자 결정
+
+| # | 무엇 | 정한 것 | 이유 |
+|---|---|---|---|
+| 1 | 첫 주 안내 말풍선 | **넣지 않았다 — 빈 자리**(지휘자 결정 1). `bubbles` 순서에 자리만 있다(복귀 > 공백 > 첫 주 > 증량) | 판정 함수가 없다. 문구·조건은 설계자 몫 |
+| 2 | 부위 칩 3개를 고르는 기준 | 계획 세트 수 합이 많은 순, 같으면 부위 색 순서(`PART_LABEL` 순 = `colors.part` 순 — 테스트로 잠금), 주 부위만(지휘자 결정 2) | PLAN은 "많은 순"만 |
+| 3 | hero 위 부위 칩 색 | 흰 면 + `accent.fill` 글자 + 부위 색 점(`badgeLook` hero 갈래, 지휘자 결정 3) | ②가 미룬 자리(② 절 "Badge를 hero 위에") |
+| 4 | 식단 타일 | kcal·단백질·추가 → **⑦이 먼저 머지돼 탄단지 막대까지**(결정 4 "나중에 머지되는 쪽이 붙인다", 지휘자 승인 후 `main` 합침). 계산·숨김은 식단 탭과 같은 `dietDayKnown`, 막대 대비 하한 2.5는 같은 값을 글자로 같이 둘 때만이라(3.1) 점 + 이름 + g 줄을 같이 둔다 | PLAN DS3 "kcal + 탄단지 막대 + 추가" |
+| 5 | 이번 주 카드 | ④에 넣었다(지휘자 결정 5). "이번 주 n번"은 **끝낸 운동 횟수**(`weekDots` count 합)이고 목표는 루틴의 주당 운동 횟수(`weeklySessions`, 없으면 Day 수) — 둘 다 "번"으로 같은 것을 센다 | 지휘자가 말과 값이 맞는지 확인하라고 했다 |
+| 6 | `partOf` | ⑦ `1574fe7`을 글자 그대로(지휘자 지시) — **⑦과 겹침**. ⑤a·⑧도 같은 내용이라 합쳐도 diff 0 | 머지 충돌 방지 |
+| 7 | hero 부위 칩 함수 | `src/home/dayPlanParts.ts`(새) — `homeModel`은 `../core`만 가져올 수 있어 화면이 `findDay` → `dayPlanParts`로 센다 | 경계 검사 |
+| 8 | 루틴 이름 칩 | `Button size="small" variant="secondary"`, 끝 꺾쇠 없음, 최대 너비 62% | 긴 루틴 이름이 Day 이름 줄을 밀지 않게 |
+| 9 | **hero "약 n분" 공식** | PLAN DS3 669줄 "세트 × (45초 + 휴식), 5분 단위" 대신 **플랜 화면과 같은 `estimateDayMinutes`**(준비 5분 + 종목마다 1분 + 세트 40초 + 세트 사이 휴식, 1분 단위)에 조정한 세트 수 — 지휘자 결정 (나). PLAN DS3 검증 "minutes는 5의 배수"와 다르다. 종목 0개 Day는 0분(준비 5분만 보이지 않게) | 2차 리뷰 Important: 같은 Day가 두 화면에서 5~10분 달랐다 |
+| 10 | 식단 타일 모르는 값 | 영양값 없는 직접 기록뿐이면 0 대신 "–"(식단 탭과 같은 판단) | 1차 리뷰 Important |
+| 11 | 운동을 끝까지 한 루틴 | "왜 이 운동이에요?"를 숨긴다 — 시트가 옛 근거 "프로그램을 끝까지 마쳤어요"를 보였다 | 1차 리뷰 Nit |
+| 12 | `MACRO_LABEL` | `diet.tsx`의 상수를 `src/diet/mealLook.ts`로 옮겨 두 화면이 같이 쓴다(식단 탭 동작 그대로) | 흔적 검사(중복 정의) |
+
+### 테스트 ↔ 항목
+
+| PLAN DS3 검증·결정 | 테스트 |
+|---|---|
+| `partOf` 속성 셋 | `bodyRegions.test.ts`(⑦ 그대로) |
+| `dayPlanSummary` 복귀 −30 = `buildSession(return)` 세트 줄, 0이면 루틴 합, 종목 0개 0, 속성(세트 + 1 → 줄지 않음, setPct ↓ → sets 늘지 않음) | `dayPlanSummary.test.ts` 9개 |
+| 결정 9: hero 분 = 플랜 화면 분 | `dayPlanSummary.test.ts` "같은 Day에 두 숫자가 보이지 않는다"(장소 3 × 목표 4 × 수준 3 × 주당 5) |
+| R7·R9: hero 세트 수 = 시작 세션, "평소대로" = 루틴 합, 고른 Day d3, 진행 중이면 `plan` 없음 | `homeModel.test.ts` "DS3 hero … (R7·R9)" |
+| B1 말풍선 일곱 경우(가림·공백 + 증량·백업 + 증량·감량 제목·섞인 줄·설정 끔·4종목 → 3줄 + 외 1가지) | `homeModel.test.ts` "DS3 말풍선(B1)", 주차형 `weeklyHome.test.ts` `bubbles` [] |
+| 회복 타일 다섯 경우 + `%`·"시간" 없음 | `homeModel.test.ts` "DS3 회복 타일 문장" |
+| 볼륨 소수 한 자리 | `homeModel.test.ts` "DS3 볼륨 목록 세트 수"(`setCountText` 속성 포함) |
+| R11 복귀 두 버튼·선택 상태, 범례 세 칸, hero 하나, 백업 카드, 불꽃 칩, 시트, 식단 타일 막대 | `app-scans` "오늘 화면 (v2.9 DS3)" 10개 |
+| 결정 2 부위 칩 | `dayPlanParts.test.ts` |
+| 결정 3 hero 칩 색 | `tones.test.ts` `badgeLook` |
+| 결정 4·10 식단 아는 값·막대 | `diet.test.ts` "dietDayKnown" 3개, `homeModel.test.ts` 식단 7개 |
+
+### 결함 복원 (백업 → 결함 → 해당 테스트만 → 되돌리고 `cmp`)
+
+24건 모두 잡혔다. 1~17은 첫 구현 때, 18~24는 리뷰 반영 뒤.
+
+| # | 넣은 결함 | 잡은 테스트 |
+|---|---|---|
+| 1 | `dayPlanSummary`가 setPct 무시 | `dayPlanSummary` 복귀 |
+| 2 | 분을 5분 단위로 안 맞춤(옛 공식 때) | `dayPlanSummary` Push |
+| 3 | 부위 칩 같은 세트 순서 뒤집음 | `dayPlanParts` |
+| 4 | 보조 부위도 셈 | `dayPlanParts` |
+| 5 | `setPct`가 `applyReturn` 무시 | `homeModel` "평소대로" |
+| 6 | 증량 말풍선이 큐 무시(복귀가 안 가림) | `homeModel` B1 가림 |
+| 7 | 줄 4개 | `homeModel` 4종목 |
+| 8 | 조사 늘 "는" | 회복 타일 just |
+| 9 | "외 n곳" 빠짐 | 회복 타일 여럿 |
+| 10 | `backup` 늘 null | B1 백업 + 증량 |
+| 11 | `setCountText` 반올림 | 볼륨 세트 수 |
+| 12 | 옛 programDone 문구 | `weeklyHome` |
+| 13 | `badgeLook` hero가 soft 색 | `tones.test` |
+| 14 | 복귀 버튼 `selected` 지움 | `app-scans` |
+| 15 | `WeekDots` 한 날이 `bgSurface` | `app-scans` |
+| 16 | 볼륨 값에 `setCountText` 안 씀 | `app-scans` |
+| 17 | 옛 범례 | `app-scans` |
+| 18 | 아는 값 판단 늘 true | `homeModel` 식단 타일 4개 |
+| 19 | 옛 식단표 칸 날에도 막대 | `homeModel` 식단 3개 |
+| 20 | 타일 막대 지움 | `app-scans` 식단 타일 |
+| 21 | 분을 5분 단위로 반올림 | `dayPlanSummary` 3개(플랜 화면과 같음 포함) |
+| 22 | 분에 조정 전 세트 | `dayPlanSummary` 복귀 분 |
+| 23 | 빈 Day 준비 5분 | `dayPlanSummary` 종목 0개 |
+| 24 | setPct 부호 뒤집음 | `dayPlanSummary` 4개(속성 포함) |
+
+### 변이 테스트
+
+`npm run mutation`은 제약 1대로 dry-run에서 죽는다 — ⓪d처럼 커밋하지 않은 임시 설정(좁힌 vitest 설정 + stryker JSON, 줄 범위)으로 돌리고 지웠다(`.stryker-tmp` 포함).
+
+| 대상 | 결과 |
+|---|---|
+| `setPlan.ts` `dayPlanSummary`(지금 식, 41~45줄) | 이 줄의 변이 전부 죽음. 범위에 같이 들어간 옛 `returnWeightRuleOf` 49~50줄에서 생존 2·무커버 1(이 PR이 안 고친 줄) |
+| `diet.ts` `dietDayKnown` | 35 / 35 죽음(100%) |
+| `src/home/dayPlanParts.ts` | 16 / 16 죽음(100%) |
+| `src/home/homeModel.ts`(첫 구현 때, 파일 전체) | 86%(죽음 233·생존 31·무커버 7). 이 PR 줄의 생존은 163줄 `'normal'` → `""` 하나 — `modeAdjustFor`는 deload·return이 아니면 조정이 없어 빈 문자열도 normal과 같다 — 동치. 그 뒤 바뀐 식단 칸은 `dietDayKnown` 값 옮기기뿐이다 |
+
+### `/code-review high` 지적과 처리
+
+| 지적 | 처리 |
+|---|---|
+| 1차 Important: 영양값 없는 직접 기록만 있으면 타일이 "0 kcal · 단백질 0 g" | 식단 탭과 같은 판단으로 null → "–"(`5abaa00`) |
+| 1차 Nit: 운동을 끝까지 한 루틴의 시트가 옛 근거 문구 | 버튼 숨김(`5abaa00`) |
+| 1차 Nit: 유산소만 있는 Day "0세트" | 0이면 뺀다(`5abaa00`) |
+| 1차 Nit: `dayPlanParts`가 `dayParts`의 순위 규칙을 따로 | 남김 — `bodyRegions.ts`는 ⑦·⑤a·⑧과 글자 그대로 같아야 했다. 지금은 셋 다 머지됐으니 후속 PR이 `rankParts` 하나로 묶을 수 있다(남은 위험) |
+| 2차 Important: 같은 Day의 "약 n분"이 플랜 화면과 다르다 | 지휘자에게 물었다(PLAN 공식과 모순) → (나) `estimateDayMinutes`(`bd05295`) |
+| 2차 Important: 아는 값·막대 숨김 판단이 `homeModel`과 `diet.tsx`에 두 벌 | `dietDayKnown` 하나로(`5fe6ae4`) |
+| 2차 Nit: "+"(음식 기록)가 음식 추가가 아니라 식단 탭을 연다 | 남김 — 식단 탭에 끼니를 고르는 추가 경로가 없어 탭을 연다. 실기기 확인 11 |
+| 2차 Nit: 말풍선 "가볍게 할게요"(복귀)와 hero "가볍게 하기"(디로드)가 비슷하다 | 남김 — 둘 다 PLAN 글(R11·③). 설계자 몫(남은 위험) |
+| 3차(`4c78401..HEAD`) Nit: PLAN DS3 669줄 공식이 코드와 다르다 | 설계자 몫(규칙 정비자 문장). 코드 주석에 지휘자 결정을 적었다 |
+| 3차 Nit: 화면 같음 테스트가 기본 답만 | 모든 조합으로(`ab7023c`) |
+
+### 실행 결과
+
+`npm run check` 통과(흔적·경계·린트·knip·타입·테스트·번들). `Test Files 111 passed (111)`, `Tests 1960 passed (1960)`(⑤a·⑧ 합친 뒤). `npm run typecheck` 통과. 골든 diff 0줄. `git merge-tree origin/main HEAD` 충돌 없음. `git rev-list --count origin/main..HEAD` = 13(합치기 2 포함, 이 기록 포함).
+한 번, 2차 리뷰 fork가 같은 때 테스트를 돌리던 중 `npm run check`의 테스트 단계가 실패했다(17초, 평소 7~13초). 실패 이름은 남기지 못했고 곧바로 `npm test` 4번·`npm run check` 3번 모두 통과했다 — 부하로 인한 시간 초과로 본다(남은 위험).
+
+### 실기기 확인 목록(지휘자)
+
+라이트·다크 · 글자 크기 최대 · VoiceOver(라벨) · 375pt 폭.
+
+1. **첫 실행(루틴 없음)**: 시작 화면이 그대로인지.
+2. **hero 기본**: 강조색 면, 작은 "오늘 할 운동" + 루틴 이름 칩(긴 루틴 이름에서 잘림·Day 이름 줄이 밀리지 않는지), `largeTitle` Day 이름(긴 이름 줄바꿈), 부위 칩 3개 — **다크에서 흰 면 + 강조색 글자가 읽히는지**, "7가지 운동 · 22세트 · 약 n분"이 플랜 화면(루틴 › 플랜)의 같은 Day 분과 같은지.
+3. **hero 버튼**: 흰 "운동 시작", 반투명 "다른 Day"·"가볍게 하기"(**흰 1.5pt 테두리 + 흰색 6%** — ② 확인 2가 미룬 것): 버튼으로 읽히는지, 꺼진 "가볍게 하기"가 구분되는지.
+4. **진행 중 운동 있음**: "하던 운동 이어 하기" + 완료 n/m세트, 부위 칩·계획 줄 없음.
+5. **복귀 대상(공백 21일)**: 말풍선 "오랜만이라 가볍게" + 글 + "평소대로 할게요"/"가볍게 할게요" — 고른 쪽이 선택 상태로 남는지, 375pt·글자 최대에서 두 버튼이 세로로 쌓이는지, hero 세트·분이 고르는 대로 바뀌는지, 시작한 세션 세트 수와 같은지.
+6. **말풍선 여럿**: 공백 안내 + 증량 → "다른 알림 1개" 펼치기·"알림 접기", 마스코트는 첫 말풍선에만. 증량·감량 줄의 ↑ 초록 원·↓ 회색 원, 4종목 이상 "외 n가지". 설정 '증량·감량 제안' 끔 → 증량 말풍선 없음.
+7. **증량 + 백업 동시**: 말풍선 하나 + 이번 주 카드 아래 백업 작은 카드(아이콘·"계정 설정"·닫기, 닫으면 사라짐).
+8. **헤더**: 날짜 "12월 14일 일요일", 불꽃 칩 "n주 연속"(2주 이상) — 글자 최대에서 "n주"만, 동기화 중이면 회전 아이콘과 함께(B3). 칩 누르면 기록 탭.
+9. **이번 주 카드**: 0번("이번 주 0번 했어요", 불꽃 꺼짐)·목표 달성("목표 n번을 채웠어요"), 요일 원 7개가 **375pt에서 한 줄**에 들어가는지, 한 날 불꽃·오늘 테두리, "기록" 버튼.
+10. **주차형 루틴 끝**: "루틴을 끝까지 했어요" + "다시 시작", "가볍게 하기"·"왜 이 운동이에요?" 없음.
+11. **오늘 식단 타일**: 식단 미설정("–"·"단백질 – · 탄수화물 – · 지방 –"), 직접 기록(kcal·탄단지 막대·g 글자, 막대 칸 너비가 식단 탭과 같은지), 옛 식단표 끼니를 기록한 날(막대 없음), 목표 있을 때 "/ 2,200 kcal". "+"가 식단 탭을 여는 것이 어색하지 않은지(리뷰 Nit). 375pt에서 두 타일이 나란히 들어가는지(좁으면 위아래).
+12. **근육 회복 타일**: "광배는 방금 운동했어요 외 3곳"(조사·줄바꿈), "…는 아직 회복 중이에요", "모든 부위가 회복됐어요", 기록 없을 때 "운동을 마치면 회복이 여기에 보여요". 미니 그림 색이 단계 색인지, "(추정)".
+13. **근육 지도**: 회복 범례 칸 셋 "회복됨 · 회복 중 · 방금" + "회복(추정)", 볼륨 보기 "4.5/10세트"가 줄을 넘기지 않는지, 범례 끝 "n세트".
+14. **"왜 이 운동이에요?" 시트**: 근거 한 문장(복귀 말풍선이 있으면 빠짐), 오래 안 한 Day 줄, 점수 목록 끝까지 스크롤, "· 회복 우선", 각주 ★.
+15. **VoiceOver**: 부위 칩, 루틴 칩 "루틴 변경 · 현재 …", 식단 "칼로리 미입력"·"탄수화물 n%, …"(막대가 "100%"를 읽지 않는지), 불꽃 칩.
+
+### 규칙 정비자에게 넘길 문장
+
+- `REVIEW.md` 2절(지휘자 지시): "**같은 값을 두 공식으로 계산하지 않는다.** 화면 둘이 같은 것(한 Day의 시간, 하루 식단의 아는 값)을 보이면 같은 함수 하나를 부른다 — v2.9 ④에서 hero '약 n분'(새 식)과 플랜 화면(`estimateDayMinutes`)이, 오늘 식단 타일과 식단 탭이 같은 판단을 따로 적었다."
+- `agents/DESIGNER.md`·`agents/PLAN-REVIEWER.md`: "새 순수 함수의 공식을 적기 전에 같은 값을 이미 세는 함수가 있는지 찾는다(`grep -rn 'Minutes\|estimate' src/core`). 있으면 그것을 쓰라고 적는다 — DS3 `dayPlanSummary`의 분 공식이 `plans.ts` `estimateDayMinutes`와 달랐다." 그리고 설계자에게: PLAN DS3 669줄·691줄("minutes는 5의 배수")을 지휘자 결정 (나)로 고친다.
+- `docs/RELIABILITY.md` 새 줄 후보(방아쇠: `src/ui`의 부품을 `Section tone="hero"` 안에 새로 넣는 diff): "hero 안 글자·칩은 `useSurface()`로 흰 글자 갈래를 탄다(`badgeLook`·`Text`). 말풍선(`Bubble`)은 `SurfaceContext` neutral을 다시 깐다 — hero 안에 다른 면을 두는 새 부품도 그래야 한다."
+- `agents/IMPLEMENTER.md`(마무리 절): "기준 브랜치가 머지되는 사이 다른 PR이 `main`에 들어오면, DEV-RECORD를 쓰기 전에 `git merge-tree --write-tree origin/main HEAD`로 충돌을 본다. 같은 문서 끝에 절을 더하는 PR끼리는 늘 겹친다." — ④는 이 확인으로 `app-scans` 충돌을 찾았다.
+- (①②③에서 넘긴 것은 그대로 남아 있다.)
+
+### 하지 않은 것 · 남은 위험
+
+- 실기기 확인(위 목록). 화면 스냅숏은 없다 — 순수 함수(`homeModel`·`dayPlanSummary`·`dayPlanParts`·`dietDayKnown`)와 소스 스캔으로 잠갔다.
+- 첫 주 안내 말풍선은 빈 자리(결정 1).
+- 회복 타일 "{부위}는 … 외 n곳"은 PLAN 글 그대로라 "광배는 방금 운동했어요 외 3곳"처럼 어색하게 읽힐 수 있다.
+- hero 분이 PLAN DS3 글과 다르다(결정 9) — PLAN을 고치기 전까지 PLAN만 읽는 사람이 되돌릴 수 있다(코드 주석·테스트 이름에 결정을 적었다).
+- `dayPlanParts`와 `dayParts`(bodyRegions)가 같은 순위 규칙을 따로 갖는다(리뷰 Nit). 순서 원천은 둘 다 부위 색 순서다(`PART_LABEL` 순 = `colors.part` 순 — 테스트가 잠근다).
+- 말풍선 "가볍게 할게요"(복귀)와 hero "가볍게 하기"(디로드)가 비슷하다(리뷰 Nit, PLAN 글).
+- `HomeModel.banners`는 골든 비교용으로만 남았다(화면은 `bubbles`·`backup`을 쓴다).
+- 오늘 화면만 고치라는 범위 밖: `diet.tsx`에서 `MACRO_LABEL`을 옮기고 아는 값 판단을 `dietDayKnown` 호출로 바꿨다(동작 그대로, 리뷰 Important). `plans.ts` `estimateDayMinutes`는 매개변수 타입만 넓혔다.
+- `npm run check` 테스트 단계 한 번 실패(위 "실행 결과") — 원인 테스트를 못 찾았다.
+- 수정표 밖: `src/home/weeklyHome.test.ts` programDone("루틴을 끝까지 했어요"·`plan` 없음), `src/home/homeModel.test.ts` 식단 줄 → 식단 타일(모양 바뀜)과 hero 분 35 → 32(결정 9), `scripts/app-scans.test.mjs`의 `Badge`(`look.ink`)·`PartIcon`(`tint ?? role.fill`)·근육 지도 범례 글·DS2 낱말(index 줄 `title={MODE_SCREEN_NAME.return}` → 두 동작 버튼)·⑦ 식단 막대 스캔(`dietDayKnown` 한 줄) — 모두 DS3·결정의 기계적 결과.
+
 ## PR ⑫ 4.1 앱 아이콘·마스코트 그림
 
 기준 `main` `7c281f4`. `src/core`·판정 골든은 고치지 않았다(diff 0줄). 화면 파일(④·⑤b·⑥ 작업 중)도 고치지 않았다 — `src/`에서 바뀐 것은 `src/ui/Mascot.tsx` 하나.
@@ -1344,7 +1517,9 @@ PLAN v2.9 10절 DS0, 3.1~3.7, 12절. 기준: `main`(#131·#132 머지 뒤). **�
 | `ce1ea70` | 마스코트 포즈 3장 + `Mascot` `pose="level"` | `scripts/blender/mascot.py`(새), `assets/mascot.png`·`mascot-best.png`·`mascot-level.png`(새), `src/ui/Mascot.tsx` |
 | `b040e0b` | 앱 아이콘 라이트·다크·틴트·안드로이드 판, 미리보기, 앱 설정 | `scripts/blender/app_icon.py`, `assets/icon.png`·`icon-dark.png`(새)·`icon-tinted.png`(새)·`adaptive-icon.png`·`adaptive-icon-background.png`(새)·`splash-icon.png`, `app.config.ts`, `docs/screenshots/v2.9/pr12-icon-preview.png`(새) |
 | `4fa8746` | `/code-review high` 반영(아래) — 다시 구운 PNG 10장이 앞 커밋과 바이트까지 같다 | `mascot.py`, `app.config.ts` |
-| (이 기록) | DEV-RECORD PR ⑫ 절 | 문서 1 |
+| `d1f20e0` | DEV-RECORD PR ⑫ 절 | 문서 1 |
+| (합침) | `origin/main`(④ #140) 합침 — 이 기록만 충돌(두 절이 끝에 같이 붙음, ④ 절 다음에 ⑫ 절) | 문서 1 |
+| (이 기록 보강) | 지휘자 답(Important → ⑥) · 파란 면 위 마스코트 자리 목록 | 문서 1 |
 
 굽기(이 맥북, Blender 5.3.0): `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python scripts/blender/mascot.py -- assets`(약 40초) → `… app_icon.py -- assets docs/screenshots/v2.9/pr12-icon-preview.png`(약 20초). 같은 입력이면 바이트까지 같은 PNG가 나온다.
 
@@ -1393,7 +1568,7 @@ PLAN v2.9 10절 DS0, 3.1~3.7, 12절. 기준: `main`(#131·#132 머지 뒤). **�
 
 | 지적 | 등급 | 처리 |
 |---|---|---|
-| 완료 카드 서명 줄 `FinishReport.tsx:195`의 `<Mascot size={t.space[6]} />`(24pt)가 `accent.fill`(#2763EE) 카드 위에서 몸이 묻힌다 — 새 그림은 외곽선이 없고 몸색이 카드와 같다. 4.1 "44pt보다 작은 자리에 두지 않는다"에도 어긋난다 | Important | ⑥의 화면 파일이라 고치지 않고 지휘자에게 물었다(아래 "남은 위험") |
+| 완료 카드 서명 줄 `FinishReport.tsx:195`의 `<Mascot size={t.space[6]} />`(24pt)가 `accent.fill`(#2763EE) 카드 위에서 몸이 묻힌다 — 새 그림은 외곽선이 없고 몸색이 카드와 같다. 4.1 "44pt보다 작은 자리에 두지 않는다"에도 어긋난다 | Important | **지휘자 결정 (a): 이 PR에서 고치지 않고 지휘자가 ⑥에 넘긴다**(⑥이 완료 카드를 다시 짓는 중). 아래 "파란 면 위 마스코트 자리" |
 | 다크 모드에서 시작 화면이 크림으로 번쩍인다 — `expo-splash-screen`은 `dark: { backgroundColor }`를 받는다 | Nit | PLAN 4.1대로 크림 하나로 뒀다. 주석의 "단색만 된다"를 "그라데이션이 안 된다"로 바로잡음(`4fa8746`). 다크 시작 화면 색은 사람이 정할 일 |
 | `ellipse()`가 타원 한가운데에서 0/0 → 0 | Nit | 고침(`4fa8746`) — 지금 배치에선 그 픽셀이 없어 그림은 같다 |
 | `flatten()`이 하위 경로 둘 이상을 잘못 닫는다 | Nit | 하위 경로 하나만 받도록 assert(`4fa8746`) — 시안 경로는 모두 하나 |
@@ -1401,7 +1576,7 @@ PLAN v2.9 10절 DS0, 3.1~3.7, 12절. 기준: `main`(#131·#132 머지 뒤). **�
 ### 실행 결과
 
 - `npm run check` 통과 — 흔적·경계·린트·knip·타입·테스트·번들(`expo export`) 모두 통과. `Test Files 109 passed (109)` / `Tests 1909 passed (1909)`.
-- `git rev-list --count main..HEAD` = 3(이 기록 커밋 전).
+- `git rev-list --count main..HEAD` = 3(이 기록 커밋 전). `origin/main`(④) 합친 뒤 `npm run check` 다시 통과 — `Test Files 111 passed (111)` / `Tests 1960 passed (1960)`.
 
 ### 실기기 확인 목록 (지휘자)
 
@@ -1418,6 +1593,18 @@ PLAN v2.9 10절 DS0, 3.1~3.7, 12절. 기준: `main`(#131·#132 머지 뒤). **�
 8. 완료 화면 환호(`pose="best"`) — ⑥ 머지 뒤 그 화면 그대로. 서명 줄 24pt 번쩍이(위 Important)가 파란 카드에서 어떻게 보이는지.
 9. 레벨 오름 힘자랑(`pose="level"`) — ⑪이 화면을 만든 뒤.
 
+### 파란 면 위 마스코트 자리 (지휘자 요청 — `origin/main` `44f771c` grep, 고치지 않음)
+
+`git grep -n "<Mascot" origin/main -- src` 다섯 자리의 바탕을 따라가 봤다. 몸 `#2763EE`·팔 `#1F55D6` 대비(WCAG, 그래픽 3:1 기준).
+
+| 자리 | 바탕 | 몸 / 팔 대비 | 판단 |
+|---|---|---|---|
+| `src/session/FinishReport.tsx:195` 완료 카드 서명 줄, 24pt | `accent.fill` `#2763EE`(라이트·다크 같음) | **1.00 / 1.23** | **묻힌다** — 위 Important, ⑥ |
+| `src/onboarding/GettingStarted.tsx:14` 첫 실행, 96pt | `Section tone="accent"` = `accent.soft` — 라이트 `#E6EEFF`, 다크 `#2763EE38`(bgBody 위 ≈ `#132143`) | 라이트 4.39 / 5.42 · **다크 3.10 / 2.51** | 파란 면은 아니지만 다크에서 팔이 3 아래 — 실기기 확인 목록 7에서 본다 |
+| `src/session/FinishReport.tsx:140` 완료 화면 위, 96pt | 화면 바탕 `bgBody` — 라이트 `#F2F4F8`, 다크 `#0E0F13` | 라이트 4.65 / 5.73 · 다크 3.74 / 3.04 | 문제 없음 |
+| `src/ui/Bubble.tsx:16` 오늘 탭 말풍선, 48pt | 말풍선 카드 바깥 = 화면 바탕(`index.tsx`에서 hero `Section` 다음 형제) | 같음 | 문제 없음. hero(`accent.fill`) 안에는 마스코트가 없다 |
+| `src/ui/EmptyState.tsx:11` 빈 상태(식단·기록), 64pt | 화면 바탕 | 같음 | 문제 없음 |
+
 ### 규칙 정비자에게 넘길 문장
 
 - `agents/PLAN-REVIEWER.md`: "설계가 그림(마스코트·아이콘)의 색·외곽선을 바꾸면, 그 그림이 놓인 **모든 자리의 바탕색**과 크기를 `grep`으로 찾아 대비를 다시 본다 — v2.9 4.1에서 외곽선을 없앤 번쩍이가 완료 카드 서명 줄(파란 `accent.fill` 위 24pt)에서 묻혔다."
@@ -1426,7 +1613,7 @@ PLAN v2.9 10절 DS0, 3.1~3.7, 12절. 기준: `main`(#131·#132 머지 뒤). **�
 ### 하지 않은 것 · 남은 위험
 
 - 실기기 빌드·설치·확인(위 목록, 지휘자). 안드로이드 기기 확인은 없다.
-- **Important 하나를 고치지 않았다**: 완료 카드 서명 줄 24pt 번쩍이(⑥ 화면 파일). 지휘자 답에 따라 처리한다.
+- **Important 하나를 고치지 않았다**: 완료 카드 서명 줄 24pt 번쩍이(⑥ 화면 파일) — 지휘자 결정 (a)로 ⑥에 넘김.
 - 마스코트 PNG가 512 → 1024px(4.1 "1024 RGBA")이라 화면에서 디코딩 메모리가 장당 커진다(가장 큰 자리 96pt).
 - 상표·디자인 검색은 하지 않았다(4.1 — 출시 전에 사람이 한 번).
 

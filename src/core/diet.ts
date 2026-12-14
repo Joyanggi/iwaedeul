@@ -507,6 +507,25 @@ export function summarizeDietDay(plan: DietPlan, day: DietDay | undefined): Diet
 
 export const foodNutrientKeys = ['kcal', 'proteinG', 'carbsG', 'fatG'] as const
 
+/**
+ * 하루 합계 중 **아는 값** — 식단 탭 합계 카드와 오늘 식단 타일이 같이 쓴다(한 곳에서 판단).
+ * 옛 식단표 끼니(`priorSlots`)를 하나라도 기록했으면 열량·단백질은 안다. 그날은 탄수·지방을 몰라
+ * 섞으면 비율이 거짓이라 탄단지 막대 g(`macroGrams`)가 null이다. 막대 g는 직접 기록 합계(`logTotals`)다.
+ */
+export function dietDayKnown(plan: DietPlan | undefined, day: DietDay | undefined) {
+  const priorSlots = plan && day ? slotsFor(plan, day.isTrainingDay).filter((slot) => day.slots[slot.id]) : []
+  const known = (key: 'kcal' | 'proteinG') => priorSlots.length > 0 || day?.log?.some((entry) => entry[key] !== undefined) === true
+  const logged = logTotals(day?.log)
+  return {
+    priorSlots,
+    hasCalories: known('kcal'),
+    hasProtein: known('proteinG'),
+    carbsG: logged.carbsG,
+    fatG: logged.fatG,
+    macroGrams: priorSlots.length > 0 ? null : { carb: logged.carbsG ?? 0, protein: logged.proteinG, fat: logged.fatG ?? 0 },
+  }
+}
+
 export interface LogTotals {
   carbsG?: number
   fatG?: number
