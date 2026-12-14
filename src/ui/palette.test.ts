@@ -126,6 +126,16 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
   it('휴식 막대 면(inverse)이 화면 바탕(bgBody)에서 떨어진다(≥ 1.25)', () => {
     expect(ratio(solid(c.inverse), solid(c.bgBody))).toBeGreaterThanOrEqual(1.25)
   })
+  // ⑤c 휴식 막대 고리(시안 44 청록 + 반투명 흰 바탕): 채운 고리가 어두운 면과 바탕 고리에서 보인다
+  it('휴식 고리: restRing.fill vs inverse·track(inverse 위) ≥ 3', () => {
+    expect(ratio(solid(c.restRing.fill), solid(c.inverse))).toBeGreaterThanOrEqual(3)
+    expect(ratio(solid(c.restRing.fill), over(c.restRing.track, c.inverse))).toBeGreaterThanOrEqual(3)
+  })
+  // ⑤c 증량·감량 제안 칸(20절 H2 A): 증량 success.soft 면 위 글자, 감량 bgSurface 면 위 bgCard 원 안 ↓
+  it('제안 칸: textPrimary vs success.soft(카드 위) ≥ 4.5, 감량 ↓ textSecondary vs bgCard ≥ 4.5', () => {
+    expect(ratio(solid(c.textPrimary), over(c.success.soft, c.bgCard))).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(solid(c.textSecondary), solid(c.bgCard))).toBeGreaterThanOrEqual(4.5)
+  })
   it('비활성 버튼 글자(textDisabled) vs fillNeutral·bgCard ≥ 4.5', () => {
     expect(ratio(solid(c.textDisabled), card(c.fillNeutral))).toBeGreaterThanOrEqual(4.5)
     expect(ratio(solid(c.textDisabled), solid(c.bgCard))).toBeGreaterThanOrEqual(4.5)

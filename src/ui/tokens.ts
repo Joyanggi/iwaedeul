@@ -36,6 +36,8 @@ const light = {
   onAccentSoft: '#FFFFFF0F',
   // 휴식 막대의 어두운 면(PLAN v2.9 8절 운동 중 ⑦, 지휘자 결정 ⑤b-6). 위 글자·버튼은 hero 면 규칙(onAccent 흰 글자) 그대로
   inverse: '#14161B',
+  /** 휴식 막대 고리: 청록 채움 + 반투명 흰 바탕(막대 면 inverse 위 — 두 테마 같은 값, 시안 mock.html) */
+  restRing: { fill: '#5CCDB9', track: '#FFFFFF24' },
   // 떠 있는 것만(3.2 shadow.float): 휴식 막대. RN boxShadow 문자열
   shadow: { float: '0px 8px 24px #2763EE47' },
   part: {
@@ -93,6 +95,7 @@ const dark: typeof light = {
   error: darkDanger,
   onAccentSoft: '#FFFFFF0F',
   inverse: '#2E3039',
+  restRing: { fill: '#5CCDB9', track: '#FFFFFF24' },
   shadow: { float: '0px 8px 24px #00000066' },
   part: {
     chest: role('#FF6B92', '#FF9DB7', '#FF6B922E'),
@@ -159,6 +162,8 @@ export const size = {
   weekDay: 44,
   /** 끝낸 표시 원(초록 ✓)·진행 고리 — 결정 20의 작은 초록 원, 고리 두께 3 */
   doneMark: { size: 26, stroke: 3 },
+  /** 휴식 막대 고리(시안 44, 가운데 시계)·끝난 뒤 주황 원 — PLAN v2.9 8절 운동 중 ⑦ */
+  restRing: { size: 44, stroke: 5 },
 } as const
 
 /** 움직임(PLAN v2.9 3.5). 곡선 EASE_OUT은 react-native가 필요해 motion.ts에 있다 */
