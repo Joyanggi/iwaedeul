@@ -349,6 +349,8 @@ describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
     expect(src).toMatch(/\{parts\.map\(\(part\) => <Dot key=\{part\} color=\{chosen \? foreground : t\.colors\.part\[part\]\.fill\} \/>\)\}/)
     expect(src).toMatch(/\{cardio && <Dot color=\{chosen \? foreground : t\.colors\.part\.cardio\.fill\} \/>\}/)
     expect(src).toMatch(/\{diet && <Dot hollow color=\{chosen \? foreground : t\.colors\.success\.fill\} \/>\}/)
+    // 부위를 못 고른 근력 날도 점이 있다 — 문장이 센 날과 점 있는 날이 어긋나지 않게(리뷰 반영)
+    expect(src).toContain('{strength && parts.length === 0 && <Dot color={chosen ? foreground : t.colors.textSecondary} />}')
     expect(src).toMatch(/borderColor: isToday && !chosen \? t\.colors\.accent\.fill : 'transparent'/)
     expect(src).toMatch(/<Badge key=\{part\} dot label=\{PART_LABEL\[part\]\} tone=\{\{ part \}\} \/>/)
     // 달력 아래 한 문장은 이미 있는 월 요약 값(운동한 날 수·끝낸 세트) — 날 수라 "n일"(지휘자 결정, "n번"이 아니다)
@@ -375,6 +377,8 @@ describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
     const src = read('src/app/(tabs)/diet.tsx')
     expect(src).toContain('<ProgressBar segments={macros.map(({ macro, kcal }) => ({ value: 1, tone: { macro }, share: kcal }))}')
     expect(src).toContain('backgroundColor: t.colors.macro[macro].fill')
+    // 옛 식단표 칸이 있는 날은 탄수·지방을 몰라 막대를 그리지 않는다(리뷰 반영)
+    expect(src).toContain('const macros = priorSlots.length ? [] : macroShares({ carb: carbsG ?? 0, protein: loggedProtein, fat: fatG ?? 0 })')
     expect(read('src/ui/ProgressBar.tsx')).toContain('flex: cell.share ?? 1')
   })
   it('식단 끼니 줄: 끼니 이름으로 고른 아이콘 원, small "음식 추가", 빈 끼니는 "아직 안 먹었어요"', () => {

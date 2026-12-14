@@ -1,6 +1,7 @@
 import type { IconName } from '../ui/Icon'
 
-const MEAL_ICONS: [RegExp, IconName][] = [[/아침/, 'breakfast'], [/점심/, 'lunch'], [/저녁/, 'dinner'], [/간식/, 'snack']]
+// 간식이 먼저 — "저녁 간식"은 간식이다
+const MEAL_ICONS: [RegExp, IconName][] = [[/간식/, 'snack'], [/아침/, 'breakfast'], [/점심/, 'lunch'], [/저녁/, 'dinner']]
 
 /** 끼니 아이콘(PLAN v2.9 4절)은 시간이 아니라 끼니 이름으로 고른다 — 넷에 맞지 않는 이름은 포크 */
 export function mealIcon(name: string): IconName {

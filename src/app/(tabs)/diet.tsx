@@ -62,8 +62,9 @@ export default function DietScreen() {
   const summary = summarizeDietDay(plan ?? PERSONAL_DIET_PLAN, day)
   const hasCalories = priorSlots.length > 0 || day.log?.some((entry) => entry.kcal !== undefined)
   const hasProtein = priorSlots.length > 0 || day.log?.some((entry) => entry.proteinG !== undefined)
-  const { carbsG, fatG } = logTotals(day.log)
-  const macros = macroShares({ carb: carbsG ?? 0, protein: hasProtein ? summary.proteinG : 0, fat: fatG ?? 0 })
+  const { carbsG, fatG, proteinG: loggedProtein } = logTotals(day.log)
+  // 옛 식단표 칸(priorSlots)은 탄수·지방을 모른다 — 섞으면 비율이 거짓이라 그날은 막대를 그리지 않는다
+  const macros = priorSlots.length ? [] : macroShares({ carb: carbsG ?? 0, protein: loggedProtein, fat: fatG ?? 0 })
   // 단백질만 적은 음식도 기록이므로 열량이 아니라 기록 유무로 비었는지 판단한다
   const nothingLogged = !day.log?.length && priorSlots.length === 0
   const presets = mealPresets(tables.settings)

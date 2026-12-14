@@ -6,6 +6,9 @@ describe('mealIcon — 끼니 아이콘은 이름으로 고른다 (PLAN v2.9 DS8
   it('아침·점심·저녁·간식 → 해 뜸·해·달·찻잔', () => {
     expect(['아침', '점심', '저녁', '오후 간식'].map(mealIcon)).toEqual(['breakfast', 'lunch', 'dinner', 'snack'])
   })
+  it('끼니 이름이 들어간 간식("저녁 간식")은 간식 — 리뷰 반영', () => {
+    expect([mealIcon('저녁 간식'), mealIcon('점심 간식')]).toEqual(['snack', 'snack'])
+  })
   it('시간을 바꿔도(이름 그대로) 같은 아이콘 — 시간은 입력이 아니다, 넷에 맞지 않는 이름은 포크', () => {
     expect([mealIcon('야식'), mealIcon('운동 후')]).toEqual(['food', 'food'])
   })

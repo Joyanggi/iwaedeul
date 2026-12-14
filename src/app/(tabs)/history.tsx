@@ -80,6 +80,8 @@ export default function HistoryScreen() {
               {/* 고른 날은 파란 면 위라 점을 모두 흰색으로 — 부위 이름은 아래 날 카드의 칩이 말한다 */}
               <View style={{ height: t.space[1.5], flexDirection: 'row', gap: t.space[0.5] }}>
                 {parts.map((part) => <Dot key={part} color={chosen ? foreground : t.colors.part[part].fill} />)}
+                {/* 부위를 못 고른 근력 날(지운 루틴·"전신"·자유 입력 부위)도 운동한 날로 보이게 회색 점 하나 */}
+                {strength && parts.length === 0 && <Dot color={chosen ? foreground : t.colors.textSecondary} />}
                 {cardio && <Dot color={chosen ? foreground : t.colors.part.cardio.fill} />}
                 {diet && <Dot hollow color={chosen ? foreground : t.colors.success.fill} />}
               </View>
