@@ -363,8 +363,12 @@ export default function WorkoutScreen() {
     const patch = (value: Partial<typeof cardio>) => save((s) => applyCardio(s, key, value, new Date()))
     // 끝난 기록 보기(HV2): 칸 없이 "20분 · 2.5km" 한 줄 + 강도 한 줄. 건너뛴 유산소는 머리 칩만
     const body = viewing ? !entry.skipped && <Panel style={{ paddingTop: t.space[2], gap: t.space[1] }}>
-      <Text variant="title3" strong numeric>{cardio.distanceKm ? `${cardio.minutes}분 · ${cardio.distanceKm}km` : `${cardio.minutes}분`}</Text>
-      {cardio.note?.trim() && <Text variant="footnote" tone="secondary">{cardio.note}</Text>}
+      {/* 시안: 숫자는 세트 줄처럼 크게, 분·km는 작은 textSecondary */}
+      <Text variant="title3" numeric accessibilityLabel={cardio.distanceKm ? `${cardio.minutes}분, ${cardio.distanceKm}킬로미터` : `${cardio.minutes}분`}>
+        <Text variant="title3" strong numeric>{cardio.minutes}</Text><Text variant="footnote" tone="secondary"> 분</Text>
+        {cardio.distanceKm ? <>{'  ·  '}<Text variant="title3" strong numeric>{cardio.distanceKm}</Text><Text variant="footnote" tone="secondary"> km</Text></> : null}
+      </Text>
+      {cardio.note?.trim() && <Text variant="footnote" tone="secondary">강도 · {cardio.note}</Text>}
     </Panel> : <Panel style={focused ? { paddingTop: t.space[2] } : undefined}>
       {entry.skipped ? <Button title="건너뛰기 해제" variant="secondary" onPress={() => save((s) => applySkipped(s, key, false))} /> : <>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[3] }}>

@@ -1040,8 +1040,9 @@ describe('app-scans: 지난 기록 보기·편집 HV2 (#156)', () => {
   })
   it('유산소 보기: 칸 없이 "{분}분 · {km}km"(거리 없으면 분만) 한 줄 + 강도 한 줄, 지난 기록 접기 없음', () => {
     expect(cardio).toContain('const body = viewing ? !entry.skipped && <Panel')
-    expect(cardio).toContain('{cardio.distanceKm ? `${cardio.minutes}분 · ${cardio.distanceKm}km` : `${cardio.minutes}분`}')
-    expect(cardio).toContain('{cardio.note?.trim() && <Text variant="footnote" tone="secondary">{cardio.note}</Text>}')
+    expect(cardio).toContain('<Text variant="title3" strong numeric>{cardio.minutes}</Text><Text variant="footnote" tone="secondary"> 분</Text>')
+    expect(cardio).toContain("{cardio.distanceKm ? <>{'  ·  '}<Text variant=\"title3\" strong numeric>{cardio.distanceKm}</Text><Text variant=\"footnote\" tone=\"secondary\"> km</Text></> : null}")
+    expect(cardio).toContain('{cardio.note?.trim() && <Text variant="footnote" tone="secondary">강도 · {cardio.note}</Text>}')
     const view = cardio.slice(cardio.indexOf('const body = viewing ?'), cardio.indexOf('</Panel> : <Panel'))
     expect(view).not.toMatch(/NumberField|Collapsible|<Button/)
   })

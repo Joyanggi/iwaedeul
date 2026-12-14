@@ -114,6 +114,21 @@ const table = `<table class="t" style="max-width:2000px">
 </table>`
 
 const row = (items) => `<div class="opts">${items.join('')}</div>`
+
+// ── 구현 뒤 지휘자 결정(2026-12-15): 건너뛴 근력 종목 — 접기 제목이 말하던 "건너뜀"을 끝난 기록 칩으로(유산소 카드와 같은 칩) ──
+// 보기 세트 줄: 안 한 세트는 값을 흐리게(textSecondary·보통 굵기, body 크기)·✓ 없음 — SetInputs view와 같다
+const skipEx = { ...EX[2], skipped: true }
+const dimRow = (s, i, last) => `<div style="padding:0 12px;${last ? '' : 'border-bottom:1px solid var(--border)'}"><div class="row g3" style="min-height:44px;padding:4px 0">
+  <span class="subhead strong sec num" style="min-width:16px">${i + 1}</span>
+  <span class="f1 num sec"><span class="tx rd">${fw(s[0])}</span><span class="footnote sec"> kg</span><span class="tx">  ×  </span><span class="tx rd">${s[1]}</span><span class="footnote sec"> 회</span></span></div></div>`
+const skipCard = `<div class="section"><div class="card"><div class="row g3" style="padding:16px 16px 0">${partIcon(skipEx.part, 52)}<div class="f1 col" style="gap:6px"><span class="title2">${skipEx.name}</span><div class="chips">${badge(skipEx.label)}${badge('건너뜀')}</div></div></div>${panel(`<div>${skipEx.sets.map((x, i) => dimRow(x, i, i === skipEx.sets.length - 1)).join('')}</div>`, 'padding-top:8px;gap:4px')}</div></div>`
+const skipPhone = phone({ scheme: S, h: 'auto', body: head([SHARE, EDIT]) + `<div class="scr">${summary()}${viewCard(EX[0])}${skipCard}${cardioView}${lower}${memoView}</div>` })
+if (new URLSearchParams(location.search).get('part') === 'skip') {
+  document.getElementById('app').innerHTML = pageCss + `<h1>#156 보기 모드 — 건너뛴 근력 종목${S === 'dark' ? ' — 다크' : ''}</h1>
+<p class="lead">구현 뒤 지휘자 결정(2026-12-15). 접기를 없애면 접기 제목("레터럴 · 건너뜀")이 사라지므로, 끝난 기록(보기·편집)에서만 칩 줄에 "건너뜀"을 붙인다 — 유산소 카드와 같은 부품·같은 말. 운동 중 화면은 그대로. 안 한 세트 줄은 흐린 값·✓ 없음, 보이스오버 "세트 1, 8킬로그램 12회, 안 함".</p>
+${row([opt('보기', '건너뛴 근력 종목이 있는 기록', '벤치 프레스(끝냄) · 사이드 레터럴 레이즈(건너뜀) · 러닝머신', [capd('보기 모드', skipPhone)], { w: 300 })])}`
+  done()
+} else {
 document.getElementById('app').innerHTML = pageCss + `
 <h1>#156 지난 기록 — 보기 모드 기본 + 편집 버튼${S === 'dark' ? ' — 다크' : ''}</h1>
 <p class="lead">기록 탭 › 날짜 › 끝난 운동. 430pt 아이폰, 지금 <code>src/ui</code> 부품·토큰·나눔스퀘어라운드 그대로(모양 바꾸기는 #162). 지금 이 화면은 운동 중 화면과 같은 코드(<code>src/app/workout.tsx</code>, 끝난 운동이면 <code>editing</code>)라 처음부터 고칠 수 있게 열린다. 빨간 번호는 이슈가 짚은 곳: ① 숫자 칸이 열려 있다 ② 유산소 "완료 취소" ③ 설명 없는 "기록의 Day 변경" ④ 닫기만 하는 "완료".</p>
@@ -144,4 +159,5 @@ ${S === 'light' ? `<h2>⑥ 운동 중 화면과 같은 코드 — 어디서 갈�
 맨 아래 "완료"는 어느 안에서도 없앤다. 끝난 기록은 "하나씩 보기"·휴식·대체·증량 안내가 원래 없다(지금과 같다).</div>
 `
 done()
+}
 </script></body></html>
