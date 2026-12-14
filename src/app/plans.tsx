@@ -1,32 +1,61 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Alert, View } from 'react-native'
+import { Alert, Pressable, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import {
-  buildPlan, DEFAULT_PLAN_ANSWERS, PLAN_CAUTIONS, PLAN_GOALS, PLAN_LEVELS, PLAN_PLACES, PLAN_TEMPLATES, planToRoutine,
-  type PlanAnswers, type PlanCaution, type PlanResult, type PlanTemplateId,
+  browseAnswers, buildPlan, DEFAULT_PLAN_ANSWERS, PLAN_CAUTIONS, PLAN_GOALS, PLAN_LEVELS, PLAN_PLACES, PLAN_TEMPLATES, planToRoutine, restText,
+  type PlanAnswers, type PlanCaution, type PlanPlace, type PlanReason, type PlanResult, type PlanTemplateId,
 } from '../core/plans'
 import { pickOpenSession } from '../core/readModel'
 import { newId } from '../platform/id'
 import { blankRoutine, DEFAULT_ROUTINE_RULES, finalizeRoutine, takenDayIds, uniqueId, uniqueRoutineName, usedKeys, USER_ROUTINE_PREFIX } from '../core/routineEdit'
 import { validateRoutine } from '../core/validateRoutine'
+import { DayBodyPair } from '../home/MuscleMap'
 import { PlanFaq } from '../onboarding/PlanFaq'
 import { currentRecords, saveRoutine, useRecords } from '../state/store'
-import { Button, Icon, ListRow, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
+import { Badge, Bubble, Button, Chevron, Icon, ListRow, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
+import type { IconName } from '../ui/Icon'
 
 type Step = 'goal' | 'level' | 'days' | 'minutes' | 'place' | 'cautions'
 const steps: Step[] = ['goal', 'level', 'days', 'minutes', 'place', 'cautions']
 const dayChoices = [2, 3, 4, 5, 6]
 const minuteChoices = [30, 45, 60, 90]
-const placeLabel = Object.fromEntries(PLAN_PLACES.map((p) => [p.id, p.title]))
 const levelShort = { new: '처음', some: '해 봤어요', experienced: '1년 이상' } as const
+const placeChip: Record<PlanPlace, { label: string; icon: IconName }> = {
+  gym: { label: '헬스장', icon: 'strength' }, dumbbell: { label: '집 · 덤벨', icon: 'home' }, bodyweight: { label: '맨몸', icon: 'figure' },
+}
+const reasonIcon: Record<PlanReason['kind'], IconName> = { plan: 'calendar', note: 'info', goal: 'target', sets: 'strength', time: 'timer', caution: 'swap' }
+const muscles = (day: PlanResult['days'][number]) => day.lines.map((line) => line.muscle)
 
 /**
- * 플랜 카드 칩 "약 45분"(PLAN v2.9 7절) — 시작하면 나오는 플랜(`buildPlan`)의 가장 긴 하루와 같은 값이라 결과 화면의 시간 칸과 어긋나지 않는다.
- * 7절의 "주 3번"과 "처음이라면 좋아요"는 뺐다: 빈도는 템플릿의 성질이 아니라 사용자의 답(`answers.daysPerWeek`)이라 모든 카드에 같은 값이 붙고,
- * 난이도는 `PlanTemplate`에 자료가 없다(`buildPlan().level`도 답 그대로다).
+ * 플랜 카드(#150 PF1 B): 이름 + 한 줄(`short`) + Day 그림 띠 + 칩 셋(장소 · n가지 날 · 약 N분). 보이스오버는 카드 한 덩어리.
+ * `plan`은 누르면 쓰는 답(`browseAnswers`)으로 만든 플랜이라 칩 "약 N분"이 결과 화면의 시간 칸과 같다(PF4 칩 버그).
+ * 7절의 "주 3번"과 "처음이라면 좋아요"는 뺐다: 빈도는 템플릿의 성질이 아니라 사용자의 답이라 모든 카드에 같은 값이 붙고, 난이도는 자료가 없다.
  */
-function planChips(id: PlanTemplateId, answers: PlanAnswers, names: (id: string) => string): string[] {
-  return [`약 ${buildPlan(answers, names, id).minutes}분`]
+function PlanCard({ template, plan, onPress }: { template: (typeof PLAN_TEMPLATES)[number]; plan: PlanResult; onPress: () => void }) {
+  const t = useTheme()
+  const place = placeChip[template.place]
+  const chips: [IconName, string][] = [[place.icon, place.label], ['calendar', `${template.days.length}가지 날`], ['timer', `약 ${plan.minutes}분`]]
+  const label = [template.name, template.short, ...plan.days.map((day) => `${day.name}: ${day.subtitle}`), ...chips.map(([, text]) => text)].join(', ')
+  return <Section><Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+    style={({ pressed }) => pressed && { backgroundColor: t.colors.fillNeutral }}>
+    <Panel>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+        <View style={{ flex: 1, gap: t.space[0.5] }}>
+          <Text variant="title3">{template.name}</Text>
+          <Text variant="subhead" tone="secondary">{template.short}</Text>
+        </View>
+        <Chevron />
+      </View>
+      {/* Day 4개(상체·하체 분할)는 375pt 폭에 한 줄로 들어가게 틈을 줄인다 */}
+      <View style={{ flexDirection: 'row', gap: t.space[plan.days.length > 3 ? 1 : 3] }}>
+        {plan.days.map((day) => <DayBodyPair key={day.name} muscles={muscles(day)} height={70} label={day.name} />)}
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1.5] }}>
+        {chips.map(([icon, text]) => <Badge key={text} icon={icon} label={text} />)}
+      </View>
+    </Panel>
+  </Pressable></Section>
 }
 
 function repText(repMin: number, repMax: number) {
@@ -68,25 +97,34 @@ export default function PlansScreen() {
     }
   }
 
+  const ask = () => { setForced(undefined); setStep(0); setView('ask') }
+
+  // #150 PF1 B: 맨 위 말풍선이 질문 길(화면에 같은 길을 둘 두지 않는다), 플랜마다 그림 카드, 아래 질문 줄
   if (view === 'browse') return <Screen>
     {header}
-    <Text tone="secondary">설문 없이 바로 고를 수 있어요. 목표와 경험은 다음 화면에서 바꿔요.</Text>
-    <Section title="기본 플랜"><Panel style={{ padding: 0, gap: 0 }}>
-      {PLAN_TEMPLATES.map((template, index) => <ListRow key={template.id} title={template.name} chips={planChips(template.id, answers, names)}
-        description={`${placeLabel[template.place]} · ${template.days.map((d) => d.name).join(' / ')}\n${template.why}`}
-        divider={index < PLAN_TEMPLATES.length - 1} onPress={() => {
+    <Bubble>
+      <Text strong>뭘 고를지 모르겠으면</Text>
+      <Text variant="subhead" tone="secondary">질문 {steps.length}개에 답하면 맞는 플랜을 골라 줘요.</Text>
+      <Button size="small" variant="secondary" title="질문에 답하기" onPress={ask} />
+    </Bubble>
+    <Section title="기본 플랜" card={false}><View style={{ gap: t.space.gap }}>
+      {PLAN_TEMPLATES.map((template) => <PlanCard key={template.id} template={template} plan={buildPlan(browseAnswers(template, answers), names, template.id)}
+        onPress={() => {
           setForced(template.id)
-          set({ place: template.place, ...(template.id === 'strength-5x5' ? { goal: 'strength' as const } : {}) })
+          setAnswers((a) => browseAnswers(template, a))
           setView('result')
         }} />)}
-    </Panel></Section>
+    </View></Section>
     <PlanFaq />
-    <Button title="질문에 답하고 찾기" variant="secondary" onPress={() => { setForced(undefined); setStep(0); setView('ask') }} />
   </Screen>
 
   if (view === 'result') {
     const plan = buildPlan(answers, names, forced)
-    return <Screen>
+    // #150 PF2 A: 지금 순서 그대로, 시작은 아래 고정 큰 버튼(workout.tsx 완료 버튼 #145와 같은 자리). 진행 중 운동 안내는 버튼 바로 위(시안에 없는 상태)
+    return <Screen footer={<SafeAreaView edges={['bottom', 'left', 'right']} style={{ paddingHorizontal: t.space.screen, paddingVertical: t.space[2], gap: t.space[2], backgroundColor: t.colors.bgBody }}>
+      {blocked && <Text tone="warning" variant="footnote">진행 중인 운동을 마치거나 버리면 플랜을 시작할 수 있어요.</Text>}
+      <Button size="large" title="이 플랜으로 시작" icon="play" disabled={blocked} onPress={() => start(plan)} />
+    </SafeAreaView>}>
       {header}
       <Section><Panel>
         <Text variant="title2" strong accessibilityRole="header">{plan.title}</Text>
@@ -102,7 +140,7 @@ export default function PlansScreen() {
             </View>)}
         </View>
       </Panel></Section>
-      <Section title="목표와 빈도 바꾸기"><Panel>
+      <Section title="목표와 빈도"><Panel>
         <Segmented label="목표" values={PLAN_GOALS.map((g) => g.detail)} selectedIndex={PLAN_GOALS.findIndex((g) => g.id === answers.goal)}
           onChange={(i) => set({ goal: PLAN_GOALS[i]?.id ?? answers.goal })} />
         <Segmented label="경험" values={PLAN_LEVELS.map((l) => levelShort[l.id])} selectedIndex={PLAN_LEVELS.findIndex((l) => l.id === answers.level)}
@@ -110,25 +148,33 @@ export default function PlansScreen() {
         <Segmented label="주 횟수" values={dayChoices.map((n) => `${n}회`)} selectedIndex={dayChoices.indexOf(answers.daysPerWeek)}
           onChange={(i) => set({ daysPerWeek: dayChoices[i] ?? answers.daysPerWeek })} />
       </Panel></Section>
-      <Section title="이렇게 구성했어요"><Panel>
-        {plan.reasons.map((reason) => <Text key={reason}>· {reason}</Text>)}
+      <Section title="이렇게 짰어요"><Panel>
+        {plan.reasons.map((reason) => <View key={reason.text} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[2] }}>
+          <Icon name={reasonIcon[reason.kind]} />
+          <Text style={{ flex: 1 }}>{reason.text}</Text>
+        </View>)}
       </Panel></Section>
-      {plan.days.map((day) => <Section key={day.name} title={`${day.name} · 약 ${day.minutes}분`}>
+      {plan.days.map((day) => <Section key={day.name}>
         <Panel style={{ padding: 0, gap: 0 }}>
-          <View style={{ paddingHorizontal: t.space[4], paddingTop: t.space[3] }}><Text variant="footnote" tone="secondary">{day.subtitle}</Text></View>
+          {/* Day 머리: 그림 + 이름 + "약 N분 · n가지 운동". 부위 줄은 그림이 말해 화면에서 빼고 보이스오버 이름에만 둔다 */}
+          <View accessible accessibilityRole="header" accessibilityLabel={`${day.name}, ${day.subtitle}, 약 ${day.minutes}분, ${day.lines.length}가지 운동`}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], paddingHorizontal: t.space[4], paddingTop: t.space[3] }}>
+            <DayBodyPair muscles={muscles(day)} height={60} />
+            <View style={{ flex: 1, gap: t.space[0.5] }}>
+              <Text variant="title3">{day.name}</Text>
+              <Text variant="subhead" tone="secondary" numeric>약 {day.minutes}분 · {day.lines.length}가지 운동</Text>
+            </View>
+          </View>
           {day.lines.map((line, index) => <ListRow key={line.exerciseId} title={names(line.exerciseId)}
-            description={line.cardio ? line.note : [`휴식 ${line.restSec}초`, line.note].filter(Boolean).join(' · ')}
+            description={line.cardio ? line.note : [`쉬기 ${restText(line.restSec)}`, line.note].filter(Boolean).join(' · ')}
             value={line.cardio ? `${line.cardio.minutes}분` : `${line.sets}세트 · ${repText(line.repMin, line.repMax)}`}
             divider={index < day.lines.length - 1} />)}
         </Panel>
       </Section>)}
       <PlanFaq />
-      <Text variant="footnote" tone="secondary">첫 무게는 비워 두고 시작해요. 목표 횟수를 다 채우면 오늘 탭이 다음 무게를 제안해요. 날마다 할 운동일은 오늘 탭이 골라 줘요.</Text>
-      {blocked && <Text tone="warning" variant="footnote">진행 중인 운동을 마치거나 버리면 플랜을 시작할 수 있어요.</Text>}
-      <Button title="이 플랜으로 시작" icon="play" disabled={blocked} onPress={() => start(plan)} />
       <View style={{ flexDirection: 'row', gap: t.space[2] }}>
-        <View style={{ flex: 1 }}><Button title="답 바꾸기" variant="secondary" onPress={() => { setForced(undefined); setStep(0); setView('ask') }} /></View>
-        <View style={{ flex: 1 }}><Button title="다른 플랜 보기" variant="secondary" onPress={() => setView('browse')} /></View>
+        <View style={{ flex: 1 }}><Button title="답 바꾸기" variant="plain" onPress={ask} /></View>
+        <View style={{ flex: 1 }}><Button title="다른 플랜 보기" variant="plain" onPress={() => setView('browse')} /></View>
       </View>
     </Screen>
   }

@@ -57,7 +57,8 @@ interface Slot {
   note?: string
 }
 interface DayTemplate { name: string; subtitle: string; slots: Slot[] }
-interface Template { id: PlanTemplateId; name: string; place: PlanPlace; days: DayTemplate[]; why: string }
+/** `short`는 목록 카드의 한 줄(#150 줄인 말), `why`는 결과 이유 첫 줄 */
+interface Template { id: PlanTemplateId; name: string; place: PlanPlace; days: DayTemplate[]; why: string; short: string }
 
 // ─── 종목 칸 ────────────────────────────────────────────
 const s = (id: string, muscle: MuscleKey, kind: Kind, extra: Omit<Slot, 'id' | 'muscle' | 'kind'> = {}): Slot => ({ id, muscle, kind, ...extra })
@@ -123,39 +124,39 @@ const registries: Record<PlanPlace, Map<string, Slot>> = {
 
 // ─── 템플릿 ─────────────────────────────────────────────
 export const PLAN_TEMPLATES: Template[] = [
-  { id: 'fullbody-ab', name: '전신 A/B', place: 'gym', why: '매번 전신을 해요. 같은 동작을 자주 반복해서 자세를 빨리 익혀요.', days: [
+  { id: 'fullbody-ab', name: '전신 A/B', place: 'gym', why: '매번 전신을 해요. 같은 동작을 자주 반복해서 자세를 빨리 익혀요.', short: '매번 전신, 자세를 빨리 익혀요', days: [
     { name: '전신 A', subtitle: '하체 앞 · 밀기 중심', slots: [gym.legPress, gym.chestPress, gym.lat, gym.shoulderPress, gym.legCurl, gym.crunch] },
     // 햄스트링이 전신 A 레그 컬뿐이라 주간 세트가 가장 적다 — 볼륨 용량-반응(Schoenfeld 외 2017)으로 B에 RDL (v2.9 ⓪d)
     { name: '전신 B', subtitle: '엉덩이 · 당기기 중심', slots: [gym.hipThrust, gym.incline, gym.row, gym.rdl, gym.lateral, gym.legExt, gym.curl, gym.pushdown] },
   ] },
-  { id: 'upper-lower', name: '상체·하체 분할', place: 'gym', why: '상체와 하체를 번갈아 해서 부위마다 주 2번 자극이 가요.', days: [
+  { id: 'upper-lower', name: '상체·하체 분할', place: 'gym', why: '상체와 하체를 번갈아 해서 부위마다 주 2번 자극이 가요.', short: '상체·하체 번갈아, 부위마다 주 2번', days: [
     { name: '상체 A', subtitle: '가슴 · 등 · 어깨 · 팔', slots: [gym.bench, gym.bbRow, gym.ohp, gym.lat, gym.lateral, gym.curl, gym.pushdown] },
     { name: '하체 A', subtitle: '스쿼트 중심', slots: [gym.squat, gym.rdl, gym.legExt, gym.legCurl, gym.calf, gym.crunch] },
     { name: '상체 B', subtitle: '윗가슴 · 등 넓이', slots: [gym.incline, gym.lat, gym.row, gym.dbShoulderPress, gym.rear, gym.curl, gym.pushdown] },
     { name: '하체 B', subtitle: '엉덩이 · 햄스트링 중심', slots: [gym.legPress, gym.hipThrust, gym.lunge, gym.legCurl, gym.calf, gym.crunch] },
   ] },
-  { id: 'ppl', name: '밀기·당기기·하체', place: 'gym', why: '밀기·당기기·하체로 나눠 한 번에 한 부위군을 충분히 해요.', days: [
+  { id: 'ppl', name: '밀기·당기기·하체', place: 'gym', why: '밀기·당기기·하체로 나눠 한 번에 한 부위군을 충분히 해요.', short: '밀기 · 당기기 · 하체를 하루씩', days: [
     { name: '밀기', subtitle: '가슴 · 어깨 · 삼두', slots: [gym.bench, gym.incline, gym.ohp, gym.lateral, gym.pushdown] },
     { name: '당기기', subtitle: '등 · 후면어깨 · 이두', slots: [gym.lat, gym.bbRow, gym.row, gym.rear, gym.curl] },
     { name: '하체', subtitle: '앞 · 뒤 · 엉덩이', slots: [gym.squat, gym.rdl, gym.legPress, gym.legCurl, gym.calf, gym.crunch] },
   ] },
-  { id: 'strength-5x5', name: '5×5 스트렝스', place: 'gym', why: '큰 바벨 동작 3개를 무겁게, 적은 횟수로 해요. 매번 조금씩 무게를 올리는 게 핵심이에요.', days: [
+  { id: 'strength-5x5', name: '5×5 스트렝스', place: 'gym', why: '큰 바벨 동작 3개를 무겁게, 적은 횟수로 해요. 매번 조금씩 무게를 올리는 게 핵심이에요.', short: '큰 바벨 3개를 무겁게, 조금씩 올려요', days: [
     { name: '스트렝스 A', subtitle: '스쿼트 · 벤치 · 로우', slots: [gym.squat, gym.bench, gym.bbRow, gym.crunch] },
     { name: '스트렝스 B', subtitle: '스쿼트 · 프레스 · 데드리프트', slots: [gym.squat, gym.ohp, gym.deadlift, gym.crunch] },
   ] },
-  { id: 'dumbbell-fullbody', name: '덤벨 전신', place: 'dumbbell', why: '덤벨 한 쌍으로 전신을 고르게 해요.', days: [
+  { id: 'dumbbell-fullbody', name: '덤벨 전신', place: 'dumbbell', why: '덤벨 한 쌍으로 전신을 고르게 해요.', short: '덤벨 한 쌍으로 전신', days: [
     { name: '덤벨 전신 A', subtitle: '스쿼트 · 프레스 · 로우', slots: [dumbbell.goblet, dumbbell.press, dumbbell.row, dumbbell.shoulder, dumbbell.curl, dumbbell.crunch] },
     { name: '덤벨 전신 B', subtitle: '힙힌지 · 런지 · 어깨', slots: [dumbbell.rdl, dumbbell.lunge, dumbbell.row, dumbbell.lateral, dumbbell.triceps, dumbbell.reverseCrunch] },
   ] },
-  { id: 'dumbbell-upper-lower', name: '덤벨 상·하체', place: 'dumbbell', why: '덤벨로 상체와 하체를 번갈아 해요.', days: [
+  { id: 'dumbbell-upper-lower', name: '덤벨 상·하체', place: 'dumbbell', why: '덤벨로 상체와 하체를 번갈아 해요.', short: '덤벨로 상체·하체 번갈아', days: [
     { name: '덤벨 상체', subtitle: '가슴 · 등 · 어깨 · 팔', slots: [dumbbell.press, dumbbell.row, dumbbell.shoulder, dumbbell.fly, dumbbell.lateral, dumbbell.curl, dumbbell.triceps] },
     { name: '덤벨 하체', subtitle: '앞 · 뒤 · 엉덩이', slots: [dumbbell.goblet, dumbbell.rdl, dumbbell.lunge, dumbbell.bridge, dumbbell.crunch] },
   ] },
-  { id: 'bodyweight', name: '맨몸 전신', place: 'bodyweight', why: '기구 없이 큰 근육부터 고르게 해요.', days: [
+  { id: 'bodyweight', name: '맨몸 전신', place: 'bodyweight', why: '기구 없이 큰 근육부터 고르게 해요.', short: '기구 없이 큰 근육부터', days: [
     { name: '맨몸 A', subtitle: '스쿼트 · 푸시업 · 로우', slots: [bw.squat, bw.pushup, bw.row, bw.bridge, bw.crunch] },
     { name: '맨몸 B', subtitle: '런지 · 어깨 · 삼두', slots: [bw.lunge, bw.pike, bw.row, bw.dip, bw.reverseCrunch] },
   ] },
-  { id: 'bodyweight-abc', name: '맨몸 전신 A/B/C', place: 'bodyweight', why: '기구 없이 큰 근육부터, 세 가지 날을 돌려 가며 해요.', days: [
+  { id: 'bodyweight-abc', name: '맨몸 전신 A/B/C', place: 'bodyweight', why: '기구 없이 큰 근육부터, 세 가지 날을 돌려 가며 해요.', short: '기구 없이, 세 가지 날을 돌려요', days: [
     { name: '맨몸 A', subtitle: '스쿼트 · 푸시업 · 로우', slots: [bw.squat, bw.pushup, bw.row, bw.bridge, bw.crunch] },
     { name: '맨몸 B', subtitle: '런지 · 어깨 · 삼두', slots: [bw.lunge, bw.pike, bw.row, bw.dip, bw.reverseCrunch] },
     { name: '맨몸 C', subtitle: '하체 · 가슴 · 코어', slots: [bw.squat, bw.lunge, bw.pushup, bw.bridge, bw.crunch] },
@@ -201,6 +202,8 @@ export interface PlanLine {
   cardio?: { type: string; minutes: number }
 }
 export interface PlanDay { name: string; subtitle: string; lines: PlanLine[]; minutes: number }
+/** 결과 이유 한 줄 — kind가 앞 아이콘을 고른다(#150 PF2): plan 달력 · note 안내 · goal 목표 · sets 세트 · time 시간 · caution 바꿈 */
+export interface PlanReason { kind: 'plan' | 'note' | 'goal' | 'sets' | 'time' | 'caution'; text: string }
 export interface PlanResult {
   templateId: PlanTemplateId
   title: string
@@ -208,7 +211,7 @@ export interface PlanResult {
   daysPerWeek: number
   minutes: number
   level: PlanLevel
-  reasons: string[]
+  reasons: PlanReason[]
   days: PlanDay[]
 }
 
@@ -230,12 +233,21 @@ export function choosePlanTemplate(answers: PlanAnswers): { id: PlanTemplateId; 
   return { id: 'ppl', daysPerWeek: n }
 }
 
-/** 세트당 40초 + 휴식, 종목 사이 1분, 준비 5분 */
-export function estimateDayMinutes(lines: readonly Pick<PlanLine, 'sets' | 'restSec' | 'cardio'>[]): number {
+/**
+ * 워밍업 세트 수 — PLAN v2.9 23.2 PF4 근거 표. 쉬는 시간 2분 이상인 줄(무거운 다관절, ACSM 2009)만:
+ * 6회 이하면 2세트(NSCA 1RM 절차·Ribeiro 2020), 그 밖은 1세트(관례). 시간 어림에만 센다 — 세션에 만들지 않는다
+ */
+export function warmupSets(line: Pick<PlanLine, 'restSec' | 'repMax' | 'cardio'>): number {
+  if (line.cardio || line.restSec < 120) return 0
+  return line.repMax <= 6 ? 2 : 1
+}
+
+/** 세트당 40초 + 휴식, 워밍업 한 세트 40초 + 쉬기 60초, 종목 사이 1분, 준비 5분 */
+export function estimateDayMinutes(lines: readonly Pick<PlanLine, 'sets' | 'restSec' | 'repMax' | 'cardio'>[]): number {
   let seconds = 5 * 60
   for (const line of lines) {
     if (line.cardio) { seconds += line.cardio.minutes * 60; continue }
-    seconds += 60 + line.sets * 40 + Math.max(0, line.sets - 1) * line.restSec
+    seconds += 60 + line.sets * 40 + Math.max(0, line.sets - 1) * line.restSec + warmupSets(line) * (40 + 60)
   }
   return Math.round(seconds / 60)
 }
@@ -256,12 +268,34 @@ function lineFor(slot: Slot, answers: PlanAnswers, templateId: PlanTemplateId): 
   return { exerciseId: slot.id, muscle: slot.muscle, kind: slot.kind, sets, repMin: reps[0], repMax: reps[1], restSec, note: slot.note ?? '' }
 }
 
+/**
+ * 목록에서 플랜을 누를 때의 답 — 장소는 그 플랜의 것, 5×5는 목표를 근력으로. 목록 칩 "약 N분"과 누른 뒤 결과가
+ * 같은 답으로 `buildPlan`을 부르게 둘이 이 함수를 같이 쓴다(#150 — 칩 30분 ≠ 결과 35분이던 버그)
+ */
+export function browseAnswers(template: Pick<Template, 'id' | 'place'>, answers: PlanAnswers): PlanAnswers {
+  return { ...answers, place: template.place, ...(template.id === 'strength-5x5' ? { goal: 'strength' as const } : {}) }
+}
+
+/** 쉬는 시간 말: 120초 이상이고 분으로 떨어지면 "2분", 아니면 "90초" — 이유 문장과 종목 줄(#150 "쉬기 2분")이 같이 쓴다 */
+export function restText(sec: number): string {
+  return sec >= 120 && sec % 60 === 0 ? `${sec / 60}분` : `${sec}초`
+}
+
+/** "전신 A, 전신 B" → "전신 A·B": 모든 Day 이름이 같은 앞말로 시작하면 한 번만 쓴다(#150 줄인 말 — 결과 요약) */
+function dayNamesShort(names: string[]): string {
+  const words = names.map((n) => n.split(' '))
+  let k = 0
+  while (words.every((w) => w.length > k + 1 && w[k] === words[0][k])) k += 1
+  const rest = words.map((w) => w.slice(k).join(' ')).join('·')
+  return k ? `${words[0].slice(0, k).join(' ')} ${rest}` : rest
+}
+
 /** `forced`는 목록에서 플랜을 직접 고른 경우 — 빈도는 답을 쓰되 2~6으로 맞춘다 */
 export function buildPlan(answers: PlanAnswers, names: (id: string) => string = (id) => id, forced?: PlanTemplateId): PlanResult {
   const choice = forced ? { id: forced, daysPerWeek: Math.min(6, Math.max(2, Math.round(answers.daysPerWeek))), note: undefined } : choosePlanTemplate(answers)
   const template = PLAN_TEMPLATES.find((t) => t.id === choice.id) ?? PLAN_TEMPLATES[0]
-  const reasons: string[] = [`주 ${choice.daysPerWeek}회 · ${template.why}`]
-  if (choice.note) reasons.push(choice.note)
+  const reasons: PlanReason[] = [{ kind: 'plan', text: `주 ${choice.daysPerWeek}회 · ${template.why}` }]
+  if (choice.note) reasons.push({ kind: 'note', text: choice.note })
   const swaps = new Set<string>()
   let dropped = 0
   const registry = registries[template.place]
@@ -297,8 +331,14 @@ export function buildPlan(answers: PlanAnswers, names: (id: string) => string = 
     for (let i = lines.length - 1; i >= 0 && !fits(); i -= 1) {
       if (lines[i].kind !== 'compound' && !lines[i].cardio && lines.filter((l) => !l.cardio).length > 3) { lines.splice(i, 1); dropped += 1 }
     }
-    for (const kind of ['isolation', 'core', 'compound'] as const) {
-      for (const line of lines) if (!fits() && line.kind === kind && !line.cardio && line.sets > 2) line.sets -= 1
+    // 5×5는 이름 그대로 큰 동작 세트를 깎지 않는다(PLAN v2.9 23.2 (나)) — 그래도 넘으면 이유 줄이 말한다.
+    // 고립 → 코어 → 큰 동작 순으로 한 세트씩, 시간 안에 들거나 줄일 줄(2세트 초과)이 없을 때까지 되풀이한다(#150 리뷰 — 한 바퀴만 돌고 멈추던 것)
+    const keepsSets = (line: PlanLine) => template.id === 'strength-5x5' && line.kind === 'compound'
+    for (let trimmed = true; trimmed && !fits();) {
+      trimmed = false
+      for (const kind of ['isolation', 'core', 'compound'] as const) {
+        for (const line of lines) if (!fits() && line.kind === kind && !line.cardio && line.sets > 2 && !keepsSets(line)) { line.sets -= 1; trimmed = true }
+      }
     }
     // 부제는 남은 종목에서 — 시간·조심할 곳으로 빠진 부위를 말하지 않게
     const groups = [...new Set(lines.filter((l) => !l.cardio).map((l) => muscleGroup[l.muscle] ?? l.muscle))]
@@ -309,32 +349,37 @@ export function buildPlan(answers: PlanAnswers, names: (id: string) => string = 
   const lines = days.flatMap((d) => d.lines).filter((l) => !l.cardio)
   const big = lines.find((l) => l.kind === 'compound')
   const reps = big ? (big.repMin === big.repMax ? `${big.repMin}회씩` : `${big.repMin}~${big.repMax}회`) : ''
-  const rest = big ? (big.restSec >= 120 && big.restSec % 60 === 0 ? `${big.restSec / 60}분` : `${big.restSec}초`) : ''
+  const rest = big ? restText(big.restSec) : ''
   const restIs = `${rest}${hasFinalConsonant(rest) === true ? '이에요' : '예요'}`
-  reasons.push({
+  reasons.push({ kind: 'goal', text: {
     hypertrophy: `근비대가 목표라 큰 동작은 ${reps}, 2~3회 더 할 수 있을 만큼 남기고 끝내요.`,
     strength: `근력이 목표라 큰 동작은 ${reps} 무겁게, 쉬는 시간은 ${restIs}.`,
     fatloss: `감량은 식단으로 하고, 운동은 근육을 지키도록 근비대와 같이 큰 동작 ${reps}로 해요. 끝에 유산소 ${cardioMinutes.fatloss}분을 붙였어요 — 걷기를 포함해 주 150분이 기준이에요.`,
     fitness: `체력이 목표라 가벼운 무게로 ${reps}, 끝에 유산소 ${cardioMinutes.fitness}분을 붙였어요.`,
-  }[answers.goal])
+  }[answers.goal] })
   const most = (kind: Kind) => {
     const counts = lines.filter((l) => l.kind === kind).map((l) => l.sets)
     return counts.length ? Math.max(...counts) : undefined
   }
   const [bigSets, smallSets] = [most('compound'), most('isolation')]
   const sets = bigSets === smallSets || !smallSets ? `종목당 ${bigSets ?? smallSets}세트` : `큰 동작은 ${bigSets}세트, 작은 동작은 ${smallSets}세트`
-  reasons.push(answers.level === 'new' ? `처음이라 ${sets}로 시작해요. 무게보다 자세가 먼저예요.` : `${sets}예요.`)
-  if (dropped > 0) reasons.push(`${answers.minutes}분 안에 끝나게 작은 동작 ${dropped}개를 뺐어요.`)
-  reasons.push(...swaps)
+  reasons.push({ kind: 'sets', text: answers.level === 'new' ? `처음이라 ${sets}로 시작해요. 무게보다 자세가 먼저예요.` : `${sets}예요.` })
+  // 시간 줄은 하나 — 결과 "한 번에" 칸(minutes)이 고른 시간을 넘으면 그 값을 말한다(#150 리뷰: "N분 안에 끝나게"가 사실이 아니던 것)
+  const minutes = Math.round(Math.max(...days.map((d) => d.minutes)) / 5) * 5
+  const over = minutes > answers.minutes
+  if (over && template.id === 'strength-5x5') reasons.push({ kind: 'time', text: `5×5는 세트를 줄이지 않아 약 ${minutes}분 걸려요.` })
+  else if (over && dropped > 0) reasons.push({ kind: 'time', text: `${answers.minutes}분에 맞추려 작은 동작 ${dropped}개를 뺐지만 약 ${minutes}분 걸려요.` })
+  else if (dropped > 0) reasons.push({ kind: 'time', text: `${answers.minutes}분 안에 끝나게 작은 동작 ${dropped}개를 뺐어요.` })
+  reasons.push(...[...swaps].map((text): PlanReason => ({ kind: 'caution', text })))
 
-  const longest = Math.max(...days.map((d) => d.minutes))
   const goalLabel = PLAN_GOALS.find((g) => g.id === answers.goal)?.detail ?? ''
   return {
     templateId: template.id,
     title: `주 ${choice.daysPerWeek}회 ${template.name} · ${goalLabel}`,
-    summary: `${PLAN_LEVELS.find((l) => l.id === answers.level)?.title ?? ''} — ${withObjectParticle(template.days.map((d) => d.name).join(', '))} 돌려 가며 해요.`,
+    // 경험은 결과 칸 "경험"이 말한다 — 요약은 Day 이름만(#150 줄인 말)
+    summary: `${withObjectParticle(dayNamesShort(template.days.map((d) => d.name)))} 돌려 가며 해요`,
     daysPerWeek: choice.daysPerWeek,
-    minutes: Math.round(longest / 5) * 5,
+    minutes,
     level: answers.level,
     reasons,
     days,

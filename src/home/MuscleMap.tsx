@@ -5,8 +5,10 @@ import { RECOVERY_STAGE_LABEL, recoveryLevel, type MuscleRecovery, type Recovery
 import { drawOrder, regionLevels, type Region } from './bodyRegions'
 import { MAP_ASPECT, muscleMap } from './muscleMapAssets'
 
-function Figure({ back, skinWidth, level, colors }: {
+function Figure({ back, skinWidth, level, colors, side = true }: {
   back: boolean
+  /** 아래 "앞"·"뒤" 글. 작은 Day 그림(DayBodyPair)은 끈다 */
+  side?: boolean
   skinWidth: number
   level: (region: Region) => number
   /** 단계 n은 colors[n-1] */
@@ -22,7 +24,25 @@ function Figure({ back, skinWidth, level, colors }: {
       <Image source={body} style={[layer, { tintColor: t.colors.muscleBase }]} />
       {drawn.map((region) => <Image key={region} source={glow[region]} style={[layer, { tintColor: colors[level(region) - 1] }]} />)}
     </View>
-    <Text variant="footnote" tone="secondary">{back ? '뒤' : '앞'}</Text>
+    {side && <Text variant="footnote" tone="secondary">{back ? '뒤' : '앞'}</Text>}
+  </View>
+}
+
+/**
+ * 플랜 Day 그림(#150 PF1·PF2): 몸 앞·뒤를 높이 `height`로, 그 Day 줄의 부위만 강조 한 색 recovery[2]
+ * (운동 카드 PartIcon과 같은 규칙, #141 MM4 — 부위 색 chartPart 아님), 몸은 muscleBase, 칸 바탕 없음.
+ * label이 있으면 아래 작은 글로 Day 이름. 보이스오버는 그림을 읽지 않는다 — 감싼 카드·머리줄이 이름을 말한다
+ */
+export function DayBodyPair({ muscles, height, label }: { muscles: string[]; height: number; label?: string }) {
+  const t = useTheme()
+  const level = regionLevels(muscles.map((muscle) => ({ muscle, level: 2 })))
+  const colors = [t.colors.recovery[2], t.colors.recovery[2], t.colors.recovery[2]]
+  return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignItems: 'center', gap: t.space[1] }}>
+    <View style={{ flexDirection: 'row' }}>
+      <Figure back={false} side={false} skinWidth={height * MAP_ASPECT} level={level} colors={colors} />
+      <Figure back side={false} skinWidth={height * MAP_ASPECT} level={level} colors={colors} />
+    </View>
+    {label && <Text variant="caption" tone="secondary" numberOfLines={1}>{label}</Text>}
   </View>
 }
 

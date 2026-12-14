@@ -717,12 +717,30 @@ describe('app-scans: 도움말 (v2.9 DS9)', () => {
     const faq = read('src/onboarding/PlanFaq.tsx')
     for (const q of ['못 지킨 날이 있어도 돼요', '플랜과 루틴은 뭐가 달라요', '무게는 어떻게 정해요']) expect(faq).toContain(q)
   })
-  it('플랜 목록 카드에 칩 "약 n분"이 플랜(buildPlan) 값으로 붙는다 — "주 n번"(답이라 모든 카드에 같은 값)·"처음이라면 좋아요"(자료 없음)는 없다', () => {
+  it('플랜 목록 카드에 칩 "약 n분"이 누른 뒤와 같은 답(browseAnswers)의 플랜 값으로 붙는다 — "주 n번"(답이라 모든 카드에 같은 값)·"처음이라면 좋아요"(자료 없음)는 없다', () => {
     const plans = read('src/app/plans.tsx')
-    expect(plans).toContain('chips={planChips(template.id, answers, names)}')
-    expect(plans).toContain('[`약 ${buildPlan(answers, names, id).minutes}분`]')
+    expect(plans).toContain('plan={buildPlan(browseAnswers(template, answers), names, template.id)}')
+    expect(plans).toContain("['timer', `약 ${plan.minutes}분`]")
+    expect(plans).toContain('setAnswers((a) => browseAnswers(template, a))')
     expect(plans).not.toMatch(/`주 \$\{plan\.daysPerWeek\}번`/)
     expect(plans).not.toContain('처음이라면 좋아요\'')
+  })
+  it('#150 PF2: 플랜 결과의 시작 버튼은 아래 고정(Screen footer)이고 본문에는 없다', () => {
+    const plans = read('src/app/plans.tsx')
+    expect(plans).toMatch(/return <Screen footer=\{<SafeAreaView edges=\{\['bottom', 'left', 'right'\]\}[^>]*>\s+\{blocked && <Text[^>]*>[^<]*<\/Text>\}\s+<Button size="large" title="이 플랜으로 시작"/)
+    expect(plans.match(/title="이 플랜으로 시작"/g)).toHaveLength(1)
+  })
+  it('#150 PF1·PF2: 플랜 그림은 DayBodyPair이고 색은 강조 한 색 recovery[2] — 부위 색 chartPart 없음(22.7 MM4)', () => {
+    const plans = read('src/app/plans.tsx')
+    expect(plans.match(/<DayBodyPair /g)).toHaveLength(2)
+    const map = read('src/home/MuscleMap.tsx')
+    expect(map).toContain('const colors = [t.colors.recovery[2], t.colors.recovery[2], t.colors.recovery[2]]')
+    expect(plans + map).not.toContain('chartPart')
+  })
+  it('#150 PF3: 질문은 줄(ⓘ·화살표) → 짧은 시트(HelpSheet)다 — 펼쳐 둔 문단이 아니다', () => {
+    const faq = read('src/onboarding/PlanFaq.tsx')
+    expect(faq).toContain('<ListRow key={item.q} icon="info" title={item.q}')
+    expect(faq).toContain('<HelpSheet title={open.q} lines={[open.a]} close={() => setOpen(null)} />')
   })
   // #145: 완료 버튼이 화면 아래 고정(workout.tsx Screen footer)으로 옮겨 이 한 줄은 다음 운동 카드 바로 아래, 스크롤 끝 안내 위
   it('첫 완료(총 1번째)이고 다음 운동 카드가 있을 때만 "다음 운동은 오늘 탭에 있어요" 한 줄이 다음 운동 카드 아래에 있다', () => {

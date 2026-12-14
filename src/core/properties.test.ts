@@ -21,6 +21,7 @@ import { weekShiftWeight } from './prefill'
 import { judgeProgression, verdictText, type PastRecord } from './progression'
 import { appendWeekCopy, finalizeRoutine, resolveMuscleTargets, takenDayIds, usedKeys } from './routineEdit'
 import { parseRoutineText } from './routineText'
+import { estimateDayMinutes, warmupSets } from './plans'
 import { nextWeeklyDay, RETURN_GAP_DAYS, suggestNextDay } from './suggestNextDay'
 import { completedSession, DIET_PLANS, ROUTINE } from './testFixtures'
 import { makeRecordKey, parseRecordKey, recordDayIdOf } from './types'
@@ -709,5 +710,34 @@ describe('속성: 증량·감량 제안 (v2.9 ⓪c)', () => {
       if (previous.length < 2) expect(v?.kind).not.toBe('down')
       if (v) expect(verdictText(v, c.x.inverse)).not.toMatch(/실패|해야|NaN|undefined/)
     }), { numRuns: 400 })
+  })
+})
+
+describe('속성: 시간 어림 워밍업 (PLAN v2.9 23.2 PF4)', () => {
+  // 옛 식(v2.9 PF4 전) — 새 식과 견주는 기준
+  const before = (lines: readonly { sets: number; restSec: number; cardio?: { minutes: number } }[]) =>
+    Math.round(lines.reduce((sec, l) => sec + (l.cardio ? l.cardio.minutes * 60 : 60 + l.sets * 40 + Math.max(0, l.sets - 1) * l.restSec), 5 * 60) / 60)
+  const line = (rest: fc.Arbitrary<number>) => fc.record({ sets: fc.integer({ min: 1, max: 8 }), restSec: rest, repMax: fc.integer({ min: 1, max: 20 }),
+    cardio: fc.option(fc.record({ type: fc.constant('걷기'), minutes: fc.integer({ min: 5, max: 40 }) }), { nil: undefined }) })
+  const lines = fc.array(line(fc.integer({ min: 0, max: 300 })), { maxLength: 8 })
+  it('새 값은 옛 식 값 이상이다', () => {
+    fc.assert(fc.property(lines, (ls) => estimateDayMinutes(ls) >= before(ls)))
+  })
+  it('쉬는 시간 120초 미만 줄만 있으면 옛 식과 같다', () => {
+    fc.assert(fc.property(fc.array(line(fc.integer({ min: 0, max: 119 })), { maxLength: 8 }), (ls) => estimateDayMinutes(ls) === before(ls)))
+  })
+  it('세트 수에 단조 증가한다', () => {
+    fc.assert(fc.property(lines, fc.nat(), (ls, pick) => {
+      if (ls.length === 0) return true
+      const i = pick % ls.length
+      const more = ls.map((l, j) => (j === i ? { ...l, sets: l.sets + 1 } : l))
+      return estimateDayMinutes(more) >= estimateDayMinutes(ls)
+    }))
+  })
+  it('유산소 줄은 분만 더한다(워밍업·세트·쉬기를 세지 않는다)', () => {
+    fc.assert(fc.property(lines, line(fc.integer({ min: 0, max: 300 })), fc.integer({ min: 5, max: 40 }), (ls, l, minutes) => {
+      expect(warmupSets({ ...l, cardio: { type: '걷기', minutes } })).toBe(0)
+      return estimateDayMinutes([...ls, { ...l, cardio: { type: '걷기', minutes } }]) === estimateDayMinutes(ls) + minutes
+    }))
   })
 })

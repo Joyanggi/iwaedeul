@@ -52,6 +52,8 @@ const symbols = {
   trophy: { ios: 'trophy.fill', android: 'emoji_events' },
   flame: { ios: 'flame.fill', android: 'local_fire_department' },
   figure: { ios: 'figure.strengthtraining.traditional', android: 'fitness_center' },
+  // 플랜 카드 장소 칩 "집 · 덤벨"(#150 PF1)
+  home: { ios: 'house', android: 'home' },
   lock: { ios: 'lock.fill', android: 'lock' },
   // 메달 가운데 그림(PLAN v2.9 DS11 새 종류): 누적 무게·꾸준한 주·다시 시작·유산소·식단
   weight: { ios: 'scalemass.fill', android: 'scale' },

@@ -147,7 +147,8 @@ describe('⓪d-3 e1RM — 1회는 무게 그대로, 12회 넘는 세트는 신�
 })
 
 describe('⓪d-4 감량 목표 처방은 근비대와 같고, 문구는 근육 지키기 + 식단 (Helms 외 2015 · WHO 2020)', () => {
-  const lines = (goal: 'fatloss' | 'hypertrophy') => buildPlan({ ...DEFAULT_PLAN_ANSWERS, goal }).days.flatMap((d) => d.lines.filter((l) => !l.cardio))
+  // 처방을 견준다 — 시간 맞추기는 빼고(minutes 999). v2.9 PF4 뒤로 60분이면 감량 플랜은 유산소 20분 때문에 작은 동작이 빠진다(시간 맞추기, 처방과 별개)
+  const lines = (goal: 'fatloss' | 'hypertrophy') => buildPlan({ ...DEFAULT_PLAN_ANSWERS, goal, minutes: 999 }).days.flatMap((d) => d.lines.filter((l) => !l.cardio))
     .map(({ exerciseId, sets, repMin, repMax, restSec }) => ({ exerciseId, sets, repMin, repMax, restSec }))
 
   it('감량 플랜의 근력 줄(종목·세트·반복·휴식)이 근비대 플랜과 같다 — 큰 동작 8~12회·2분', () => {
@@ -156,7 +157,7 @@ describe('⓪d-4 감량 목표 처방은 근비대와 같고, 문구는 근육 �
   })
 
   it('설명은 "쉬는 시간을 짧게" 대신 식단으로 감량·근육 지키기, 유산소는 걷기 포함 주 150분', () => {
-    const reasons = buildPlan({ ...DEFAULT_PLAN_ANSWERS, goal: 'fatloss' }).reasons.join(' ')
+    const reasons = buildPlan({ ...DEFAULT_PLAN_ANSWERS, goal: 'fatloss' }).reasons.map((r) => r.text).join(' ')
     expect(reasons).not.toContain('쉬는 시간을 짧게')
     expect(reasons).toContain('감량은 식단으로 하고, 운동은 근육을 지키도록 근비대와 같이 큰 동작 8~12회로 해요.')
     expect(reasons).toContain('걷기를 포함해 주 150분')
