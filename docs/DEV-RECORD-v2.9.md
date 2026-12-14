@@ -1522,7 +1522,8 @@ PLAN v2.9 10절 DS0, 3.1~3.7, 12절. 기준: `main`(#131·#132 머지 뒤). **�
 | `e6c4ac2` | (지휘자) `origin/main`(⑧) 합침 — DEV-RECORD 충돌: ⑧ 절 뒤에 ⑥ 절 | 문서 1 |
 | `71ee3c7` | **사람 결정 Q1 A·B**(아래 "맨 위 그림"): `finishFigure`, `SCENE` 불꽃 장면 넷, 마스코트 → 불꽃 + 숫자 배지, "n주 연속" 칩 지움, `Badge leading` 되돌림 | `FinishReport.tsx`, `celebrate.ts`, `medalText.ts`, `Badge.tsx`, 테스트 3 |
 | `c92c0b6` | 2차 리뷰 반영(아래) + 공유 카드 서명 줄 마스코트 뺌(지휘자 전달, ⑫ 리뷰) | `FinishReport.tsx`, `medalText.ts`, `README.md`, `finishReport.test.ts` |
-| (이 기록) | DEV-RECORD 2차 | 문서 1 |
+| `c297a3f` | DEV-RECORD 2차. 지휘자가 이 작업 트리에서 시작한 `origin/main`(④ #140) 합침을 이 커밋이 함께 마쳤다(충돌은 DEV-RECORD 하나 — ⑥ 절을 ④ 절 뒤로, 지휘자가 풂) | 문서 1 |
+| (이 기록) | 합친 뒤 숫자 맞춤 | 문서 1 |
 
 `git diff --stat origin/main...HEAD -- src scripts`: 13 files changed, 513 insertions(+), 59 deletions(-). `src/core`는 `syncPlan.ts`의 기기 설정 키 한 줄 — 판정 함수·골든 파일은 건드리지 않았다. `Badge.tsx`는 `main`과 같다(되돌림). 새 테스트 29개(`src/ui/celebrate.test.ts` 7, `src/session/finishReport.test.ts` 15, `medalText.test.ts` finishCheer 3 + finishFigure 2, `palette.test.ts` 배지 숫자 대비 1 × 라이트·다크 2) + `syncStore.test.ts` 기존 테스트에 한 줄.
 
@@ -1656,8 +1657,8 @@ PLAN v2.9 10절 DS0, 3.1~3.7, 12절. 기준: `main`(#131·#132 머지 뒤). **�
 ### 실행 결과
 
 - 1차: `npm run check` 통과 — `Test Files  110 passed (110)`, `Tests  1891 passed (1891)`(⑤a 합친 뒤).
-- 2차: `npm run check` 통과(흔적·경계·린트·knip·타입·테스트·번들) — `Test Files  111 passed (111)`, `Tests  1938 passed (1938)`(⑧ 합친 뒤).
-- `git rev-list --count origin/main..HEAD`: 10(기능 2 · 테스트 보강 1 · main 합침 2 · 리뷰 반영 2 · 이 기록 3).
+- 2차: `npm run check` 통과(흔적·경계·린트·knip·타입·테스트·번들) — `Test Files  111 passed (111)`, `Tests  1938 passed (1938)`(⑧ 합친 뒤), ④ 합친 뒤 다시 `Test Files  113 passed (113)`, `Tests  1989 passed (1989)`.
+- `git rev-list --count origin/main..HEAD`: 11(기능 2 · 테스트 보강 1 · 리뷰 반영 2 · 기록 4 · main 합침 3 — `c297a3f`는 기록이자 ④ 합침).
 
 ### 실기기 확인 목록(지휘자)
 
