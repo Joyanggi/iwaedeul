@@ -2,13 +2,13 @@
 import { readFileSync } from 'node:fs'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { e1rmTrend } from '../core/analysis'
+import { e1rmTrend, strengthTrend } from '../core/analysis'
 import { exerciseHistory } from '../core/history'
 import { e1rm, weeklyVolume } from '../core/derive'
 import { MUSCLE_SUGGESTIONS } from '../core/routineEdit'
 import { ROUTINE, completedSession } from '../core/testFixtures'
 import type { RoutineTemplate, Session } from '../core/types'
-import { DAY_PAGE, analysisExercises, bestSetText, exerciseDays, partBalance, setSummary, trendTitle, weekChange } from './analysisModel'
+import { DAY_PAGE, analysisExercises, bestSetText, exerciseDays, exerciseTrend, partBalance, setSummary, trendTitle, weekChange } from './analysisModel'
 
 const never = () => false
 const sum = (rows: { percent: number }[]) => rows.reduce((n, row) => n + row.percent, 0)
@@ -172,8 +172,32 @@ describe('e1rmTrend — 운동별 추이 점은 최대 무게(추정) (DS7, 사�
     expect(e1rmTrend(sessions, key).map(({ date }) => date)).toEqual(['2026-12-08'])
     expect(trendTitle('딥스', e1rmTrend(sessions, key))).toBe('딥스 20kg × 8회')
   })
-  it('13회 이상만 한 종목은 점이 없어 차트 없이 목록만(점이 없는 지금 처리와 같다)', () => {
-    expect(analysisExercises([day('2026-12-01', [[40, 15]])], ROUTINE, never)).toEqual([{ recordKey: key, chart: false }])
+})
+
+describe('exerciseTrend — e1RM 점이 없으면 예전 가장 잘한 세트 무게 선 (DS7, 사람 결정 2026-12-14)', () => {
+  const key = 'lateral-raise@d1'
+  const day = (date: string, sets: [number, number][]): Session => {
+    const session = completedSession({ dayId: 'd1', date, onlyExercises: ['lateral-raise'] })
+    return { ...session, entries: session.entries.map((e) => ({ ...e, sets: sets.map(([weight, reps]) => ({ weight, reps, done: true })) })) }
+  }
+  it('e1RM 점이 하나라도 있으면 최대 무게(추정)만 — 13회 이상만 한 날은 그 선에 없다', () => {
+    const trend = exerciseTrend([day('2026-12-01', [[7, 15]]), day('2026-12-03', [[8, 12]])], key)
+    expect(trend.kind).toBe('e1rm')
+    expect(trend.points.map(({ date }) => date)).toEqual(['2026-12-03'])
+  })
+  it('하나도 없으면(늘 13회 이상만 한 무게 운동) 무게 선 — 점은 strengthTrend 그대로(topWeight·그날 세트)', () => {
+    const sessions = [day('2026-12-01', [[10, 15], [12, 13]]), day('2026-12-03', [[12, 15]])]
+    const trend = exerciseTrend(sessions, key)
+    expect(trend.kind).toBe('weight')
+    expect(trend.points).toEqual(strengthTrend(sessions, key))
+    expect(trend.points.map(bestSetText)).toEqual(['12kg × 13회', '12kg × 15회'])
+  })
+  it('무게 선에서도 0kg 날은 뺀다 — 맨몸만 했으면 점이 없어 차트 없이 목록만', () => {
+    expect(exerciseTrend([day('2026-12-01', [[0, 20]]), day('2026-12-03', [[5, 15]])], key).points.map(({ date }) => date)).toEqual(['2026-12-03'])
+    expect(analysisExercises([day('2026-12-01', [[0, 20]])], ROUTINE, never)).toEqual([{ recordKey: key, chart: false }])
+  })
+  it('13회 이상만 한 무게 운동도 차트가 있다(예전처럼)', () => {
+    expect(analysisExercises([day('2026-12-01', [[7, 15]])], ROUTINE, never)).toEqual([{ recordKey: key, chart: true }])
   })
 })
 
@@ -187,6 +211,11 @@ describe('trendTitle — 운동별 추이 카드 제목은 결론 문장 (DS7 6�
     expect(trendTitle('벤치프레스', [p(60, 12), p(62.5, 3)])).toBe('벤치프레스 62.5kg × 3회')
     expect(trendTitle('벤치프레스', [p(60, 8), p(60, 8)])).toBe('벤치프레스 60kg × 8회')
     expect(trendTitle('벤치프레스', [p(60, 8)])).toBe('벤치프레스 60kg × 8회')
+  })
+  it('무게 선: 무게가 늘면 "…가장 잘한 세트 무게가 nkg 늘었어요", 아니면 마지막 점 설명 "12kg × 15회"', () => {
+    expect(trendTitle('사이드 레이즈', [p(10, 15), p(12, 13)], 'weight')).toBe('사이드 레이즈 가장 잘한 세트 무게가 2kg 늘었어요')
+    expect(trendTitle('사이드 레이즈', [p(12, 13), p(12, 15)], 'weight')).toBe('사이드 레이즈 12kg × 15회')
+    expect(trendTitle('사이드 레이즈', [p(12, 15), p(10, 20)], 'weight')).toBe('사이드 레이즈 10kg × 20회')
   })
   it('늘어난 값은 소수 잡음 없이 — 72 → 76.7은 4.7kg', () => {
     expect(trendTitle('x', [{ topWeight: 0, maxReps: 0, e1rm: 72 }, { topWeight: 0, maxReps: 0, e1rm: 76.7 }])).toBe('x 최대 무게(추정)가 4.7kg 늘었어요')
@@ -229,10 +258,11 @@ describe('분석 화면 소스 (DS7)', () => {
     expect(screen).toContain('{parts.length > 0 && <Section>')
     expect(screen).toMatch(/<Badge key=\{part\} dot tone=\{\{ part \}\} label=\{`\$\{PART_LABEL\[part\]\} \$\{percent\}%`\} \/>/)
   })
-  it('운동별: 고르는 목록은 analysisExercises(allRecordKeys), 추이는 근력 종목에만 선 하나(최대 무게(추정), 점 설명은 그 세트), ⓘ 시트에 나머지 둘', () => {
+  it('운동별: 고르는 목록은 analysisExercises(allRecordKeys), 추이는 근력 종목에만 선 하나(최대 무게(추정) — e1RM 점이 없으면 가장 잘한 세트 무게, 점 설명은 그 세트), ⓘ 시트', () => {
     expect(screen).toContain('const exercises = analysisExercises(sessions, routine, isInverse)')
-    expect(screen).toContain('picked.chart ? e1rmTrend(sessions, picked.recordKey).slice(-12) : []')
-    expect(screen).toContain('date: point.date, value: point.e1rm, detail: bestSetText(point),')
+    expect(screen).toContain('const trend = picked.chart ? exerciseTrend(sessions, picked.recordKey) : undefined')
+    expect(screen).toContain('date: point.date, value: byWeight ? point.topWeight : point.e1rm, detail: bestSetText(point),')
+    expect(screen).toContain("lines={['13회 넘게 한 세트만 있어 무게로 보여 줘요.']}")
     expect(screen).not.toMatch(/point\[metric\.key\]|METRICS/)
     expect(screen).toContain("chips={['무게 × (1 + 횟수 ÷ 30)', '들어 올린 무게 = 세트 × 횟수 × 무게']}")
     expect(screen).toContain('가장 잘한 세트가 ${bestSetText(latest)}')

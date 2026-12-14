@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { e1rmTrend, weeklyWorkload } from '../../core/analysis'
+import { weeklyWorkload } from '../../core/analysis'
 import { volumeAnalogy } from '../../core/consistency'
 import { findDayForRecord, weeklyVolume } from '../../core/derive'
 import { calendarDayLabel, todayLocal } from '../../core/dates'
@@ -10,7 +10,7 @@ import { parseRecordKey } from '../../core/types'
 import { isInverseKey } from '../../core/weightScale'
 import { PART_LABEL } from '../../home/bodyRegions'
 import { Achievements } from '../../records/Achievements'
-import { DAY_PAGE, analysisExercises, bestSetText, exerciseDays, partBalance, trendTitle, weekChange } from '../../records/analysisModel'
+import { DAY_PAGE, analysisExercises, bestSetText, exerciseDays, exerciseTrend, partBalance, trendTitle, weekChange } from '../../records/analysisModel'
 import { BodyWeight } from '../../records/BodyWeight'
 import { TrendChart, WeekBars } from '../../records/Charts'
 import { ExerciseDays } from '../../records/ExerciseDays'
@@ -109,7 +109,10 @@ export default function AnalysisScreen() {
   } else if (!picked) {
     body = <Section><Panel><Text tone="secondary">운동 세트를 완료하면 이곳에서 종목별 변화를 볼 수 있어요.</Text></Panel></Section>
   } else {
-    const points = picked.chart ? e1rmTrend(sessions, picked.recordKey).slice(-12) : []
+    const trend = picked.chart ? exerciseTrend(sessions, picked.recordKey) : undefined
+    const points = trend?.points.slice(-12) ?? []
+    const byWeight = trend?.kind === 'weight'
+    const helpTitle = byWeight ? '가장 잘한 세트 무게가 뭔가요?' : '최대 무게(추정)가 뭔가요?'
     const days = exerciseDays(sessions, picked.recordKey, { inverse: isInverse(picked.recordKey), limit: DAY_PAGE * dayPages })
     const latest = points[points.length - 1]
     body = <>
@@ -121,18 +124,19 @@ export default function AnalysisScreen() {
       </Section>
       {latest && <Section><Panel>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-          <Text variant="title3" accessibilityRole="header" style={{ flex: 1 }}>{trendTitle(exerciseLabel(catalog, parseRecordKey(picked.recordKey).exerciseId), points)}</Text>
-          <IconButton title="최대 무게(추정)가 뭔가요?" icon="info" onPress={() => setHelp('trend')} />
+          <Text variant="title3" accessibilityRole="header" style={{ flex: 1 }}>{trendTitle(exerciseLabel(catalog, parseRecordKey(picked.recordKey).exerciseId), points, trend?.kind)}</Text>
+          <IconButton title={helpTitle} icon="info" onPress={() => setHelp('trend')} />
         </View>
         <TrendChart key={picked.recordKey} points={points.map((point) => ({
-          date: point.date, value: point.e1rm, detail: bestSetText(point),
+          date: point.date, value: byWeight ? point.topWeight : point.e1rm, detail: bestSetText(point),
         }))} unit="kg" />
       </Panel></Section>}
       <Section title="날짜별 기록">
         <ExerciseDays rows={days.rows} more={days.more} showMore={() => setDayPages(dayPages + 1)}
           open={(id) => router.push({ pathname: '/workout', params: { id } })} />
       </Section>
-      {help === 'trend' && latest && <HelpSheet title="최대 무게(추정)가 뭔가요?" close={() => setHelp(null)}
+      {help === 'trend' && latest && byWeight && <HelpSheet title={helpTitle} close={() => setHelp(null)} lines={['13회 넘게 한 세트만 있어 무게로 보여 줘요.']} />}
+      {help === 'trend' && latest && !byWeight && <HelpSheet title={helpTitle} close={() => setHelp(null)}
         chips={['무게 × (1 + 횟수 ÷ 30)', '들어 올린 무게 = 세트 × 횟수 × 무게']}
         lines={['그날 세트로 한 번에 들 수 있는 무게를 어림한 값이에요. 12회를 넘는 세트는 어림이 어긋나 빼고, 1회 세트는 든 무게 그대로예요. 13회 이상만 한 날은 점을 찍지 않아요.',
           `${calendarDayLabel(latest.date)}엔 가장 잘한 세트가 ${bestSetText(latest)}, 모두 ${Math.round(latest.volume).toLocaleString()}kg을 들어 올렸어요.`]} />}
