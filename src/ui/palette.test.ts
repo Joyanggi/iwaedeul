@@ -250,3 +250,15 @@ describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 레벨 웨이트 �
   })
   if (mode === 'dark') it('다크 번호는 textSecondary와 같은 값이다(지휘자 결정)', () => expect(c.levelStack.number).toBe(c.textSecondary))
 })
+
+// PLAN v2.9 DS10 옵션(⑪b): 바벨 원판은 기구의 실제 색이라 라이트·다크가 같고, 봉·케틀벨 바닥 선이 카드에서 떨어진다
+describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 레벨 그림 바벨 (v2.9 ⑪b)', (mode) => {
+  const c = colors[mode]
+  it('원판 색은 BARBELL_KG 7종, 라이트·다크가 같다(국제 원판 색 — 정보가 아니다)', () => {
+    expect(c.levelBarbell.plates).toHaveLength(7)
+    expect(c.levelBarbell.plates).toEqual(colors.light.levelBarbell.plates)
+  })
+  it('봉이 카드(bgCard)에서 떨어진다(≥ 1.5)', () => {
+    expect(ratio(solid(c.levelBarbell.bar), solid(c.bgCard))).toBeGreaterThanOrEqual(1.5)
+  })
+})

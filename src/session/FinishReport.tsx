@@ -4,7 +4,7 @@ import { captureRef } from 'react-native-view-shot'
 import { completedCardio } from '../core/cardio'
 import { isMilestone, monthOrdinal, previousSameDay, reachedWeekGoal, volumeAnalogy, weekStreak, workoutOrdinal } from '../core/consistency'
 import { calendarDayLabel } from '../core/dates'
-import { completedCount } from '../core/level'
+import { completedCount, LEVEL_ART_KEY, readLevelArt } from '../core/level'
 import { doneSets, totalDoneSets, totalVolume } from '../core/derive'
 import { detectPrs, PR_LABEL, topPrPerRecord, type PrHit } from '../core/pr'
 import { exerciseLabel, settingValue } from '../core/readModel'
@@ -96,7 +96,8 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
   const medals = useMemo(() => finishMedals(sessions, session, catalog, finish), [finish, sessions, session, catalog])
   // 색종이·성공 진동은 특별한 순간만(9.1) — 연속 주만으로는 나지 않는다
   // 내 레벨(DS10): 막 마친 운동에서만 — 분석 › 메달 카드와 같은 셈(마친 운동 전부, 시작 시각을 쓰지 않는다). 이 운동을 뺀 수와 비교한다. 다시 보기(onDone 없음)에는 없다
-  const level = finish && total !== null ? finishLevel(completedCount(sessions)) : null
+  const levelArt = readLevelArt(settingValue(tables?.settings ?? [], LEVEL_ART_KEY, null))
+  const level = finish && total !== null ? finishLevel(completedCount(sessions), levelArt) : null
   const levelUp = level?.up ?? false
   const cheer = finishCheer({ hasPr, milestone, weekDone, medals, levelUp })
   useEffect(() => {
@@ -269,11 +270,11 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
           <Text variant="caption1" strong style={faint}>이왜들</Text>
         </View>
       </View>
-      {/* 내 레벨: 평범한 날은 한 줄 + 7칸 점(오늘 칸이 찬다), 오른 날은 웨이트 스택 카드(핀이 한 칸 내려간다, 시안 compare-medals 오른쪽). 시계 1이 마지막 장면 */}
+      {/* 내 레벨: 평범한 날은 한 줄 + 7칸 점(오늘 칸이 찬다), 오른 날은 고른 레벨 그림 카드(그림별 오름 연출 — 웨이트 스택은 핀이 한 칸 내려간다, 시안 compare-medals 오른쪽). 시계 1이 마지막 장면 */}
       {level && (level.up
         ? <View accessible accessibilityLabel={`${level.upTitle}. ${level.upDetail}`}
           style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[4], padding: t.space[4], borderRadius: t.radius.container, backgroundColor: t.colors.bgCard }}>
-          <LevelArt level={level.level} inLevel={level.inLevel} rise={along(SCENE.levelPin, [0, 1])} />
+          <LevelArt art={levelArt} level={level.level} inLevel={level.inLevel} rise={along(SCENE.levelPin, [0, 1])} />
           <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
             <Animated.View style={{ opacity: along(SCENE.levelPin, [0.4, 1]) }}><Badge label={level.chip} tone="accent" /></Animated.View>
             <Text variant="title3" strong numeric>{level.upTitle}</Text>

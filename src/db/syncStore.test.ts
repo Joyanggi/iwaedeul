@@ -68,6 +68,8 @@ describe('TT1 행과 계정 판정', () => {
     expect(isSyncedRow('settings', { key: 'nativeRestTimer' })).toBe(false)
     expect(isSyncedRow('settings', { key: 'themePreference' })).toBe(false)
     expect(isSyncedRow('settings', { key: 'celebrations' })).toBe(false)
+    // v2.9 DS10 레벨 그림은 기기마다 — 동기화 뒤 다른 기기 그림이 바뀌지 않는다
+    expect(isSyncedRow('settings', { key: 'levelArt' })).toBe(false)
     expect(isSyncedRow('settings', { key: 'currentPhase' })).toBe(true)
     expect(isSyncedRow('sessions', { id: 'open' })).toBe(false)
     expect(isSyncedRow('sessions', { id: 'done', endedAt: '2026-12-01T08:00:00Z' })).toBe(true)

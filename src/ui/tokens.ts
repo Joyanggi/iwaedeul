@@ -69,6 +69,9 @@ const light = {
   ribbon: { prs: '#8A4FD8' },
   // 내 레벨 웨이트 스택(PLAN v2.9 DS10): 빈 판·빈 판 번호. 시안 #D5D9E1·#7D828D는 카드 대비 1.41·번호 2.54라 한 단계 진하게(지휘자 결정 2026-12-14)
   levelStack: { plate: '#CFD2DA', number: '#51545C' },
+  // 레벨 그림 바벨(PLAN v2.9 DS10 옵션): 봉과 국제 원판 색 — 기구의 실제 색이라 정보가 아니고 다크에서도 같다.
+  // plates는 BARBELL_KG(25·20·15·10·5·2.5·1.25) 순. 값은 시안 compare-level-options, 초록 10은 시안에 없어 국제 원판 초록(⑪b 지휘자 결정). 흰 5는 테두리(plateEdge)
+  levelBarbell: { bar: '#A7ADB8', plateEdge: '#E0E3E8', plates: ['#D7263D', '#1F5FD1', '#E8B800', '#1E9E4A', '#F1F2F4', '#D7263D', '#B9BEC7'] },
 }
 
 const darkAccent = role('#2763EE', '#8CB2FF', '#2763EE38')
@@ -124,6 +127,8 @@ const dark: typeof light = {
   ribbon: { prs: '#9B66E6' },
   // 빈 판은 시안 그대로, 번호는 textSecondary와 같은 값(시안 #8A8E97은 판 위 3.30)
   levelStack: { plate: '#3A3D46', number: '#A3A7B3' },
+  // 봉만 시안 다크 값으로 한 단계 어둡게, 원판은 라이트와 같다
+  levelBarbell: { bar: '#8E949F', plateEdge: '#E0E3E8', plates: ['#D7263D', '#1F5FD1', '#E8B800', '#1E9E4A', '#F1F2F4', '#D7263D', '#B9BEC7'] },
 }
 
 export const colors = { light, dark }
