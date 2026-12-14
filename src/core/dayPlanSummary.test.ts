@@ -1,3 +1,4 @@
+import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { buildPlan, DEFAULT_PLAN_ANSWERS, estimateDayMinutes, planToRoutine } from './plans'
 import { BUNDLED_EXERCISES } from './seed'
@@ -51,5 +52,23 @@ describe('dayPlanSummary — 오늘 hero "n가지 운동 · n세트 · 약 n분"
   })
   it('종목 0개면 모두 0 — 준비 5분만 보이지 않게', () => {
     expect(dayPlanSummary({ ...push, exercises: [] }, -30)).toEqual({ exercises: 0, sets: 0, minutes: 0 })
+  })
+  // PLAN DS3 검증 속성("minutes는 5의 배수"는 지휘자 결정으로 estimateDayMinutes 1분 단위가 대신한다)
+  const days = fc.array(fc.record({ sets: fc.integer({ min: 1, max: 8 }), restSec: fc.integer({ min: 0, max: 300 }), cardio: fc.boolean() }), { minLength: 1, maxLength: 8 })
+    .map((list) => ({ ...push, exercises: list.map(({ sets, restSec, cardio }, i) => ({ ...push.exercises[i % push.exercises.length], sets, restSec,
+      ...(cardio ? { cardio: { type: 'treadmill', minutes: 10 } } : { cardio: undefined }) })) }) as RoutineDay)
+  const pct = fc.integer({ min: -60, max: 0 })
+  it('속성: 종목에 세트를 하나 더하면 sets·minutes가 줄지 않는다', () => {
+    fc.assert(fc.property(days, pct, fc.nat(), (day, setPct, pick) => {
+      const i = pick % day.exercises.length
+      const more = { ...day, exercises: day.exercises.map((ex, j) => (j === i ? { ...ex, sets: ex.sets + 1 } : ex)) }
+      expect(dayPlanSummary(more, setPct).sets).toBeGreaterThanOrEqual(dayPlanSummary(day, setPct).sets)
+      expect(dayPlanSummary(more, setPct).minutes).toBeGreaterThanOrEqual(dayPlanSummary(day, setPct).minutes)
+    }))
+  })
+  it('속성: setPct가 낮아지면 sets가 늘지 않는다', () => {
+    fc.assert(fc.property(days, pct, pct, (day, a, b) => {
+      expect(dayPlanSummary(day, Math.min(a, b)).sets).toBeLessThanOrEqual(dayPlanSummary(day, Math.max(a, b)).sets)
+    }))
   })
 })
