@@ -80,13 +80,13 @@ export const bestSetText = (point: Pick<StrengthPoint, 'topWeight' | 'maxReps'>)
 /**
  * 운동별 보기의 고르는 목록(DS7): 기록이 있는 모든 종목(`allRecordKeys` — 유산소·대체 수행·루틴에서 빠진 종목 포함, 루틴 순서).
  * 추이 차트는 근력 추이를 그리던 종목(`strengthRecordKeys`) 가운데 최대 무게(추정) 점(`e1rmTrend`)이 있는 것에만 — 나머지는 날짜별 기록만.
- * 무게를 단 적이 없는 맨몸 종목(e1RM이 모두 0)과 13회 이상만 한 종목은 점이 없어 목록만이다
+ * 무게를 단 적이 없는 맨몸 종목과 13회 이상만 한 종목은 점이 없어 목록만이다
  */
 export function analysisExercises(sessions: Session[], routine: RoutineTemplate, isInverse: (recordKey: RecordKey) => boolean) {
   const charted = new Set(strengthRecordKeys(sessions, routine, { includeB: true, isInverse }).map((item) => item.recordKey))
   return allRecordKeys(sessions, routine).map(({ recordKey }) => ({
     recordKey,
-    chart: charted.has(recordKey) && e1rmTrend(sessions, recordKey).some((point) => point.e1rm > 0),
+    chart: charted.has(recordKey) && e1rmTrend(sessions, recordKey).length > 0,
   }))
 }
 

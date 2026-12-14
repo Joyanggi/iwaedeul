@@ -57,11 +57,12 @@ export function strengthTrend(sessions: Session[], recordKey: RecordKey): Streng
 }
 
 /**
- * 최대 무게(추정) 추이 — 분석 › 운동별 선(v2.9 DS7, 사람 결정 2026-12-14). `strengthTrend` 그대로에서 13회 이상만 한 날을 뺀다:
- * `strengthTrend`는 그날 세트가 전부 12회를 넘으면 그중에서 골라 점을 남기는데(⓪d), 그 e1RM은 어긋난 값이라 이 선에는 찍지 않는다
+ * 최대 무게(추정) 추이 — 분석 › 운동별 선(v2.9 DS7, 사람 결정 2026-12-14). `strengthTrend` 그대로에서 두 가지 날을 뺀다:
+ * 13회 이상만 한 날(`strengthTrend`는 그날 세트가 전부 12회를 넘으면 그중에서 골라 점을 남기는데(⓪d), 그 e1RM은 어긋난 값이다)과
+ * 0kg(맨몸)만 한 날(e1RM이 0이라 최고 세트를 고를 수 없고, 띠를 찬 날과 섞이면 "띠 무게만큼 늘었어요"가 된다)
  */
 export function e1rmTrend(sessions: Session[], recordKey: RecordKey): StrengthPoint[] {
-  return strengthTrend(sessions, recordKey).filter((point) => point.maxReps <= E1RM_MAX_REPS)
+  return strengthTrend(sessions, recordKey).filter((point) => point.maxReps <= E1RM_MAX_REPS && point.e1rm > 0)
 }
 
 /**

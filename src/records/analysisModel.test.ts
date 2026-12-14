@@ -167,6 +167,11 @@ describe('e1rmTrend — 운동별 추이 점은 최대 무게(추정) (DS7, 사�
     const sessions = [day('2026-12-01', [[40, 15], [40, 13]]), day('2026-12-03', [[40, 15], [42.5, 12]]), day('2026-12-05', [[45, 8]])]
     expect(e1rmTrend(sessions, key).map(({ date, maxReps }) => ({ date, maxReps }))).toEqual([{ date: '2026-12-03', maxReps: 12 }, { date: '2026-12-05', maxReps: 8 }])
   })
+  it('0kg(맨몸)만 한 날은 점을 뺀다 — 띠를 찬 날과 섞여도 "띠 무게만큼 늘었어요"가 되지 않는다', () => {
+    const sessions = [day('2026-12-01', [[0, 10]]), day('2026-12-08', [[20, 8]])]
+    expect(e1rmTrend(sessions, key).map(({ date }) => date)).toEqual(['2026-12-08'])
+    expect(trendTitle('딥스', e1rmTrend(sessions, key))).toBe('딥스 20kg × 8회')
+  })
   it('13회 이상만 한 종목은 점이 없어 차트 없이 목록만(점이 없는 지금 처리와 같다)', () => {
     expect(analysisExercises([day('2026-12-01', [[40, 15]])], ROUTINE, never)).toEqual([{ recordKey: key, chart: false }])
   })
