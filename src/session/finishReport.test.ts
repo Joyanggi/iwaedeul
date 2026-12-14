@@ -29,13 +29,16 @@ describe('DS5 완료 화면 연출', () => {
   it('화면 어디를 눌러도 바로 마지막 장면 — 누른 버튼(완료)은 그대로 눌린다(onTouchStart는 응답자를 가로채지 않는다)', () => {
     expect(finish).toMatch(/onTouchStart=\{finish \? skip : undefined\}/)
     // 리뷰 Important: 멈춘 네이티브 애니메이션이 중간 값을 늦게 돌려줘도 숫자는 최종 값(play false)
-    expect(finish).toMatch(/const skip = \(\) => \{ skipped\.current = true; setPlay\(false\); scene\.setValue\(1\); fade\.setValue\(1\) \}/)
+    // 리뷰 Important(2차): 멈춘 네이티브 값이 돌아온 뒤에 1로 — 늦게 온 중간 값이 JS에 남지 않게
+    expect(finish).toMatch(/const skip = \(\) => \{ skipped\.current = true; setPlay\(false\); scene\.stopAnimation\(\(\) => scene\.setValue\(1\)\); fade\.stopAnimation\(\(\) => fade\.setValue\(1\)\) \}/)
     expect(finish).toMatch(/<Button size="large" title="완료" onPress=\{onDone\} \/>/)
   })
 
   it('평범한 날 제목은 "n번째 운동을 마쳤어요"(숫자만 강조색)이고 그날은 칩 "누적 n번째"가 없다', () => {
-    expect(finish).toMatch(/const plainOrdinal = !hasPr && !milestone && !weekDone && streak < 2 \? total : null/)
-    expect(finish).toMatch(/<Text variant="title2" strong tone="accent">\{plainOrdinal\}<\/Text>번째 운동을 마쳤어요/)
+    // 평범한 날 = 제목 사슬(새 기록 > 이정표 > 주 목표 > 연속 주)이 아무것도 고르지 않은 날 — 판단은 사슬 한 곳(리뷰 Nit)
+    expect(finish).toMatch(/: streak >= 2 \? `\$\{streak\}주째 이어 가고 있어요!` : null/)
+    expect(finish).toMatch(/const plainOrdinal = headline === null \? total : null/)
+    expect(finish).toMatch(/\{headline \?\? \(plainOrdinal === null \? '오늘 운동 완료!' : <><Text variant="title2" strong tone="accent">\{plainOrdinal\}<\/Text>번째 운동을 마쳤어요<\/>\)\}/)
     expect(finish).toMatch(/!milestone && plainOrdinal === null && `누적 \$\{total\}번째`/)
   })
 
@@ -67,6 +70,11 @@ describe('DS5 완료 화면 연출', () => {
   it('불꽃은 시계로 2~3번 일렁이고 멈춘다 — SF 심볼 반복 효과(bounce)를 쓰지 않는다', () => {
     expect(finish).toMatch(/scaleY: at\(SCENE\.flicker, \[1, 1\.07, 0\.97, 1\.05, 0\.98, 1\.03, 1\]\)/)
     expect(finish).not.toMatch(/bounce/)
+  })
+
+  it('공유 카드 서명 줄은 앱 이름 글자만 — 마스코트는 맨 위 그림 한 곳(⑫ 리뷰: 파란 카드 위 24pt는 묻힌다, 4.1 44pt 하한)', () => {
+    expect(finish.match(/<Mascot /g)).toHaveLength(1)
+    expect(finish).toMatch(/<Mascot size=\{figure\} /)
   })
 
   it('"n주 연속" 칩은 숫자 배지와 겹쳐 없다(공유 카드 머리 글자에는 남는다)', () => {

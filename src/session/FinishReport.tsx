@@ -124,7 +124,8 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
   }, [animate, scene, fade, celebrateMotion, quick])
   // 화면 어디를 눌러도 바로 마지막 장면(9.1) — 누른 것(완료·공유)은 그대로 눌린다.
   // play도 끈다: 멈춘 네이티브 애니메이션이 중간 값을 늦게 돌려줘도 숫자는 최종 값이다(공유 이미지에 중간 숫자가 찍히지 않게)
-  const skip = () => { skipped.current = true; setPlay(false); scene.setValue(1); fade.setValue(1) }
+  // 시계는 멈춘 네이티브 값이 JS로 돌아온 뒤에 1로 맞춘다 — 바로 setValue하면 늦게 온 중간 값이 JS에 남아 다음 렌더에 반쯤 투명한 장면이 그려질 수 있다
+  const skip = () => { skipped.current = true; setPlay(false); scene.stopAnimation(() => scene.setValue(1)); fade.stopAnimation(() => fade.setValue(1)) }
   const along = (range: readonly number[], outputRange: number[]) => scene.interpolate({ inputRange: [...range], outputRange, extrapolate: 'clamp', easing: EASE_OUT })
   const rise = { opacity: along(SCENE.title, [0, 1]), transform: [{ translateY: along(SCENE.title, [t.space[4], 0]) }] }
   const cardIn = { opacity: along(SCENE.card, [0, 1]), transform: [{ scale: along(SCENE.card, [0.92, 1]) }] }
@@ -165,13 +166,13 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
     ...(hero.unit === '세트' ? [] : [['세트', `${sets}`] as [string, string]]),
     volume > 0 && cardio > 0 ? ['유산소', `${cardio}분`] : ['운동', `${worked.length}가지`],
   ]
-  // 축하 우선순위: 새 기록 > 누적 이정표 > 이번 주 목표 > 연속 주
+  // 축하 우선순위: 새 기록 > 누적 이정표 > 이번 주 목표 > 연속 주. null이면 평범한 날(아래 plainOrdinal)
   const headline = hasPr ? `새 기록 ${prs.length}개를 세웠어요!`
     : milestone ? (total === 1 ? '첫 운동을 완료했어요!' : `${total}번째 운동을 완료했어요!`)
     : weekDone ? `이번 주 목표 ${weekGoal}회 달성!`
-    : streak >= 2 ? `${streak}주째 이어 가고 있어요!` : '오늘 운동 완료!'
+    : streak >= 2 ? `${streak}주째 이어 가고 있어요!` : null
   // 평범한 날 제목은 누적 횟수 — "12번째 운동을 마쳤어요"(숫자만 강조색, DS5). 그날은 칩 '누적 n번째'를 뺀다
-  const plainOrdinal = !hasPr && !milestone && !weekDone && streak < 2 ? total : null
+  const plainOrdinal = headline === null ? total : null
   const subline = hasPr ? '꾸준함이 숫자로 보이기 시작했어요'
     : milestone ? '여기까지 온 것만으로 대단해요'
     : weekDone ? '계획한 만큼 해냈어요. 남은 날은 편하게 쉬어도 돼요'
@@ -202,7 +203,7 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
       {/* ③ 250ms 제목이 위로 떠오른다 */}
       <Animated.View style={[{ alignItems: 'center', gap: t.space[1] }, rise]}>
         <Text variant="title2" strong accessibilityRole="header" style={{ textAlign: 'center' }}>
-          {plainOrdinal === null ? headline : <><Text variant="title2" strong tone="accent">{plainOrdinal}</Text>번째 운동을 마쳤어요</>}
+          {headline ?? (plainOrdinal === null ? '오늘 운동 완료!' : <><Text variant="title2" strong tone="accent">{plainOrdinal}</Text>번째 운동을 마쳤어요</>)}
         </Text>
         <Text tone="secondary" variant="footnote" style={{ textAlign: 'center' }}>{subline}</Text>
         {medals.length > 0 && <View style={{ alignItems: 'center', gap: t.space[2], paddingTop: t.space[2] }}>
@@ -258,7 +259,7 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
           {rows.length > shownRows.length && <Text variant="caption1" style={faint}>외 {rows.length - shownRows.length}가지 운동</Text>}
         </View>}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: t.space[1] }}>
-          <Mascot size={t.space[6]} />
+          {/* 서명은 앱 이름 글자만 — 24pt 마스코트는 파란 카드 위에서 묻히고(⑫ 번쩍이 몸 = 강조 파랑) 4.1 '44pt 미만에 두지 않는다' */}
           <Text variant="caption1" strong style={faint}>이왜들</Text>
         </View>
       </View>

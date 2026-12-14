@@ -46,15 +46,15 @@ export const finishCaption = (m: NewMedal, hasPr: boolean) =>
   m.kind === 'workouts' && !hasPr ? null : `${achievementLabel(m, m.tier)} · ${metalName(m.kind, m.tier)}`
 
 /**
- * 색종이·성공 진동을 낼 특별한 순간(PLAN v2.9 9.1·DS5): 새 기록·이정표·이번 주 목표·새 메달·레벨 오름.
- * 연속 주는 입력이 아니다 — 주 1번 이상 하는 사람은 둘째 주부터 늘 2 이상이라 매번 색종이가 난다(결정 4). 레벨 오름은 ⑪(DS10)이 넘긴다
- */
-/**
  * 완료 화면 맨 위 그림(사람 결정 Q1 A·B 섞음): 연속 주가 2 이상이면 마스코트가 등장했다 사라지고 불꽃 + 숫자 배지가 남는다.
  * 연속 2 미만이거나 레벨이 오른 날(⑪이 levelUp을 넘긴다 — 힘자랑 마스코트 자리)은 마스코트가 남는다
  */
 export const finishFigure = ({ streak, levelUp = false }: { streak: number; levelUp?: boolean }): 'mascot' | 'flame' =>
   streak >= 2 && !levelUp ? 'flame' : 'mascot'
 
+/**
+ * 색종이·성공 진동을 낼 특별한 순간(PLAN v2.9 9.1·DS5): 새 기록·이정표·이번 주 목표·새 메달·레벨 오름.
+ * 연속 주는 입력이 아니다 — 주 1번 이상 하는 사람은 둘째 주부터 늘 2 이상이라 매번 색종이가 난다(결정 4). 레벨 오름은 ⑪(DS10)이 넘긴다
+ */
 export const finishCheer = ({ hasPr, milestone, weekDone, medals, levelUp = false }: { hasPr: boolean; milestone: boolean; weekDone: boolean; medals: readonly NewMedal[]; levelUp?: boolean }) =>
   hasPr || milestone || weekDone || medals.length > 0 || levelUp
