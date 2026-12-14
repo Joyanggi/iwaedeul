@@ -1,6 +1,6 @@
 // 메달 글자·목록 규칙(PLAN v2.8 GR4) — 그림(Medal.tsx)과 떼어 RN 없이 테스트한다
-import { ACHIEVEMENT_UNIT, achievementLabel, achievementTiers, medalMetal, newlyEarned, type Achievement, type AchievementKind, type MedalMetal } from '../core/achievements'
-import { isMilestone, workoutOrdinal } from '../core/consistency'
+import { achievementLabel, achievementTiers, medalMetal, medalName, newlyEarned, tierText, type Achievement, type AchievementKind, type MedalMetal } from '../core/achievements'
+import { isMilestone, volumeAnalogy, workoutOrdinal } from '../core/consistency'
 import { calendarDayLabel } from '../core/dates'
 import type { Exercise, MuscleKey, Session } from '../core/types'
 import { isInverseKey } from '../core/weightScale'
@@ -9,23 +9,34 @@ const METAL_LABEL: Record<MedalMetal, string> = { bronze: '동', silver: '은', 
 
 /** 메달 아래 글자 — 등급도 글자로: 받음 "100번 · 은"(등급은 단계 위치, medalMetal), 잠금 "100번" */
 export const medalCaption = (kind: AchievementKind, tier: number, earned: boolean) =>
-  `${tier.toLocaleString()}${ACHIEVEMENT_UNIT[kind]}${earned ? ` · ${METAL_LABEL[medalMetal(kind, tier)]}` : ''}`
+  `${tierText(kind, tier)}${earned ? ` · ${METAL_LABEL[medalMetal(kind, tier)]}` : ''}`
 
 /** 등급 이름 "동메달" */
 export const metalName = (kind: AchievementKind, tier: number) => `${METAL_LABEL[medalMetal(kind, tier)]}메달`
 
-/** 보이스오버 이름(10.1): 받음 "10번째 운동, 동메달, 받음, {날짜}" / 잠금 "30번째 운동, 아직 못 받음, 12번 남음" */
-export function medalLabel(a: Pick<Achievement, 'kind' | 'muscle' | 'value'>, tier: number, date: string | null) {
-  return date !== null
-    ? `${achievementLabel(a, tier)}, ${metalName(a.kind, tier)}, 받음, ${calendarDayLabel(date)}`
-    : `${achievementLabel(a, tier)}, 아직 못 받음, ${(tier - a.value).toLocaleString()}${ACHIEVEMENT_UNIT[a.kind]} 남음`
+/**
+ * 메달 두 줄(PLAN v2.9 DS11): 이름 "운동이 일상" + 조건 "운동 30번". 이름이 곧 조건이면(꾸준한 주·유산소·새 기록 10개 이상) 한 줄,
+ * 누적 무게는 둘째 줄이 비유("경차 1대를 들어 올린 셈이에요")
+ */
+export function medalLines(a: Pick<Achievement, 'kind' | 'muscle'>, tier: number): { name: string; detail: string | null } {
+  const name = medalName(a.kind, tier, a.muscle)
+  const condition = achievementLabel(a, tier)
+  return { name, detail: a.kind === 'volume' ? volumeAnalogy(tier) : condition === name ? null : condition }
 }
 
-/** "{다음 단계 이름}까지 {n}{단위}" — 부위는 줄 제목이 부위라 단계만 */
+/** 보이스오버 이름: 받음 "운동이 일상, 운동 30번, 동메달, 받음, {날짜}" / 잠금 "운동이 일상, 운동 30번, 아직 못 받음, 12번 남음" */
+export function medalLabel(a: Pick<Achievement, 'kind' | 'muscle' | 'value'>, tier: number, date: string | null) {
+  const { name, detail } = medalLines(a, tier)
+  const title = detail === null ? name : `${name}, ${detail}`
+  return date !== null
+    ? `${title}, ${metalName(a.kind, tier)}, 받음, ${calendarDayLabel(date)}`
+    : `${title}, 아직 못 받음, ${tierText(a.kind, tier - a.value, true)} 남음`
+}
+
+/** "{다음 단계 조건}까지 {남은 양}" — 부위는 줄 제목이 부위라 단계만 */
 export function nextText(a: Achievement) {
-  const unit = ACHIEVEMENT_UNIT[a.kind]
   return a.next === null ? '모든 단계를 받았어요'
-    : `${a.kind === 'muscle' ? `${a.next}${unit}` : achievementLabel(a, a.next)}까지 ${(a.next - a.value).toLocaleString()}${unit}`
+    : `${a.kind === 'muscle' ? tierText(a.kind, a.next) : achievementLabel(a, a.next)}까지 ${tierText(a.kind, a.next - a.value, true)}`
 }
 
 /** 진열장 한 종류: 다음 단계(잠금) 뒤로 남은 단계 수 — "+n개" */

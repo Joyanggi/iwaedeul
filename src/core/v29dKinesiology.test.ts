@@ -16,6 +16,8 @@ import { suggestNextDay } from './suggestNextDay'
 import { completedSession, maturedHistory, ROUTINE, ROUTINE_BEFORE_V29D } from './testFixtures'
 import { findDay } from './derive'
 import { isCompound, makeRecordKey, muscleShares, SECONDARY_SET_SHARE, type RoutineExercise, type RoutineTemplate, type Session } from './types'
+/** 식단 메달 입력 없음 — 운동 메달만 보는 테스트 */
+const NO_DIET = { plans: [], days: [] }
 
 /**
  * v2.9 ⓪d 운동학 보정 (사람 결정 2026-12-11). 근거 표는 DEV-RECORD-v2.9 "PR ⓪d 운동학 보정".
@@ -133,7 +135,7 @@ describe('⓪d-3 e1RM — 1회는 무게 그대로, 12회 넘는 세트는 신�
 
   it('과거 불변(R18): 규칙 날 전 이력의 새 기록 업적은 ⓪d 전과 같다(20회 신기록도 센다)', () => {
     const history = [pulldown('2026-12-01', [{ weight: 60, reps: 10 }]), pulldown(BEFORE, [{ weight: 50, reps: 20 }])]
-    const prs = achievements(history, new Map(), BEFORE, () => false).find((a) => a.kind === 'prs')
+    const prs = achievements(history, new Map(), BEFORE, () => false, NO_DIET).find((a) => a.kind === 'prs')
     expect(prs?.value).toBe(1)
   })
 

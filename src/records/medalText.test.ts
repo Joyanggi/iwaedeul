@@ -7,15 +7,18 @@ import exercisesJson from '../data/exercises.json'
 import { completedSession } from '../core/testFixtures'
 import type { Exercise } from '../core/types'
 import { finishCaption, finishMedals, medalCaption, medalLabel, nextText, shelfRest } from './medalText'
+/** 식단 메달 입력 없음 — 운동 메달만 보는 테스트 */
+const NO_DIET = { plans: [], days: [] }
 
 const never = () => false
 const CATALOG = new Map((exercisesJson as unknown as Exercise[]).map((e) => [e.id, e]))
 const incline = (date: string) => completedSession({ dayId: 'd1', date, weight: 40, onlyExercises: ['incline-chest-press'] })
 
 describe('메달 글자 (v2.8 GR4, 10.1)', () => {
-  it('보이스오버: 받은 메달 "10번째 운동, 동메달, 받음, {날짜}", 잠금 "30번째 운동, 아직 못 받음, 12번 남음"', () => {
-    expect(medalLabel({ kind: 'workouts', value: 18 }, 10, '2026-12-07')).toBe('10번째 운동, 동메달, 받음, 12월 7일 (월)')
-    expect(medalLabel({ kind: 'workouts', value: 18 }, 30, null)).toBe('30번째 운동, 아직 못 받음, 12번 남음')
+  // DS11: 이름 + 조건 두 줄("운동이 일상" / "운동 30번")을 그대로 읽는다
+  it('보이스오버: 받은 메달 "열 번 출석, 운동 10번, 동메달, 받음, {날짜}", 잠금 "운동이 일상, 운동 30번, 아직 못 받음, 12번 남음"', () => {
+    expect(medalLabel({ kind: 'workouts', value: 18 }, 10, '2026-12-07')).toBe('열 번 출석, 운동 10번, 동메달, 받음, 12월 7일 (월)')
+    expect(medalLabel({ kind: 'workouts', value: 18 }, 30, null)).toBe('운동이 일상, 운동 30번, 아직 못 받음, 12번 남음')
   })
 
   it('메달 아래: 받음 "{n}{단위} · 동/은/금"(등급은 단계 위치 — 100번은 은), 잠금은 "{n}{단위}"만', () => {
@@ -27,17 +30,18 @@ describe('메달 글자 (v2.8 GR4, 10.1)', () => {
 
 describe('진열장 (v2.8 GR4)', () => {
   it('운동 0번이면 각 종류에 잠금 메달 하나(다음 = 첫 단계) + 진행 0, 나머지는 "+n개"', () => {
-    for (const a of achievements([], CATALOG, '2026-12-09', never)) {
+    for (const a of achievements([], CATALOG, '2026-12-09', never, NO_DIET)) {
       expect(a.earned).toEqual([])
       expect(a.next).not.toBeNull()
       expect(a.value / a.next!).toBe(0)
-      expect(shelfRest(a)).toBe(a.kind === 'streak' ? 5 : 8)
+      // 단계 수 - 1(다음 하나는 잠금으로 보인다). DS11 새 종류: 꾸준한 주 6단계, 다시 시작 3, 누적 무게·유산소·식단 5
+      expect(shelfRest(a)).toBe({ workouts: 8, streak: 5, steadyWeeks: 5, comeback: 2, prs: 8, volume: 4, muscle: 2, cardio: 4, diet: 4 }[a.kind])
     }
   })
 
   it('1000번 이상이면 다음 메달 없이 "모든 단계를 받았어요", "+n개"도 없다', () => {
     const sessions = Array.from({ length: 1000 }, (_, i) => completedSession({ dayId: 'd1', date: addDays('2024-01-01', i), onlyExercises: ['incline-chest-press'] }))
-    const a = achievements(sessions, CATALOG, addDays('2024-01-01', 999), never).find((x) => x.kind === 'workouts')!
+    const a = achievements(sessions, CATALOG, addDays('2024-01-01', 999), never, NO_DIET).find((x) => x.kind === 'workouts')!
     expect(a.earned).toHaveLength(9)
     expect(a.next).toBeNull()
     expect(nextText(a)).toBe('모든 단계를 받았어요')
@@ -54,7 +58,7 @@ describe('완료 보고 새 메달 (v2.8 GR4)', () => {
   })
 
   it('새 기록이 헤드라인을 차지하면 운동 횟수 메달 아래 글자를 보인다', () => {
-    expect(finishCaption({ kind: 'workouts', tier: 10 }, true)).toBe('10번째 운동 · 동메달')
+    expect(finishCaption({ kind: 'workouts', tier: 10 }, true)).toBe('운동 10번 · 동메달')
     expect(finishCaption({ kind: 'streak', tier: 4 }, false)).toBe('4주 연속 · 동메달')
   })
 

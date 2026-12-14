@@ -23,6 +23,7 @@ export { StatTile } from './StatTile'
 export { SwipeToDelete } from './SwipeToDelete'
 export { Text } from './Text'
 export { TextField } from './TextField'
+export { Toast } from './Toast'
 export { useTheme, themeFor } from './theme'
 
 export { NumberField, LabeledField, ButtonRow } from './Fields'

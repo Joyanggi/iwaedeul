@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { ACHIEVEMENT_UNIT, achievementLabel, achievements, type Achievement } from '../core/achievements'
 import { calendarDayLabel, todayLocal } from '../core/dates'
+import { buildDietData } from '../core/readModel'
 import { isInverseKey } from '../core/weightScale'
 import type { useRecords } from '../state/store'
 import { Collapsible, PageSheet, Panel, ProgressBar, Section, Text, useTheme } from '../ui'
@@ -10,7 +11,7 @@ import { medalCaption, medalLabel, metalName, nextText, shelfRest } from './meda
 
 type Tables = NonNullable<ReturnType<typeof useRecords>['tables']>
 
-const TITLE = { workouts: '운동 횟수', streak: '주 연속', prs: '새 기록' } as const
+const TITLE = { workouts: '운동 횟수', streak: '주 연속', steadyWeeks: '꾸준한 주', comeback: '다시 시작', prs: '새 기록', volume: '누적 무게', cardio: '유산소 시간', diet: '식단 기록한 날' } as const
 /** 줄마다 있던 뜻 설명은 메달 상세로 옮겼다 */
 const MEANING: Partial<Record<Achievement['kind'], string>> = {
   streak: '주 연속은 한 주에 한 번이라도 운동을 마치면 이어져요.',
@@ -74,8 +75,10 @@ export function Achievements({ tables }: { tables: Tables }) {
   const [pick, setPick] = useState<Chosen | null>(null)
   const list = useMemo(() => {
     const catalog = new Map(tables.exercises.map((e) => [e.id, e]))
-    return achievements(tables.sessions, catalog, todayLocal(), (key) => isInverseKey(catalog, key))
-  }, [tables.sessions, tables.exercises])
+    // 식단은 캘린더와 같은 정규화된 날 — 이미 읽은 tables에서 만든다(새 조회 없음, R17)
+    const diet = buildDietData({ plans: tables.dietPlans, rawDays: tables.dietDays, settings: tables.settings, sessions: tables.sessions })
+    return achievements(tables.sessions, catalog, todayLocal(), (key) => isInverseKey(catalog, key), { plans: diet.plans, days: diet.days })
+  }, [tables.sessions, tables.exercises, tables.dietPlans, tables.dietDays, tables.settings])
   const main = list.filter((a) => a.kind !== 'muscle')
   const muscles = list.filter((a) => a.kind === 'muscle')
   return <>

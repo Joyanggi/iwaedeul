@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Alert, Keyboard, View } from 'react-native'
 import { addDays, calendarDayLabel, parseDateStr, todayLocal, toDateStr } from '../../core/dates'
 import { maintenanceKcal, readBodyLog } from '../../core/bodyLog'
+import { newDietTier, medalName } from '../../core/achievements'
 import { additionNote, dietDayKnown, itemVariant, substitutionNote, summarizeDietDay } from '../../core/diet'
 import { DIET_GOALS_KEY, dietGoalProgress, parseDietGoal, readDietGoals, type DietGoals } from '../../core/dietGoals'
 import { mealSchedule, PERSONAL_DIET_PLAN } from '../../core/dietMeals'
@@ -13,7 +14,8 @@ import type { DietDay, DietMeal } from '../../core/types'
 import { FoodLog } from '../../diet/FoodLog'
 import { changeDietDay, removeDietDay, saveSetting, useRecords } from '../../state/store'
 import { MACRO_LABEL, macroShares } from '../../diet/mealLook'
-import { Button, Collapsible, DateStrip, EmptyState, ListRow, PageSheet, Panel, ProgressBar, Screen, Section, Text, useTheme } from '../../ui'
+import { Medal } from '../../records/Medal'
+import { Button, Collapsible, DateStrip, EmptyState, ListRow, PageSheet, Panel, ProgressBar, Screen, Section, Text, Toast, useTheme } from '../../ui'
 import { LabeledField } from '../../ui/Fields'
 
 function GoalProgress({ progress, label }: { progress: ReturnType<typeof dietGoalProgress>; label: string }) {
@@ -48,6 +50,8 @@ export default function DietScreen() {
   const date = typeof requested === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(requested) && toDateStr(parseDateStr(requested)) === requested ? requested : todayLocal()
   const { tables } = useRecords()
   const [editingGoals, setEditingGoals] = useState(false)
+  // 저장 동작 직후에만 정한다(화면 상태로 다시 계산하지 않는다 — 다시 열면 안 나온다, DS11)
+  const [newMedal, setNewMedal] = useState<number | null>(null)
   if (!tables) return <Screen title="식단"><Text>식단을 여는 중입니다.</Text></Screen>
 
   const diet = buildDietData({ plans: tables.dietPlans, rawDays: tables.dietDays, settings: tables.settings, sessions: tables.sessions })
@@ -69,10 +73,12 @@ export default function DietScreen() {
 
   function mutate(change: (current: DietDay) => DietDay) {
     try {
-      changeDietDay(date, (stored) => {
+      const saved = changeDietDay(date, (stored) => {
         const current = stored ?? day
         return change({ ...current, meals: mealSchedule(current, defaults) })
       })
+      const tier = newDietTier({ plans: diet.plans, days: diet.days }, saved)
+      if (tier !== null) setNewMedal(tier)
       return true
     } catch {
       Alert.alert('식단을 저장하지 못했습니다.')
@@ -80,7 +86,8 @@ export default function DietScreen() {
     }
   }
 
-  return <Screen title="식단">
+  return <Screen title="식단" footer={newMedal !== null && <Toast text={`새 메달 · ${medalName('diet', newMedal)}`}
+    leading={<Medal kind="diet" tier={newMedal} earned size={t.space[10]} />} onDone={() => setNewMedal(null)} />}>
     <Section><DateStrip label={calendarDayLabel(date)} previousLabel="이전 날" nextLabel="다음 날" resetLabel="오늘"
       onPrevious={() => router.setParams({ date: addDays(date, -1) })}
       onNext={() => router.setParams({ date: addDays(date, 1) })}
