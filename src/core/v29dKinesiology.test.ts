@@ -157,7 +157,7 @@ describe('⓪d-4 감량 목표 처방은 근비대와 같고, 문구는 근육 �
   })
 
   it('설명은 "쉬는 시간을 짧게" 대신 식단으로 감량·근육 지키기, 유산소는 걷기 포함 주 150분', () => {
-    const reasons = buildPlan({ ...DEFAULT_PLAN_ANSWERS, goal: 'fatloss' }).reasons.join(' ')
+    const reasons = buildPlan({ ...DEFAULT_PLAN_ANSWERS, goal: 'fatloss' }).reasons.map((r) => r.text).join(' ')
     expect(reasons).not.toContain('쉬는 시간을 짧게')
     expect(reasons).toContain('감량은 식단으로 하고, 운동은 근육을 지키도록 근비대와 같이 큰 동작 8~12회로 해요.')
     expect(reasons).toContain('걷기를 포함해 주 150분')

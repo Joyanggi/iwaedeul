@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { browseAnswers, buildPlan, choosePlanTemplate, DEFAULT_PLAN_ANSWERS, estimateDayMinutes, PLAN_TEMPLATES, planToRoutine, warmupSets, type PlanAnswers } from './plans'
+import { browseAnswers, buildPlan, choosePlanTemplate, DEFAULT_PLAN_ANSWERS, estimateDayMinutes, PLAN_TEMPLATES, planToRoutine, restText, warmupSets, type PlanAnswers } from './plans'
 import { finalizeRoutine } from './routineEdit'
 import { BUNDLED_EXERCISES } from './seed'
 import { ROUTINE } from './testFixtures'
@@ -46,7 +46,7 @@ describe('기본 플랜', () => {
     const short = buildPlan(answers({ level: 'experienced', daysPerWeek: 4, minutes: 45 }), names)
     for (const day of short.days) expect(day.minutes).toBe(estimateDayMinutes(day.lines))
     expect(short.days[0].lines.length).toBeLessThan(long.days[0].lines.length)
-    expect(short.reasons.some((r) => r.startsWith('45분 안에'))).toBe(true)
+    expect(short.reasons.some((r) => r.text.startsWith('45분 안에'))).toBe(true)
     // 큰 동작은 남는다
     expect(short.days.every((d) => d.lines.filter((l) => l.kind === 'compound').length >= 2)).toBe(true)
   })
@@ -56,8 +56,8 @@ describe('기본 플랜', () => {
     const ids = plan.days.flatMap((d) => d.lines.map((l) => l.exerciseId))
     expect(ids).not.toContain('library-barbell-squat')
     expect(ids).not.toContain('leg-extension')
-    expect(plan.reasons).toContain('무릎을 조심해서 바벨 백 스쿼트 대신 레그프레스를 넣었어요.')
-    expect(plan.reasons.some((r) => r.startsWith('무릎을 조심해서 레그 익스텐션은 뺐어요'))).toBe(true)
+    expect(plan.reasons).toContainEqual({ kind: 'caution', text: '무릎을 조심해서 바벨 백 스쿼트 대신 레그프레스를 넣었어요.' })
+    expect(plan.reasons.some((r) => r.text.startsWith('무릎을 조심해서 레그 익스텐션은 뺐어요'))).toBe(true)
   })
 
   it('조심할 곳은 누른 순서와 상관없고, 바꿔 넣은 종목은 다른 조심 부위에도 안전하며 자기 부위로 센다', () => {
@@ -74,7 +74,7 @@ describe('기본 플랜', () => {
 
   it('맨몸 근력 플랜의 설명은 실제 휴식 시간을 말한다', () => {
     const plan = buildPlan(answers({ place: 'bodyweight', goal: 'strength' }), names)
-    expect(plan.reasons.some((r) => r.includes('쉬는 시간은 90초예요'))).toBe(true)
+    expect(plan.reasons.some((r) => r.text.includes('쉬는 시간은 90초예요'))).toBe(true)
   })
 
   it('감량·체력은 끝에 유산소를 붙인다', () => {
@@ -120,15 +120,39 @@ describe('PF4 시간 어림 — 워밍업 세트 (PLAN v2.9 23.2)', () => {
     const big = plan.days.flatMap((d) => d.lines).filter((l) => l.kind === 'compound' && l.exerciseId !== 'library-barbell-deadlift')
     expect(big.map((l) => l.sets)).toEqual(big.map(() => 5))
     expect(plan.minutes).toBeGreaterThan(60)
-    expect(plan.reasons).toContain('5×5는 세트를 줄이지 않아 60분을 조금 넘어요.')
+    expect(plan.reasons).toContainEqual({ kind: 'time', text: '5×5는 세트를 줄이지 않아 60분을 조금 넘어요.' })
   })
   it('5×5가 아닌 플랜은 시간을 넘지 않으면 "5×5는…" 줄이 없다', () => {
-    for (const t of PLAN_TEMPLATES) expect(buildPlan(answers({ level: 'experienced' }), names, t.id).reasons.some((r) => r.startsWith('5×5는'))).toBe(false)
+    for (const t of PLAN_TEMPLATES) expect(buildPlan(answers({ level: 'experienced' }), names, t.id).reasons.some((r) => r.text.startsWith('5×5는'))).toBe(false)
   })
   it('목록 칩 = 누른 뒤 결과 분 — 8 플랜 × 기본 답("처음"), 5×5는 근력으로 센 45분', () => {
     const chips = PLAN_TEMPLATES.map((t) => buildPlan(browseAnswers(t, DEFAULT_PLAN_ANSWERS), names, t.id).minutes)
     expect(chips).toEqual([45, 40, 35, 45, 35, 40, 25, 25])
     expect(browseAnswers(PLAN_TEMPLATES[3], DEFAULT_PLAN_ANSWERS)).toMatchObject({ goal: 'strength', place: 'gym' })
     expect(browseAnswers(PLAN_TEMPLATES[4], DEFAULT_PLAN_ANSWERS)).toMatchObject({ goal: 'hypertrophy', place: 'dumbbell' })
+  })
+})
+
+describe('PF1·PF2 줄인 말과 이유 모양 (PLAN v2.9 23.2)', () => {
+  it('결과 요약은 Day 이름만, 같은 앞말은 한 번 — "전신 A·B를 돌려 가며 해요"', () => {
+    const summary = (id: (typeof PLAN_TEMPLATES)[number]['id']) => buildPlan(answers({}), names, id).summary
+    expect(summary('fullbody-ab')).toBe('전신 A·B를 돌려 가며 해요')
+    expect(summary('upper-lower')).toBe('상체 A·하체 A·상체 B·하체 B를 돌려 가며 해요')
+    expect(summary('ppl')).toBe('밀기·당기기·하체를 돌려 가며 해요')
+    expect(summary('dumbbell-upper-lower')).toBe('덤벨 상체·하체를 돌려 가며 해요')
+    expect(summary('bodyweight-abc')).toBe('맨몸 A·B·C를 돌려 가며 해요')
+  })
+  it('플랜마다 목록 한 줄(short)이 있고 이유 첫 줄(why)은 그대로다', () => {
+    expect(PLAN_TEMPLATES.map((t) => t.short)).toEqual(['매번 전신, 자세를 빨리 익혀요', '상체·하체 번갈아, 부위마다 주 2번', '밀기 · 당기기 · 하체를 하루씩',
+      '큰 바벨 3개를 무겁게, 조금씩 올려요', '덤벨 한 쌍으로 전신', '덤벨로 상체·하체 번갈아', '기구 없이 큰 근육부터', '기구 없이, 세 가지 날을 돌려요'])
+    expect(buildPlan(answers({}), names, 'fullbody-ab').reasons[0]).toEqual({ kind: 'plan', text: '주 3회 · 매번 전신을 해요. 같은 동작을 자주 반복해서 자세를 빨리 익혀요.' })
+  })
+  it('이유 줄의 kind: 플랜·안내·목표·세트·시간·조심', () => {
+    expect(buildPlan(answers({ goal: 'strength', daysPerWeek: 6 }), names).reasons.map((r) => r.kind)).toEqual(['plan', 'note', 'goal', 'sets', 'time'])
+    const kinds = buildPlan(answers({ level: 'experienced', daysPerWeek: 4, minutes: 45, cautions: ['knee'] }), names).reasons.map((r) => r.kind)
+    expect(kinds).toEqual(['plan', 'goal', 'sets', 'time', 'caution', 'caution', 'caution'])
+  })
+  it('쉬는 시간 말: 120초 이상이고 분으로 떨어지면 분, 아니면 초', () => {
+    expect([restText(60), restText(90), restText(119), restText(120), restText(150), restText(180)]).toEqual(['60초', '90초', '119초', '2분', '150초', '3분'])
   })
 })
