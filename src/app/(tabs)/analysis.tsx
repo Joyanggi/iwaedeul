@@ -1,16 +1,16 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { strengthTrend, weeklyWorkload } from '../../core/analysis'
+import { e1rmTrend, weeklyWorkload } from '../../core/analysis'
 import { volumeAnalogy } from '../../core/consistency'
 import { findDayForRecord, weeklyVolume } from '../../core/derive'
 import { calendarDayLabel, todayLocal } from '../../core/dates'
 import { exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
 import { parseRecordKey } from '../../core/types'
-import { formatWeight, isInverseKey } from '../../core/weightScale'
+import { isInverseKey } from '../../core/weightScale'
 import { PART_LABEL } from '../../home/bodyRegions'
 import { Achievements } from '../../records/Achievements'
-import { DAY_PAGE, analysisExercises, exerciseDays, partBalance, trendTitle, weekChange } from '../../records/analysisModel'
+import { DAY_PAGE, analysisExercises, bestSetText, exerciseDays, partBalance, trendTitle, weekChange } from '../../records/analysisModel'
 import { BodyWeight } from '../../records/BodyWeight'
 import { TrendChart, WeekBars } from '../../records/Charts'
 import { ExerciseDays } from '../../records/ExerciseDays'
@@ -60,7 +60,8 @@ export default function AnalysisScreen() {
 
   let body
   if (view === 0) {
-    const target = routine.rules.deloadMinSessionsPerWeek
+    // 주 목표는 오늘 탭 이번 주 카드·완료 화면과 같은 값(homeModel `week.target`) — 옛 분석은 디로드 판정 값(deloadMinSessionsPerWeek)을 썼다
+    const target = routine.weeklySessions ?? routine.days.length
     const weekly = weeklyWorkload(sessions, today, PERIODS[period], target, isInverse)
     const [before, now] = weekly.slice(-2)
     const volume = Math.round(now.volume)
@@ -108,7 +109,7 @@ export default function AnalysisScreen() {
   } else if (!picked) {
     body = <Section><Panel><Text tone="secondary">운동 세트를 완료하면 이곳에서 종목별 변화를 볼 수 있어요.</Text></Panel></Section>
   } else {
-    const points = picked.chart ? strengthTrend(sessions, picked.recordKey).slice(-12) : []
+    const points = picked.chart ? e1rmTrend(sessions, picked.recordKey).slice(-12) : []
     const days = exerciseDays(sessions, picked.recordKey, { inverse: isInverse(picked.recordKey), limit: DAY_PAGE * dayPages })
     const latest = points[points.length - 1]
     body = <>
@@ -121,20 +122,20 @@ export default function AnalysisScreen() {
       {latest && <Section><Panel>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
           <Text variant="title3" accessibilityRole="header" style={{ flex: 1 }}>{trendTitle(exerciseLabel(catalog, parseRecordKey(picked.recordKey).exerciseId), points)}</Text>
-          <IconButton title="가장 잘한 세트가 뭔가요?" icon="info" onPress={() => setHelp('trend')} />
+          <IconButton title="최대 무게(추정)가 뭔가요?" icon="info" onPress={() => setHelp('trend')} />
         </View>
         <TrendChart key={picked.recordKey} points={points.map((point) => ({
-          date: point.date, value: point.topWeight, detail: `${formatWeight(point.topWeight)}kg × ${point.maxReps}회`,
+          date: point.date, value: point.e1rm, detail: bestSetText(point),
         }))} unit="kg" />
       </Panel></Section>}
       <Section title="날짜별 기록">
         <ExerciseDays rows={days.rows} more={days.more} showMore={() => setDayPages(dayPages + 1)}
           open={(id) => router.push({ pathname: '/workout', params: { id } })} />
       </Section>
-      {help === 'trend' && latest && <HelpSheet title="가장 잘한 세트가 뭔가요?" close={() => setHelp(null)}
-        chips={['들어 올린 무게 = 세트 × 횟수 × 무게', '최대 무게(추정)']}
-        lines={['그날 세트 가운데 최대 무게(추정)가 가장 큰 세트예요. 12회를 넘는 세트는 빼고, 1회 세트는 든 무게 그대로 봐요.',
-          `${calendarDayLabel(latest.date)}엔 모두 ${Math.round(latest.volume).toLocaleString()}kg을 들어 올렸고, 최대 무게(추정)는 ${formatWeight(latest.e1rm)}kg이에요.`]} />}
+      {help === 'trend' && latest && <HelpSheet title="최대 무게(추정)가 뭔가요?" close={() => setHelp(null)}
+        chips={['무게 × (1 + 횟수 ÷ 30)', '들어 올린 무게 = 세트 × 횟수 × 무게']}
+        lines={['그날 세트로 한 번에 들 수 있는 무게를 어림한 값이에요. 12회를 넘는 세트는 어림이 어긋나 빼고, 1회 세트는 든 무게 그대로예요. 13회 이상만 한 날은 점을 찍지 않아요.',
+          `${calendarDayLabel(latest.date)}엔 가장 잘한 세트가 ${bestSetText(latest)}, 모두 ${Math.round(latest.volume).toLocaleString()}kg을 들어 올렸어요.`]} />}
     </>
   }
 

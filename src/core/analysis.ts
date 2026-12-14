@@ -57,6 +57,14 @@ export function strengthTrend(sessions: Session[], recordKey: RecordKey): Streng
 }
 
 /**
+ * 최대 무게(추정) 추이 — 분석 › 운동별 선(v2.9 DS7, 사람 결정 2026-12-14). `strengthTrend` 그대로에서 13회 이상만 한 날을 뺀다:
+ * `strengthTrend`는 그날 세트가 전부 12회를 넘으면 그중에서 골라 점을 남기는데(⓪d), 그 e1RM은 어긋난 값이라 이 선에는 찍지 않는다
+ */
+export function e1rmTrend(sessions: Session[], recordKey: RecordKey): StrengthPoint[] {
+  return strengthTrend(sessions, recordKey).filter((point) => point.maxReps <= E1RM_MAX_REPS)
+}
+
+/**
  * 추이 차트에 올릴 recordKey 목록 (루틴 순서). 기록이 있는 것만.
  *
  * 기본은 A그룹만이다 — **의도된 제한**이다. B그룹의 성공 기준은 감각이라,

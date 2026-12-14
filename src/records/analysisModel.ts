@@ -1,6 +1,6 @@
 // 분석 화면(PLAN v2.9 DS7)이 그리는 값 — 순수 함수라 RN 없이 analysisModel.test.ts가 잰다. 화면은 이 값을 옮기기만 한다.
 import { allRecordKeys, exerciseHistory } from '../core/history'
-import { strengthRecordKeys, type StrengthPoint } from '../core/analysis'
+import { e1rmTrend, strengthRecordKeys, type StrengthPoint } from '../core/analysis'
 import { noteHistory } from '../core/noteHistory'
 import { formatWeight } from '../core/weightScale'
 import type { MuscleKey, RecordKey, RoutineTemplate, SetRecord, Session } from '../core/types'
@@ -73,30 +73,30 @@ export function exerciseDays(sessions: Session[], recordKey: RecordKey, { invers
   }
 }
 
+/** 점 설명·제목에 쓰는 그날 e1RM이 가장 큰 실제 세트: "90kg × 10회"(0kg은 "15회") */
+export const bestSetText = (point: Pick<StrengthPoint, 'topWeight' | 'maxReps'>) =>
+  `${point.topWeight > 0 ? `${formatWeight(point.topWeight)}kg × ` : ''}${point.maxReps}회`
+
 /**
  * 운동별 보기의 고르는 목록(DS7): 기록이 있는 모든 종목(`allRecordKeys` — 유산소·대체 수행·루틴에서 빠진 종목 포함, 루틴 순서).
- * 추이 차트는 근력 추이를 그리던 종목(`strengthRecordKeys`)에만 — 나머지는 날짜별 기록만.
- * 무게를 단 적이 없는 맨몸 종목도 목록만이다: 0kg 세트는 최대 무게(추정)가 모두 0이라 최고 세트를 고를 수 없고 선이 0에 붙는다
+ * 추이 차트는 근력 추이를 그리던 종목(`strengthRecordKeys`) 가운데 최대 무게(추정) 점(`e1rmTrend`)이 있는 것에만 — 나머지는 날짜별 기록만.
+ * 무게를 단 적이 없는 맨몸 종목(e1RM이 모두 0)과 13회 이상만 한 종목은 점이 없어 목록만이다
  */
 export function analysisExercises(sessions: Session[], routine: RoutineTemplate, isInverse: (recordKey: RecordKey) => boolean) {
   const charted = new Set(strengthRecordKeys(sessions, routine, { includeB: true, isInverse }).map((item) => item.recordKey))
   return allRecordKeys(sessions, routine).map(({ recordKey }) => ({
     recordKey,
-    chart: charted.has(recordKey) && exerciseHistory(sessions, recordKey).some((point) => point.topWeight > 0),
+    chart: charted.has(recordKey) && e1rmTrend(sessions, recordKey).some((point) => point.e1rm > 0),
   }))
 }
 
 /**
- * 운동별 추이 카드 제목(DS7 6절 "제목은 결론 문장"): 선은 가장 잘한 세트(⓪d `strengthTrend`의 최고 세트)의 무게.
- * "늘었다"는 최고 세트를 고른 잣대(최대 무게(추정))가 처음 점보다 마지막 점에서 클 때만 말한다 — 60kg × 12 → 62.5kg × 3은 무게는 올랐어도 나아진 게 아니다.
- * 그때 무게가 늘었으면 "…가 2.5kg 늘었어요", 무게가 같고 횟수가 늘면 "…가 2회 늘었어요", 그 밖(같음·줄음·점 하나·무게를 내리고 횟수를 늘림)은 판단 없이 지금 세트
+ * 운동별 추이 카드 제목(DS7 6절 "제목은 결론 문장", 사람 결정 2026-12-14): 처음 점보다 마지막 점의 최대 무게(추정)가 크면
+ * "벤치프레스 최대 무게(추정)가 4.7kg 늘었어요", 아니면(같음·줄음·점 하나) 판단 없이 마지막 점 설명 "벤치프레스 90kg × 10회"
  */
 export function trendTitle(name: string, points: Pick<StrengthPoint, 'topWeight' | 'maxReps' | 'e1rm'>[]): string {
   const first = points[0]
   const last = points[points.length - 1]
   if (!first || !last) return name
-  if (!(last.e1rm > first.e1rm)) return `${name} 가장 잘한 세트 ${last.topWeight > 0 ? `${formatWeight(last.topWeight)}kg × ` : ''}${last.maxReps}회`
-  if (last.topWeight > first.topWeight) return `${name} 가장 잘한 세트가 ${formatWeight(last.topWeight - first.topWeight)}kg 늘었어요`
-  if (last.topWeight === first.topWeight && last.maxReps > first.maxReps) return `${name} 가장 잘한 세트가 ${last.maxReps - first.maxReps}회 늘었어요`
-  return `${name} 가장 잘한 세트 ${last.topWeight > 0 ? `${formatWeight(last.topWeight)}kg × ` : ''}${last.maxReps}회`
+  return last.e1rm > first.e1rm ? `${name} 최대 무게(추정)가 ${formatWeight(last.e1rm - first.e1rm)}kg 늘었어요` : `${name} ${bestSetText(last)}`
 }
