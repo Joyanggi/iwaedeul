@@ -45,6 +45,9 @@ const config: ExpoConfig = {
     'expo-sqlite',
     'expo-secure-store',
     'expo-status-bar',
+    // 나눔스퀘어라운드(PLAN v2.9 23.3 RF1). 파일 이름 = PostScript 이름 — iOS는 UIAppFonts, 안드로이드는 assets/fonts에서 이 이름으로 찾는다.
+    // 굵기 표는 src/ui/tokens.ts font.face 한 곳(안드로이드 xml 묶음은 쓰지 않는다 — 지휘자 결정)
+    ['expo-font', { fonts: ['./assets/fonts/NanumSquareRoundOTFR.otf', './assets/fonts/NanumSquareRoundOTFB.otf', './assets/fonts/NanumSquareRoundOTFEB.otf'] }],
     './plugins/with-rest-widget.cjs',
     ...(googleIosClientId ? [[
       '@react-native-google-signin/google-signin',

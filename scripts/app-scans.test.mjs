@@ -880,3 +880,16 @@ describe('app-scans: 가볍게 시트 (#149 LS1)', () => {
     expect(page).toMatch(/<ScrollView style=\{\{ maxHeight: height \* 0\.6, flexGrow: 0 \}\}[^>]*>\{children\}<\/ScrollView>\s*\{footer/)
   })
 })
+
+// PLAN v2.9 23.3 RF1~RF3: 글꼴은 나눔스퀘어라운드 하나(R·B·EB). 라이선스 전문을 같이 넣는다
+describe('app-scans: 둥근 글꼴 (#152 RF)', () => {
+  const FACES = ['NanumSquareRoundOTFR', 'NanumSquareRoundOTFB', 'NanumSquareRoundOTFEB']
+  it('assets/fonts에 OTF 셋(R·B·EB, Light 없음)과 LICENSE-NanumFont.txt가 있다', () => {
+    const files = readdirSync(new URL('assets/fonts/', ROOT)).sort()
+    expect(files).toEqual(['LICENSE-NanumFont.txt', ...FACES.map((face) => `${face}.otf`)].sort())
+  })
+  it('app.config.ts에 expo-font 플러그인과 세 파일(양쪽 공통 fonts — 파일 이름 = PostScript 이름)', () => {
+    const config = stripComments(readFileSync(new URL('app.config.ts', ROOT), 'utf8'))
+    expect(config).toContain(`['expo-font', { fonts: [${FACES.map((face) => `'./assets/fonts/${face}.otf'`).join(', ')}] }]`)
+  })
+})
