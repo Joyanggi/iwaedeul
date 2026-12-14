@@ -1,4 +1,4 @@
-# v2.9 개발 기록 (PR ⓪: 템포 가이드 삭제 · PR ⓪b: 기능 정리 삭제 · PR ⓪c: 운동 단계 삭제와 증량·감량 제안 · PR ⓪d: 운동학 보정 · PR ①: DS0 토큰 · PR ②: DS1 부품 · PR ③: DS2 쉬운 말 · PR ⑦: DS6 기록·DS8 식단 · PR ⑤a: DS4 운동 중 ① · PR ⑧: DS7 분석 · PR ④: DS3 오늘 · #145 시안 맞추기)
+# v2.9 개발 기록 (PR ⓪: 템포 가이드 삭제 · PR ⓪b: 기능 정리 삭제 · PR ⓪c: 운동 단계 삭제와 증량·감량 제안 · PR ⓪d: 운동학 보정 · PR ①: DS0 토큰 · PR ②: DS1 부품 · PR ③: DS2 쉬운 말 · PR ⑦: DS6 기록·DS8 식단 · PR ⑤a: DS4 운동 중 ① · PR ⑧: DS7 분석 · PR ④: DS3 오늘 · #145 시안 맞추기 · #141 근육 지도 하나로)
 
 사람 결정(2026-12-11): 템포 가이드를 삭제한다 — "구현 완성도가 매우 낮았다". v2.9 디자인 시안에도 템포 버튼이 없다. v2.9 PR ①(토큰) 전에 먼저 머지해 운동 중 화면(⑤) 작업을 가볍게 한다.
 **실기기 빌드·설치·조작은 하지 않았다** — 확인 목록만 아래에 있다.
@@ -3158,3 +3158,162 @@ Apple HIG Accessibility(`developer.apple.com/design/human-interface-guidelines/a
 - `docs/RELIABILITY.md` 새 방아쇠 후보: "`captureRef`로 화면에 보이지 않는 뷰(화면 밖·투명)를 찍으면 iOS에서 빈 그림이 될 수 있다 → 실기기에서 공유 이미지를 확인한다". 방아쇠: diff에 `captureRef` 또는 화면 밖 `left: -`.
 - `REVIEW.md` 대비 줄(있다면): "파란 면 위 굵은(700 이상) 버튼 글자는 3:1 — UI-STANDARD 3.1 예외. 600 글자에는 적용하지 않는다."
 
+## #141 근육 지도 하나로 + 근육 그림 B + 빨강 + 부위 색 정리 (PLAN v2.9 22절 MM1~MM4)
+
+기준: PLAN v2.9 22절(22.5 사람 결정, 22.7 MM4), 시안 `compare-musclemap-141.png`의 'B + 빨강' 칸과 `compare-musclemap-141-card.png`, 지휘자 답 두 번(2026-12-15).
+**실기기 빌드·설치·조작은 하지 않았다.** 확인 목록만 아래에 있다.
+
+### 범위 표
+
+| 커밋 | 작업 | 바뀐 파일 |
+|---|---|---|
+| `2107f5d` | MM1 지도 하나로 · '(추정)' 빼기 · 분석 V1 목록 · 빈 주 카드 | `MuscleMap.tsx`·`index.tsx`·`analysis.tsx`·`homeModel.ts`·`analysisModel.ts`(`setCountText` 옮김)·`tokens.ts`(`heat` 삭제)·README·UI-STANDARD, 테스트 |
+| `04233b0` | MM2 평면 + 번짐 층 굽기 | `scripts/blender/muscle_map.py`(평면 굽기), 시안 스크립트 둘 삭제, `assets/muscle-map/*`(48장), `muscleMapAssets.ts`·`MuscleMap.tsx`·`PartIcon.tsx`·`medal.py`(주석), 테스트 |
+| `63cd603` | MM3 빨강 + 칩 단계 색 | `tokens.ts`(`recovery`·`recoveryTone`)·`MuscleMap.tsx`·UI-STANDARD, `palette.test`·`app-scans` |
+| `ac5bfa4` | MM4 부위 색 줄이기 · `part` → `chartPart` | `tokens.ts`·`tones.ts`·`Badge.tsx`·`PartIcon.tsx`·`ProgressBar.tsx`(주석)·`Confetti.tsx`·`Medal.tsx`·`bodyRegions.ts`·`workout.tsx`·`index.tsx`·`history.tsx`·`analysis.tsx`·UI-STANDARD, 테스트 |
+| `16772cc` | 결함 복원에서 찾은 구멍(제외 목록 잠금) | `palette.test.ts` |
+| `f27b2a8` | 리뷰 반영: 빈 주 판정 · 하위 번짐 층 순서 | `analysis.tsx`·`bodyRegions.ts`(`drawOrder`)·`MuscleMap.tsx`, 테스트 |
+
+`git diff --stat origin/main..HEAD`(이 기록 커밋 전, 설계 커밋 3개 포함): 코드·문서 31파일 +638 −373, 층 PNG 52파일. `src/core`·골든 파일은 바뀌지 않았다.
+
+### 층 (MM2)
+
+| | 전(B1 입체) | 후(B 평면 + 번짐) |
+|---|---|---|
+| 층 | body 2 · shade 2 · light 2 · 부위 23 = 29장 | body 2 · 부위 23 · 번짐(glow) 23 = 48장 |
+| 크기(git 바이트) | 467,037 B | 513,960 B (+46,923 B, +10%) |
+| 크기(`du`, 디스크 블록) | 528 KB | 616 KB |
+| 굽기 시간 | — | 17.6초(`Blender -b --factory-startup --python scripts/blender/muscle_map.py -- assets/muscle-map`) |
+
+- 번짐 식: `glow = max(mask, clip(blur(mask, 16) × 1.7, 0, 1)) × body`. 굽기가 부위마다 부위 안(`mask > 0.9`) 번짐 평균을 재고 0.95 아래면 멈춘다(assert).
+- 잰 부위 안 평균(모두 1에 가깝다 — 22.6의 시안 값 삼두 44%·등 상부 30%·옆 어깨 54~63%·이두 66%와 비교): 앞 adductors 0.993 · biceps 0.997 · calves 0.994 · chest 0.999 · core 0.997 · forearms 0.993 · frontShoulders 0.997 · quads 0.997 · triceps 0.995 · upperBack 0.993 · upperChest 0.998 · shoulders 0.997 / 뒤 adductors 0.993 · calves 0.996 · forearms 0.990 · hamstrings 0.994 · hips 0.998 · lats 0.998 · lowerBack 0.997 · rearShoulders 0.995 · triceps 0.995 · upperBack 0.998 · shoulders 0.995.
+- **번짐이 몸 밖으로 나가는가(지휘자 조건 2):** 나가지 않는다. 번짐 층은 굽을 때 몸 층 알파를 곱해 자른다. 확인 방법: 구운 번짐 층 23장과 몸 층을 Blender 파이썬으로 읽어 몸 알파가 0인 픽셀과 몸 알파를 넘는 픽셀의 번짐 알파 최댓값을 쟀더니 23장 모두 **0**이었다. 몸 안의 근육 틈(몸 알파 0)에도 번짐이 칠해지지 않아 근육 선이 남는다. 진한 부분(부위 안)은 몸 안에만 있다.
+- `PartIcon` `CROP.center`를 새 단단한 층에서 다시 쟀다(알파 범위 가운데): 가슴 0.232 · 등 0.303 · 어깨 0.212 · 팔 0.356 · 코어 0.381 · 하체 0.672. 지금 값(0.23·0.3·0.21·0.36·0.38·0.67)과 0.004 안이라 그대로 둔다.
+
+### 테스트 ↔ PLAN 검증 항목
+
+| PLAN 항목 | 테스트 |
+|---|---|
+| MM1 지도에 Segmented 없음, bars 안 받음 | `app-scans` "#141 MM1: 근육 지도에 Segmented가 없고 MuscleMap이 bars를 받지 않는다" |
+| MM1 문구 원문 · `MuscleMap.tsx`에 "(추정)" 없음 | `app-scans` "문구가 10.1 확정 원문 그대로다 — 회복 단계에 "(추정)"을 붙이지 않는다", "보이스오버: …"(범례·칩 라벨) |
+| MM1 회복 타일 "(추정)" 줄 없음 | `app-scans` "회복 타일: … "(추정)" 줄이 없다(#141)" |
+| MM1 빈 주 카드 · 목록 `Collapsible`·`muscleBars(sessions, routine, today)`·`setCountText` | `analysisModel.test` "#141 MM1 분석 — …" 세 개, "부위 균형은 이번 주 끝낸 세트(weeklyVolume(...).sets)에서" |
+| MM1 `setCountText` 예시·속성·5.5 | `analysisModel.test` "분석 "부위별 세트와 목표" 세트 수 — …"(homeModel.test에서 옮김, 5.5는 `muscleBars`로 직접) |
+| MM1 골든 `v26` 등 안 고치고 통과 | `src/core` 78파일 1367개 통과, 골든 파일 diff 없음 |
+| MM2 층 파일 맞물림 | `bodyRegions.test` "assets/muscle-map의 PNG를 빠짐없이", "윗가슴·어깨 층은 … 뒤에"(glow 키 순서 더함) |
+| MM2 shade·light 안 씀, 지도 glow · 미니 그림 regions | `app-scans` "#141 MM2: …" |
+| MM2 그리는 순서(리뷰 반영) | `bodyRegions.test` "drawOrder — …" 네 개(가슴 방금 + 상부가슴 회복 중, 어깨, 단계 순, 속성) |
+| MM3 칩 대비 ①② · fill 같음 ③ | `palette.test` "지도 아래 칩: …"(라이트·다크) |
+| MM3 지도 대비를 그려지는 순서로 | `palette.test` "그리는 두 단계 … 몸 색과 구분된다", "그려지는 순서의 이웃끼리 구분된다(≥ 1.5)" |
+| MM3 Chip이 강조 파랑 대신 recoveryTone | `app-scans` "#141 MM3: Chip이 …" |
+| MM4 검사 ①②③④ | `palette.test` "palette: %s 목표 근육 빨강·달력 점 (#141 MM4)", "④ PartIcon 칸이 bgSurface인 근거 … (깨지면 설계자에게 — PLAN v2.9 22.7 바탕 규칙)" |
+| MM4 app-scans 바꾸는 줄 | hero 칩, `PartIcon`, 진행 막대·고리, 목록 시트 칩, 유산소 칩, 달력 점, 고른 날 칩, 카드 머리 칩 순서 |
+| MM4 더하는 줄 | `app-scans` "부위 색 자리 (#141 MM4)"(chartPart 파일 목록, Badge에 dot 없음), "기록 달력: … 운동한 날 채운 점 하나" |
+| 지휘자 조건 1(이름으로 뺀 목록) | `palette.test` "fill 검사에서 빠지는 역할은 이름으로 적은 둘(recoveryTone.*)뿐이다" |
+
+### 결함 복원
+
+백업(`cp`) → 결함 → 해당 테스트 파일만 → 백업에서 되돌림 → `cmp` 같음. 15건 모두 빨강, 모두 원상복구.
+
+| # | 되살린 결함 | 실패한 테스트 |
+|---|---|---|
+| 1 | `MuscleMap.tsx`에 `Segmented` 되살림 | app-scans "#141 MM1: 근육 지도에 Segmented가 없고 …" |
+| 2 | 범례 제목 "회복(추정)" | app-scans "문구가 10.1 확정 원문 그대로다 …" |
+| 3 | 분석 접기 제목 "부위별 세트" | analysisModel "목록은 볼 루틴의 sessions로 …" |
+| 4 | 빈 주 카드 조건을 `false`로 | analysisModel "끝낸 세트가 0인 주엔 카드를 남긴다 …" |
+| 5 | `setCountText` 반올림(`toFixed(0)`) | analysisModel "정수면 정수, 아니면 소수 한 자리", "0.5 단위 값은 …" |
+| 6 | 지도가 단단한 층(regions)을 씀 | app-scans "#141 MM2: …" |
+| 7 | 지도 그리는 순서 정렬을 뺌 | app-scans "#141 MM2: …" |
+| 8 | 칩 `just.fill`을 지도 색과 다른 값 | palette "지도 아래 칩: … fill은 지도 색과 같은 상수" |
+| 9 | 칩을 강조 파랑으로 | app-scans "#141 MM3: Chip이 …" |
+| 10 | `PartIcon`에 `chartPart` 되살림 | app-scans "PartIcon: …", "src/app에서 chartPart가 나오는 파일은 …" |
+| 11 | 달력 부위 점(`parts.map(… <Dot`) 되살림 | app-scans "기록 달력: …", "chartPart가 나오는 파일은 …" |
+| 12 | fill 검사 제외를 접두사로 넓힘 | **처음엔 통과(구멍)** → "fill 검사에서 빠지는 역할은 이름으로 적은 둘뿐이다"를 더해 빨강(`16772cc`) |
+| 13 | 방금 빨강을 밝은 주황 `#F29A3A`로 | palette "그려지는 순서의 이웃끼리 구분된다" |
+| 14 | 진행 막대에 부위 색 되살림 | app-scans "진행 막대·헤더 숫자·목록 시트가 …", "chartPart가 나오는 파일은 …" |
+| 15 | `drawOrder`에서 부모 단계 물려받기를 끔 | bodyRegions "가슴 방금 + 상부가슴 회복 중: …", "전면·후면 어깨 …", "속성: …" |
+
+### 변이 테스트
+
+대상 없음 — `src/core`를 바꾸지 않았다(`git diff --stat origin/main..HEAD -- src/core` 비어 있음). 새 판정 함수 `drawOrder`는 `src/home`(화면 그리는 순서)이라 속성 테스트로 잠갔다.
+
+### 과거 판정 불변
+
+`muscleRecovery`·`recoveryLevel`·`regionLevels`·`muscleBars`·`weeklyVolume`을 고치지 않았다. 골든(`v26`·`v27`·`v29c`·`v29c-v26`·`v29d-v26`)은 골든 파일을 고치지 않고 통과한다. 저장 구조·백업 형식은 그대로다.
+
+### 보이는 범위가 바뀌는 곳 (판정은 그대로)
+
+옛 오늘 탭 볼륨 보기는 이번 주 **모든 루틴**의 세션을 셌다. 분석 "부위별 세트와 목표"는 바로 위 부위 균형처럼 **볼 루틴의 세션만** 센다(`analysis.tsx` `sessions`). 이번 주에 다른 루틴으로도 운동했으면 목록 숫자가 옛 오늘 탭보다 작다. #145 머리 "이번 주 · 루틴 이름"이 범위를 밝힌다. 목록은 이미 읽은 `sessions`에서 계산하고 새 전체 조회는 없다(R17).
+
+### 설계·시안과 다른 곳 (지휘자에게 물어 정한 것만)
+
+| 자리 | PLAN·시안 | 구현 | 이유 · 근거 |
+|---|---|---|---|
+| 지도 번짐 층 그리는 순서 | PLAN 22.3 MM2 "단계가 낮은 것부터(같은 단계는 지금 순서)" | 단계 순, 단 하위 층(윗가슴·옆 어깨)은 늘 부모 층(가슴·전면/후면 어깨) 뒤(`drawOrder`) | 가슴 방금 + 상부가슴 회복 중이면 가슴 번짐이 상부가슴을 덮어 칩("상부가슴 회복 중")과 지도가 다른 말을 했다(/code-review Important). 지휘자 결정 2026-12-15 (b) |
+| 분석 빈 주 카드 조건 | PLAN MM1 "이번 주 `weeklyVolume(...).sets`의 합이 0" | `now.sets === 0`("끝낸 세트" 타일과 같은 값) | 루틴 밖 추가 종목만 한 주는 부위 세트 합이 0이라 타일 "n세트" 바로 아래에 "근력 운동이 없어요"가 떴다(/code-review Important). 세트는 있는데 부위가 비는 주는 PLAN의 "전신" 규칙처럼 카드를 숨긴다. 지휘자 승인 2026-12-15 |
+| `palette.test` 일반 fill 검사 둘 | (PLAN에 없음) | `recoveryTone.recovering`·`just`만 이름으로 뺀다 | 사람이 정한 값이 카드 위 그래픽 3에 못 미친다(회복 중/라이트 bgCard 2.80, 방금/다크 bgCard 2.91). 이 fill은 몸 색 위에만 그리고 대비는 회복 지도 검사가 잰다. 지휘자 답 2026-12-15 |
+| 부위 안 칠하기 | 시안 B: 부위 안도 흐림(가는 부위가 옅다) | 부위 안은 꽉, 바깥으로만 번짐 | PLAN 22.6 그대로(구현이 따르는 것은 PLAN) |
+| 카드 시안 | C + 빨강, 칩 강조 파랑, "회복(추정)" | B + 빨강, 칩 단계 색, "(추정)" 없음, 빈 주 카드 | PLAN 22.6 그대로(사람 결정 2026-12-14) |
+
+### 실행 결과
+
+- `npm run check`(리뷰 반영 뒤, 이 기록 커밋 전): 흔적·경계·린트·knip·타입·테스트·번들 모두 통과. `Test Files 120 passed (120)` · `Tests 2244 passed (2244)`. `npm run typecheck` 통과. `git rev-list --count origin/main..HEAD` = 9(설계 3 + 구현 6, 이 기록 커밋 전).
+- `/code-review high`: Important 2건, Nit 1건.
+  - 빈 주 카드가 추가 종목만 한 주에 뜸: 고쳤다(`f27b2a8`).
+  - 하위 부위 색이 부모 번짐에 덮임: 지휘자 결정 (b)로 고쳤다(`f27b2a8`).
+  - Nit 운동 부위 그림 빨강이 '방금'으로 읽힐 수 있음: PLAN 22.7 사람 결정(P1)이라 그대로 둔다.
+
+### 실기기 확인 목록 (라이트·다크 모두, 지휘자)
+
+오늘 › 근육 지도
+- [ ] 방금·회복 중·회복됨이 섞인 상태: 빨강·주황·회색이 보이고, 번짐 가장자리에 띠(64단계 알파)가 없다(다크에서 특히)
+- [ ] 번짐이 옆 근육으로 번진 곳이 다른 단계처럼 읽히지 않는다
+- [ ] 가는 부위(전완·삼두·등 상부·옆 어깨)가 방금일 때 굵은 부위만큼 진하다
+- [ ] 가슴 방금 + 상부가슴 회복 중: 윗가슴이 주황, 칩 "상부가슴 회복 중"과 같다(어깨도 같은 방식)
+- [ ] 모든 부위 회복 "모든 부위가 회복됐어요.", 첫 사용 "운동을 마치면 부위별 회복이 여기에 보여요."
+- [ ] 칩: 안 고른 칩 = 옅은 주황·빨강 면 + 진한 글자, 고른 칩 = 진한 면 + 카드색 글자(다크에서 읽히는가)
+- [ ] 글자 최대에서 칩 줄바꿈, 375pt 폭에서 그림 최소 80
+- [ ] 화면 어디에도 회복 "(추정)"이 없다(각주 한 줄만 "추정")
+- [ ] 보이스오버: 지도 "광배 방금, 이두 방금, 가슴 회복 중", 칩 "광배 방금, 설명 보기", 범례 "회복 범례: 회복됨, 회복 중, 방금"
+
+오늘 › 근육 회복 타일
+- [ ] 가슴·등·어깨·팔·하체·코어 그림이 52 칸 가운데, 단계 색(주황·빨강), "(추정)" 줄 없음
+
+운동 중
+- [ ] 카드 머리 52·'다음 운동' 40 부위 그림이 칸 가운데, 부위 빨강 한 색, 칸 회색(`bgSurface`)
+- [ ] 유산소 기호가 빨강(다크에서 회색 칸 위에서 읽히는가)
+- [ ] 라이트에서 부위 빨강이 몸 위에서 또렷하다
+- [ ] 카드 머리·유산소 칩·종목 목록 시트 칩에 점·부위 색이 없다(회색 칩 글자만)
+- [ ] 진행 막대 한 색(강조), 목록 시트 고리 강조 한 색
+
+오늘 hero
+- [ ] 부위 칩에 점이 없다(흰 면 + 파란 글자)
+
+기록
+- [ ] 달력: 근력만·유산소만·둘 다 → 채운 점 하나(파랑), 식단만 → 빈 점 하나, 운동 + 식단 → 채운 점 + 빈 점, 고른 날은 흰 점, 오늘 테두리 칸
+- [ ] 고른 날 카드 부위 칩에 점이 없다
+
+분석 › 한 주 요약
+- [ ] 세트 있는 주: 부위 균형 카드가 #145 모양 그대로(부위 색 막대·칩)
+- [ ] 근력 세트 0인 주: "이번 주엔 근력 운동이 없어요" + 회색 막대, 칩 없음, 보이스오버는 제목 한 번
+- [ ] "전신"만 한 주, 루틴 밖 추가 종목만 한 주: 카드 없음
+- [ ] "부위별 세트와 목표": 접혀 시작, 펼치면 "4.5/6세트" 같은 소수 줄, 0세트 주의 "0/10세트 · 이번 주 0회", 목표 부위가 많은 루틴 끝까지, 목표 칩으로 볼 루틴을 바꾼 뒤 값, 동작 줄이기에서 바로 열림
+- [ ] 보이스오버 목록 줄 "가슴, 이번 주 2회, 9/10세트"
+
+메달·완료
+- [ ] 메달 리본·완료 꽃가루 색은 그대로
+
+앱 크기
+- [ ] `assets/muscle-map` 합 약 514KB(전 467KB)
+
+### 규칙 정비자에게 넘길 문장 (내가 고치지 않은 파일)
+
+- `docs/RELIABILITY.md` R12(토큰) 방아쇠에 `recoveryTone`·`chartPart`를 더한다: "`recovery`·`recoveryTone`을 바꾸면 회복 지도 대비 검사(그려지는 순서 몸 ↔ 회복 중 ↔ 방금)와 칩 4.5를 본다. 일반 fill 검사에서 빠지는 역할은 `palette.test`의 이름 목록 하나뿐이다."
+- `REVIEW.md`에 한 줄: "부위 색(`chartPart`)은 분석 › 부위 균형·메달 리본·완료 꽃가루에만 쓴다. 운동 그림·칩·달력·진행 막대에 다시 넣는 변경은 Important(PLAN v2.9 22.7)."
+
+### 하지 않은 것 · 남은 위험
+
+- 실기기 빌드·설치·조작, push·PR은 하지 않았다(지휘자).
+- 리뷰 반영 커밋(`f27b2a8`) 뒤 `/code-review`를 다시 돌리지 않았다.
+- 빨강이 경고처럼 읽힐 수 있다(PLAN 22.4). 운동 부위 그림 빨강은 Nit로 나왔고 사람 결정(P1)이라 그대로다.
+- 번짐 가장자리 띠(64단계 알파)와 다크 번짐은 실기기에서만 볼 수 있다.
