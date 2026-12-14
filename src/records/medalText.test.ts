@@ -7,7 +7,7 @@ import { addDays } from '../core/dates'
 import exercisesJson from '../data/exercises.json'
 import { completedSession } from '../core/testFixtures'
 import type { Exercise } from '../core/types'
-import { finishCaption, finishCheer, finishMedals, medalCaption, medalLabel, nextText, shelfRest } from './medalText'
+import { finishCaption, finishCheer, finishFigure, finishMedals, medalCaption, medalLabel, nextText, shelfRest } from './medalText'
 
 const never = () => false
 const CATALOG = new Map((exercisesJson as unknown as Exercise[]).map((e) => [e.id, e]))
@@ -69,6 +69,20 @@ describe('완료 보고 새 메달 (v2.8 GR4)', () => {
     const src = readFileSync('src/session/FinishReport.tsx', 'utf8')
     expect(src.match(/celebrate\(\)/g)).toHaveLength(1)
     expect(src).toMatch(/const cheer = finishCheer\(\{ hasPr, milestone, weekDone, medals \}\)/)
+  })
+})
+
+describe('완료 화면 맨 위 그림 finishFigure (v2.9 DS5, 사람 결정 Q1 A·B)', () => {
+  it('연속 주 2 이상이면 불꽃(마스코트가 사라지고 불꽃 + 숫자 배지), 2 미만이면 마스코트가 남는다', () => {
+    expect(finishFigure({ streak: 2 })).toBe('flame')
+    expect(finishFigure({ streak: 12 })).toBe('flame')
+    expect(finishFigure({ streak: 1 })).toBe('mascot')
+    expect(finishFigure({ streak: 0 })).toBe('mascot')
+  })
+  it('레벨이 오른 날은 연속 주와 상관없이 마스코트가 남는다(⑪이 levelUp을 넘긴다)', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 520 }), fc.boolean(), (streak, levelUp) => {
+      expect(finishFigure({ streak, levelUp })).toBe(streak >= 2 && !levelUp ? 'flame' : 'mascot')
+    }))
   })
 })
 

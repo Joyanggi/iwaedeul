@@ -11,7 +11,7 @@ import { parseRecordKey, type Exercise, type Session, type SessionEntry } from '
 import { formatWeight, isInverseKey } from '../core/weightScale'
 import { celebrate } from '../platform/workoutDevice'
 import { Medal } from '../records/Medal'
-import { finishCaption, finishCheer, finishMedals, medalLabel } from '../records/medalText'
+import { finishCaption, finishCheer, finishFigure, finishMedals, medalLabel } from '../records/medalText'
 import { useRecords } from '../state/store'
 import { Badge, Button, Confetti, CountUp, Flame, Icon, Mascot, Text, useTheme } from '../ui'
 import { SCENE } from '../ui/celebrate'
@@ -130,8 +130,17 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
   const cardIn = { opacity: along(SCENE.card, [0, 1]), transform: [{ scale: along(SCENE.card, [0.92, 1]) }] }
   // ① 0ms 마스코트가 작게 나타나 스프링처럼 커진다(400ms)
   // 새 메달도 같은 시계로 튄다 — 설정 끔·동작 줄이기·다시 보기면 처음부터 제자리(PopIn은 설정을 모른다)
-  const medalPop = { transform: [{ scale: scene.interpolate({ inputRange: [...SCENE.medal], outputRange: [0.8, 1.08, 1], extrapolate: 'clamp' }) }] }
-  const grow = { opacity: along(SCENE.mascot.slice(0, 2), [0, 1]), transform: [{ scale: scene.interpolate({ inputRange: [...SCENE.mascot], outputRange: [0.5, 1.08, 0.97, 1], extrapolate: 'clamp' }) }] }
+  const at = (range: readonly number[], outputRange: number[]) => scene.interpolate({ inputRange: [...range], outputRange, extrapolate: 'clamp' })
+  const medalPop = { transform: [{ scale: at(SCENE.medal, [0.8, 1.08, 1]) }] }
+  // ① 맨 위 그림(사람 결정 Q1 A·B): 마스코트가 작게 → 스프링으로 등장. 불꽃 날이면 사라지고 같은 자리에 불꽃 + 연속 주 숫자 배지가 남는다.
+  // 마지막 장면(시계 1)이 곧 동작 줄이기·설정 끔의 화면이다
+  const flame = finishFigure({ streak }) === 'flame'
+  const mascotIn = { opacity: along(SCENE.mascot.slice(0, 2), [0, 1]), transform: [{ scale: at(SCENE.mascot, [0.5, 1.08, 0.97, 1]) }] }
+  const mascotInOut = { opacity: at([...SCENE.mascot.slice(0, 2), ...SCENE.mascotOut], [0, 1, 1, 0]), transform: [{ scale: at([...SCENE.mascot, ...SCENE.mascotOut], [0.5, 1.08, 0.97, 1, 1, 0.8]) }] }
+  const flameIn = { opacity: along(SCENE.flame.slice(0, 2), [0, 1]), transform: [{ scale: at(SCENE.flame, [0.4, 1.12, 1]) }] }
+  const flicker = { transform: [{ scaleY: at(SCENE.flicker, [1, 1.07, 0.97, 1.05, 0.98, 1.03, 1]) }, { scaleX: at(SCENE.flicker, [1, 0.97, 1.02, 0.98, 1.01, 0.99, 1]) }] }
+  const badgeIn = { transform: [{ scale: at(SCENE.streakBadge, [0, 1.15, 1]) }] }
+  const figure = t.space[12] * 2
 
   async function share() {
     setSharing(true)
@@ -175,9 +184,21 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
   const badges = [ordinal && (ordinal === 1 ? '이번 달 첫 운동' : `이번 달 ${ordinal}번째 운동`), streak >= 2 && `${streak}주 연속`].filter(Boolean).join(' · ')
   return <Animated.View style={{ gap: t.space[4], opacity: fade }} onTouchStart={finish ? skip : undefined}>
     {finish && <View style={{ alignItems: 'center', gap: t.space[1], paddingTop: t.space[2] }}>
-      <Animated.View style={grow}>
-        <Mascot size={t.space[12] * 2} pose={cheer || streak >= 2 ? 'best' : 'base'} />
-      </Animated.View>
+      <View accessible={flame} accessibilityLabel={flame ? `${streak}주 연속` : undefined} style={{ width: figure, height: figure }}>
+        <Animated.View style={[{ position: 'absolute' }, flame ? mascotInOut : mascotIn]}>
+          <Mascot size={figure} pose={cheer || streak >= 2 ? 'best' : 'base'} />
+        </Animated.View>
+        {flame && <Animated.View style={[{ position: 'absolute', width: figure, height: figure, borderRadius: t.radius.pill, backgroundColor: t.colors.streak.soft, alignItems: 'center', justifyContent: 'center' }, flameIn]}>
+          <Animated.View style={[{ transformOrigin: 'bottom' }, flicker]}>
+            <Flame size={t.space[12]} />
+          </Animated.View>
+          {/* 시안 배지: 주황 동그라미 + 숫자, 테두리·숫자는 바탕색(다크에서도 큰 굵은 숫자 3 이상 — palette.test) */}
+          <Animated.View style={[{ position: 'absolute', right: 0, bottom: 0, minWidth: t.space[9], height: t.space[9], paddingHorizontal: t.space[1.5],
+            borderRadius: t.radius.pill, borderWidth: t.space[0.5], borderColor: t.colors.bgBody, backgroundColor: t.colors.streak.fill, alignItems: 'center', justifyContent: 'center' }, badgeIn]}>
+            <Text variant="title3" strong rounded numeric style={{ color: t.colors.bgBody }}>{streak}</Text>
+          </Animated.View>
+        </Animated.View>}
+      </View>
       {/* ③ 250ms 제목이 위로 떠오른다 */}
       <Animated.View style={[{ alignItems: 'center', gap: t.space[1] }, rise]}>
         <Text variant="title2" strong accessibilityRole="header" style={{ textAlign: 'center' }}>
@@ -196,10 +217,8 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
           </Animated.View>
           {medals.length > 3 && <Text variant="footnote" tone="secondary">외 {medals.length - 3}개</Text>}
         </View>}
-        {(chips.length > 0 || streak >= 2) && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: t.space[2], paddingTop: t.space[2] }}>
+        {chips.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: t.space[2], paddingTop: t.space[2] }}>
           {chips.map((chip) => <Badge key={chip} label={chip} tone="accent" />)}
-          {/* 불꽃은 연출이 켜졌을 때만 한 번 튄다(동작 줄이기·설정 끔·다시 보기는 그대로) */}
-          {streak >= 2 && <Badge label={`${streak}주 연속`} tone="streak" leading={<Flame size={t.type.footnote} bounce={play === true} />} />}
         </View>}
       </Animated.View>
     </View>}

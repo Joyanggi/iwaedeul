@@ -46,7 +46,7 @@ describe('DS5 완료 화면 연출', () => {
 
   it('새 메달은 연출 시계로 튄다 — PopIn(동작 줄이기만 아는 부품)을 쓰지 않아 설정 끔이면 제자리(리뷰 Important)', () => {
     expect(finish).not.toMatch(/PopIn/)
-    expect(finish).toMatch(/inputRange: \[\.\.\.SCENE\.medal\]/)
+    expect(finish).toMatch(/const medalPop = \{ transform: \[\{ scale: at\(SCENE\.medal, /)
   })
 
   it('마운트 뒤 설정이 꺼져도 마지막 장면으로(투명한 채 남지 않는다)', () => {
@@ -54,8 +54,24 @@ describe('DS5 완료 화면 연출', () => {
     expect(finish).toMatch(/if \(!animate\) \{ scene\.setValue\(1\); return \}/)
   })
 
-  it('연속 주 칩은 불꽃(Flame) 칩이고, 불꽃은 연출이 켜졌을 때만 튄다', () => {
-    expect(finish).toMatch(/<Badge label=\{`\$\{streak\}주 연속`\} tone="streak" leading=\{<Flame size=\{t\.type\.footnote\} bounce=\{play === true\} \/>\} \/>/)
+  // 사람 결정 Q1 A·B: 마스코트 등장 → (불꽃 날) 사라짐 → 같은 자리에 불꽃이 커지며 일렁이다 멈춤 + 숫자 배지
+  it('맨 위 그림: 불꽃 날(finishFigure)만 마스코트가 사라지고 같은 자리에 불꽃 + 연속 주 숫자 배지, 아니면 마스코트가 남는다', () => {
+    expect(finish).toMatch(/const flame = finishFigure\(\{ streak \}\) === 'flame'/)
+    expect(finish).toMatch(/style=\{\[\{ position: 'absolute' \}, flame \? mascotInOut : mascotIn\]\}/)
+    expect(finish).toMatch(/opacity: at\(\[\.\.\.SCENE\.mascot\.slice\(0, 2\), \.\.\.SCENE\.mascotOut\], \[0, 1, 1, 0\]\)/)
+    expect(finish).toMatch(/\{flame && <Animated\.View style=\{\[\{ position: 'absolute', width: figure, height: figure,[^\n]*flameIn\]\}>/)
+    expect(finish).toMatch(/<Text variant="title3" strong rounded numeric style=\{\{ color: t\.colors\.bgBody \}\}>\{streak\}<\/Text>/)
+    expect(finish).toMatch(/accessibilityLabel=\{flame \? `\$\{streak\}주 연속` : undefined\}/)
+  })
+
+  it('불꽃은 시계로 2~3번 일렁이고 멈춘다 — SF 심볼 반복 효과(bounce)를 쓰지 않는다', () => {
+    expect(finish).toMatch(/scaleY: at\(SCENE\.flicker, \[1, 1\.07, 0\.97, 1\.05, 0\.98, 1\.03, 1\]\)/)
+    expect(finish).not.toMatch(/bounce/)
+  })
+
+  it('"n주 연속" 칩은 숫자 배지와 겹쳐 없다(공유 카드 머리 글자에는 남는다)', () => {
+    expect(finish).not.toMatch(/<Badge label=\{`\$\{streak\}주 연속`\}/)
+    expect(finish).toMatch(/streak >= 2 && `\$\{streak\}주 연속`\]\.filter\(Boolean\)\.join\(' · '\)/)
   })
 
   it('증량·감량 제안은 완료 화면에 없다(20절 H3 가)', () => {
