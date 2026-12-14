@@ -230,12 +230,21 @@ export function choosePlanTemplate(answers: PlanAnswers): { id: PlanTemplateId; 
   return { id: 'ppl', daysPerWeek: n }
 }
 
-/** 세트당 40초 + 휴식, 종목 사이 1분, 준비 5분 */
-export function estimateDayMinutes(lines: readonly Pick<PlanLine, 'sets' | 'restSec' | 'cardio'>[]): number {
+/**
+ * 워밍업 세트 수 — PLAN v2.9 23.2 PF4 근거 표. 쉬는 시간 2분 이상인 줄(무거운 다관절, ACSM 2009)만:
+ * 6회 이하면 2세트(NSCA 1RM 절차·Ribeiro 2020), 그 밖은 1세트(관례). 시간 어림에만 센다 — 세션에 만들지 않는다
+ */
+export function warmupSets(line: Pick<PlanLine, 'restSec' | 'repMax' | 'cardio'>): number {
+  if (line.cardio || line.restSec < 120) return 0
+  return line.repMax <= 6 ? 2 : 1
+}
+
+/** 세트당 40초 + 휴식, 워밍업 한 세트 40초 + 쉬기 60초, 종목 사이 1분, 준비 5분 */
+export function estimateDayMinutes(lines: readonly Pick<PlanLine, 'sets' | 'restSec' | 'repMax' | 'cardio'>[]): number {
   let seconds = 5 * 60
   for (const line of lines) {
     if (line.cardio) { seconds += line.cardio.minutes * 60; continue }
-    seconds += 60 + line.sets * 40 + Math.max(0, line.sets - 1) * line.restSec
+    seconds += 60 + line.sets * 40 + Math.max(0, line.sets - 1) * line.restSec + warmupSets(line) * (40 + 60)
   }
   return Math.round(seconds / 60)
 }
@@ -256,6 +265,14 @@ function lineFor(slot: Slot, answers: PlanAnswers, templateId: PlanTemplateId): 
   return { exerciseId: slot.id, muscle: slot.muscle, kind: slot.kind, sets, repMin: reps[0], repMax: reps[1], restSec, note: slot.note ?? '' }
 }
 
+/**
+ * 목록에서 플랜을 누를 때의 답 — 장소는 그 플랜의 것, 5×5는 목표를 근력으로. 목록 칩 "약 N분"과 누른 뒤 결과가
+ * 같은 답으로 `buildPlan`을 부르게 둘이 이 함수를 같이 쓴다(#150 — 칩 30분 ≠ 결과 35분이던 버그)
+ */
+export function browseAnswers(template: Pick<Template, 'id' | 'place'>, answers: PlanAnswers): PlanAnswers {
+  return { ...answers, place: template.place, ...(template.id === 'strength-5x5' ? { goal: 'strength' as const } : {}) }
+}
+
 /** `forced`는 목록에서 플랜을 직접 고른 경우 — 빈도는 답을 쓰되 2~6으로 맞춘다 */
 export function buildPlan(answers: PlanAnswers, names: (id: string) => string = (id) => id, forced?: PlanTemplateId): PlanResult {
   const choice = forced ? { id: forced, daysPerWeek: Math.min(6, Math.max(2, Math.round(answers.daysPerWeek))), note: undefined } : choosePlanTemplate(answers)
@@ -264,6 +281,7 @@ export function buildPlan(answers: PlanAnswers, names: (id: string) => string = 
   if (choice.note) reasons.push(choice.note)
   const swaps = new Set<string>()
   let dropped = 0
+  let over = false
   const registry = registries[template.place]
   const cautions = PLAN_CAUTIONS.map((c) => c.id).filter((c) => answers.cautions.includes(c))
 
@@ -297,9 +315,12 @@ export function buildPlan(answers: PlanAnswers, names: (id: string) => string = 
     for (let i = lines.length - 1; i >= 0 && !fits(); i -= 1) {
       if (lines[i].kind !== 'compound' && !lines[i].cardio && lines.filter((l) => !l.cardio).length > 3) { lines.splice(i, 1); dropped += 1 }
     }
+    // 5×5는 이름 그대로 큰 동작 세트를 깎지 않는다(PLAN v2.9 23.2 (나)) — 그래도 넘으면 이유 줄이 말한다
+    const keepsSets = (line: PlanLine) => template.id === 'strength-5x5' && line.kind === 'compound'
     for (const kind of ['isolation', 'core', 'compound'] as const) {
-      for (const line of lines) if (!fits() && line.kind === kind && !line.cardio && line.sets > 2) line.sets -= 1
+      for (const line of lines) if (!fits() && line.kind === kind && !line.cardio && line.sets > 2 && !keepsSets(line)) line.sets -= 1
     }
+    if (template.id === 'strength-5x5' && !fits()) over = true
     // 부제는 남은 종목에서 — 시간·조심할 곳으로 빠진 부위를 말하지 않게
     const groups = [...new Set(lines.filter((l) => !l.cardio).map((l) => muscleGroup[l.muscle] ?? l.muscle))]
     return { name: day.name, subtitle: groups.join(' · '), lines, minutes: estimateDayMinutes(lines) }
@@ -325,6 +346,7 @@ export function buildPlan(answers: PlanAnswers, names: (id: string) => string = 
   const sets = bigSets === smallSets || !smallSets ? `종목당 ${bigSets ?? smallSets}세트` : `큰 동작은 ${bigSets}세트, 작은 동작은 ${smallSets}세트`
   reasons.push(answers.level === 'new' ? `처음이라 ${sets}로 시작해요. 무게보다 자세가 먼저예요.` : `${sets}예요.`)
   if (dropped > 0) reasons.push(`${answers.minutes}분 안에 끝나게 작은 동작 ${dropped}개를 뺐어요.`)
+  if (over) reasons.push(`5×5는 세트를 줄이지 않아 ${answers.minutes}분을 조금 넘어요.`)
   reasons.push(...swaps)
 
   const longest = Math.max(...days.map((d) => d.minutes))

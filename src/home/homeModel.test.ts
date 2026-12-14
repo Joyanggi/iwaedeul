@@ -394,7 +394,7 @@ describe('DS3 hero — 보이는 Day·세트 수 = "운동 시작"이 만드는 
     const t = tables({ sessions: gap })
     const m = at(t, true)
     expect(m.plan?.sets).toBe(startedSets(t, m.card.dayId, true))
-    expect(m.plan).toEqual({ exercises: 7, sets: 13, minutes: 32 }) // Push 22세트 −40%, 분은 플랜 화면 공식(estimateDayMinutes)
+    expect(m.plan).toEqual({ exercises: 7, sets: 13, minutes: 37 }) // Push 22세트 −40%, 분은 플랜 화면 공식(estimateDayMinutes) — v2.9 PF4가 쉬기 2분 이상 줄의 워밍업을 세어 32 → 37
   })
   it('"평소대로 할게요"(applyReturn false) → 루틴 원래 세트 합', () => {
     const t = tables({ sessions: gap })

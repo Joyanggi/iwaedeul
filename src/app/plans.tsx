@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Alert, View } from 'react-native'
 import {
-  buildPlan, DEFAULT_PLAN_ANSWERS, PLAN_CAUTIONS, PLAN_GOALS, PLAN_LEVELS, PLAN_PLACES, PLAN_TEMPLATES, planToRoutine,
+  browseAnswers, buildPlan, DEFAULT_PLAN_ANSWERS, PLAN_CAUTIONS, PLAN_GOALS, PLAN_LEVELS, PLAN_PLACES, PLAN_TEMPLATES, planToRoutine,
   type PlanAnswers, type PlanCaution, type PlanResult, type PlanTemplateId,
 } from '../core/plans'
 import { pickOpenSession } from '../core/readModel'
@@ -21,12 +21,12 @@ const placeLabel = Object.fromEntries(PLAN_PLACES.map((p) => [p.id, p.title]))
 const levelShort = { new: '처음', some: '해 봤어요', experienced: '1년 이상' } as const
 
 /**
- * 플랜 카드 칩 "약 45분"(PLAN v2.9 7절) — 시작하면 나오는 플랜(`buildPlan`)의 가장 긴 하루와 같은 값이라 결과 화면의 시간 칸과 어긋나지 않는다.
+ * 플랜 카드 칩 "약 45분"(PLAN v2.9 7절) — 누르면 쓰는 답(`browseAnswers`)으로 만든 플랜(`buildPlan`)의 가장 긴 하루라 결과 화면의 시간 칸과 어긋나지 않는다.
  * 7절의 "주 3번"과 "처음이라면 좋아요"는 뺐다: 빈도는 템플릿의 성질이 아니라 사용자의 답(`answers.daysPerWeek`)이라 모든 카드에 같은 값이 붙고,
  * 난이도는 `PlanTemplate`에 자료가 없다(`buildPlan().level`도 답 그대로다).
  */
-function planChips(id: PlanTemplateId, answers: PlanAnswers, names: (id: string) => string): string[] {
-  return [`약 ${buildPlan(answers, names, id).minutes}분`]
+function planChips(template: (typeof PLAN_TEMPLATES)[number], answers: PlanAnswers, names: (id: string) => string): string[] {
+  return [`약 ${buildPlan(browseAnswers(template, answers), names, template.id).minutes}분`]
 }
 
 function repText(repMin: number, repMax: number) {
@@ -72,11 +72,11 @@ export default function PlansScreen() {
     {header}
     <Text tone="secondary">설문 없이 바로 고를 수 있어요. 목표와 경험은 다음 화면에서 바꿔요.</Text>
     <Section title="기본 플랜"><Panel style={{ padding: 0, gap: 0 }}>
-      {PLAN_TEMPLATES.map((template, index) => <ListRow key={template.id} title={template.name} chips={planChips(template.id, answers, names)}
+      {PLAN_TEMPLATES.map((template, index) => <ListRow key={template.id} title={template.name} chips={planChips(template, answers, names)}
         description={`${placeLabel[template.place]} · ${template.days.map((d) => d.name).join(' / ')}\n${template.why}`}
         divider={index < PLAN_TEMPLATES.length - 1} onPress={() => {
           setForced(template.id)
-          set({ place: template.place, ...(template.id === 'strength-5x5' ? { goal: 'strength' as const } : {}) })
+          setAnswers((a) => browseAnswers(template, a))
           setView('result')
         }} />)}
     </Panel></Section>

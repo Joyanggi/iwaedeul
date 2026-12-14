@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPlan, choosePlanTemplate, DEFAULT_PLAN_ANSWERS, estimateDayMinutes, PLAN_TEMPLATES, planToRoutine, type PlanAnswers } from './plans'
+import { browseAnswers, buildPlan, choosePlanTemplate, DEFAULT_PLAN_ANSWERS, estimateDayMinutes, PLAN_TEMPLATES, planToRoutine, warmupSets, type PlanAnswers } from './plans'
 import { finalizeRoutine } from './routineEdit'
 import { BUNDLED_EXERCISES } from './seed'
 import { ROUTINE } from './testFixtures'
@@ -96,5 +96,39 @@ describe('기본 플랜', () => {
     const chestOnce = plan.days.flatMap((d) => d.lines).filter((l) => l.muscle === '가슴').reduce((n, l) => n + l.sets, 0)
     expect(saved.muscleTargets['가슴'].target).toBe(Math.round(chestOnce * 1.5))
     expect(saved.weeklySessions).toBe(3)
+  })
+})
+
+describe('PF4 시간 어림 — 워밍업 세트 (PLAN v2.9 23.2)', () => {
+  it('warmupSets 경계: 쉬기 119초 → 0, 120초·6회 → 2, 120초·7회 → 1, 유산소 → 0', () => {
+    expect(warmupSets({ restSec: 119, repMax: 5 })).toBe(0)
+    expect(warmupSets({ restSec: 120, repMax: 6 })).toBe(2)
+    expect(warmupSets({ restSec: 120, repMax: 7 })).toBe(1)
+    expect(warmupSets({ restSec: 180, repMax: 5, cardio: { type: '트레드밀', minutes: 20 } })).toBe(0)
+  })
+  it('손셈: 5×5 스트렝스 A(처음·근력)는 45분', () => {
+    // 준비 300초
+    // + 큰 동작 3개(스쿼트·체스트 프레스·체스트 서포티드 로우, 3×5 쉬기 180초, 워밍업 2세트) 각 60 + 3×40 + 2×180 + 2×(40+60) = 740초 → 2220초
+    // + 크런치(2×15 쉬기 60초, 워밍업 없음) 60 + 2×40 + 1×60 = 200초
+    // = 2720초 ≈ 45분(45.3)
+    const plan = buildPlan(answers({ goal: 'strength' }), names, 'strength-5x5')
+    expect(plan.days[0].lines.map((l) => `${l.sets}×${l.repMax}/${l.restSec}`)).toEqual(['3×5/180', '3×5/180', '3×5/180', '2×15/60'])
+    expect(plan.days[0].minutes).toBe(45)
+  })
+  it('5×5 (나): 1년 이상·60분이어도 5×5 큰 동작 세트는 5 그대로, 넘는 시간은 이유 줄로 말한다', () => {
+    const plan = buildPlan(answers({ goal: 'strength', level: 'experienced', minutes: 60 }), names, 'strength-5x5')
+    const big = plan.days.flatMap((d) => d.lines).filter((l) => l.kind === 'compound' && l.exerciseId !== 'library-barbell-deadlift')
+    expect(big.map((l) => l.sets)).toEqual(big.map(() => 5))
+    expect(plan.minutes).toBeGreaterThan(60)
+    expect(plan.reasons).toContain('5×5는 세트를 줄이지 않아 60분을 조금 넘어요.')
+  })
+  it('5×5가 아닌 플랜은 시간을 넘지 않으면 "5×5는…" 줄이 없다', () => {
+    for (const t of PLAN_TEMPLATES) expect(buildPlan(answers({ level: 'experienced' }), names, t.id).reasons.some((r) => r.startsWith('5×5는'))).toBe(false)
+  })
+  it('목록 칩 = 누른 뒤 결과 분 — 8 플랜 × 기본 답("처음"), 5×5는 근력으로 센 45분', () => {
+    const chips = PLAN_TEMPLATES.map((t) => buildPlan(browseAnswers(t, DEFAULT_PLAN_ANSWERS), names, t.id).minutes)
+    expect(chips).toEqual([45, 40, 35, 45, 35, 40, 25, 25])
+    expect(browseAnswers(PLAN_TEMPLATES[3], DEFAULT_PLAN_ANSWERS)).toMatchObject({ goal: 'strength', place: 'gym' })
+    expect(browseAnswers(PLAN_TEMPLATES[4], DEFAULT_PLAN_ANSWERS)).toMatchObject({ goal: 'hypertrophy', place: 'dumbbell' })
   })
 })

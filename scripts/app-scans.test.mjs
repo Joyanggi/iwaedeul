@@ -717,10 +717,11 @@ describe('app-scans: 도움말 (v2.9 DS9)', () => {
     const faq = read('src/onboarding/PlanFaq.tsx')
     for (const q of ['못 지킨 날이 있어도 돼요', '플랜과 루틴은 뭐가 달라요', '무게는 어떻게 정해요']) expect(faq).toContain(q)
   })
-  it('플랜 목록 카드에 칩 "약 n분"이 플랜(buildPlan) 값으로 붙는다 — "주 n번"(답이라 모든 카드에 같은 값)·"처음이라면 좋아요"(자료 없음)는 없다', () => {
+  it('플랜 목록 카드에 칩 "약 n분"이 누른 뒤와 같은 답(browseAnswers)의 플랜 값으로 붙는다 — "주 n번"(답이라 모든 카드에 같은 값)·"처음이라면 좋아요"(자료 없음)는 없다', () => {
     const plans = read('src/app/plans.tsx')
-    expect(plans).toContain('chips={planChips(template.id, answers, names)}')
-    expect(plans).toContain('[`약 ${buildPlan(answers, names, id).minutes}분`]')
+    expect(plans).toContain('chips={planChips(template, answers, names)}')
+    expect(plans).toContain('[`약 ${buildPlan(browseAnswers(template, answers), names, template.id).minutes}분`]')
+    expect(plans).toContain('setAnswers((a) => browseAnswers(template, a))')
     expect(plans).not.toMatch(/`주 \$\{plan\.daysPerWeek\}번`/)
     expect(plans).not.toContain('처음이라면 좋아요\'')
   })
