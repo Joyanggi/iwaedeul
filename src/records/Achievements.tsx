@@ -2,11 +2,14 @@ import { useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { achievementLabel, achievements, achievementTiers, MEDAL_GROUP, medalName, tierText, type Achievement, type MedalGroup } from '../core/achievements'
 import { calendarDayLabel, todayLocal } from '../core/dates'
+import { completedCount, levelOf } from '../core/level'
 import { buildDietData } from '../core/readModel'
 import { RETURN_GAP_DAYS } from '../core/suggestNextDay'
 import { isInverseKey } from '../core/weightScale'
 import type { useRecords } from '../state/store'
-import { Collapsible, Flame, PageSheet, Panel, ProgressBar, Section, Text, useTheme } from '../ui'
+import { Button, Collapsible, Flame, HelpSheet, PageSheet, Panel, ProgressBar, Section, Text, useTheme } from '../ui'
+import { LevelArt, LevelDots } from './LevelArt'
+import { LEVEL_HELP, myLevelText } from './levelText'
 import { Medal, ribbonColor } from './Medal'
 import { earnedText, medalCaption, medalLabel, medalLines, metalName, nextText, remainText, representative, shelfRest, streakText, upcomingMedals } from './medalText'
 
@@ -125,6 +128,36 @@ function Detail({ pick, close }: { pick: Chosen; close: () => void }) {
 }
 
 /**
+ * 내 레벨 카드(PLAN v2.9 DS10, 시안 compare-medals): 웨이트 스택 + 큰 숫자 + 다음 판까지 7칸 점. 저장 없이 마친 운동 수에서 센다.
+ * 글은 한 묶음으로 읽는다(보이스오버 "내 레벨 7, 운동 45번, 다음 레벨까지 운동 4번"), ⓘ는 따로 누른다
+ */
+function MyLevel({ count }: { count: number }) {
+  const t = useTheme()
+  const [help, setHelp] = useState(false)
+  const { level, inLevel } = levelOf(count)
+  const text = myLevelText(count)
+  return <Section><Panel>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] }}>
+      <Text variant="footnote" tone="secondary">내 레벨</Text>
+      <Button size="small" variant="plain" icon="info" title={LEVEL_HELP.title} onPress={() => setHelp(true)} />
+    </View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[4] }}>
+      <LevelArt level={level} inLevel={inLevel} />
+      <View accessible accessibilityLabel={text.label} style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
+        <Text variant="display" strong rounded numeric numberOfLines={1} adjustsFontSizeToFit>{text.title}</Text>
+        <Text variant="footnote" tone="secondary" numeric>{text.detail}</Text>
+        <Text variant="footnote" tone="secondary" numeric style={{ paddingTop: t.space[2] }}>{text.next}</Text>
+        <LevelDots filled={inLevel} />
+        {text.remain
+          ? <Text variant="footnote" tone="secondary" numeric>{text.remain[0]}<Text variant="footnote" strong numeric>{text.remain[1]}</Text>{text.remain[2]}</Text>
+          : <Text variant="footnote" tone="secondary">{text.first}</Text>}
+      </View>
+    </View>
+    {help && <HelpSheet {...LEVEL_HELP} close={() => setHelp(false)} />}
+  </Panel></Section>
+}
+
+/**
  * 분석 탭 '메달' 진열장 — 모든 루틴의 기록으로 센다(지운 루틴 기록 포함, PLAN v2.8 GR4).
  * 맨 위 주 연속 문장 → 곧 받을 메달 3칸 → 묶음 넷(꾸준함·힘·몸·식단, PLAN v2.9 DS11). 내 레벨 카드(DS10)는 맨 위에 붙는다
  */
@@ -141,6 +174,7 @@ export function Achievements({ tables }: { tables: Tables }) {
   const upcoming = upcomingMedals(list)
   const muscles = list.filter((a) => a.kind === 'muscle')
   return <>
+    <MyLevel count={completedCount(tables.sessions)} />
     {streak && <Section><Panel style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
       <Flame size={t.type.title2} />
       <Text style={{ flex: 1 }}><Text strong numeric>{streak}</Text><Text tone="secondary"> · 꾸준함이 쌓이고 있어요</Text></Text>

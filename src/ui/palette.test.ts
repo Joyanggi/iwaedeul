@@ -235,3 +235,18 @@ describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 메달 색 (v2.8 GR
     expect(ratio(over(`${m.ink}8C`, m.locked), solid(m.locked))).toBeGreaterThanOrEqual(2)
   })
 })
+
+// PLAN v2.9 DS10: 내 레벨 웨이트 스택 — 판 열 장이 카드 위에서 또렷하고(빈 판 ≥ 1.5), 판 번호(8pt)가 작은 글자 기준으로 읽힌다(≥ 4.5)
+describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 레벨 웨이트 스택 (v2.9 DS10)', (mode) => {
+  const c = colors[mode]
+  it('빈 판이 카드(bgCard)에서 떨어진다(≥ 1.5)', () => {
+    expect(ratio(solid(c.levelStack.plate), solid(c.bgCard))).toBeGreaterThanOrEqual(1.5)
+  })
+  it('빈 판 번호가 빈 판 위에서 읽힌다(≥ 4.5)', () => {
+    expect(ratio(solid(c.levelStack.number), solid(c.levelStack.plate))).toBeGreaterThanOrEqual(4.5)
+  })
+  it('켠 판 번호(onAccent)가 켠 판(accent.fill) 위에서 읽힌다(≥ 4.5)', () => {
+    expect(ratio(solid(c.onAccent), solid(c.accent.fill))).toBeGreaterThanOrEqual(4.5)
+  })
+  if (mode === 'dark') it('다크 번호는 textSecondary와 같은 값이다(지휘자 결정)', () => expect(c.levelStack.number).toBe(c.textSecondary))
+})

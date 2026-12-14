@@ -67,6 +67,8 @@ const light = {
   // 리본(PLAN v2.9 DS11, 3.1 "메달 리본")은 src/records/Medal.tsx ribbonColor가 역할 색을 고른다 — 새 기록만 고유 보라. 부위 메달은 그 부위 색
   medal: { bronze: '#C98A5A', silver: '#A9B2BF', gold: '#E8B93E', locked: '#8A8E97', ink: '#2A2118' },
   ribbon: { prs: '#8A4FD8' },
+  // 내 레벨 웨이트 스택(PLAN v2.9 DS10): 빈 판·빈 판 번호. 시안 #D5D9E1·#7D828D는 카드 대비 1.41·번호 2.54라 한 단계 진하게(지휘자 결정 2026-12-14)
+  levelStack: { plate: '#CFD2DA', number: '#51545C' },
 }
 
 const darkAccent = role('#2763EE', '#8CB2FF', '#2763EE38')
@@ -120,6 +122,8 @@ const dark: typeof light = {
   // 메달(PLAN v2.8 GR6): 금속은 어두운 카드에서도 금속으로 읽히게 라이트와 비슷한 밝기, 잠금은 카드와 금속 사이 회색
   medal: { bronze: '#D19463', silver: '#C3CAD4', gold: '#EDC04A', locked: '#8A8D96', ink: '#231B13' },
   ribbon: { prs: '#9B66E6' },
+  // 빈 판은 시안 그대로, 번호는 textSecondary와 같은 값(시안 #8A8E97은 판 위 3.30)
+  levelStack: { plate: '#3A3D46', number: '#A3A7B3' },
 }
 
 export const colors = { light, dark }

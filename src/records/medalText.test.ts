@@ -81,7 +81,8 @@ describe('완료 보고 새 메달 (v2.8 GR4)', () => {
   it('진동(celebrate)은 한 곳에서 한 번 — 메달은 cheer 조건에 더해질 뿐 따로 부르지 않는다', () => {
     const src = readFileSync('src/session/FinishReport.tsx', 'utf8')
     expect(src.match(/celebrate\(\)/g)).toHaveLength(1)
-    expect(src).toMatch(/const cheer = finishCheer\(\{ hasPr, milestone, weekDone, medals \}\)/)
+    // ⑪(DS10)이 레벨 오름을 같은 판정에 더했다
+    expect(src).toMatch(/const cheer = finishCheer\(\{ hasPr, milestone, weekDone, medals, levelUp \}\)/)
   })
 })
 

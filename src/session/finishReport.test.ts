@@ -59,7 +59,8 @@ describe('DS5 완료 화면 연출', () => {
 
   // 사람 결정 Q1 A·B: 마스코트 등장 → (불꽃 날) 사라짐 → 같은 자리에 불꽃이 커지며 일렁이다 멈춤 + 숫자 배지
   it('맨 위 그림: 불꽃 날(finishFigure)만 마스코트가 사라지고 같은 자리에 불꽃 + 연속 주 숫자 배지, 아니면 마스코트가 남는다', () => {
-    expect(finish).toMatch(/const flame = finishFigure\(\{ streak \}\) === 'flame'/)
+    // ⑪(DS10): 레벨이 오른 날은 마스코트(힘자랑)가 남는다
+    expect(finish).toMatch(/const flame = finishFigure\(\{ streak, levelUp \}\) === 'flame'/)
     expect(finish).toMatch(/style=\{\[\{ position: 'absolute' \}, flame \? mascotInOut : mascotIn\]\}/)
     expect(finish).toMatch(/opacity: at\(\[\.\.\.SCENE\.mascot\.slice\(0, 2\), \.\.\.SCENE\.mascotOut\], \[0, 1, 1, 0\]\)/)
     expect(finish).toMatch(/\{flame && <Animated\.View style=\{\[\{ position: 'absolute', width: figure, height: figure,[^\n]*flameIn\]\}>/)
@@ -95,3 +96,51 @@ describe('DS5 완료 화면 연출', () => {
     expect(settings).toMatch(/<Section title="화면">[\s\S]*toggle\('축하 연출', settingValue\(settings, 'celebrations', true\), \(v\) => set\('celebrations', v\)[\s\S]*<\/Section>\s*<Section title="운동 중 소리">/)
   })
 })
+
+describe('DS10 완료 화면 내 레벨', () => {
+  it('막 마친 운동에서만(다시 보기 onDone 없음에는 없다) — 분석 카드와 같은 completedCount로 finishLevel(시작 시각 순 workoutOrdinal을 쓰지 않는다, 리뷰 Important)', () => {
+    expect(finish).toMatch(/const level = finish && total !== null \? finishLevel\(completedCount\(sessions\)\) : null/)
+    expect(finish).toMatch(/const levelUp = level\?\.up \?\? false/)
+  })
+  it('평범한 날은 한 줄 + 7칸 점(오늘 칸이 연출 시계로 찬다), 오른 날은 웨이트 스택 카드(핀이 연출 시계로 내려간다)', () => {
+    expect(finish).toMatch(/<LevelDots filled=\{level\.inLevel\} fill=\{along\(SCENE\.levelDot, \[0, 1\]\)\} \/>/)
+    expect(finish).toMatch(/<LevelArt level=\{level\.level\} inLevel=\{level\.inLevel\} rise=\{along\(SCENE\.levelPin, \[0, 1\]\)\} \/>/)
+    expect(finish).toMatch(/accessibilityLabel=\{`\$\{level\.upTitle\}\. \$\{level\.upDetail\}`\}/)
+  })
+  it('레벨 오른 날 맨 위 마스코트는 힘자랑 포즈(지휘자 결정: 카드 안에는 두지 않는다)', () => {
+    expect(finish).toMatch(/pose=\{levelUp \? 'level' : cheer \|\| streak >= 2 \? 'best' : 'base'\}/)
+    expect(finish.match(/<Mascot /g)).toHaveLength(1)
+  })
+})
+
+describe('DS10 분석 › 메달 내 레벨 카드', () => {
+  const shelf = read('src/records/Achievements.tsx')
+  const art = read('src/records/LevelArt.tsx')
+  it('진열장 맨 위에 마친 운동 수로 센 카드, ⓘ "어떻게 오르나요?"는 글자 버튼 → HelpSheet', () => {
+    expect(shelf).toMatch(/return <>\s*<MyLevel count=\{completedCount\(tables\.sessions\)\} \/>/)
+    expect(shelf).toMatch(/<Button size="small" variant="plain" icon="info" title=\{LEVEL_HELP\.title\}/)
+    expect(shelf).toMatch(/<HelpSheet \{\.\.\.LEVEL_HELP\}/)
+  })
+  it('보이스오버는 글 묶음 하나(text.label), 그림·점은 읽지 않는다', () => {
+    expect(shelf).toMatch(/accessible accessibilityLabel=\{text\.label\}/)
+    expect(art.match(/importantForAccessibility="no-hide-descendants" accessibilityElementsHidden/g)).toHaveLength(2)
+  })
+  it('웨이트 스택 색: 켠 판 accent·다음 판 accent 42%·빈 판·번호 levelStack(대비는 palette.test)·핀 streak — 레벨 숫자를 저장하지 않는다', () => {
+    expect(art).toMatch(/backgroundColor: lit \? c\.accent\.fill : c\.levelStack\.plate/)
+    expect(art).toMatch(/color: lit \|\| lighting \? c\.onAccent : c\.levelStack\.number/)
+    expect(art).toMatch(/const NEXT_OPACITY = 0\.42/)
+    expect(art).toMatch(/backgroundColor: c\.streak\.fill/)
+    expect(shelf + art).not.toMatch(/writeSetting|levelArt/)
+  })
+})
+
+describe('DS10 웨이트 스택 머리 (실기기 대조 2026-12-14)', () => {
+  const art = read('src/records/LevelArt.tsx')
+  it('머리는 기둥보다 굵은 9pt(시안 10px = 기둥 2.5배), 아래 3pt 띄워 1번 판', () => {
+    expect(art).toMatch(/const HEAD_BAR = 9\b/)
+    expect(art).toMatch(/const HEAD = HEAD_BAR \+ 3\b/)
+    expect(art).toMatch(/height: HEAD_BAR, borderRadius: ROD/)
+    expect(art).toMatch(/const ROD = 2\b/)
+  })
+})
+
