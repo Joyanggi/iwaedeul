@@ -1,6 +1,6 @@
 // PLAN v2.9 DS1 부품 규칙 — 부품(.tsx)은 RN이 있어야 그려지므로 색·글자 규칙은 tones.ts 순수 함수로 잰다
 import { describe, expect, it } from 'vitest'
-import { buttonLook, clampRatio, sectionFace, textColor, textLook, toneRole } from './tones'
+import { badgeLook, buttonLook, clampRatio, sectionFace, textColor, textLook, toneRole } from './tones'
 import { colors, size } from './tokens'
 
 describe.each(['light', 'dark'] as const)('DS1 Badge 색(toneRole) — %s', (mode) => {
@@ -14,6 +14,11 @@ describe.each(['light', 'dark'] as const)('DS1 Badge 색(toneRole) — %s', (mod
   })
   it('중립 칩은 fillNeutral 면 + textSecondary 글자', () => {
     expect(toneRole(c, 'neutral')).toEqual({ fill: c.textSecondary, text: c.textSecondary, soft: c.fillNeutral })
+  })
+  it('칩 모양(badgeLook): 카드·바탕 위는 soft 면 + text 글자, hero 위 부위 칩은 흰 면 + accent.fill 글자 + 부위 색 점(DS3)', () => {
+    expect(badgeLook(c, { part: 'back' })).toEqual({ face: c.part.back.soft, ink: c.part.back.text, dot: c.part.back.fill })
+    expect(badgeLook(c, 'streak', 'body')).toEqual({ face: c.streak.soft, ink: c.streak.text, dot: c.streak.fill })
+    expect(badgeLook(c, { part: 'back' }, 'hero')).toEqual({ face: c.onAccent, ink: c.accent.fill, dot: c.part.back.fill })
   })
   it('info는 지웠다(3.1 "지우는 것") — 토큰에 info·accessoryTint·borderAccent가 없다', () => {
     for (const key of ['info', 'accessoryTint', 'borderAccent']) expect(key in c).toBe(false)
