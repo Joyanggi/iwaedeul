@@ -176,6 +176,8 @@ describe('새 메달 종류 (PLAN v2.9 DS11)', () => {
     expect(a.earned).toEqual([{ tier: 1, date: '2026-12-03' }])
     const sameDay = [lift('2026-12-01', [[40, 10]], undefined, '2026-12-01T08:00:00.000Z'), lift('2026-12-01', [[40, 10]], undefined, '2026-12-01T19:00:00.000Z')]
     expect(find(achievements(sameDay, CATALOG, '2026-12-09', never, NO_DIET), 'steadyWeeks').value).toBe(1)
+    // 한 주에 세 번이어도 그 주 하나
+    expect(find(achievements([incline('2026-12-01'), incline('2026-12-02'), incline('2026-12-03')], CATALOG, '2026-12-09', never, NO_DIET), 'steadyWeeks').value).toBe(1)
   })
 
   it('steadyWeeks: 다른 주에 한 번씩 두 번 → 0', () => {
@@ -273,10 +275,10 @@ describe('새 메달 종류 (PLAN v2.9 DS11)', () => {
     expect(tier([...six, blank('2026-11-30')], eaten('2026-12-07'))).toBe(7)
   })
 
-  it('새 종류는 날짜 순 — 나중에 적은 지난 운동이 누적 1톤을 넘긴 날은 그 운동이 아니라 실제로 넘은 날이다', () => {
-    // 12-01 600kg, 12-10 500kg(1.1톤), 그 뒤에 12-05 300kg를 적었다 → 날짜 순 누적 600 → 900 → 1,400, 1톤은 12-10
-    const sessions = [lift('2026-12-01', [[60, 10]]), lift('2026-12-10', [[50, 10]]), lift('2026-12-05', [[30, 10]], undefined, '2026-12-11T09:00:00.000Z')]
-    expect(find(achievements(sessions, CATALOG, '2026-12-31', never, NO_DIET), 'volume').earned).toEqual([{ tier: 1000, date: '2026-12-10' }])
+  it('새 종류는 날짜 순 — 나중에 적은 지난 운동도 그 날짜 자리에서 더한다(1톤을 넘긴 날이 시작 시각 순과 다르다)', () => {
+    // 12-01 900kg, 12-10 200kg, 그 뒤에 12-05 200kg를 적었다 → 날짜 순 900 → 1,100(12-05). 시작 시각 순이면 900 → 1,100(12-10)
+    const sessions = [lift('2026-12-01', [[90, 10]]), lift('2026-12-10', [[20, 10]]), lift('2026-12-05', [[20, 10]], undefined, '2026-12-11T09:00:00.000Z')]
+    expect(find(achievements(sessions, CATALOG, '2026-12-31', never, NO_DIET), 'volume').earned).toEqual([{ tier: 1000, date: '2026-12-05' }])
   })
 
   it('이름(사람 결정 14): 조건 표 그대로, 이름이 없는 단계는 조건 글자', () => {

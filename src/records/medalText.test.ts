@@ -145,6 +145,9 @@ describe('메달 그림·진열장 소스 (PLAN v2.9 DS11)', () => {
     expect(medal).toMatch(/<Icon name=\{SYMBOL\[kind\]\}/)
     expect(medal).not.toMatch(/earned \? SYMBOL\[kind\] : 'lock'/)
     expect(medal).toMatch(/\{!earned && <View[\s\S]*?<Icon name="lock"/)
+    // 흐린 정도는 palette.test의 "잠금 면 위 흐린 각인(55%, 0x8C) ≥ 2"가 잰 값과 같아야 한다
+    const dim = Number(medal.match(/LOCKED_SYMBOL_OPACITY = ([\d.]+)/)![1])
+    expect(Math.round(dim * 255).toString(16)).toBe('8c')
   })
   it('단계 숫자는 글자로 얹고(그림에 굽지 않는다) 크기 56 미만이면 생략, 단위는 주 연속 "주"·누적 무게 "t"·유산소 "h"만(시안·지휘자 결정)', () => {
     expect(medal).toMatch(/size >= NUMBER_MIN_SIZE && <Text/)
@@ -167,6 +170,16 @@ describe('메달 그림·진열장 소스 (PLAN v2.9 DS11)', () => {
     expect(shelf.match(/nextText\(a, tier\)/g)).toHaveLength(2)
     // 잠금 칸의 막대도 같은 값을 글자로("2주 남았어요")
     expect(shelf.match(/\{remainText\(a\)\}/g)).toHaveLength(2)
+  })
+  it('식단 메달 토스트: 저장한 날을 넣어 다시 정규화한 식단과 전을 비교, 위쪽(safe area 아래)에 1.5초, 누름을 막지 않는다', () => {
+    const tab = readFileSync('src/app/(tabs)/diet.tsx', 'utf8')
+    expect(tab).toMatch(/const after = buildDietData\(\{ \.\.\.dietArgs, rawDays: \[\.\.\.dietArgs\.rawDays\.filter\(\(d\) => d\.date !== date\), saved\] \}\)/)
+    expect(tab).toMatch(/newDietTier\(\{ plans: diet\.plans, days: diet\.days \}, \{ plans: after\.plans, days: after\.days \}\)/)
+    const toast = readFileSync('src/ui/Toast.tsx', 'utf8')
+    expect(toast).toMatch(/top: insets\.top \+ t\.space\[2\]/)
+    expect(toast).toMatch(/const SHOWN_MS = 1500/)
+    expect(toast).toMatch(/pointerEvents="none"/)
+    expect(toast).toMatch(/announceForAccessibility\(text\)/)
   })
   it('진열장: 주 연속 줄 → 곧 받을 메달 → 묶음 넷(꾸준함·힘·몸·식단), 새 전체 조회 없이 tables에서', () => {
     expect(shelf.indexOf('{streak &&')).toBeLessThan(shelf.indexOf('title="곧 받을 메달"'))
