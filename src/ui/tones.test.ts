@@ -80,6 +80,9 @@ describe.each(['light', 'dark'] as const)('DS1 Button 모양 — %s', (mode) => 
     expect(buttonLook(c, 'secondary', { surface: 'neutral' }).face).toBe(c.fillNeutral)
     for (const surface of ['body', 'accent', 'success', 'warning'] as const) expect(buttonLook(c, 'secondary', { surface }).face).toBe(c.bgCard)
   })
+  it('chosen(고른 기간 칩) = textPrimary 면 + bgCard 글자 — 라이트는 검정 면 흰 글자, 다크는 흰 면 검은 글자(#145 분석 시안)', () => {
+    expect(buttonLook(c, 'chosen')).toEqual({ face: c.textPrimary, ink: c.bgCard })
+  })
   it('꺼진 버튼은 textDisabled 글자, 꺼진 primary는 fillNeutral 면', () => {
     expect(buttonLook(c, 'primary', { disabled: true })).toEqual({ face: c.fillNeutral, ink: c.textDisabled })
     expect(buttonLook(c, 'secondary', { disabled: true }).ink).toBe(c.textDisabled)

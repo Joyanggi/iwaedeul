@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { daysBetween } from '../core/dates'
-import { Badge, IconButton, Text, useTheme } from '../ui'
+import { IconButton, Text, useTheme } from '../ui'
+import { MIN_TOUCH } from '../ui/theme'
 
 type BarRow = { label: string; value: number }
 
@@ -33,11 +34,25 @@ function ChartFocus({ label, detail, value, unit, index, count, setIndex }: {
   </View>
 }
 
+/** 점선 조각 수 — 가장 넓은 폰(430pt)도 덮는다. 넘치는 조각은 잘린다 */
+const DASHES = 48
+
 /**
- * 주별 막대(PLAN v2.9 DS7 6절): 마지막 칸(이번 주)만 accent.fill, 지난 주는 chart.past, 값은 막대 위 숫자, 0인 주는 낮은 회색 줄.
- * 세로축 없음, 목표는 점선과 차트 왼쪽 위 칩 "목표 n번". 보이스오버는 차트 하나를 한 문장으로 읽는다
+ * 가로 점선: 짧은 선 조각을 늘어놓는다. iOS는 한 변만 칠한 테두리(borderTopWidth + dashed)를 실선으로 그려서(#145 실기기 — 목표 점선이 안 보였다) 테두리 점선을 쓰지 않는다
  */
-export function WeekBars({ rows, unit, target }: { rows: BarRow[]; unit: string; target?: number }) {
+function DashedLine({ bottom }: { bottom: number }) {
+  const t = useTheme()
+  return <View pointerEvents="none" accessible={false} style={{ position: 'absolute', left: 0, right: 0, bottom, height: t.space[0.5], flexDirection: 'row', gap: t.space[1], overflow: 'hidden' }}>
+    {Array.from({ length: DASHES }, (_, i) => <View key={i} style={{ width: t.space[1.5], height: t.space[0.5], borderRadius: t.space[0.5], backgroundColor: t.colors.borderEmphasized }} />)}
+  </View>
+}
+
+/**
+ * 주별 막대(PLAN v2.9 DS7 6절, #145 시안): 마지막 칸(이번 주)만 accent.fill, 지난 주는 chart.past, 값은 막대 위 숫자, 0인 주는 옅은 파랑(chart.past) 낮은 막대.
+ * 세로축 없음, 목표는 점선과 그 바로 위 흰 칩 "목표 n번"(흰 면 + 얇은 테두리). goal을 주면 칩이 버튼이다(분석: 누르면 볼 루틴 고르기 — #145 지휘자 결정).
+ * 보이스오버는 막대 묶음을 한 문장으로 읽고, 목표 칩은 따로 버튼으로 읽는다
+ */
+export function WeekBars({ rows, unit, target, goal }: { rows: BarRow[]; unit: string; target?: number; goal?: { label: string; onPress: () => void } }) {
   const t = useTheme()
   if (!rows.length) return null
   const max = Math.max(1, target ?? 0, ...rows.map((row) => row.value))
@@ -46,19 +61,29 @@ export function WeekBars({ rows, unit, target }: { rows: BarRow[]; unit: string;
   const now = rows.length - 1
   const labelEvery = Math.max(1, Math.ceil(rows.length / 5))
   const summary = rows.map(({ label, value }, index) => `${index === now ? '이번 주' : label} ${showValue(value)}${unit}`).join(', ')
-  return <View accessible accessibilityRole="image" accessibilityLabel={`${summary}${target !== undefined ? `. 목표 ${target}${unit}` : ''}`} style={{ gap: t.space[2] }}>
-    {/* 목표 칩은 차트 왼쪽 위 자기 줄에 — 점선 바로 위에 두면 목표만큼 한 주의 막대 위 숫자를 가린다 */}
-    {target !== undefined && <Badge label={`목표 ${target}${unit}`} />}
-    <View style={{ height: plotHeight, flexDirection: 'row', alignItems: 'flex-end', gap: t.space[1.5] }}>
-      {rows.map(({ label, value }, index) => <View key={`${label}/${index}`} style={{ flex: 1, alignItems: 'center', gap: t.space[1] }}>
-        {value > 0 && <Text variant="footnote" strong rounded numeric tone={index === now ? 'accent' : 'secondary'} numberOfLines={1}>{showValue(value)}</Text>}
-        <View style={{ width: '100%', maxWidth: t.space[10], height: value > 0 ? Math.max(t.space[1.5], value / max * barMax) : t.space[1],
-          borderRadius: t.radius.control, backgroundColor: value === 0 ? t.colors.borderEmphasized : index === now ? t.colors.accent.fill : t.colors.chart.past }} />
-      </View>)}
-      {target !== undefined && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: target / max * barMax,
-        borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: t.colors.borderEmphasized }} />}
+  const line = target !== undefined ? target / max * barMax : 0
+  const chip = <View style={{ minHeight: t.space[6], justifyContent: 'center', paddingHorizontal: t.space[2], borderRadius: t.radius.pill,
+    backgroundColor: t.colors.bgCard, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: t.colors.border }}>
+    <Text variant="caption" strong tone="secondary">목표 {target}{unit}</Text>
+  </View>
+  return <View style={{ gap: t.space[2] }}>
+    <View style={{ height: plotHeight }}>
+      <View accessible accessibilityRole="image" accessibilityLabel={`${summary}${target !== undefined ? `. 목표 ${target}${unit}` : ''}`}
+        style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: t.space[1.5] }}>
+        {rows.map(({ label, value }, index) => <View key={`${label}/${index}`} style={{ flex: 1, alignItems: 'center', gap: t.space[1] }}>
+          {value > 0 && <Text variant="footnote" strong rounded numeric tone={index === now ? 'accent' : 'secondary'} numberOfLines={1}>{showValue(value)}</Text>}
+          <View style={{ width: '100%', maxWidth: t.space[10], height: Math.max(t.space[1.5], value / max * barMax),
+            borderRadius: t.radius.control, backgroundColor: index === now && value > 0 ? t.colors.accent.fill : t.colors.chart.past }} />
+        </View>)}
+      </View>
+      {target !== undefined && <DashedLine bottom={line} />}
+      {/* 목표 칩은 점선 바로 위 왼쪽(시안) */}
+      {target !== undefined && <View style={{ position: 'absolute', left: 0, bottom: line + t.space[1.5] }}>
+        {goal ? <Pressable accessibilityRole="button" accessibilityLabel={goal.label} onPress={goal.onPress} hitSlop={(MIN_TOUCH - t.space[6]) / 2}
+          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>{chip}</Pressable> : <View accessible={false}>{chip}</View>}
+      </View>}
     </View>
-    <View style={{ flexDirection: 'row', gap: t.space[1.5] }}>
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', gap: t.space[1.5] }}>
       {rows.map(({ label }, index) => <View key={`${label}/${index}`} style={{ flex: 1, alignItems: 'center' }}>
         {(index === now || (index % labelEvery === 0 && index <= now - labelEvery)) && <Text variant="caption" numeric
           tone={index === now ? 'accent' : 'secondary'} strong={index === now} numberOfLines={1} style={{ width: t.space[12], textAlign: 'center' }}>{index === now ? '이번 주' : label}</Text>}

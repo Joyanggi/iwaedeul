@@ -55,7 +55,8 @@ const HEADINGS: Partial<Record<TextVariant, Look>> = {
 export const textLook = (variant: TextVariant, strong = false): Look =>
   HEADINGS[variant] ?? { weight: strong ? 'semibold' : 'normal' }
 
-export type ButtonVariant = 'primary' | 'secondary' | 'plain' | 'destructive'
+/** chosen = 고른 기간 칩(검정 면 + 흰 글자, 다크는 흰 면 + 검은 글자 — 분석 시안, #145) */
+export type ButtonVariant = 'primary' | 'secondary' | 'plain' | 'destructive' | 'chosen'
 export type ButtonSize = keyof typeof size.button
 /**
  * 버튼 면·글자·테두리. hero 안에서는 흰 면(primary)과 흰색 16% 면(그 밖, 테두리 없음 — 시안, #145 사람 결정)으로 바뀐다.
@@ -75,6 +76,7 @@ export function buttonLook(c: Colors, variant: ButtonVariant, { surface = 'neutr
     primary: { face: disabled ? c.fillNeutral : c.accent.fill, ink: c.onAccent },
     secondary: { face: surface === 'neutral' ? c.fillNeutral : c.bgCard, ink: c.textPrimary },
     plain: { face: 'transparent', ink: c.accent.text },
+    chosen: { face: c.textPrimary, ink: c.bgCard },
     destructive: { face: 'transparent', ink: c.danger.text },
   }[variant]
   return disabled ? { ...look, ink: c.textDisabled } : look

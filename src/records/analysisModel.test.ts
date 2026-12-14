@@ -245,18 +245,22 @@ describe('분석 화면 소스 (DS7)', () => {
   })
   it('제목은 결론 문장 "n번 운동했어요" + 지난주 칩, 목표선은 운동 횟수 막대에만', () => {
     expect(screen).toMatch(/\{now\.count\}번 운동했어요<\/Text>\s*\{countChange && <Badge \{\.\.\.countChange\} \/>\}/)
-    expect(screen).toContain('rows={weekly.map((row) => ({ label: row.label, value: row.count }))} unit="번" target={target} />')
+    expect(screen).toContain('rows={weekly.map((row) => ({ label: row.label, value: row.count }))} unit="번" target={target}')
   })
-  it('끝낸 세트·들어 올린 무게는 차트 없이 StatTile 둘(숫자 + 변화 칩), 무게 타일 아래 volumeAnalogy 문장', () => {
+  it('끝낸 세트·들어 올린 무게는 차트 없이 StatTile 둘(숫자 + 변화 칩, 폭 1 : 1.35), 무게 타일 안 volumeAnalogy 문장(#145)', () => {
     expect(screen).toMatch(/<StatTile label="끝낸 세트" value=\{now\.sets\.toLocaleString\(\)\} change=\{weekChange\(/)
-    expect(screen).toMatch(/<StatTile label="들어 올린 무게" value=\{volume\.toLocaleString\(\)\} unit="kg" change=\{weekChange\(/)
+    expect(screen).toMatch(/<StatTile grow=\{1\.35\} label="들어 올린 무게" value=\{volume\.toLocaleString\(\)\} unit="kg" change=\{weekChange\(/)
     expect(screen).toContain('const analogy = volumeAnalogy(volume)')
+    // #145: 비유는 무게 타일 안(note), 설명 ⓘ는 무게 타일 라벨 끝 — 제목 옆 ⓘ가 없다
+    expect(screen).toContain("note={analogy} info={{ title: '들어 올린 무게가 뭔가요?', onPress: () => setHelp('week') }} />")
+    expect(screen).not.toMatch(/<IconButton title="들어 올린 무게가 뭔가요\?"/)
   })
   it('부위 균형은 이번 주 끝낸 세트(weeklyVolume(...).sets)에서 — 루틴의 계획 muscleSets가 아니다. 비면 카드를 숨긴다', () => {
     expect(screen).toContain('partBalance(weeklyVolume(sessions, routine, today).sets)')
     expect(screen).not.toMatch(/muscleSets/)
     expect(screen).toContain('{parts.length > 0 && <Section>')
-    expect(screen).toMatch(/<Badge key=\{part\} dot tone=\{\{ part \}\} label=\{`\$\{PART_LABEL\[part\]\} \$\{percent\}%`\} \/>/)
+    // #145: 부위 칩은 점 없이 이름 + %(시안)
+    expect(screen).toMatch(/<Badge key=\{part\} tone=\{\{ part \}\} label=\{`\$\{PART_LABEL\[part\]\} \$\{percent\}%`\} \/>/)
   })
   it('운동별: 고르는 목록은 analysisExercises(allRecordKeys), 추이는 근력 종목에만 선 하나(최대 무게(추정) — e1RM 점이 없으면 가장 잘한 세트 무게, 점 설명은 그 세트), ⓘ 시트', () => {
     expect(screen).toContain('const exercises = analysisExercises(sessions, routine, isInverse)')
@@ -277,10 +281,11 @@ describe('분석 화면 소스 (DS7)', () => {
     expect(screen).not.toMatch(/from '\.\.\/\.\.\/(db|platform)\//)
     expect(read('src/records/analysisModel.ts')).not.toMatch(/from '\.\.\/(db|platform)\//)
   })
-  it('WeekBars: 이번 주만 accent.fill, 지난 주 chart.past, 0인 주는 낮은 회색 줄, 값은 막대 위 숫자, 목표 칩 — 세로축 눈금이 없다', () => {
-    expect(charts).toContain('value === 0 ? t.colors.borderEmphasized : index === now ? t.colors.accent.fill : t.colors.chart.past')
+  it('WeekBars: 이번 주만 accent.fill, 지난 주와 0인 주는 chart.past(0인 주는 낮은 막대 6 — #145 시안), 값은 막대 위 숫자, 목표 칩 — 세로축 눈금이 없다', () => {
+    expect(charts).toContain('backgroundColor: index === now && value > 0 ? t.colors.accent.fill : t.colors.chart.past')
+    expect(charts).toContain('height: Math.max(t.space[1.5], value / max * barMax)')
     expect(charts).toMatch(/\{value > 0 && <Text [^>]*>\{showValue\(value\)\}<\/Text>\}/)
-    expect(charts).toContain('<Badge label={`목표 ${target}${unit}`} />')
+    expect(charts).toContain('목표 {target}{unit}</Text>')
     expect(charts).not.toMatch(/PlotGrid|ticks|showTick/)
   })
   it('TrendChart: 값 글자는 처음·가장 높은·마지막 점에만', () => {
@@ -288,5 +293,31 @@ describe('분석 화면 소스 (DS7)', () => {
   })
   it('발자취: 연속 주 칩에 작은 불꽃', () => {
     expect(read('src/records/Footprint.tsx')).toContain('<Badge label={`${streak}주 연속`} tone="streak" icon="flame" />')
+  })
+})
+
+// #145 시안 맞추기 — 분석 한 주 요약(사람 판단: 의도적 변경까지 시안대로)
+describe('#145 분석 한 주 요약 시안', () => {
+  const read = (file: string) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+  const screen = read('src/app/(tabs)/analysis.tsx')
+  const charts = read('src/records/Charts.tsx')
+  it('목표 점선은 짧은 선 조각(DashedLine) — iOS가 실선으로 그리는 한쪽 테두리 dashed를 쓰지 않는다', () => {
+    expect(charts).not.toMatch(/borderStyle: 'dashed'/)
+    expect(charts).toContain('{target !== undefined && <DashedLine bottom={line} />}')
+    expect(charts).toContain('{Array.from({ length: DASHES }, (_, i) => <View key={i} style={{ width: t.space[1.5], height: t.space[0.5]')
+    expect(charts).toMatch(/const DASHES = 48\b/)
+  })
+  it('"목표 n번" 칩은 점선 바로 위 왼쪽, 흰 면 + 얇은 테두리, goal이면 누름 44 버튼(볼 루틴 고르기)', () => {
+    expect(charts).toContain("style={{ position: 'absolute', left: 0, bottom: line + t.space[1.5] }}")
+    expect(charts).toContain('backgroundColor: t.colors.bgCard, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: t.colors.border')
+    expect(charts).toContain('hitSlop={(MIN_TOUCH - t.space[6]) / 2}')
+    expect(screen).toContain("goal={{ label: `목표 주 ${target}번, ${routine.name}, 볼 루틴 바꾸기`, onPress: () => setChoosing('routine') }} />")
+  })
+  it('"볼 루틴" 줄은 운동별 보기에만 — 한 주 요약은 목표 칩이 같은 시트를 연다', () => {
+    expect(screen).toContain('{view === 1 && routineRow}')
+    expect(screen).toContain('<ListRow title="볼 루틴" icon="routine"')
+  })
+  it('기간 칩은 고른 것만 chosen(검정 면 + 흰 글자, 다크는 흰 면)', () => {
+    expect(screen).toContain("variant={index === period ? 'chosen' : 'secondary'} selected={index === period}")
   })
 })

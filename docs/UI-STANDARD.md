@@ -70,7 +70,7 @@
 | 끝낸 표시 원·진행 고리(`ProgressRing`) | 26 원(초록 면 + 흰 ✓), 고리 두께 3. 빈 고리는 `borderEmphasized`(보고 있는 줄 `accent.soft` 위에서도 보이게), 채운 고리의 남은 바탕은 `bgSurface` | 줄 전체(세트 줄 ✓·○는 `hitSlop` 44) | 26 | 운동 중 종목 목록 시트 줄 앞(끝 ✓ · 하는 중 부위 색 고리 · 아직 빈 고리) — 늘 "3/4"·"끝" 글자와 같이. 세트 줄 오른쪽 ✓(끝냄)·○(다음 세트) 체크박스, 휴식 막대 남은 시간 고리 | — |
 | 키보드 도구 줄(`KeyboardBar`) | 숫자 키보드 위 한 줄, `bgBody` 면, 안의 버튼은 `small` | 44 | 꽉 | 운동 중 현재 세트 무게·횟수 칸 — 왼쪽 남은 휴식, 오른쪽 [다음 칸]·[세트 완료](iOS만) | — |
 
-`Button`의 `variant`(primary·secondary·plain·destructive)와 `size`는 따로다. 테두리 버튼(outline)은 두지 않는다(v2.9 DS1 — 표 느낌의 큰 원인). 아이콘만 있는 버튼은 `IconButton`이다. 선택은 너비가 변하는 글자 대신 색과 접근성 상태로 표시하고, 배지가 바뀌어도 주변 버튼 위치가 움직이지 않아야 한다.
+`Button`의 `variant`(primary·secondary·plain·destructive·chosen)와 `size`는 따로다. `chosen`은 고른 기간 칩 하나(`textPrimary` 면 + `bgCard` 글자 — 라이트 검정 면, 다크 흰 면, 분석 시안 #145)다. 테두리 버튼(outline)은 두지 않는다(v2.9 DS1 — 표 느낌의 큰 원인). 아이콘만 있는 버튼은 `IconButton`이다. 선택은 너비가 변하는 글자 대신 색과 접근성 상태로 표시하고, 배지가 바뀌어도 주변 버튼 위치가 움직이지 않아야 한다.
 - 보조(`secondary`) 버튼 면은 카드(`bgCard`) 위에서 `fillNeutral`, 화면 바탕·옅은 색 카드 위에서는 `bgCard`다 — 부품이 놓인 면(`Section` 톤·시트)을 보고 스스로 고른다.
 - hero 안에서는 주 버튼이 흰 면 + 강조 글자, 보조 버튼·`IconButton`이 흰색 16% 면 + 굵은(700) 흰 글자, 테두리 없음이다(3.1 예외 — 굵은 글자 3:1). 꺼진 hero 버튼은 흰색 6% 면 + 흰 60% 글자다(접근성 disabled 상태는 그대로).
 - hero 위 칩(`Badge` — 오늘 부위 칩)은 흰 면 + 강조 글자 + 부위 색 점이다(주 버튼과 같은 쌍이라 다크에서도 읽힌다, v2.9 DS3).

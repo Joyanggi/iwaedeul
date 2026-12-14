@@ -168,7 +168,8 @@ export function weeklyBars(
   const from = addDays(weekStart(today), -7 * (weeks - 1))
   return weekStartsBetween(from, today).map((ws) => {
     const count = byWeek.get(ws) ?? 0
-    return { weekStart: ws, label: ws.slice(5).replace('-', '/'), count, met: count >= minPerWeek }
+    // 날짜 눈금은 앞 0 없이 "11/9"(시안, #145)
+    return { weekStart: ws, label: `${Number(ws.slice(5, 7))}/${Number(ws.slice(8, 10))}`, count, met: count >= minPerWeek }
   })
 }
 

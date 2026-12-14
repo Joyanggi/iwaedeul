@@ -391,9 +391,11 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
     expect(src).not.toMatch(/<(Icon)?Button\b/)
     expect(src).toMatch(/onPress\s+\? <Pressable accessibilityRole="button"/)
   })
-  it('StatTile: 라벨·숫자·변화를 한 덩어리로 읽고 숫자는 둥근 title1', () => {
+  it('StatTile: 라벨·숫자·변화·작은 글을 한 덩어리로 읽고 숫자는 둥근 title1, ⓘ는 묶음 밖 버튼(누름 44 — #145)', () => {
     const src = read('src/ui/StatTile.tsx')
-    expect(src).toMatch(/accessible accessibilityLabel=\{\[label, `\$\{value\}\$\{unit \?\? ''\}`, change\?\.label\]/)
+    expect(src).toMatch(/accessible accessibilityLabel=\{\[label, `\$\{value\}\$\{unit \?\? ''\}`, change\?\.label, note\]/)
+    expect(src).toContain('hitSlop={(MIN_TOUCH - t.type.footnote) / 2}')
+    expect(src).toMatch(/\{info && <Pressable accessibilityRole="button" accessibilityLabel=\{info\.title\}/)
     expect(src).toMatch(/<Text variant="title1" rounded numeric/)
   })
   it('HelpSheet: PageSheet 위 제목·공식 칩·문장·닫기(large)', () => {
