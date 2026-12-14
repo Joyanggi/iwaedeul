@@ -458,6 +458,14 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     expect(screen).toContain('{zeroWeightHint(set, inverse, exercise?.allowZeroWeight) && <Text variant="footnote" tone="warning">무게가 0kg으로 기록됐어요</Text>}')
     expect(screen).toContain('<Badge tone="streak" icon="flame" label={`새 기록 · ${PR_LABEL[prHit.kind]} ${prValue(prHit)}`} />')
   })
+  it('새 기록 글(prValue 하나 — 운동 중 칩·완료 화면·공유 이미지): 무게 기록은 "71.5 → 74kg +2.5", 지난 기록이 없으면 "74kg", 횟수 기록은 그대로', () => {
+    const report = read('src/session/FinishReport.tsx')
+    expect(report).toContain('if (hit.previous === null) return `${formatWeight(hit.value)}kg`')
+    expect(report).toContain('return `${formatWeight(hit.previous)} → ${formatWeight(hit.value)}kg +${formatWeight(Math.round((hit.value - hit.previous) * 10) / 10)}`')
+    expect(report).toContain("if (hit.kind === 'reps') return `${hit.atWeight !== undefined ? `${formatWeight(hit.atWeight)}kg × ` : ''}${hit.value}회`")
+    expect(report).toMatch(/\$\{PR_LABEL\[hit\.kind\]\} \$\{prValue\(hit\)\}/)
+    expect(screen).toMatch(/\$\{PR_LABEL\[prHit\.kind\]\} \$\{prValue\(prHit\)\}/)
+  })
   it('여유 횟수는 ±만(기호 16, 누름 44) — 직접 입력 칸이 없고, 값이 없으면 "–", 0~10', () => {
     expect(set).toContain("{set.rir === undefined ? '– ' : set.rir}회")
     expect(set).toContain('onPress={() => patch({ rir: Math.min(10, Math.max(0, (set.rir ?? 0) + dir)) })}')
