@@ -5,121 +5,144 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { ActivityIndicator, Alert, AppState, Pressable, useWindowDimensions, View } from 'react-native'
 import type { BannerId } from '../../core/bannerQueue'
 import { pickedIdFor } from '../../core/dayChoice'
+import { findDay } from '../../core/derive'
 import { dayTitle } from '../../core/weekly'
-import { todayLocal } from '../../core/dates'
+import { todayLocal, weekdayKo } from '../../core/dates'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
+import { recoveryLevel } from '../../core/recovery'
 import { MODE_SCREEN_NAME } from '../../core/setPlan'
 import { stopRest } from '../../session/rest'
 import { startWorkout } from '../../session/startWorkout'
 import { currentRecords, finishSession, removeSession, saveRoutine, startFresh, useRecords } from '../../state/store'
-import { homeModel, type BannerView, type HomeModel } from '../../home/homeModel'
+import { homeModel, type HomeBubble, type HomeModel } from '../../home/homeModel'
+import { PART_LABEL, partOf } from '../../home/bodyRegions'
+import { dayPlanParts } from '../../home/dayPlanParts'
 import { MuscleMap } from '../../home/MuscleMap'
 import { FirstRunStart } from '../../onboarding/GettingStarted'
 import { SyncNotice } from '../../home/SyncNotice'
 import { WeekDots } from '../../home/WeekDots'
-import { Banner, Button, Collapsible, Icon, IconButton, ListRow, PageSheet, Panel, Screen, Section, Segmented, Text, useTheme } from '../../ui'
+import { Badge, Banner, Bubble, Button, Flame, Icon, IconButton, ListRow, PageSheet, Panel, PartIcon, Screen, Section, Text, useTheme } from '../../ui'
+import type { PartKey } from '../../ui/tones'
 import { WorkoutDayPicker } from '../../home/WorkoutDayPicker'
 
-function BannerCard({ banner, dismiss, openAccount }: {
-  banner: BannerView
-  dismiss: (id: BannerId) => void
-  openAccount: () => void
+/** 말풍선 한 장의 내용(PLAN v2.9 DS3 B1). 받아들이기·닫기 버튼은 없고, 복귀 선택만 두 동작 버튼이다(R11 — 고른 쪽이 선택 상태로 남는다) */
+function BubbleBody({ bubble, applyReturn, setApplyReturn, stacked }: {
+  bubble: HomeBubble; applyReturn: boolean; setApplyReturn: (v: boolean) => void; stacked: boolean
 }) {
   const t = useTheme()
-  return (
-    <Banner tone={banner.tone} title={banner.title} message={banner.message}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] }}>
-        {banner.actions.includes('openAccount') && <Button title="계정 설정" variant="secondary" onPress={openAccount} />}
-        {banner.actions.includes('dismiss') && <IconButton title="알림 닫기" icon="close" onPress={() => dismiss(banner.id)} />}
+  if (bubble.kind === 'gap') return <Text>{bubble.message}</Text>
+  if (bubble.kind === 'return') return <>
+    <Text strong>{bubble.title}</Text>
+    <Text tone="secondary">{bubble.message}</Text>
+    <View style={{ flexDirection: stacked ? 'column' : 'row', gap: t.space[2], marginTop: t.space[1] }}>
+      {[{ title: '평소대로 할게요', on: !applyReturn, value: false }, { title: '가볍게 할게요', on: applyReturn, value: true }].map((choice) =>
+        <View key={choice.title} style={stacked ? undefined : { flex: 1 }}>
+          <Button title={choice.title} variant={choice.on ? 'primary' : 'secondary'} selected={choice.on} onPress={() => setApplyReturn(choice.value)} />
+        </View>)}
+    </View>
+  </>
+  return <>
+    <Text strong>{bubble.title}</Text>
+    {bubble.lines.map((line) => <View key={line.text} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+      {/* 증량 = success.soft + ↑, 감량 = bgSurface + ↓(의미색 없음 — UI-STANDARD 7-2) */}
+      <View accessible={false} style={{ width: t.space[5], height: t.space[5], borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: line.down ? t.colors.bgSurface : t.colors.success.soft }}>
+        <Icon name={line.down ? 'down' : 'up'} size={t.type.caption1} color={line.down ? t.colors.textSecondary : t.colors.success.text} />
       </View>
-    </Banner>
-  )
+      <Text numeric style={{ flex: 1, minWidth: 0 }} accessibilityLabel={`${line.down ? '감량' : '증량'}, ${line.text}`}>{line.text}</Text>
+    </View>)}
+    {bubble.more > 0 && <Text variant="footnote" tone="secondary">외 {bubble.more}가지</Text>}
+  </>
 }
 
-function Home({ m, applyReturn, setApplyReturn, dismiss, actions, openDiet, openRoutines, openAccount, openHistory }: {
+function Home({ m, parts, applyReturn, setApplyReturn, dismiss, actions, stacked, openDiet, openRoutines, openAccount, openHistory, openWhy }: {
   m: HomeModel
+  parts: PartKey[]
   applyReturn: boolean
   setApplyReturn: (v: boolean) => void
   dismiss: (id: BannerId) => void
   actions: ReactNode
+  /** 좁은 폭·큰 글자 — 나란한 버튼·타일을 세로로 */
+  stacked: boolean
   openDiet: () => void
   openRoutines: () => void
   openAccount: () => void
   openHistory: () => void
+  openWhy?: () => void
 }) {
   const t = useTheme()
-  const [bannersOpen, setBannersOpen] = useState(false)
-  const { header, card, banners } = m
-  const returnChoice = banners.find((banner) => banner.actions.includes('returnChoice'))
-  const notices = banners.filter((banner) => banner !== returnChoice)
-  const shown = bannersOpen ? notices : notices.slice(0, 1)
-  const details = [!returnChoice && card.reason, card.staleLine].filter(Boolean)
+  const [bubblesOpen, setBubblesOpen] = useState(false)
+  const { header, card, plan, bubbles, backup, recoveryTile, diet } = m
+  const shown = bubblesOpen ? bubbles : bubbles.slice(0, 1)
+  const tiredPart = recoveryTile.muscle ? partOf(recoveryTile.muscle) : undefined
+  const tiredLevel = recoveryTile.stage ? recoveryLevel(recoveryTile.stage) : 0
   return (
     <>
-      <Section tone="accent">
+      <Section tone="hero">
         <Panel style={{ padding: t.space[5] }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-            <Text variant="footnote" tone="accent" strong style={{ flex: 1 }}>
+            <Text variant="footnote" strong style={{ flex: 1 }}>
               {card.resuming ? '하던 운동 이어 하기' : '오늘 할 운동'}
             </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={`루틴 변경 · 현재 ${header.routineName}`} onPress={openRoutines}
-              style={({ pressed }) => ({
-                flexDirection: 'row', alignItems: 'center', gap: t.space[2], flexShrink: 1, maxWidth: '68%', minWidth: MIN_TOUCH,
-                minHeight: MIN_TOUCH, paddingHorizontal: t.space[3], paddingVertical: t.space[1],
-                borderRadius: t.radius.element, backgroundColor: pressed ? t.colors.overlayPressed : 'transparent',
-              })}>
-              <View style={{ flexShrink: 1, minWidth: 0, gap: t.space[0.5] }} accessible={false}>
-                <Text variant="caption1" tone="secondary">루틴</Text>
-                <Text variant="footnote" strong numberOfLines={2}>{header.routineName}</Text>
-              </View>
-              <Icon name="next" size={t.type.footnote} color={t.colors.textAccent} />
-            </Pressable>
+            <View style={{ flexShrink: 1, maxWidth: '62%' }}>
+              <Button size="small" variant="secondary" title={header.routineName} accessibilityLabel={`루틴 변경 · 현재 ${header.routineName}`} onPress={openRoutines} />
+            </View>
           </View>
-          <View style={{ minWidth: 0, gap: t.space[1], marginBottom: t.space[1] }}>
-            <Text variant="largeTitle" strong accessibilityRole="header" style={{ fontWeight: t.weight.bold }}>{card.dayName}</Text>
-            {card.subtitle && <Text variant="footnote" tone="secondary">{card.subtitle}</Text>}
-          </View>
+          <Text variant="largeTitle" accessibilityRole="header">{card.dayName}</Text>
+          {!card.programDone && parts.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1.5] }}>
+            {parts.map((part) => <Badge key={part} dot tone={{ part }} label={PART_LABEL[part]} />)}
+          </View>}
+          <Text variant="subhead">
+            {plan ? [`${plan.exercises}가지 운동`, `${plan.sets}세트`, plan.minutes > 0 && `약 ${plan.minutes}분`].filter(Boolean).join(' · ') : card.subtitle}
+          </Text>
           {actions}
-          {!returnChoice && card.gapNotice && <Text variant="footnote" tone="secondary">{card.gapNotice}</Text>}
         </Panel>
       </Section>
 
-      {returnChoice && <Section>
-        <Banner tone="accent" title={MODE_SCREEN_NAME.return} message={returnChoice.title}>
-          <Segmented label={MODE_SCREEN_NAME.return} values={['적용', '안 함']} selectedIndex={applyReturn ? 0 : 1} onChange={(i) => setApplyReturn(i === 0)} />
-        </Banner>
+      {shown.length > 0 && <View style={{ gap: t.space[2] }}>
+        {shown.map((bubble, i) => <Bubble key={bubble.kind} mascot={i === 0}>
+          <BubbleBody bubble={bubble} applyReturn={applyReturn} setApplyReturn={setApplyReturn} stacked={stacked} />
+        </Bubble>)}
+        {bubbles.length > 1 && <View style={{ alignSelf: 'flex-start', marginStart: t.space[12] + t.space[2] }}>
+          <Button size="small" variant="plain" title={bubblesOpen ? '알림 접기' : `다른 알림 ${bubbles.length - 1}개`} onPress={() => setBubblesOpen(!bubblesOpen)} />
+        </View>}
+      </View>}
+
+      <WeekDots dots={m.week.dots} target={m.week.target} strengthCount={m.week.strengthCount} openHistory={openHistory} />
+
+      {backup && <Section>
+        <ListRow icon="repeat" title={backup.title} description={backup.message} divider={false} control={<View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
+          {backup.actions.includes('openAccount') && <Button size="small" variant="secondary" title="계정 설정" onPress={openAccount} />}
+          {backup.actions.includes('dismiss') && <IconButton title="알림 닫기" icon="close" onPress={() => dismiss(backup.id)} />}
+        </View>} />
       </Section>}
-      <WeekDots dots={m.week.dots} target={m.week.target} strengthCount={m.week.strengthCount} streak={m.week.streak} openHistory={openHistory} />
 
-      {m.diet ? (
-        <Section>
-          <ListRow icon="food" title={m.diet.label} description={m.weekDietDays ? `이번 주 ${m.weekDietDays}일 기록` : undefined}
-            value={m.diet.value} divider={false} onPress={openDiet} />
-        </Section>
-      ) : null}
-
-      {shown.map((b) => (
-        <BannerCard key={b.id} banner={b} dismiss={dismiss} openAccount={openAccount} />
-      ))}
-      {notices.length > 1 ? <Button title={bannersOpen ? '알림 접기' : `다른 알림 ${notices.length - 1}개`} variant="secondary" onPress={() => setBannersOpen(!bannersOpen)} /> : null}
+      <View style={{ flexDirection: stacked ? 'column' : 'row', gap: t.space[3] }}>
+        <View style={stacked ? undefined : { flex: 1 }}><Section><Panel>
+          <Text variant="footnote" tone="secondary" strong accessibilityRole="header">근육 회복</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+            {tiredPart && <PartIcon part={tiredPart} tint={tiredLevel ? t.colors.recovery[tiredLevel - 1] : undefined} />}
+            <Text variant="subhead" style={{ flex: 1, minWidth: 0 }}>{recoveryTile.text}</Text>
+          </View>
+          <Text variant="caption1" tone="secondary">(추정)</Text>
+        </Panel></Section></View>
+        <View style={stacked ? undefined : { flex: 1 }}><Section><Panel>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+            <Text variant="footnote" tone="secondary" strong accessibilityRole="header" style={{ flex: 1 }}>오늘 식단</Text>
+            <IconButton title="음식 기록" icon="add" onPress={openDiet} />
+          </View>
+          <Text variant="title1" rounded numeric accessibilityLabel={`${diet.kcal} kcal${diet.goalKcal ? `, 목표 ${diet.goalKcal} kcal` : ''}`}>
+            {diet.kcal.toLocaleString()}<Text variant="footnote" tone="secondary"> {diet.goalKcal ? `/ ${diet.goalKcal.toLocaleString()} kcal` : 'kcal'}</Text>
+          </Text>
+          <Text variant="footnote" tone="secondary">단백질 {diet.proteinG} g</Text>
+        </Panel></Section></View>
+      </View>
 
       <MuscleMap bars={m.volume.bars} recovery={m.recovery} everWorked={m.everWorked} />
 
-      {(details.length > 0 || m.scores.length > 0) && (
-        <Section>
-          <Collapsible title="왜 이 운동이에요?">
-            {details.length > 0 && <Text tone="secondary" style={{ paddingHorizontal: t.space[4], paddingBottom: t.space[3] }}>
-              {details.join(' · ')}
-            </Text>}
-            {m.scores.map((s) => (
-              <ListRow key={s.dayId} title={s.penalized ? `${s.name} · 회복 우선` : s.name} description={s.detail} value={s.scoreText} />
-            ))}
-            {m.scores.length > 0 && <Text variant="footnote" tone="secondary" style={{ padding: t.space[4] }}>
-              ★ 이번 주 아직 운동하지 않은 부위
-            </Text>}
-          </Collapsible>
-        </Section>
-      )}
+      {openWhy && <View style={{ alignSelf: 'flex-start' }}>
+        <Button size="small" variant="plain" icon="info" title="왜 이 운동이에요?" onPress={openWhy} />
+      </View>}
     </>
   )
 }
@@ -133,7 +156,7 @@ export default function Index() {
   const { width, fontScale } = useWindowDimensions()
   const stackedActions = width < 355 || fontScale > 1.25
   const [picked, setPicked] = useState<{ routineId: string; dayId: string } | null>(null)
-  const [sheet, setSheet] = useState<'day' | 'deload' | null>(null)
+  const [sheet, setSheet] = useState<'day' | 'deload' | 'why' | null>(null)
   const [dismissed, setDismissed] = useState<Partial<Record<BannerId, true>>>({})
   const today = todayLocal()
   const signedIn = cloud.kind === 'active'
@@ -217,15 +240,30 @@ export default function Index() {
     }
   }
 
+  const home = model && !model.empty ? model : null
+  const heroDay = home && routine ? findDay(routine, home.card.dayId) : undefined
+  // 추천 근거 한 문장(복귀 말풍선이 있으면 빼는 지금 규칙) + 오래 안 한 Day 줄 — "왜 이 운동이에요?" 시트(B4)
+  const why = home ? [!home.bubbles.some((b) => b.kind === 'return') && home.card.reason, home.card.staleLine].filter(Boolean) : []
+  const streak = home?.week.streak ?? 0
+  const [, month, day] = today.split('-')
+
   return (
-    <Screen title="오늘" headerAction={<SyncNotice />}>
+    <Screen title="오늘" subtitle={`${Number(month)}월 ${Number(day)}일 ${weekdayKo(today)}요일`} headerAction={<>
+      <SyncNotice />
+      {/* 연속 주(4절): 2주부터. 좁은 폭·큰 글자에서는 숫자만 */}
+      {streak >= 2 && <Pressable accessibilityRole="button" accessibilityLabel={`${streak}주 연속, 운동 기록 보기`} onPress={() => router.navigate('/history')}
+        style={({ pressed }) => ({ minHeight: MIN_TOUCH, justifyContent: 'center', borderRadius: t.radius.pill, backgroundColor: pressed ? t.colors.overlayPressed : 'transparent' })}>
+        <Badge tone="streak" label={stackedActions ? `${streak}주` : `${streak}주 연속`} leading={<Flame size={t.type.footnote} />} />
+      </Pressable>}
+    </>}>
       {failed ? <Banner tone="warning" title="기록을 열 수 없습니다." message="앱을 종료한 뒤 다시 열어 주세요." /> : model === null ? <ActivityIndicator /> : model.empty ? (
         <FirstRunStart findPlan={() => setup('/plans')} createRoutine={() => setup('/routine-editor')} importText={() => setup('/routine-import')}
           signIn={cloudAvailable && !signedIn ? () => router.navigate('/settings') : undefined} />
       ) : (
         <View style={{ gap: t.space[6] }}>
-          <Home m={model} openDiet={() => router.navigate({ pathname: '/diet', params: { date: today } })}
+          <Home m={model} parts={heroDay ? dayPlanParts(heroDay) : []} stacked={stackedActions} openDiet={() => router.navigate({ pathname: '/diet', params: { date: today } })}
             openAccount={() => router.navigate('/settings')} openHistory={() => router.navigate('/history')}
+            openWhy={why.length > 0 || model.scores.length > 0 ? () => setSheet('why') : undefined}
             openRoutines={() => router.push('/routines')} applyReturn={applyReturn} setApplyReturn={setApplyReturn} dismiss={(id) => setDismissed((d) => ({ ...d, [id]: true }))}
             actions={<>
               {model.card.programDone
@@ -249,6 +287,14 @@ export default function Index() {
               <Text variant="title2" strong>{model.card.dayName}</Text>
               <Text tone="secondary">평소 중량으로 세트 수를 절반 정도로 줄여요.</Text>
             </Panel></Section>
+          </PageSheet>}
+          {sheet === 'why' && <PageSheet title="왜 이 운동이에요?" close={() => setSheet(null)}>
+            {why.length > 0 && <Section><Panel><Text>{why.join(' · ')}</Text></Panel></Section>}
+            {model.scores.length > 0 && <Section>
+              {model.scores.map((s, i) => <ListRow key={s.dayId} title={s.penalized ? `${s.name} · 회복 우선` : s.name} description={s.detail} value={s.scoreText}
+                divider={i < model.scores.length - 1} />)}
+            </Section>}
+            {model.scores.length > 0 && <Text variant="footnote" tone="secondary">★ 이번 주 아직 운동하지 않은 부위</Text>}
           </PageSheet>}
         </View>
       )}
