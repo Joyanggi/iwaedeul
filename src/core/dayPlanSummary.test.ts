@@ -14,11 +14,13 @@ describe('dayPlanSummary — 오늘 hero "n가지 운동 · n세트 · 약 n분"
   })
   it('같은 Day에 두 숫자가 보이지 않는다 — 플랜에서 만든 루틴의 Day마다 hero 분 = 플랜 화면 분(지휘자 결정)', () => {
     const names = (id: string) => BUNDLED_EXERCISES.find((e) => e.id === id)?.name ?? id
-    for (const daysPerWeek of [2, 3, 4, 5, 6]) {
-      const plan = buildPlan({ ...DEFAULT_PLAN_ANSWERS, daysPerWeek }, names)
-      const routine = planToRoutine(plan, 'user-test', '2026-12-08T00:00:00Z', new Set(), ROUTINE.rules)
-      expect(routine.days.map((day) => dayPlanSummary(day, 0).minutes)).toEqual(plan.days.map((day) => day.minutes))
-    }
+    // 장소·목표·수준·주당 횟수 전부 — 5×5(1세트 데드리프트)·맨몸·유산소 줄이 있는 템플릿까지
+    for (const place of ['gym', 'dumbbell', 'bodyweight'] as const) for (const goal of ['hypertrophy', 'strength', 'fatloss', 'fitness'] as const)
+      for (const level of ['new', 'some', 'experienced'] as const) for (const daysPerWeek of [2, 3, 4, 5, 6]) {
+        const plan = buildPlan({ ...DEFAULT_PLAN_ANSWERS, place, goal, level, daysPerWeek }, names)
+        const routine = planToRoutine(plan, 'user-test', '2026-12-08T00:00:00Z', new Set(), ROUTINE.rules)
+        expect(routine.days.map((day) => dayPlanSummary(day, 0).minutes), `${place} ${goal} ${level} ${daysPerWeek}`).toEqual(plan.days.map((day) => day.minutes))
+      }
   })
   it('복귀로 세트를 깎으면 분도 깎은 세트 수로 — 늘지 않는다', () => {
     const cut = push.exercises.map((ex) => ({ ...ex, sets: Math.max(1, Math.round(ex.sets * 0.7)) }))
