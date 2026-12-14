@@ -58,7 +58,7 @@ describe('tokens: 두 테마의 모양', () => {
   it('역할 찾기가 3.1의 역할을 모두 찾는다(헛도는 반복문 막이)', () => {
     expect(roles(colors.light).map(([name]) => name)).toEqual([
       'accent', 'success', 'streak', 'warning', 'danger',
-      'part.chest', 'part.back', 'part.shoulders', 'part.arms', 'part.legs', 'part.core', 'part.cardio',
+      'chartPart.chest', 'chartPart.back', 'chartPart.shoulders', 'chartPart.arms', 'chartPart.legs', 'chartPart.core', 'chartPart.cardio',
       'macro.carb', 'macro.protein', 'macro.fat',
       'recoveryTone.recovering', 'recoveryTone.just',
     ])
@@ -191,7 +191,7 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
     expect(solid(c.chart.past)).toEqual(mixed)
   })
   it('부위 6색끼리 색상환 거리 ≥ 30°(색약 대비는 이름을 같이 써서 지킨다)', () => {
-    const p = c.part
+    const p = c.chartPart
     const hues = [p.chest, p.back, p.shoulders, p.arms, p.legs, p.core].map((r) => hue(r.fill))
     for (let i = 0; i < hues.length; i++) for (let j = i + 1; j < hues.length; j++) {
       const d = Math.abs(hues[i] - hues[j])
@@ -286,4 +286,22 @@ describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 레벨 그림 바�
   it('봉이 카드(bgCard)에서 떨어진다(≥ 1.5)', () => {
     expect(ratio(solid(c.levelBarbell.bar), solid(c.bgCard))).toBeGreaterThanOrEqual(1.5)
   })
+})
+
+// PLAN v2.9 22.7 MM4: 부위 그림 빨강·유산소 기호·달력 점 — 라이트·다크 각각(R12)
+describe.each(['light', 'dark'] as const)('palette: %s 목표 근육 빨강·달력 점 (#141 MM4)', (mode) => {
+  const c = colors[mode]
+  it('① 부위 그림의 빨강(recovery[2]) vs 몸(muscleBase) ≥ 3', () => {
+    expect(ratio(solid(c.recovery[2]), solid(c.muscleBase))).toBeGreaterThanOrEqual(3)
+  })
+  it('② 유산소 기호(recoveryTone.just.text) vs 칸(bgSurface) ≥ 3', () => {
+    expect(ratio(solid(c.recoveryTone.just.text), solid(c.bgSurface))).toBeGreaterThanOrEqual(3)
+  })
+  it('③ 달력 점(accent.fill) vs bgCard ≥ 3', () => {
+    expect(ratio(solid(c.accent.fill), solid(c.bgCard))).toBeGreaterThanOrEqual(3)
+  })
+})
+// 깨지면 설계자에게 — PLAN v2.9 22.7 바탕 규칙: 두 테마 모두 3을 넘으면 PartIcon 칸을 투명으로 바꿀 수 있다는 뜻이다
+it('④ PartIcon 칸이 bgSurface인 근거: 두 테마 중 하나라도 몸(muscleBase) vs bgCard < 3 (깨지면 설계자에게 — PLAN v2.9 22.7 바탕 규칙)', () => {
+  expect((['light', 'dark'] as const).some((mode) => ratio(solid(colors[mode].muscleBase), solid(colors[mode].bgCard)) < 3)).toBe(true)
 })

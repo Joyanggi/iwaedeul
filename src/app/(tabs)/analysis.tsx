@@ -103,11 +103,11 @@ export default function AnalysisScreen() {
         <Text variant="title3" accessibilityRole="header">{PART_LABEL[parts[0].part]} 운동을 가장 많이 했어요</Text>
         <View accessible accessibilityRole="image" accessibilityLabel={parts.map(({ part, percent }) => `${PART_LABEL[part]} ${percent}%`).join(', ')}
           style={{ flexDirection: 'row', gap: t.space[0.5], height: t.space[3], borderRadius: t.radius.pill, overflow: 'hidden' }}>
-          {parts.map(({ part, percent }) => <View key={part} style={{ flex: percent, backgroundColor: t.colors.part[part].fill }} />)}
+          {parts.map(({ part, percent }) => <View key={part} style={{ flex: percent, backgroundColor: t.colors.chartPart[part].fill }} />)}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1.5] }}>
           {/* 점 없이 이름 + %(글자가 있어 색만으로 말하지 않는다, 시안·#145) */}
-          {parts.map(({ part, percent }) => <Badge key={part} tone={{ part }} label={`${PART_LABEL[part]} ${percent}%`} />)}
+          {parts.map(({ part, percent }) => <Badge key={part} tone={{ chartPart: part }} label={`${PART_LABEL[part]} ${percent}%`} />)}
         </View>
       </Panel></Section> : strengthSets === 0 && <Section><Panel>
         {/* 근력 세트 0인 주도 자리를 남긴다(#141 MM1) — 빈 막대는 ProgressBar 빈 칸 색, 보이스오버는 제목만 */}

@@ -99,7 +99,7 @@ function Home({ m, parts, applyReturn, setApplyReturn, dismiss, actions, stacked
           </View>
           <Text variant="largeTitle" accessibilityRole="header">{card.dayName}</Text>
           {!card.programDone && parts.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1.5] }}>
-            {parts.map((part) => <Badge key={part} dot tone={{ part }} label={PART_LABEL[part]} />)}
+            {parts.map((part) => <Badge key={part} label={PART_LABEL[part]} />)}
           </View>}
           <Text variant="subhead">
             {plan ? [`${plan.exercises}가지 운동`, plan.sets > 0 && `${plan.sets}세트`, plan.minutes > 0 && `약 ${plan.minutes}분`].filter(Boolean).join(' · ') : card.subtitle}

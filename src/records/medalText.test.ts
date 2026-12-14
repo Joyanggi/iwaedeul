@@ -195,7 +195,7 @@ describe('메달 그림·진열장 소스 (PLAN v2.9 DS11)', () => {
     expect(medal).toMatch(/\{tierNumber\(kind, tier\)\}\{FACE_UNIT\[kind\] \?\? ''\}/)
   })
   it('리본은 역할 색 — 테마에 고정 hex는 새 기록 보라 하나뿐, 부위 메달은 부위 색', () => {
-    expect(medal).toMatch(/c\.part\[part\]\.fill/)
+    expect(medal).toMatch(/c\.chartPart\[part\]\.fill/)
     // 부위 이름을 안 넘기면 리본이 회색(borderEmphasized)으로 떨어진다 — 완료 화면도 넘긴다
     expect(readFileSync('src/session/FinishReport.tsx', 'utf8')).toMatch(/<Medal kind=\{m\.kind\} muscle=\{m\.muscle\}/)
     expect(readFileSync('src/ui/tokens.ts', 'utf8').match(/ribbon: \{[^}]*\}/g)).toEqual(["ribbon: { prs: '#8A4FD8' }", "ribbon: { prs: '#9B66E6' }"])

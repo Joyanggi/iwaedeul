@@ -262,7 +262,7 @@ describe('분석 화면 소스 (DS7)', () => {
     expect(screen).toContain('const parts = partBalance(week.sets)')
     expect(screen).toContain('{parts.length > 0 ? <Section><Panel>')
     // #145: 부위 칩은 점 없이 이름 + %(시안)
-    expect(screen).toMatch(/<Badge key=\{part\} tone=\{\{ part \}\} label=\{`\$\{PART_LABEL\[part\]\} \$\{percent\}%`\} \/>/)
+    expect(screen).toMatch(/<Badge key=\{part\} tone=\{\{ chartPart: part \}\} label=\{`\$\{PART_LABEL\[part\]\} \$\{percent\}%`\} \/>/)
   })
   it('운동별: 고르는 목록은 analysisExercises(allRecordKeys), 추이는 근력 종목에만 선 하나(최대 무게(추정) — e1RM 점이 없으면 가장 잘한 세트 무게, 점 설명은 그 세트), ⓘ 시트', () => {
     expect(screen).toContain('const exercises = analysisExercises(sessions, routine, isInverse)')

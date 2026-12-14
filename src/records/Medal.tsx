@@ -32,13 +32,13 @@ const SHAPE: Record<MedalGroup, { face: number; shade: number; light: number }> 
 }
 /** 리본 = 역할 색(PLAN v2.9 3.1 "메달 리본"). 부위 메달은 그 부위 색, 부위를 모르면(영역 없는 이름) 중립 회색 */
 const RIBBON: Record<Exclude<AchievementKind, 'muscle'>, (c: Theme['colors']) => string> = {
-  workouts: (c) => c.accent.fill, streak: (c) => c.streak.fill, steadyWeeks: (c) => c.success.fill, comeback: (c) => c.part.cardio.fill,
+  workouts: (c) => c.accent.fill, streak: (c) => c.streak.fill, steadyWeeks: (c) => c.success.fill, comeback: (c) => c.chartPart.cardio.fill,
   prs: (c) => c.ribbon.prs, volume: (c) => c.warning.fill, cardio: (c) => c.danger.fill, diet: (c) => c.macro.fat.fill,
 }
 export const ribbonColor = (c: Theme['colors'], kind: AchievementKind, muscle?: MuscleKey) => {
   if (kind !== 'muscle') return RIBBON[kind](c)
   const part = muscle === undefined ? undefined : partOf(muscle)
-  return part ? c.part[part].fill : c.borderEmphasized
+  return part ? c.chartPart[part].fill : c.borderEmphasized
 }
 // assets/medal은 512×512이고 면 가운데가 위에서 324px, 면 안쪽 판 반지름이 120px다(scripts/blender/medal.py CY·PLATE)
 const FACE_CENTER = 324 / 512

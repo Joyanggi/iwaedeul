@@ -53,7 +53,8 @@ const light = {
   restRing: { fill: '#5CCDB9', track: '#FFFFFF24' },
   // 떠 있는 것만(3.2 shadow.float): 휴식 막대. RN boxShadow 문자열
   shadow: { float: '0px 8px 24px #2763EE47' },
-  part: {
+  // 부위 6색 + 유산소 — 부위끼리 견주는 그림(분석 › 부위 균형 막대·칩, 메달 리본)과 완료 꽃가루에만 쓴다(PLAN v2.9 22.7 MM4)
+  chartPart: {
     chest: role('#EE4F78', '#BD2652', '#FDE8EE'),
     back: role('#7B5CF0', '#5F3FD6', '#EFEAFE'),
     shoulders: role('#DB7200', '#9E5500', '#FEF1E2'),
@@ -120,7 +121,7 @@ const dark: typeof light = {
   inverse: '#2E3039',
   restRing: { fill: '#5CCDB9', track: '#FFFFFF24' },
   shadow: { float: '0px 8px 24px #00000066' },
-  part: {
+  chartPart: {
     chest: role('#FF6B92', '#FF9DB7', '#FF6B922E'),
     back: role('#9378FF', '#BDAEFF', '#9378FF33'),
     shoulders: role('#FF9A33', '#FFC27F', '#FF9A332E'),
