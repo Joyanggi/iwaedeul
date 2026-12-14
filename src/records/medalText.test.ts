@@ -195,6 +195,8 @@ describe('메달 그림·진열장 소스 (PLAN v2.9 DS11)', () => {
   })
   it('리본은 역할 색 — 테마에 고정 hex는 새 기록 보라 하나뿐, 부위 메달은 부위 색', () => {
     expect(medal).toMatch(/c\.part\[part\]\.fill/)
+    // 부위 이름을 안 넘기면 리본이 회색(borderEmphasized)으로 떨어진다 — 완료 화면도 넘긴다
+    expect(readFileSync('src/session/FinishReport.tsx', 'utf8')).toMatch(/<Medal kind=\{m\.kind\} muscle=\{m\.muscle\}/)
     expect(readFileSync('src/ui/tokens.ts', 'utf8').match(/ribbon: \{[^}]*\}/g)).toEqual(["ribbon: { prs: '#8A4FD8' }", "ribbon: { prs: '#9B66E6' }"])
   })
   it('묶음 안은 종류마다 대표 메달 한 칸(셋이 한 줄) + 머리 오른쪽 "받은 메달 n개", 단계 전부는 상세 시트의 작은 메달 줄(지휘자 결정 B)', () => {
