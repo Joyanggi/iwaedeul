@@ -75,8 +75,12 @@ const SCALE: Partial<Record<AchievementKind, number>> = { volume: 1000, cardio: 
  * 지금 값은 내림(넘지 않은 단계를 넘은 듯 보이지 않게), 남은 양은 `up`으로 올림(남았는데 "0톤 남음"이 되지 않게)
  */
 export function tierText(kind: AchievementKind, amount: number, up = false): string {
-  const n = (up ? Math.ceil : Math.floor)(amount * 10 / (SCALE[kind] ?? 1)) / 10
-  return `${n.toLocaleString()}${ACHIEVEMENT_UNIT[kind]}`
+  return `${tierNumber(kind, amount, up)}${ACHIEVEMENT_UNIT[kind]}`
+}
+
+/** tierText의 숫자만 — 메달 면에 얹는 단계 숫자("1,000", 누적 무게는 톤) */
+export function tierNumber(kind: AchievementKind, amount: number, up = false): string {
+  return ((up ? Math.ceil : Math.floor)(amount * 10 / (SCALE[kind] ?? 1)) / 10).toLocaleString()
 }
 
 /** 조건 글자 — "운동 30번" · "4주 연속" · "누적 새 기록 10개" · "가슴 100세트" · "누적 10톤" */

@@ -1,12 +1,12 @@
 // PLAN v2.8 GR4 — 메달 글자·진열장·완료 보고 규칙(화면은 RTL이 없어 순수 함수와 소스 스캔으로 잠근다)
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { achievements } from '../core/achievements'
+import { achievements, type Achievement } from '../core/achievements'
 import { addDays } from '../core/dates'
 import exercisesJson from '../data/exercises.json'
 import { completedSession } from '../core/testFixtures'
 import type { Exercise } from '../core/types'
-import { finishCaption, finishMedals, medalCaption, medalLabel, nextText, shelfRest } from './medalText'
+import { finishCaption, finishMedals, medalCaption, medalLabel, medalLines, nextText, remainText, shelfRest, streakText, upcomingMedals } from './medalText'
 /** 식단 메달 입력 없음 — 운동 메달만 보는 테스트 */
 const NO_DIET = { plans: [], days: [] }
 
@@ -71,5 +71,74 @@ describe('완료 보고 새 메달 (v2.8 GR4)', () => {
     const src = readFileSync('src/session/FinishReport.tsx', 'utf8')
     expect(src.match(/celebrate\(\)/g)).toHaveLength(1)
     expect(src).toMatch(/const cheer = .*medals\.length > 0/)
+  })
+})
+
+// ─── PLAN v2.9 DS11 진열장·그림 ───
+const ach = (a: Partial<Achievement> & Pick<Achievement, 'kind'>): Achievement => ({ value: 0, reached: null, earned: [], next: 1, ...a })
+
+describe('메달 두 줄·곧 받을 메달·주 연속 문장 (PLAN v2.9 DS11)', () => {
+  it('medalLines: 이름 + 조건, 이름이 곧 조건이면 한 줄, 누적 무게는 둘째 줄이 비유', () => {
+    expect(medalLines({ kind: 'workouts' }, 30)).toEqual({ name: '운동이 일상', detail: '운동 30번' })
+    expect(medalLines({ kind: 'steadyWeeks' }, 4)).toEqual({ name: '꾸준한 주 4번', detail: null })
+    expect(medalLines({ kind: 'volume' }, 1000)).toEqual({ name: '누적 1톤', detail: '경차 1대를 들어 올린 셈이에요' })
+    expect(medalLines({ kind: 'muscle', muscle: '가슴' }, 500)).toEqual({ name: '가슴 단골', detail: '가슴 500세트' })
+    expect(medalLabel({ kind: 'cardio', value: 30 }, 60, null)).toBe('유산소 1시간, 아직 못 받음, 0.5시간 남음')
+  })
+
+  it('곧 받을 메달: 기록 0이면 앞 종류 셋의 첫 단계(운동 횟수 1번·주 연속 2주·꾸준한 주 1번)', () => {
+    const list = upcomingMedals(achievements([], CATALOG, '2026-12-09', never, NO_DIET))
+    expect(list.map((a) => [a.kind, a.next])).toEqual([['workouts', 1], ['streak', 2], ['steadyWeeks', 1]])
+  })
+
+  it('곧 받을 메달: value ÷ next가 큰 순 3개, 종류마다 하나 — 부위는 비율이 가장 큰 부위 하나만', () => {
+    const list = [ach({ kind: 'workouts', value: 12, next: 30 }), ach({ kind: 'volume', value: 900, next: 1000 }),
+      ach({ kind: 'muscle', muscle: '가슴', value: 95, next: 100 }), ach({ kind: 'muscle', muscle: '등', value: 90, next: 100 }),
+      ach({ kind: 'diet', value: 3, next: 7 }), ach({ kind: 'comeback', value: 5, next: null })]
+    expect(upcomingMedals(list).map((a) => a.muscle ?? a.kind)).toEqual(['가슴', 'volume', 'diet'])
+  })
+
+  it('remainText: "2주 남았어요", 톤은 올려서', () => {
+    expect(remainText(ach({ kind: 'streak', value: 2, next: 4 }))).toBe('2주 남았어요')
+    expect(remainText(ach({ kind: 'volume', value: 9_950, next: 10_000 }))).toBe('0.1톤 남았어요')
+  })
+
+  it('주 연속 줄: weekStreak 0·1 → 없음, 2 → "2주 연속 운동 중이에요"', () => {
+    expect([0, 1].map(streakText)).toEqual([null, null])
+    expect(streakText(2)).toBe('2주 연속 운동 중이에요')
+  })
+})
+
+describe('메달 그림·진열장 소스 (PLAN v2.9 DS11)', () => {
+  const medal = readFileSync('src/records/Medal.tsx', 'utf8')
+  const shelf = readFileSync('src/records/Achievements.tsx', 'utf8')
+  it('모양은 MEDAL_GROUP 표 하나로 고르고, 묶음 넷이 원·방패·둥근 사각·물결 그림이다', () => {
+    expect(medal).toMatch(/SHAPE\[MEDAL_GROUP\[kind\]\]/)
+    for (const shape of ['shield', 'rounded', 'wave']) for (const layer of ['face', 'shade', 'light']) {
+      expect(medal).toContain(`assets/medal/${layer}-${shape}.png`)
+      expect(statSync(`assets/medal/${layer}-${shape}.png`).size).toBeLessThanOrEqual(100_000)
+    }
+  })
+  it('잠금: 리본·빛 없이 가운데 종류 그림을 흐리게(자물쇠로 바꾸지 않는다) + 자물쇠 배지 — 흑백에서도 리본·배지로 갈린다', () => {
+    expect(medal).toMatch(/\{earned && <Image source=\{ribbon\}/)
+    expect(medal).toMatch(/\{earned && <Image source=\{shape\.light\}/)
+    expect(medal).toMatch(/<Icon name=\{SYMBOL\[kind\]\}/)
+    expect(medal).not.toMatch(/earned \? SYMBOL\[kind\] : 'lock'/)
+    expect(medal).toMatch(/\{!earned && <View[\s\S]*?<Icon name="lock"/)
+  })
+  it('단계 숫자는 글자로 얹고(그림에 굽지 않는다) 크기 56 미만이면 생략', () => {
+    expect(medal).toMatch(/size >= NUMBER_MIN_SIZE && <Text/)
+    expect(medal).toMatch(/const NUMBER_MIN_SIZE = 56/)
+  })
+  it('리본은 역할 색 — 테마에 고정 hex는 새 기록 보라 하나뿐, 부위 메달은 부위 색', () => {
+    expect(medal).toMatch(/c\.part\[part\]\.fill/)
+    expect(readFileSync('src/ui/tokens.ts', 'utf8').match(/ribbon: \{[^}]*\}/g)).toEqual(["ribbon: { prs: '#8A4FD8' }", "ribbon: { prs: '#9B66E6' }"])
+  })
+  it('진열장: 주 연속 줄 → 곧 받을 메달 → 묶음 넷(꾸준함·힘·몸·식단), 새 전체 조회 없이 tables에서', () => {
+    expect(shelf.indexOf('{streak &&')).toBeLessThan(shelf.indexOf('title="곧 받을 메달"'))
+    expect(shelf.indexOf('title="곧 받을 메달"')).toBeLessThan(shelf.indexOf('GROUPS.map'))
+    expect(shelf).toMatch(/steady: '꾸준함', strength: '힘', body: '몸', diet: '식단'/)
+    expect(shelf).toMatch(/buildDietData\(\{ plans: tables\.dietPlans, rawDays: tables\.dietDays/)
+    expect(shelf).not.toMatch(/readAllTables|useRecords\(/)
   })
 })

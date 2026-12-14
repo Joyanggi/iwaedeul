@@ -39,6 +39,26 @@ export function nextText(a: Achievement) {
     : `${a.kind === 'muscle' ? tierText(a.kind, a.next) : achievementLabel(a, a.next)}까지 ${tierText(a.kind, a.next - a.value, true)}`
 }
 
+/** "2주 남았어요" — 곧 받을 메달 줄(남은 양은 올림) */
+export const remainText = (a: Achievement) => a.next === null ? '모든 단계를 받았어요' : `${tierText(a.kind, a.next - a.value, true)} 남았어요`
+
+/**
+ * 곧 받을 메달(PLAN v2.9 DS11): 종류마다 다음 단계 하나(부위는 value ÷ next가 가장 큰 부위 하나 — 지휘자 결정), value ÷ next가 큰 순 3개.
+ * 같으면 종류 순서(achievements 순서). 기록이 없으면 앞 종류들의 첫 단계
+ */
+export function upcomingMedals(list: readonly Achievement[]): Achievement[] {
+  const ratio = (a: Achievement) => a.value / a.next!
+  const best = new Map<AchievementKind, Achievement>()
+  for (const a of list) {
+    const had = best.get(a.kind)
+    if (a.next !== null && (!had || ratio(a) > ratio(had))) best.set(a.kind, a)
+  }
+  return [...best.values()].sort((a, b) => ratio(b) - ratio(a)).slice(0, 3)
+}
+
+/** 진열장 맨 위 주 연속 문장 — 2주 미만이면 없다("0주 연속"은 벌처럼 읽힌다). 숫자는 오늘 탭 불꽃 칩과 같은 weekStreak */
+export const streakText = (weeks: number) => weeks >= 2 ? `${weeks}주 연속 운동 중이에요` : null
+
 /** 진열장 한 종류: 다음 단계(잠금) 뒤로 남은 단계 수 — "+n개" */
 export const shelfRest = (a: Achievement) => achievementTiers(a.kind).length - a.earned.length - (a.next === null ? 0 : 1)
 
