@@ -1,6 +1,7 @@
 import type {
   ReturnProtocolStep,
   ReturnWeightRule,
+  RoutineDay,
   RoutineTemplate,
   Session,
   SessionAdjust,
@@ -29,6 +30,28 @@ export const DELOAD_SET_PCT = -50
 /** 세트 수 조절. 최소 1세트는 남긴다 */
 export function adjustedSetCount(planned: number, setPct: number): number {
   return Math.max(1, Math.round(planned * (1 + setPct / 100)))
+}
+
+/** 세트 하나를 하는 데 드는 시간(초) — 오늘 hero의 "약 n분" 어림에만 쓴다 */
+const SET_SECONDS = 45
+
+/**
+ * 오늘 hero 한 줄 "6가지 운동 · 18세트 · 약 50분"(PLAN v2.9 DS3). "운동 시작"이 만들 세션과 같은 조정으로 센다(R7·R9):
+ * 세트는 `buildSession`처럼 근력 종목마다 `adjustedSetCount`, 분은 (세트 × (45초 + 쉬는 시간)) + 유산소 계획 분을 5분 단위로 반올림
+ */
+export function dayPlanSummary(day: RoutineDay, setPct: number): { exercises: number; sets: number; minutes: number } {
+  let sets = 0
+  let seconds = 0
+  for (const ex of day.exercises) {
+    if (ex.cardio) {
+      seconds += ex.cardio.minutes * 60
+      continue
+    }
+    const n = adjustedSetCount(ex.sets, setPct)
+    sets += n
+    seconds += n * (SET_SECONDS + ex.restSec)
+  }
+  return { exercises: day.exercises.length, sets, minutes: Math.round(seconds / 300) * 5 }
 }
 
 /** 복귀 단계의 무게 규칙 (KK1). 단계가 없으면 유지, 필드가 없는 옛 루틴은 weightPct로 읽는다 */
