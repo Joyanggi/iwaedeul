@@ -16,9 +16,10 @@ describe('식단 하루 목표', () => {
     expect(readDietGoals({ kcal: 99999, proteinG: 140 })).toEqual({ kcal: null, proteinG: 140 })
   })
 
+  // v2.9 DS8: 넘친 열량은 "목표보다 n kcal 더"(혼내지 않는 말 — 설계서 DS8 검증)
   it('열량은 남은 양과 넘친 양을, 단백질은 채우면 채웠다고 말한다', () => {
     expect(dietGoalProgress(1500, 2000, 'kcal')).toEqual({ ratio: 0.75, text: '500 kcal 남았어요', over: false })
-    expect(dietGoalProgress(2300, 2000, 'kcal')).toMatchObject({ text: '300 kcal 넘었어요', over: true })
+    expect(dietGoalProgress(2300, 2000, 'kcal')).toMatchObject({ text: '목표보다 300 kcal 더', over: true })
     expect(dietGoalProgress(2000, 2000, 'kcal').text).toBe('목표를 채웠어요')
     expect(dietGoalProgress(150, 140, 'proteinG')).toMatchObject({ text: '목표를 채웠어요', over: false })
     expect(dietGoalProgress(99.6, 140, 'proteinG').text).toBe('40 g 남았어요')

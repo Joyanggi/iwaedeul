@@ -9,8 +9,9 @@ import type { PublicFood } from '../core/publicFood'
 import type { DietDay, DietMeal, Food, FoodLogEntry, FoodNutrients } from '../core/types'
 import { newId } from '../platform/id'
 import { saveSetting } from '../state/store'
+import { mealIcon } from './mealLook'
 import { PublicFoodPicker } from './PublicFoodPicker'
-import { Button, Collapsible, Divider, IconButton, LabeledField, ListRow, NumberField, PageSheet, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
+import { Button, Collapsible, Divider, Icon, IconButton, LabeledField, ListRow, NumberField, PageSheet, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
 
 const hhmm = () => new Date().toTimeString().slice(0, 5)
 const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/
@@ -71,11 +72,12 @@ export function FoodLog({ day, meals, history, foods, presets, mutate }: {
       <Panel style={{ padding: 0, gap: 0 }}>
         {meals.map((meal, index) => {
           const entries = log.filter((item) => item.mealId === meal.id)
-          const addFood = <Button title="음식 추가" accessibilityLabel={`${meal.name} 음식 추가`} icon="add" variant="secondary"
+          const addFood = <Button size="small" title="음식 추가" accessibilityLabel={`${meal.name} 음식 추가`} icon="add" variant="secondary"
             onPress={() => setSheet({ kind: 'entry', meal })} />
           return <View key={meal.id}>
-            <ListRow title={meal.name} icon="food" divider={false}
-              description={[meal.time, entries.some(({ kcal }) => kcal !== undefined) && `${logTotals(entries).kcal.toLocaleString()} kcal`].filter(Boolean).join(' · ') || undefined}
+            <ListRow title={meal.name} leading={<MealIcon name={meal.name} />} divider={false}
+              description={[meal.time, entries.length === 0 ? '아직 안 먹었어요'
+                : entries.some(({ kcal }) => kcal !== undefined) && `${logTotals(entries).kcal.toLocaleString()} kcal`].filter(Boolean).join(' · ') || undefined}
               control={stackMealAction ? undefined : addFood} />
             {stackMealAction && <View style={{ paddingHorizontal: t.space[4], paddingBottom: t.space[2] }}>{addFood}</View>}
             {entries.length > 0 && <View style={{ paddingLeft: t.space[5], paddingBottom: t.space[2] }}>
@@ -87,7 +89,7 @@ export function FoodLog({ day, meals, history, foods, presets, mutate }: {
           </View>
         })}
         {unassigned.length > 0 && <>
-          <ListRow title="기타 음식" icon="food" divider={false} />
+          <ListRow title="기타 음식" leading={<MealIcon name="기타 음식" />} divider={false} />
           <View style={{ paddingLeft: t.space[5], paddingBottom: t.space[2] }}>{entryRows(unassigned)}</View>
         </>}
         {meals.length === 0 && <ListRow title="식사 시간 추가" icon="add" divider={false} onPress={() => setSheet({ kind: 'meals' })} />}
@@ -112,6 +114,14 @@ export function FoodLog({ day, meals, history, foods, presets, mutate }: {
     {sheet?.kind === 'meals' && <PageSheet title="식사 시간 편집" close={close}><MealEditor meals={meals} mutate={mutate} /></PageSheet>}
     {sheet?.kind === 'foods' && <PageSheet title="내 음식 관리" close={close}><FoodCatalogEditor foods={foods} /></PageSheet>}
   </>
+}
+
+/** 끼니 아이콘(PLAN v2.9 4절): bgSurface 원 안 — 의미색을 쓰지 않는다(원칙 2, 지휘자 결정) */
+function MealIcon({ name }: { name: string }) {
+  const t = useTheme()
+  return <View style={{ width: t.space[8], height: t.space[8], borderRadius: t.radius.pill, backgroundColor: t.colors.bgSurface, alignItems: 'center', justifyContent: 'center' }}>
+    <Icon name={mealIcon(name)} size={t.type.subhead} />
+  </View>
 }
 
 function NutrientFields({ draft, change }: {

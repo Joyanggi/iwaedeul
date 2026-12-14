@@ -220,19 +220,6 @@ describe('app-scans: 글자→그림 (v2.8 GR3)', () => {
   it('휴식 배지에 timer 아이콘이 있고 글자는 "휴식 m:ss" 그대로다', () => {
     expect(read('src/app/workout.tsx')).toContain('<Badge icon="timer" label={`휴식 ${mmss(line.restSec)}`} />')
   })
-  // v2.9 DS6: 범례 줄을 지우고(8절 "지우는 것") 부위 이름은 날 카드의 부위 칩(점 + 이름)이 말한다
-  it('기록 달력: 범례 줄이 없고, 칸마다 주 부위 점(dayParts)·유산소 점·식단 속 빈 점, 오늘은 강조 고리', () => {
-    const src = read('src/app/(tabs)/history.tsx')
-    expect(src).not.toMatch(/━|•|□|CalendarMark|\['diet', '식단'\]/)
-    expect(src).toContain('const parts = dayParts(cell.sessions, routineOf)')
-    expect(src).toMatch(/\{parts\.map\(\(part\) => <Dot key=\{part\} color=\{chosen \? foreground : t\.colors\.part\[part\]\.fill\} \/>\)\}/)
-    expect(src).toMatch(/\{cardio && <Dot color=\{chosen \? foreground : t\.colors\.part\.cardio\.fill\} \/>\}/)
-    expect(src).toMatch(/\{diet && <Dot hollow color=\{chosen \? foreground : t\.colors\.success\.fill\} \/>\}/)
-    expect(src).toMatch(/borderColor: isToday && !chosen \? t\.colors\.accent\.fill : 'transparent'/)
-    expect(src).toMatch(/<Badge key=\{part\} dot label=\{PART_LABEL\[part\]\} tone=\{\{ part \}\} \/>/)
-    // 달력 아래 한 문장은 이미 있는 월 요약 값(운동한 날 수·끝낸 세트) — 날 수라 "n일"(지휘자 결정, "n번"이 아니다)
-    expect(src).toContain('월엔 ${trainedDays.length}일 운동했어요`, monthSets > 0 && `${monthSets}세트`')
-  })
   it('플랜 카드 세 칸 머리에 calendar·timer·strength 아이콘이 있다', () => {
     const src = read('src/app/plans.tsx')
     expect(src).toMatch(/'운동 빈도'.*'calendar'\].*'한 번에'.*'timer'\].*'경험'.*'strength'\]/)
@@ -349,5 +336,58 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
     const parts = listFiles('src/ui/').filter((f) => /\.tsx$/.test(f.path))
     const old = /textAccent|accentMuted|\.muted\b|onMuted|colors\.error|radius\.(inner|element|container|page)\b|caption[12]/
     expect(parts.filter((f) => old.test(stripComments(f.text))).map((f) => f.path)).toEqual([])
+  })
+})
+
+describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
+  const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
+  // v2.9 DS6: 범례 줄을 지우고(8절 "지우는 것") 부위 이름은 날 카드의 부위 칩(점 + 이름)이 말한다
+  it('기록 달력: 범례 줄이 없고, 칸마다 주 부위 점(dayParts)·유산소 점·식단 속 빈 점, 오늘은 강조 고리', () => {
+    const src = read('src/app/(tabs)/history.tsx')
+    expect(src).not.toMatch(/━|•|□|CalendarMark|\['diet', '식단'\]/)
+    expect(src).toContain('const parts = dayParts(cell.sessions, routineOf)')
+    expect(src).toMatch(/\{parts\.map\(\(part\) => <Dot key=\{part\} color=\{chosen \? foreground : t\.colors\.part\[part\]\.fill\} \/>\)\}/)
+    expect(src).toMatch(/\{cardio && <Dot color=\{chosen \? foreground : t\.colors\.part\.cardio\.fill\} \/>\}/)
+    expect(src).toMatch(/\{diet && <Dot hollow color=\{chosen \? foreground : t\.colors\.success\.fill\} \/>\}/)
+    expect(src).toMatch(/borderColor: isToday && !chosen \? t\.colors\.accent\.fill : 'transparent'/)
+    expect(src).toMatch(/<Badge key=\{part\} dot label=\{PART_LABEL\[part\]\} tone=\{\{ part \}\} \/>/)
+    // 달력 아래 한 문장은 이미 있는 월 요약 값(운동한 날 수·끝낸 세트) — 날 수라 "n일"(지휘자 결정, "n번"이 아니다)
+    expect(src).toContain('월엔 ${trainedDays.length}일 운동했어요`, monthSets > 0 && `${monthSets}세트`')
+  })
+  it('식단: 합계 카드가 날짜 줄 바로 아래(끼니 목록보다 위), 메모·이날 기록 삭제가 맨 아래(B15 ②)', () => {
+    const src = read('src/app/(tabs)/diet.tsx')
+    const at = (text) => { const i = src.indexOf(text); expect(i, text).toBeGreaterThan(-1); return i }
+    expect(at('<Section title="영양 요약">')).toBeLessThan(at('<FoodLog key={date}'))
+    expect(at('<FoodLog key={date}')).toBeLessThan(at('<Collapsible title="이전 식단 기록">'))
+    expect(at('<Collapsible title="이전 식단 기록">')).toBeLessThan(at('<Collapsible title="메모 및 기록 관리">'))
+    expect(src).toMatch(/<Button title="이날 식단 기록 삭제" variant="destructive" onPress=\{\(\) => Alert\.alert\('식단 기록을 삭제할까요\?'/)
+  })
+  it('식단: 하루 목표는 합계 카드의 "목표"(없으면 "목표 정하기") small 글자 버튼 → 시트, 오늘만(B15 ①)', () => {
+    const src = read('src/app/(tabs)/diet.tsx')
+    expect(src).toMatch(/\{isToday && <Button size="small" variant="plain" icon="edit" title=\{goals\.kcal \|\| goals\.proteinG \? '목표' : '목표 정하기'\}/)
+    expect(src).toContain('{isToday && editingGoals && <DietGoalsSheet ')
+    expect(src).toMatch(/return <PageSheet title=\{goals\.kcal \|\| goals\.proteinG \? '하루 목표 바꾸기' : '하루 목표 정하기'\}/)
+    expect(src).toContain('footer={<Button size="large" title="목표 저장"')
+    // 목표는 오늘만 잰다 — 지난날엔 목표 값이 비어 목표 줄이 그려지지 않는다
+    expect(src).toContain("const goals: DietGoals = isToday ? readDietGoals(")
+  })
+  it('식단: 합계 카드의 탄단지 막대는 열량 비율 칸(share)이고 같은 값을 글자(점 + 이름 + g)로 같이 둔다', () => {
+    const src = read('src/app/(tabs)/diet.tsx')
+    expect(src).toContain('<ProgressBar segments={macros.map(({ macro, kcal }) => ({ value: 1, tone: { macro }, share: kcal }))}')
+    expect(src).toContain('backgroundColor: t.colors.macro[macro].fill')
+    expect(read('src/ui/ProgressBar.tsx')).toContain('flex: cell.share ?? 1')
+  })
+  it('식단 끼니 줄: 끼니 이름으로 고른 아이콘 원, small "음식 추가", 빈 끼니는 "아직 안 먹었어요"', () => {
+    const src = read('src/diet/FoodLog.tsx')
+    expect(src).toContain('leading={<MealIcon name={meal.name} />}')
+    expect(src).toContain('<Icon name={mealIcon(name)} size={t.type.subhead} />')
+    expect(src).toMatch(/<Button size="small" title="음식 추가" accessibilityLabel=\{`\$\{meal\.name\} 음식 추가`\} icon="add"/)
+    expect(src).toContain("entries.length === 0 ? '아직 안 먹었어요'")
+  })
+  it('음식 고르기 시트는 공용·최근·직접 세 칸이다 — 사용자 등록 칸이 없다(B15 ③, ⓪b)', () => {
+    const src = read('src/diet/FoodLog.tsx')
+    expect(src).toContain("const foodMethods = ['public', 'recent', 'direct'] as const")
+    expect(src).toContain("<Segmented label=\"음식 선택 방법\" values={['검색', '보관함', '직접 입력']}")
+    expect(src).not.toMatch(/사용자 등록|community/i)
   })
 })
