@@ -1,6 +1,7 @@
 // 분석 화면(PLAN v2.9 DS7)이 그리는 값 — 순수 함수라 RN 없이 analysisModel.test.ts가 잰다. 화면은 이 값을 옮기기만 한다.
 import { allRecordKeys, exerciseHistory } from '../core/history'
 import { e1rmTrend, strengthRecordKeys, strengthTrend, type StrengthPoint } from '../core/analysis'
+import { isCompleted } from '../core/derive'
 import { noteHistory } from '../core/noteHistory'
 import { formatWeight } from '../core/weightScale'
 import type { MuscleKey, RecordKey, RoutineTemplate, SetRecord, Session } from '../core/types'
@@ -113,3 +114,22 @@ export function trendTitle(name: string, points: Pick<StrengthPoint, 'topWeight'
   if (kind === 'weight' && last.topWeight > first.topWeight) return `${name} 가장 잘한 세트 무게가 ${formatWeight(last.topWeight - first.topWeight)}kg 늘었어요`
   return `${name} ${bestSetText(last)}`
 }
+
+/**
+ * 한 주 막대의 "목표 n번" 칩 높이(#145, 막대 바닥에서 칩 아래 끝까지): 점선 바로 위(line + gap)가 기본이고, 칩이 덮는 앞 칸(columns)에
+ * 막대 위 숫자가 있으면 그 숫자 위로 올린다 — 숫자를 가리지 않게(리뷰 Important). label은 막대 위 숫자 줄 높이, 값 0인 칸은 숫자가 없다
+ */
+export function goalChipBottom({ line, gap, label, columns }: { line: number; gap: number; label: number; columns: { height: number; value: number }[] }): number {
+  return Math.max(line + gap, ...columns.filter((column) => column.value > 0).map((column) => column.height + label + gap))
+}
+
+/** 칩(폭 chipWidth)이 덮는 앞 칸 수 — 칸 폭 column, 칸 사이 gap. 아직 재지 않았으면(0) 0 */
+export const coveredColumns = (chipWidth: number, column: number, gap: number): number =>
+  chipWidth > 0 && column > 0 ? Math.ceil(chipWidth / (column + gap)) : 0
+
+/**
+ * 한 주 요약 머리에 루틴 이름을 붙일지(#145 리뷰 Important, 지휘자 결정): 보는 기간(from 주부터) 안에 고른 루틴이 아닌 끝낸 운동이 하나라도 있으면 true.
+ * 없으면 고른 루틴이 곧 전체라 시안 그대로 "이번 주"만
+ */
+export const otherRoutineInPeriod = (sessions: Session[], routineId: string, from: string): boolean =>
+  sessions.some((session) => isCompleted(session) && session.date >= from && session.routineId !== routineId)

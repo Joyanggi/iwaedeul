@@ -10,7 +10,7 @@ import { parseRecordKey } from '../../core/types'
 import { isInverseKey } from '../../core/weightScale'
 import { PART_LABEL } from '../../home/bodyRegions'
 import { Achievements } from '../../records/Achievements'
-import { DAY_PAGE, analysisExercises, bestSetText, exerciseDays, exerciseTrend, partBalance, trendTitle, weekChange } from '../../records/analysisModel'
+import { DAY_PAGE, analysisExercises, bestSetText, exerciseDays, exerciseTrend, otherRoutineInPeriod, partBalance, trendTitle, weekChange } from '../../records/analysisModel'
 import { BodyWeight } from '../../records/BodyWeight'
 import { TrendChart, WeekBars } from '../../records/Charts'
 import { ExerciseDays } from '../../records/ExerciseDays'
@@ -72,28 +72,27 @@ export default function AnalysisScreen() {
     body = <>
       <Section><Panel>
         <View style={{ gap: t.space[1] }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text variant="subhead" strong tone="secondary">이번 주</Text>
-            <IconButton title="들어 올린 무게가 뭔가요?" icon="info" onPress={() => setHelp('week')} />
-          </View>
+          {/* 보는 기간에 다른 루틴 운동이 있으면 무엇을 센 숫자인지 루틴 이름을 붙인다(한 줄 말줄임, #145) */}
+          <Text variant="subhead" strong tone="secondary" numberOfLines={1}>{otherRoutineInPeriod(tables.sessions, routine.id, weekly[0].weekStart) ? `이번 주 · ${routine.name}` : '이번 주'}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[2] }}>
             <Text variant="title2" accessibilityRole="header" accessibilityLabel={`이번 주 ${now.count}번 운동했어요`}>{now.count}번 운동했어요</Text>
             {countChange && <Badge {...countChange} />}
           </View>
           <Text variant="footnote" tone="secondary">{PERIODS[period]}주 동안 목표(주 {target}번)를 {weekly.filter((row) => row.met).length}번 채웠어요</Text>
         </View>
-        <WeekBars key={`${routine.id}/${period}`} rows={weekly.map((row) => ({ label: row.label, value: row.count }))} unit="번" target={target} />
+        {/* 볼 루틴은 목표 칩을 눌러 고른다 — 목표가 그 루틴의 주 n번이다(#145 지휘자 결정) */}
+        <WeekBars key={`${routine.id}/${period}`} rows={weekly.map((row) => ({ label: row.label, value: row.count }))} unit="번" target={target}
+          goal={{ label: `목표 주 ${target}번, ${routine.name}, 볼 루틴 바꾸기`, onPress: () => setChoosing('routine') }} />
         <View style={{ flexDirection: 'row', gap: t.space[2] }}>
           {PERIODS.map((count, index) => <Button key={count} size="small" title={`${count}주`} accessibilityLabel={`최근 ${count}주`}
-            variant={index === period ? 'primary' : 'secondary'} selected={index === period} onPress={() => setPeriod(index)} />)}
+            variant={index === period ? 'chosen' : 'secondary'} selected={index === period} onPress={() => setPeriod(index)} />)}
         </View>
       </Panel></Section>
-      <View style={{ gap: t.space[2] }}>
-        <View style={{ flexDirection: 'row', gap: t.space.gap }}>
-          <StatTile label="끝낸 세트" value={now.sets.toLocaleString()} change={weekChange(now.sets, before.sets, (diff) => `${diff}세트`)} />
-          <StatTile label="들어 올린 무게" value={volume.toLocaleString()} unit="kg" change={weekChange(volume, Math.round(before.volume), (diff) => `${diff}kg`)} />
-        </View>
-        {analogy && <Text variant="footnote" tone="secondary" style={{ paddingHorizontal: t.space[1] }}>{analogy}</Text>}
+      {/* 두 타일 폭 1 : 1.35, 비유는 무게 타일 안, 설명 ⓘ는 무게 타일 라벨 끝(시안·#145 지휘자 결정) */}
+      <View style={{ flexDirection: 'row', gap: t.space.gap }}>
+        <StatTile label="끝낸 세트" value={now.sets.toLocaleString()} change={weekChange(now.sets, before.sets, (diff) => `${diff}세트`)} />
+        <StatTile grow={1.35} label="들어 올린 무게" value={volume.toLocaleString()} unit="kg" change={weekChange(volume, Math.round(before.volume), (diff) => `${diff}kg`)}
+          note={analogy} info={{ title: '들어 올린 무게가 뭔가요?', onPress: () => setHelp('week') }} />
       </View>
       {parts.length > 0 && <Section><Panel>
         <Text variant="title3" accessibilityRole="header">{PART_LABEL[parts[0].part]} 운동을 가장 많이 했어요</Text>
@@ -102,7 +101,8 @@ export default function AnalysisScreen() {
           {parts.map(({ part, percent }) => <View key={part} style={{ flex: percent, backgroundColor: t.colors.part[part].fill }} />)}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1.5] }}>
-          {parts.map(({ part, percent }) => <Badge key={part} dot tone={{ part }} label={`${PART_LABEL[part]} ${percent}%`} />)}
+          {/* 점 없이 이름 + %(글자가 있어 색만으로 말하지 않는다, 시안·#145) */}
+          {parts.map(({ part, percent }) => <Badge key={part} tone={{ part }} label={`${PART_LABEL[part]} ${percent}%`} />)}
         </View>
       </Panel></Section>}
       <Section><Panel><Footprint sessions={tables.sessions} today={today} /></Panel></Section>
@@ -150,7 +150,8 @@ export default function AnalysisScreen() {
 
   return <Screen title="분석">
     {views}
-    {routineRow}
+    {/* 한 주 요약은 목표 칩이 볼 루틴을 고른다 — 이 줄은 운동별 보기에만(#145) */}
+    {view === 1 && routineRow}
     {body}
     {help === 'week' && <HelpSheet {...HELP_TOPICS.volume} close={() => setHelp(null)} lines={[HELP_TOPICS.volume.lines[0], '워밍업 세트는 넣지 않아요.', HELP_TOPICS.volume.lines[1]]} />}
     {choosing && <PageSheet title={choosing === 'routine' ? '루틴 선택' : '운동 종목 선택'} close={() => setChoosing(null)}>

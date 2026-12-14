@@ -102,6 +102,11 @@ describe('주간 수행 횟수 바 (§5.4)', () => {
     expect(bars.map((b) => b.count)).toEqual([1, 0, 0, 0])
   })
 
+  it('날짜 눈금은 그 주 월요일을 앞 0 없이 "월/일"로(#145 시안 "11/9")', () => {
+    expect(weeklyBars([], '2026-11-12', 2, 3).map((b) => b.label)).toEqual(['11/2', '11/9'])
+    expect(weeklyBars([], '2026-12-16', 1, 3)[0].label).toBe('12/14')
+  })
+
   it('목표 도달 주를 표시한다', () => {
     const sessions = ['d1', 'd2', 'd4'].map((dayId, i) =>
       completedSession({ dayId, date: addDays(week(0), i * 2) }),

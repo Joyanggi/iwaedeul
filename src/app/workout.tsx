@@ -191,10 +191,13 @@ export default function WorkoutScreen() {
     // 홈과 같은 규칙으로 다음 운동을 미리 알려 준다(번핏·짐워크의 '다음 루틴')
     const home = homeModel({ tables, today: todayLocal(), now: new Date(), applyReturn: false, dismissed: {} })
     const next = home.empty ? undefined : { name: home.card.dayName, detail: home.card.programDone ? '오늘 탭에서 다시 시작할 수 있어요' : home.card.subtitle || home.card.exerciseLine }
-    return <Screen>
-    {/* 운동 화면에서 넘어오면 머리 제목(Day 이름 + 운동한 시간)과 오른쪽 버튼(보기·휴식·마치기)이 남아 있어 비운다 */}
+    // 나가는 길은 아래에 고정한 '완료' 하나(#145 사람 결정). 저장·Apple 건강은 마치기(finishSession)에서 끝나 밀어서 뒤로 가기와 같다
+    return <Screen footer={<SafeAreaView edges={['bottom', 'left', 'right']} style={{ paddingHorizontal: t.space.screen, paddingVertical: t.space[2], backgroundColor: t.colors.bgBody }}>
+      <Button size="large" title="완료" onPress={() => router.back()} />
+    </SafeAreaView>}>
+    {/* 운동 화면에서 넘어오면 머리 제목(Day 이름 + 운동한 시간)과 오른쪽 버튼(보기·휴식·마치기)이 남아 있어 비운다. 머리줄은 가운데 제목만 — 뒤로 버튼 없음(#145 사람 결정) */}
     <Stack.Screen options={{ headerShown: true, title: '운동 완료', headerTitle: undefined, headerStyle: { backgroundColor: t.colors.bgBody }, headerTintColor: t.colors.textPrimary, headerShadowVisible: false,
-      headerRight: () => null, unstable_headerRightItems: () => [] }} />
+      headerBackVisible: false, headerLeft: () => null, unstable_headerLeftItems: () => [], headerRight: () => null, unstable_headerRightItems: () => [] }} />
     <FinishReport session={workout} sessions={tables.sessions} catalog={catalog} title={title} healthSaved={healthSaved} next={next} weekGoal={home.empty ? 0 : home.week.target} onDone={() => router.back()} />
   </Screen>
   }

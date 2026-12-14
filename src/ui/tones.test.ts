@@ -1,7 +1,7 @@
 // PLAN v2.9 DS1 부품 규칙 — 부품(.tsx)은 RN이 있어야 그려지므로 색·글자 규칙은 tones.ts 순수 함수로 잰다
 import { describe, expect, it } from 'vitest'
 import { badgeLook, buttonLook, clampRatio, sectionFace, textColor, textLook, toneRole } from './tones'
-import { colors, size } from './tokens'
+import { colors, radius, size } from './tokens'
 
 describe.each(['light', 'dark'] as const)('DS1 Badge 색(toneRole) — %s', (mode) => {
   const c = colors[mode]
@@ -63,8 +63,10 @@ describe('DS1 Text 위계(3.3)', () => {
 
 describe.each(['light', 'dark'] as const)('DS1 Button 모양 — %s', (mode) => {
   const c = colors[mode]
-  it('outline 변형이 없다 — 테두리는 hero 안 보조 버튼에만', () => {
-    for (const v of ['primary', 'secondary', 'plain', 'destructive'] as const) expect(buttonLook(c, v).border).toBeUndefined()
+  it('outline 변형이 없다 — 어느 면에서도 버튼에 테두리가 없다(#145: hero 보조 버튼도 테두리를 뺐다)', () => {
+    for (const surface of ['neutral', 'hero'] as const) for (const v of ['primary', 'secondary', 'plain', 'destructive'] as const) {
+      expect(Object.keys(buttonLook(c, v, { surface })).filter((k) => k !== 'bold').sort()).toEqual(['face', 'ink'])
+    }
   })
   it('기본: primary = accent.fill + onAccent, secondary = fillNeutral + textPrimary, plain = accent.text, destructive = danger.text', () => {
     expect(buttonLook(c, 'primary')).toEqual({ face: c.accent.fill, ink: c.onAccent })
@@ -78,18 +80,23 @@ describe.each(['light', 'dark'] as const)('DS1 Button 모양 — %s', (mode) => 
     expect(buttonLook(c, 'secondary', { surface: 'neutral' }).face).toBe(c.fillNeutral)
     for (const surface of ['body', 'accent', 'success', 'warning'] as const) expect(buttonLook(c, 'secondary', { surface }).face).toBe(c.bgCard)
   })
+  it('chosen(고른 기간 칩) = textPrimary 면 + bgCard 글자 — 라이트는 검정 면 흰 글자, 다크는 흰 면 검은 글자(#145 분석 시안)', () => {
+    expect(buttonLook(c, 'chosen')).toEqual({ face: c.textPrimary, ink: c.bgCard })
+  })
   it('꺼진 버튼은 textDisabled 글자, 꺼진 primary는 fillNeutral 면', () => {
     expect(buttonLook(c, 'primary', { disabled: true })).toEqual({ face: c.fillNeutral, ink: c.textDisabled })
     expect(buttonLook(c, 'secondary', { disabled: true }).ink).toBe(c.textDisabled)
   })
-  it('hero 안(onHero): primary = 흰 면 + accent.fill 글자, secondary = 흰색 6% 면 + 흰 글자 + 흰 테두리', () => {
+  it('hero 안(onHero): primary = 흰 면 + accent.fill 글자, secondary = 흰색 16% 면 + 굵은(700) 흰 글자, 테두리 없음(#145 사람 결정 — 시안 B, 3:1 예외는 굵은 글자만)', () => {
     expect(buttonLook(c, 'primary', { surface: 'hero' })).toEqual({ face: c.onAccent, ink: c.accent.fill })
-    expect(buttonLook(c, 'secondary', { surface: 'hero' })).toEqual({ face: c.onAccentSoft, ink: c.onAccent, border: c.onAccent })
+    expect(buttonLook(c, 'secondary', { surface: 'hero' })).toEqual({ face: c.onAccentSoft, ink: c.onAccent, bold: true })
+    expect(buttonLook(c, 'secondary').bold).toBeUndefined()
     expect(buttonLook(c, 'plain', { surface: 'hero' }).ink).toBe(c.onAccent)
   })
-  it('hero 안에서 꺼진 버튼은 테두리 없는 6% 면 + 흰 글자(4.5를 지킨다 — palette.test)', () => {
-    expect(buttonLook(c, 'secondary', { surface: 'hero', disabled: true })).toEqual({ face: c.onAccentSoft, ink: c.onAccent })
-    expect(buttonLook(c, 'primary', { surface: 'hero', disabled: true }).border).toBeUndefined()
+  it('hero 안에서 꺼진 버튼은 6% 면(onAccentFaint) + 흰 60% 글자(onAccentDim) — 켜진 16%·흰 글자와 구분(#145 지휘자 결정)', () => {
+    expect(buttonLook(c, 'secondary', { surface: 'hero', disabled: true })).toEqual({ face: c.onAccentFaint, ink: c.onAccentDim })
+    expect(buttonLook(c, 'primary', { surface: 'hero', disabled: true })).toEqual({ face: c.onAccentFaint, ink: c.onAccentDim })
+    expect(c.onAccentFaint).not.toBe(c.onAccentSoft)
   })
 })
 
@@ -106,5 +113,28 @@ describe('DS1 크기 고정표(3.4)', () => {
 describe('DS1 ProgressBar 값', () => {
   it('0~1로 자르고 NaN·무한은 0', () => {
     expect([clampRatio(-0.2), clampRatio(0.4), clampRatio(1.7), clampRatio(Number.NaN), clampRatio(Number.POSITIVE_INFINITY)]).toEqual([0, 0.4, 1, 0, 0])
+  })
+})
+
+// #145 시안 맞추기 — 오늘 화면 값(시안 mock.html·notices.html B). 값이 바뀌면 시안과 다시 견준다
+describe('#145 오늘 시안 값', () => {
+  it('말풍선: 마스코트 64, 왼쪽 위 꼬리 4 · 나머지 18', () => {
+    expect(size.bubbleMascot).toBe(64)
+    expect([radius.bubbleTail, radius.bubble]).toEqual([4, 18])
+  })
+  it('이번 주 불꽃 제목 옆 38 · 요일 원 안 26, "n주 연속" 칩 높이 34 · 불꽃 20', () => {
+    expect(size.weekFlame).toEqual({ title: 38, day: 26 })
+    expect(size.streakBadge).toEqual({ height: 34, flame: 20 })
+  })
+  it('식단 + 작은 원 28(누름은 iconButton 44를 hitSlop으로 채운다)', () => {
+    expect(size.iconButtonSmall).toBe(28)
+    expect((size.iconButton - size.iconButtonSmall) / 2).toBe(8)
+  })
+  it('hero 장식 원 180 · 흰 7%(두 테마 같은 값), 보조 버튼 면 흰 16%', () => {
+    expect(size.heroDecor).toEqual({ size: 180, right: -30, top: -40 })
+    for (const mode of ['light', 'dark'] as const) {
+      expect(colors[mode].heroDecor).toBe('#FFFFFF12')
+      expect(colors[mode].onAccentSoft).toBe('#FFFFFF29')
+    }
   })
 })

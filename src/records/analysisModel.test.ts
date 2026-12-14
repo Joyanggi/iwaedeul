@@ -8,7 +8,7 @@ import { e1rm, weeklyVolume } from '../core/derive'
 import { MUSCLE_SUGGESTIONS } from '../core/routineEdit'
 import { ROUTINE, completedSession } from '../core/testFixtures'
 import type { RoutineTemplate, Session } from '../core/types'
-import { DAY_PAGE, analysisExercises, bestSetText, exerciseDays, exerciseTrend, partBalance, setSummary, trendTitle, weekChange } from './analysisModel'
+import { DAY_PAGE, analysisExercises, bestSetText, coveredColumns, exerciseDays, exerciseTrend, goalChipBottom, otherRoutineInPeriod, partBalance, setSummary, trendTitle, weekChange } from './analysisModel'
 
 const never = () => false
 const sum = (rows: { percent: number }[]) => rows.reduce((n, row) => n + row.percent, 0)
@@ -245,18 +245,22 @@ describe('분석 화면 소스 (DS7)', () => {
   })
   it('제목은 결론 문장 "n번 운동했어요" + 지난주 칩, 목표선은 운동 횟수 막대에만', () => {
     expect(screen).toMatch(/\{now\.count\}번 운동했어요<\/Text>\s*\{countChange && <Badge \{\.\.\.countChange\} \/>\}/)
-    expect(screen).toContain('rows={weekly.map((row) => ({ label: row.label, value: row.count }))} unit="번" target={target} />')
+    expect(screen).toContain('rows={weekly.map((row) => ({ label: row.label, value: row.count }))} unit="번" target={target}')
   })
-  it('끝낸 세트·들어 올린 무게는 차트 없이 StatTile 둘(숫자 + 변화 칩), 무게 타일 아래 volumeAnalogy 문장', () => {
+  it('끝낸 세트·들어 올린 무게는 차트 없이 StatTile 둘(숫자 + 변화 칩, 폭 1 : 1.35), 무게 타일 안 volumeAnalogy 문장(#145)', () => {
     expect(screen).toMatch(/<StatTile label="끝낸 세트" value=\{now\.sets\.toLocaleString\(\)\} change=\{weekChange\(/)
-    expect(screen).toMatch(/<StatTile label="들어 올린 무게" value=\{volume\.toLocaleString\(\)\} unit="kg" change=\{weekChange\(/)
+    expect(screen).toMatch(/<StatTile grow=\{1\.35\} label="들어 올린 무게" value=\{volume\.toLocaleString\(\)\} unit="kg" change=\{weekChange\(/)
     expect(screen).toContain('const analogy = volumeAnalogy(volume)')
+    // #145: 비유는 무게 타일 안(note), 설명 ⓘ는 무게 타일 라벨 끝 — 제목 옆 ⓘ가 없다
+    expect(screen).toContain("note={analogy} info={{ title: '들어 올린 무게가 뭔가요?', onPress: () => setHelp('week') }} />")
+    expect(screen).not.toMatch(/<IconButton title="들어 올린 무게가 뭔가요\?"/)
   })
   it('부위 균형은 이번 주 끝낸 세트(weeklyVolume(...).sets)에서 — 루틴의 계획 muscleSets가 아니다. 비면 카드를 숨긴다', () => {
     expect(screen).toContain('partBalance(weeklyVolume(sessions, routine, today).sets)')
     expect(screen).not.toMatch(/muscleSets/)
     expect(screen).toContain('{parts.length > 0 && <Section>')
-    expect(screen).toMatch(/<Badge key=\{part\} dot tone=\{\{ part \}\} label=\{`\$\{PART_LABEL\[part\]\} \$\{percent\}%`\} \/>/)
+    // #145: 부위 칩은 점 없이 이름 + %(시안)
+    expect(screen).toMatch(/<Badge key=\{part\} tone=\{\{ part \}\} label=\{`\$\{PART_LABEL\[part\]\} \$\{percent\}%`\} \/>/)
   })
   it('운동별: 고르는 목록은 analysisExercises(allRecordKeys), 추이는 근력 종목에만 선 하나(최대 무게(추정) — e1RM 점이 없으면 가장 잘한 세트 무게, 점 설명은 그 세트), ⓘ 시트', () => {
     expect(screen).toContain('const exercises = analysisExercises(sessions, routine, isInverse)')
@@ -277,10 +281,11 @@ describe('분석 화면 소스 (DS7)', () => {
     expect(screen).not.toMatch(/from '\.\.\/\.\.\/(db|platform)\//)
     expect(read('src/records/analysisModel.ts')).not.toMatch(/from '\.\.\/(db|platform)\//)
   })
-  it('WeekBars: 이번 주만 accent.fill, 지난 주 chart.past, 0인 주는 낮은 회색 줄, 값은 막대 위 숫자, 목표 칩 — 세로축 눈금이 없다', () => {
-    expect(charts).toContain('value === 0 ? t.colors.borderEmphasized : index === now ? t.colors.accent.fill : t.colors.chart.past')
+  it('WeekBars: 이번 주만 accent.fill, 지난 주와 0인 주는 chart.past(0인 주는 낮은 막대 6 — #145 시안), 값은 막대 위 숫자, 목표 칩 — 세로축 눈금이 없다', () => {
+    expect(charts).toContain('backgroundColor: index === now && value > 0 ? t.colors.accent.fill : t.colors.chart.past')
+    expect(charts).toContain('const barHeight = (value: number) => Math.max(t.space[1.5], value / max * barMax)')
     expect(charts).toMatch(/\{value > 0 && <Text [^>]*>\{showValue\(value\)\}<\/Text>\}/)
-    expect(charts).toContain('<Badge label={`목표 ${target}${unit}`} />')
+    expect(charts).toContain('목표 {target}{unit}</Text>')
     expect(charts).not.toMatch(/PlotGrid|ticks|showTick/)
   })
   it('TrendChart: 값 글자는 처음·가장 높은·마지막 점에만', () => {
@@ -288,5 +293,73 @@ describe('분석 화면 소스 (DS7)', () => {
   })
   it('발자취: 연속 주 칩에 작은 불꽃', () => {
     expect(read('src/records/Footprint.tsx')).toContain('<Badge label={`${streak}주 연속`} tone="streak" icon="flame" />')
+  })
+})
+
+// #145 시안 맞추기 — 분석 한 주 요약(사람 판단: 의도적 변경까지 시안대로)
+describe('#145 분석 한 주 요약 시안', () => {
+  const read = (file: string) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+  const screen = read('src/app/(tabs)/analysis.tsx')
+  const charts = read('src/records/Charts.tsx')
+  it('목표 점선은 짧은 선 조각(DashedLine) — iOS가 실선으로 그리는 한쪽 테두리 dashed를 쓰지 않는다', () => {
+    expect(charts).not.toMatch(/borderStyle: 'dashed'/)
+    expect(charts).toContain('{target !== undefined && <DashedLine bottom={line} />}')
+    expect(charts).toContain('{Array.from({ length: DASHES }, (_, i) => <View key={i} style={{ width: t.space[1.5], height: t.space[0.5]')
+    expect(charts).toMatch(/const DASHES = 48\b/)
+  })
+  it('"목표 n번" 칩은 점선 바로 위 왼쪽, 흰 면 + 얇은 테두리, goal이면 누름 44 버튼(볼 루틴 고르기)', () => {
+    expect(charts).toContain("style={{ position: 'absolute', left: 0, bottom: chipBottom }}")
+    expect(charts).toContain('const chipBottom = goalChipBottom({ line, gap, label: t.space[6], columns: rows.slice(0, covered)')
+    expect(charts).toContain('backgroundColor: t.colors.bgCard, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: t.colors.border')
+    expect(charts).toContain('hitSlop={(MIN_TOUCH - t.space[6]) / 2}')
+    expect(screen).toContain("goal={{ label: `목표 주 ${target}번, ${routine.name}, 볼 루틴 바꾸기`, onPress: () => setChoosing('routine') }} />")
+  })
+  it('"볼 루틴" 줄은 운동별 보기에만 — 한 주 요약은 목표 칩이 같은 시트를 연다', () => {
+    expect(screen).toContain('{view === 1 && routineRow}')
+    expect(screen).toContain('<ListRow title="볼 루틴" icon="routine"')
+  })
+  it('기간 칩은 고른 것만 chosen(검정 면 + 흰 글자, 다크는 흰 면)', () => {
+    expect(screen).toContain("variant={index === period ? 'chosen' : 'secondary'} selected={index === period}")
+  })
+})
+
+// #145 리뷰 Important: 점선 바로 위 목표 칩이 앞 칸의 막대 위 숫자를 가렸다(첫 주 횟수 = 목표일 때)
+describe('#145 목표 칩 높이 goalChipBottom·coveredColumns', () => {
+  const base = { line: 100, gap: 6, label: 24 }
+  it('덮는 칸이 없거나 숫자가 없는 칸(0)뿐이면 점선 바로 위(line + gap)', () => {
+    expect(goalChipBottom({ ...base, columns: [] })).toBe(106)
+    expect(goalChipBottom({ ...base, columns: [{ height: 6, value: 0 }] })).toBe(106)
+  })
+  it('첫 주 횟수 = 목표(막대 끝 = 점선)면 그 숫자 위로 올린다 — 칩이 숫자를 가리지 않는다', () => {
+    expect(goalChipBottom({ ...base, columns: [{ height: 100, value: 3 }, { height: 50, value: 1 }] })).toBe(130)
+  })
+  it('칩 아래 끝은 덮는 칸의 숫자 줄 위보다 늘 높다(속성)', () => {
+    fc.assert(fc.property(fc.array(fc.record({ height: fc.integer({ min: 6, max: 111 }), value: fc.integer({ min: 0, max: 7 }) }), { maxLength: 4 }), fc.integer({ min: 0, max: 111 }), (columns, line) => {
+      const bottom = goalChipBottom({ ...base, line, columns })
+      expect(bottom).toBeGreaterThanOrEqual(line + base.gap)
+      for (const column of columns) if (column.value > 0) expect(bottom).toBeGreaterThanOrEqual(column.height + base.label)
+    }))
+  })
+  it('칩이 덮는 앞 칸 수: 칩 폭 ÷ (칸 + 사이), 재기 전(0)은 0', () => {
+    expect(coveredColumns(0, 30, 6)).toBe(0)
+    expect(coveredColumns(70, 0, 6)).toBe(0)
+    expect(coveredColumns(70, 36, 6)).toBe(2)
+    expect(coveredColumns(30, 36, 6)).toBe(1)
+  })
+})
+
+// #145 리뷰 Important(REVIEW 1.3): 한 주 요약 숫자는 고른 루틴만 센다 — 보는 기간에 다른 루틴 운동이 있을 때만 머리에 루틴 이름
+describe('#145 한 주 요약 머리 루틴 이름 otherRoutineInPeriod', () => {
+  it('보는 기간 안에 고른 루틴이 아닌 끝낸 운동이 있으면 true, 기간 밖·진행 중·같은 루틴뿐이면 false', () => {
+    const mine = completedSession({ dayId: 'd1', date: '2026-12-08' })
+    const other = { ...completedSession({ dayId: 'd1', date: '2026-12-09' }), id: 'o1', routineId: 'other' }
+    expect(otherRoutineInPeriod([mine], mine.routineId, '2026-11-16')).toBe(false)
+    expect(otherRoutineInPeriod([mine, other], mine.routineId, '2026-11-16')).toBe(true)
+    expect(otherRoutineInPeriod([mine, other], mine.routineId, '2026-12-14')).toBe(false)
+    expect(otherRoutineInPeriod([mine, { ...other, endedAt: undefined }], mine.routineId, '2026-11-16')).toBe(false)
+  })
+  it('화면은 이 값으로 "이번 주 · 루틴 이름"(한 줄 말줄임) 또는 "이번 주"', () => {
+    const screen = readFileSync('src/app/(tabs)/analysis.tsx', 'utf8')
+    expect(screen).toContain("numberOfLines={1}>{otherRoutineInPeriod(tables.sessions, routine.id, weekly[0].weekStart) ? `이번 주 · ${routine.name}` : '이번 주'}</Text>")
   })
 })

@@ -55,25 +55,28 @@ const HEADINGS: Partial<Record<TextVariant, Look>> = {
 export const textLook = (variant: TextVariant, strong = false): Look =>
   HEADINGS[variant] ?? { weight: strong ? 'semibold' : 'normal' }
 
-export type ButtonVariant = 'primary' | 'secondary' | 'plain' | 'destructive'
+/** chosen = 고른 기간 칩(검정 면 + 흰 글자, 다크는 흰 면 + 검은 글자 — 분석 시안, #145) */
+export type ButtonVariant = 'primary' | 'secondary' | 'plain' | 'destructive' | 'chosen'
 export type ButtonSize = keyof typeof size.button
 /**
- * 버튼 면·글자·테두리. hero 안에서는 흰 면(primary)과 흰색 6% 면 + 흰 테두리(그 밖)로 바뀐다 — 6%가 흰 글자 4.5를 지키는
- * 최대치라 모양은 테두리로 낸다(PR ② 지휘자 결정, 시안은 16%). 꺼진 hero 버튼은 테두리 없이 같은 흰 글자.
+ * 버튼 면·글자·테두리. hero 안에서는 흰 면(primary)과 흰색 16% 면(그 밖, 테두리 없음 — 시안, #145 사람 결정)으로 바뀐다.
+ * 16% 위 흰 글자는 3.86이라 UI-STANDARD 3.1 예외(파란 면 위 굵은 버튼 글자 3:1)다 — 그래서 이 글자만 bold(700)다(Apple HIG "All · Bold").
+ * 꺼진 hero 버튼은 6% 면 + 흰 60% 글자(꺼진 컨트롤은 대비 기준 밖, #145 지휘자 결정).
  * 보조(secondary) 면은 카드(bgCard) 위에서만 fillNeutral이고 화면 바탕·옅은 색 카드 위에서는 bgCard다 — fillNeutral은
  * bgBody·accent.soft와 1.0~1.1:1이라 버튼 면이 사라진다(지운 outline의 흰 면 자리).
  */
-export function buttonLook(c: Colors, variant: ButtonVariant, { surface = 'neutral', disabled = false }: { surface?: Surface; disabled?: boolean } = {}): { face: string; ink: string; border?: string } {
+export function buttonLook(c: Colors, variant: ButtonVariant, { surface = 'neutral', disabled = false }: { surface?: Surface; disabled?: boolean } = {}): { face: string; ink: string; bold?: boolean } {
   if (surface === 'hero') {
-    if (disabled) return { face: c.onAccentSoft, ink: c.onAccent }
+    if (disabled) return { face: c.onAccentFaint, ink: c.onAccentDim }
     if (variant === 'primary') return { face: c.onAccent, ink: c.accent.fill }
-    if (variant === 'secondary') return { face: c.onAccentSoft, ink: c.onAccent, border: c.onAccent }
+    if (variant === 'secondary') return { face: c.onAccentSoft, ink: c.onAccent, bold: true }
     return { face: 'transparent', ink: c.onAccent }
   }
   const look = {
     primary: { face: disabled ? c.fillNeutral : c.accent.fill, ink: c.onAccent },
     secondary: { face: surface === 'neutral' ? c.fillNeutral : c.bgCard, ink: c.textPrimary },
     plain: { face: 'transparent', ink: c.accent.text },
+    chosen: { face: c.textPrimary, ink: c.bgCard },
     destructive: { face: 'transparent', ink: c.danger.text },
   }[variant]
   return disabled ? { ...look, ink: c.textDisabled } : look

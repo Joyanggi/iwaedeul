@@ -23,6 +23,8 @@ const ratio = (a: Rgb, b: Rgb) => {
   return (hi + 0.05) / (lo + 0.05)
 }
 const solid = (hex: string): Rgb => parse(hex).rgb
+/** 섞은 색을 다시 hex로 — 반투명 면을 두 겹 쌓을 때(장식 원 위 보조 버튼) */
+const rgbHex = (rgb: Rgb) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`
 const hue = (hex: string) => {
   const [r, g, b] = solid(hex).map((v) => v / 255)
   const max = Math.max(r, g, b)
@@ -108,9 +110,14 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
   it('onAccent vs accent.fill ≥ 4.5 (강조 버튼과 선택 날짜의 글자)', () => {
     expect(ratio(solid(c.onAccent), solid(c.accent.fill))).toBeGreaterThanOrEqual(4.5)
   })
-  // PR ②: hero 안 보조 버튼 = 흰색 6% 면 + 흰 테두리. 시안의 16%는 3.86이라 면은 옅게, 모양은 테두리로(지휘자 결정)
-  it('hero 보조 버튼: onAccent vs onAccentSoft(accent.fill 위) ≥ 4.5', () => {
-    expect(ratio(solid(c.onAccent), over(c.onAccentSoft, c.accent.fill))).toBeGreaterThanOrEqual(4.5)
+  // #145 사람 결정: hero 안 보조 버튼 = 흰색 16% 면, 테두리 없음(시안 B). 위 글자는 굵은 버튼 글자라 UI-STANDARD 3.1 예외 3:1(Apple HIG 'All · Bold 3:1')
+  it('hero 보조 버튼: 굵은 onAccent vs onAccentSoft(accent.fill 위) ≥ 3, 장식 원(heroDecor)과 겹쳐도 ≥ 3', () => {
+    expect(ratio(solid(c.onAccent), over(c.onAccentSoft, c.accent.fill))).toBeGreaterThanOrEqual(3)
+    expect(ratio(solid(c.onAccent), over(c.onAccentSoft, rgbHex(over(c.heroDecor, c.accent.fill))))).toBeGreaterThanOrEqual(3)
+  })
+  // 꺼진 hero 버튼(6% 면 + 흰 60% 글자)은 대비 기준 밖이다(꺼진 컨트롤, #145 지휘자 결정)
+  it('장식 원(heroDecor) 위 hero 글자 ≥ 4.5', () => {
+    expect(ratio(solid(c.onAccent), over(c.heroDecor, c.accent.fill))).toBeGreaterThanOrEqual(4.5)
   })
   it('hero 흰 버튼: accent.fill 글자 vs onAccent 면 ≥ 4.5', () => {
     expect(ratio(solid(c.accent.fill), solid(c.onAccent))).toBeGreaterThanOrEqual(4.5)
@@ -132,6 +139,13 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
     expect(ratio(solid(c.restRing.fill), over(c.restRing.track, c.inverse))).toBeGreaterThanOrEqual(3)
   })
   // ⑤c 증량·감량 제안 칸(20절 H2 A): 증량 success.soft 면 위 글자, 감량 bgSurface 면 위 bgCard 원 안 ↓
+  it('고른 기간 칩(chosen): bgCard 글자 vs textPrimary 면 ≥ 4.5(#145)', () => {
+    expect(ratio(solid(c.bgCard), solid(c.textPrimary))).toBeGreaterThanOrEqual(4.5)
+  })
+  // #145 완료 화면 노란 "새 기록" 칸: 제목·설명 글자와 트로피(warning.text, 그래픽 3 — 글자 4.5까지 넘는다)
+  it('새 기록 칸: textPrimary·textSecondary·warning.text vs warning.soft(카드 위) ≥ 4.5', () => {
+    for (const ink of [c.textPrimary, c.textSecondary, c.warning.text]) expect(ratio(solid(ink), over(c.warning.soft, c.bgCard))).toBeGreaterThanOrEqual(4.5)
+  })
   it('제안 칸: textPrimary vs success.soft(카드 위) ≥ 4.5, 감량 ↓ textSecondary vs bgCard ≥ 4.5', () => {
     expect(ratio(solid(c.textPrimary), over(c.success.soft, c.bgCard))).toBeGreaterThanOrEqual(4.5)
     expect(ratio(solid(c.textSecondary), solid(c.bgCard))).toBeGreaterThanOrEqual(4.5)

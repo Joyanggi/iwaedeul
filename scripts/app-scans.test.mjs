@@ -198,7 +198,8 @@ describe('app-scans: 운동 방식 표기 (v2.8 GR5)', () => {
     // v2.9 PR ②: 칩 글자가 footnote(3.3 "라벨·칩")로, 색 이름이 onMuted → text로 바뀌었다. 규칙(아이콘 = 글자 크기·색)은 그대로
     // v2.9 DS3: 글자 색은 badgeLook(look.ink)이 고른다 — hero 위 칩은 흰 면 + accent.fill 글자
     expect(read('src/ui/Badge.tsx')).toMatch(/<Icon name=\{icon\} size=\{t\.type\.footnote\} color=\{look\.ink\} \/>/)
-    expect(read('src/ui/Badge.tsx')).toMatch(/<Text variant="footnote" strong style=\{\{ color: look\.ink,/)
+    // #145: large(오늘 "n주 연속" 칩)만 subhead 굵게 — 기본 칩은 footnote 그대로
+    expect(read('src/ui/Badge.tsx')).toMatch(/<Text variant=\{large \? 'subhead' : 'footnote'\} strong style=\{\[\{ color: look\.ink,/)
     expect(read('src/ui/Icon.tsx')).toMatch(/accessible=\{false\}/)
   })
 })
@@ -276,6 +277,14 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(home).toContain('`${plan.exercises}가지 운동`, plan.sets > 0 && `${plan.sets}세트`, plan.minutes > 0 && `약 ${plan.minutes}분`')
     expect(home).not.toMatch(/Collapsible|Segmented|BannerCard|<Banner tone="accent"/)
   })
+  it('#145 hero: 장식 원(heroDecor 크기·색, 보이스오버·누름에서 빠짐), "오늘 할 운동" 15pt 보통, 루틴 칩 끝 ›, 식단 + = 작은 원(IconButton small)', () => {
+    expect(home).toMatch(/<View accessible=\{false\} importantForAccessibility="no-hide-descendants" pointerEvents="none" style=\{\{ position: 'absolute', width: t\.size\.heroDecor\.size,/)
+    expect(home).toContain('backgroundColor: t.colors.heroDecor }} />')
+    expect(home).toMatch(/<Text variant="subhead" style=\{\{ flex: 1 \}\}>\s+\{card\.resuming \? '하던 운동 이어 하기' : '오늘 할 운동'\}/)
+    expect(home).toContain('<Button size="small" variant="secondary" chevron title={header.routineName}')
+    expect(home).toContain('<IconButton small title="음식 기록" icon="add" onPress={openDiet} />')
+    expect(home).toContain('marginStart: t.size.bubbleMascot + t.space[2]')
+  })
   it('말풍선: 첫째만 마스코트, 둘째부터 "다른 알림 n개"로 펼친다. 복귀 선택은 동작 버튼 둘이고 고른 쪽이 선택 상태(R11)', () => {
     expect(home).toContain('<Bubble key={bubble.kind} mascot={i === 0}>')
     expect(home).toContain('`다른 알림 ${bubbles.length - 1}개`')
@@ -286,27 +295,30 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(home).toContain("<Icon name={line.down ? 'down' : 'up'}")
   })
   it('백업 작은 카드 = Section + ListRow(아이콘) + Button small + IconButton 닫기, 이번 주 카드 아래', () => {
-    expect(home).toMatch(/<WeekDots [^>]+\/>\s+\{backup && <Section>\s+<ListRow icon=/)
+    expect(home).toMatch(/<WeekDots [^>]+\/>\s+\{backup && <Section>\s+<ListRow icon="cloud"/)
     expect(home).toContain('<Button size="small" variant="secondary" title="계정 설정" onPress={openAccount} />')
     expect(home).toContain('<IconButton title="알림 닫기" icon="close" onPress={() => dismiss(backup.id)} />')
   })
   it('제목 줄: 동기화 표시 다음에 불꽃 칩(Flame + Badge streak, 누르면 기록), 아래 날짜', () => {
     expect(home).toMatch(/<SyncNotice \/>\s+(\{\}\s+)?\{streak >= 2 && <Pressable accessibilityRole="button"/) // 사이의 {/* 주석 */}은 {}로 남는다
-    expect(home).toContain('<Badge tone="streak" label={stackedActions ? `${streak}주` : `${streak}주 연속`} leading={<Flame')
+    expect(home).toContain('<Badge large tone="streak" label={stackedActions ? `${streak}주` : `${streak}주 연속`} leading={<Flame size={t.size.streakBadge.flame} />} />')
     expect(home).toContain("subtitle={`${Number(month)}월 ${Number(day)}일 ${weekdayKo(today)}요일`}")
   })
   it('회복 타일: 부위 미니 그림을 회복 단계 색으로, 문장 아래 "(추정)"', () => {
-    expect(home).toContain('<PartIcon part={tiredPart} tint={tiredLevel ? t.colors.recovery[tiredLevel - 1] : undefined} />')
+    expect(home).toContain('<PartIcon part={tiredPart} size={52} tint={tiredLevel ? t.colors.recovery[tiredLevel - 1] : undefined} />')
     expect(home).toContain('>(추정)</Text>')
   })
   it('"왜 이 운동이에요?"는 글자 버튼 → 시트: 근거 한 문장·오래 안 한 Day 줄·Day별 점수 목록·각주', () => {
     expect(home).toContain('<PageSheet title="왜 이 운동이에요?"')
     expect(home).toContain('★ 이번 주 아직 운동하지 않은 부위')
-    expect(home).toContain('<Button size="small" variant="plain" icon="info" title="왜 이 운동이에요?" onPress={openWhy} />')
+    expect(home).toContain('<Pressable accessibilityRole="button" accessibilityLabel="왜 이 운동이에요?" onPress={openWhy}')
+    expect(home).toContain('<Text variant="subhead" tone="secondary">왜 이 운동이에요?</Text>')
   })
   it('이번 주 카드: 큰 불꽃, 한 날 = 불꽃 원(streak.soft), 오늘 = 강조 고리, 원은 weekDay 크기', () => {
     const week = read('src/home/WeekDots.tsx')
-    expect(week).toContain('<Flame lit={total > 0} size={t.type.title1} />')
+    expect(week).toContain('<Flame lit={total > 0} size={t.size.weekFlame.title} />')
+    expect(week).toContain('<Flame size={t.size.weekFlame.day} />')
+    expect(week).toContain('<Button title="기록" chevron')
     expect(week).toContain('backgroundColor: done ? t.colors.streak.soft')
     expect(week).toContain('maxWidth: t.size.weekDay')
     expect(week).toContain('borderColor: t.colors.accent.fill')
@@ -330,11 +342,14 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
   it('아이콘만 있는 버튼은 IconButton이다 — Button iconOnly와 outline 변형이 어디에도 없다', () => {
     expect(SRC_FILES.filter((f) => /\biconOnly\b|variant="outline"|'outline'/.test(stripComments(f.text))).map((f) => f.path)).toEqual([])
   })
-  it('IconButton은 44 원(size.iconButton·radius.pill)이고 bgCard 면, hero 안에서는 보조 버튼 모양(6% 흰 면 + 흰 테두리)', () => {
+  it('IconButton은 44 원(size.iconButton·radius.pill)이고 bgCard 면, hero 안에서는 보조 버튼 모양(16% 흰 면, 테두리 없음 — #145). small은 보이는 28 + 누름 44(hitSlop) + accent.soft 면', () => {
     const src = read('src/ui/IconButton.tsx')
-    expect(src).toMatch(/width: t\.size\.iconButton, height: t\.size\.iconButton, borderRadius: t\.radius\.pill/)
+    expect(src).toContain('const box = small ? t.size.iconButtonSmall : t.size.iconButton')
+    expect(src).toContain('const slop = (t.size.iconButton - box) / 2')
+    expect(src).toMatch(/hitSlop=\{slop \|\| undefined\}/)
+    expect(src).toMatch(/width: box, height: box, borderRadius: t\.radius\.pill/)
     expect(src).toMatch(/surface === 'hero' \? buttonLook\(t\.colors, 'secondary', \{ surface, disabled \}\)/)
-    expect(src).toMatch(/backgroundColor: hero\?\.face \?\? t\.colors\.bgCard/)
+    expect(src).toMatch(/backgroundColor: hero\?\.face \?\? \(small \? t\.colors\.accent\.soft : t\.colors\.bgCard\)/)
   })
   it('Button small은 보이는 36에 누름 44(hitSlop), 반경은 알약', () => {
     const src = read('src/ui/Button.tsx')
@@ -379,13 +394,16 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
   })
   it('Bubble: 마스코트 + 말풍선 카드, 안에 받아들이기·닫기 버튼이 없다(UI-STANDARD 7-1), onPress면 카드가 버튼', () => {
     const src = read('src/ui/Bubble.tsx')
-    expect(src).toMatch(/<Mascot size=\{t\.space\[12\]\} \/>/)
+    expect(src).toMatch(/<Mascot size=\{t\.size\.bubbleMascot\} \/>/)
+    expect(src).toContain('borderRadius: t.radius.bubble, borderTopLeftRadius: t.radius.bubbleTail')
     expect(src).not.toMatch(/<(Icon)?Button\b/)
     expect(src).toMatch(/onPress\s+\? <Pressable accessibilityRole="button"/)
   })
-  it('StatTile: 라벨·숫자·변화를 한 덩어리로 읽고 숫자는 둥근 title1', () => {
+  it('StatTile: 라벨·숫자·변화·작은 글을 한 덩어리로 읽고 숫자는 둥근 title1, ⓘ는 묶음 밖 버튼(누름 44 — #145)', () => {
     const src = read('src/ui/StatTile.tsx')
-    expect(src).toMatch(/accessible accessibilityLabel=\{\[label, `\$\{value\}\$\{unit \?\? ''\}`, change\?\.label\]/)
+    expect(src).toMatch(/accessible accessibilityLabel=\{\[label, `\$\{value\}\$\{unit \?\? ''\}`, change\?\.label, note\]/)
+    expect(src).toContain('hitSlop={(MIN_TOUCH - t.type.footnote) / 2}')
+    expect(src).toMatch(/\{info && <Pressable accessibilityRole="button" accessibilityLabel=\{info\.title\}/)
     expect(src).toMatch(/<Text variant="title1" rounded numeric/)
   })
   it('HelpSheet: PageSheet 위 제목·공식 칩·문장·닫기(large)', () => {
@@ -691,9 +709,10 @@ describe('app-scans: 도움말 (v2.9 DS9)', () => {
     expect(plans).not.toMatch(/`주 \$\{plan\.daysPerWeek\}번`/)
     expect(plans).not.toContain('처음이라면 좋아요\'')
   })
-  it('첫 완료(총 1번째)이고 다음 운동 카드가 있을 때만 "다음 운동은 오늘 탭에 있어요" 한 줄이 완료 버튼 위에 있다', () => {
+  // #145: 완료 버튼이 화면 아래 고정(workout.tsx Screen footer)으로 옮겨 이 한 줄은 다음 운동 카드 바로 아래, 스크롤 끝 안내 위
+  it('첫 완료(총 1번째)이고 다음 운동 카드가 있을 때만 "다음 운동은 오늘 탭에 있어요" 한 줄이 다음 운동 카드 아래에 있다', () => {
     const src = read('src/session/FinishReport.tsx')
-    expect(src).toMatch(/\{finish && next && total === 1 && <Text[^>]*>다음 운동은 오늘 탭에 있어요<\/Text>\}\s+\{finish && <Button size="large" title="완료"/)
+    expect(src).toMatch(/\{finish && next && total === 1 && <Text[^>]*>다음 운동은 오늘 탭에 있어요<\/Text>\}\s+\{finish && <Text variant="footnote" tone="secondary"[^>]*>기록을 고치려면/)
   })
   it('빈 상태는 다음 행동 하나(버튼)를 권한다 — 식단은 첫 끼니 음식 추가, 기록은 오늘 탭으로', () => {
     const diet = read('src/app/(tabs)/diet.tsx')
