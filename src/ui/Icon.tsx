@@ -52,6 +52,12 @@ const symbols = {
   flame: { ios: 'flame.fill', android: 'local_fire_department' },
   figure: { ios: 'figure.strengthtraining.traditional', android: 'fitness_center' },
   lock: { ios: 'lock.fill', android: 'lock' },
+  // 메달 가운데 그림(PLAN v2.9 DS11 새 종류): 누적 무게·꾸준한 주·다시 시작·유산소·식단
+  weight: { ios: 'scalemass.fill', android: 'scale' },
+  weekCheck: { ios: 'calendar.badge.checkmark', android: 'event_available' },
+  comeback: { ios: 'arrow.counterclockwise', android: 'replay' },
+  heart: { ios: 'heart.fill', android: 'favorite' },
+  leaf: { ios: 'leaf.fill', android: 'eco' },
   warning: { ios: 'exclamationmark.triangle.fill', android: 'warning' },
 } satisfies Record<string, SymbolViewProps['name']>
 

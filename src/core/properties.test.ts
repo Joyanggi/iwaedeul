@@ -5,8 +5,9 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { contentDigest, sortTables, type BackupTables } from './backup'
 import { recordTotals } from './recordTotals'
-import { achievements, achievementTiers, medalMetal, newlyEarned, type AchievementKind } from './achievements'
-import { isMilestone, workoutOrdinal } from './consistency'
+import { achievements, achievementTiers, MEDAL_GROUP, medalMetal, newlyEarned, type AchievementKind } from './achievements'
+import { isMilestone, weekStreak, workoutOrdinal } from './consistency'
+import { dietDayRecorded } from './diet'
 import { recoveryLevel, recoveryStage } from './recovery'
 import { addDays, daysBetween, parseDateStr, weekDates, weekStart } from './dates'
 import { STEP_PRESETS, snapDownToScale, stepBelow, stepDown, stepUp } from './weightScale'
@@ -19,14 +20,16 @@ import { weekShiftWeight } from './prefill'
 import { judgeProgression, verdictText, type PastRecord } from './progression'
 import { appendWeekCopy, finalizeRoutine, resolveMuscleTargets, takenDayIds, usedKeys } from './routineEdit'
 import { parseRoutineText } from './routineText'
-import { nextWeeklyDay, RETURN_GAP_DAYS } from './suggestNextDay'
-import { completedSession, ROUTINE } from './testFixtures'
+import { nextWeeklyDay, RETURN_GAP_DAYS, suggestNextDay } from './suggestNextDay'
+import { completedSession, DIET_PLANS, ROUTINE } from './testFixtures'
 import { makeRecordKey, parseRecordKey, recordDayIdOf } from './types'
-import type { RoutineExercise, Session, SessionEntry } from './types'
+import type { DietDay, RoutineExercise, Session, SessionEntry } from './types'
 import { sess } from './v26Fixtures'
 import { LEGACY, LEGACY_EXERCISES } from './v27Fixtures'
 import { validateRoutine } from './validateRoutine'
 import { weeklyRoutine } from './weeklyFixtures'
+/** 식단 메달 입력 없음 — 운동 메달만 보는 테스트 */
+const NO_DIET = { plans: [], days: [] }
 
 /** 0.25kg 단위 무게 (부동소수로 정확히 표현되는 값만) */
 const weight = fc.integer({ min: 0, max: 1200 }).map((n) => n / 4)
@@ -486,7 +489,8 @@ describe('속성: 회복 단계 (recoveryStage — v2.8 GR2, v2.9 ⓪d 세 단�
 })
 
 describe('속성: 메달 (v2.8 GR4)', () => {
-  const KINDS: AchievementKind[] = ['workouts', 'streak', 'prs', 'muscle']
+  // DS11: 새 종류 다섯도 같은 등급 규칙(단계 위치)이다
+  const KINDS = Object.keys(MEDAL_GROUP) as AchievementKind[]
   const RANK = { bronze: 0, silver: 1, gold: 2 }
   const never = () => false
   const catalog = new Map(BUNDLED_EXERCISES.map((e) => [e.id, e]))
@@ -509,7 +513,7 @@ describe('속성: 메달 (v2.8 GR4)', () => {
     fc.assert(fc.property(sessionsArb(35), (sessions) => {
       const s = sessions.at(-1)!
       const ordinal = workoutOrdinal(sessions, s)
-      const reached = achievements(sessions, catalog, '2027-01-31', never).find((a) => a.kind === 'workouts')!.reached
+      const reached = achievements(sessions, catalog, '2027-01-31', never, NO_DIET).find((a) => a.kind === 'workouts')!.reached
       expect(isMilestone(ordinal)).toBe(reached?.tier === ordinal)
     }), { numRuns: 60 })
   })
@@ -519,8 +523,8 @@ describe('속성: 메달 (v2.8 GR4)', () => {
       const session = sessions[pick % sessions.length]
       const has = (list: ReturnType<typeof achievements>, m: { kind: AchievementKind; muscle?: string; tier: number }) =>
         list.some((a) => a.kind === m.kind && a.muscle === m.muscle && a.earned.some((e) => e.tier === m.tier))
-      const after = achievements(sessions, catalog, '2027-01-31', never)
-      const before = achievements(sessions.filter((s) => s.id !== session.id), catalog, '2027-01-31', never)
+      const after = achievements(sessions, catalog, '2027-01-31', never, NO_DIET)
+      const before = achievements(sessions.filter((s) => s.id !== session.id), catalog, '2027-01-31', never, NO_DIET)
       for (const m of newlyEarned(sessions, session, catalog, '2027-01-31', never)) {
         expect(has(after, m)).toBe(true)
         expect(has(before, m)).toBe(false)
@@ -534,6 +538,73 @@ describe('속성: 메달 (v2.8 GR4)', () => {
       const open = { ...sessions[i], endedAt: undefined }
       const list = sessions.map((s, k) => k === i ? open : s)
       expect(newlyEarned(list, open, catalog, '2027-01-31', never)).toEqual([])
+    }), { numRuns: 60 })
+  })
+})
+
+describe('속성: 새 메달 종류 (PLAN v2.9 DS11)', () => {
+  const never = () => false
+  const catalog = new Map(BUNDLED_EXERCISES.map((e) => [e.id, e]))
+  const NO_DIET = { plans: [], days: [] }
+  const NEW_SESSION_KINDS: AchievementKind[] = ['steadyWeeks', 'comeback', 'volume', 'cardio']
+  /** 근력 또는 유산소만 한 운동이 0~90일 사이에 흩어진 기록 — 같은 날 여러 번도 생긴다(시작 시각은 모두 다르다) */
+  const mixedArb = fc.array(fc.tuple(fc.integer({ min: 0, max: 90 }), fc.boolean(), fc.integer({ min: 0, max: 600 }), fc.constantFrom(20, 35, 50)), { minLength: 1, maxLength: 16 })
+    .map((rows) => rows.map(([day, strength, minute, cardioMin], i) => {
+      const date = addDays('2026-09-07', day)
+      const s = completedSession({ dayId: 'd1', date, startedAt: `${date}T${String(8 + Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}:${String(i).padStart(2, '0')}.000Z`, onlyExercises: ['incline-chest-press'] })
+      return strength ? s : { ...s, entries: [{ ...s.entries[0], recordKey: makeRecordKey('cardio-running', 'd1'), sets: [], cardio: { type: '러닝', minutes: cardioMin, done: true } }] }
+    }))
+  const kindOf = (list: ReturnType<typeof achievements>, kind: AchievementKind) => list.find((a) => a.kind === kind)!
+
+  it('comeback: 메달 수 = 근력 세션 s 중 "s를 뺀 앞선 기록으로 s.date에 부른 suggestNextDay의 gapDays ≥ RETURN_GAP_DAYS"인 수', () => {
+    fc.assert(fc.property(mixedArb, (sessions) => {
+      const isStrength = (s: Session) => s.entries.some((e) => e.sets.some((x) => x.done))
+      const prior = (s: Session) => sessions.filter((x) => x.id !== s.id && (x.date < s.date || (x.date === s.date && x.startedAt < s.startedAt)))
+      const expected = sessions.filter((s) => isStrength(s) && (suggestNextDay({ sessions: prior(s), routine: ROUTINE, today: s.date }).gapDays ?? 0) >= RETURN_GAP_DAYS).length
+      expect(kindOf(achievements(sessions, catalog, '2027-01-31', never, NO_DIET), 'comeback').value).toBe(expected)
+    }), { numRuns: 80 })
+  })
+
+  it('새 종류: 마지막 운동 뒤에 완료 운동을 하나 더해도 earned가 줄지 않고 앞 단계의 받은 날도 그대로다', () => {
+    fc.assert(fc.property(mixedArb, mixedArb, (sessions, extra) => {
+      const last = sessions.reduce((m, s) => (s.date > m ? s.date : m), '')
+      const next = { ...extra[0], date: addDays(last, 1 + (extra.length % 20)), startedAt: `${addDays(last, 1 + (extra.length % 20))}T23:00:00.000Z` }
+      const before = achievements(sessions, catalog, '2027-01-31', never, NO_DIET)
+      const after = achievements([...sessions, next], catalog, '2027-01-31', never, NO_DIET)
+      for (const kind of NEW_SESSION_KINDS) {
+        expect(kindOf(after, kind).earned.slice(0, kindOf(before, kind).earned.length)).toEqual(kindOf(before, kind).earned)
+      }
+    }), { numRuns: 60 })
+  })
+
+  it('diet: 기록한 날을 더해도 earned가 줄지 않고, 식단 일수 = dietDayRecorded가 참인 날 수', () => {
+    const plan = DIET_PLANS[0]
+    const dayArb = fc.tuple(fc.integer({ min: 0, max: 60 }), fc.constantFrom('log', 'slot', 'blank')).map(([d, kind]): DietDay => {
+      const date = addDays('2026-10-01', d)
+      return { date, planId: plan.id, isTrainingDay: true,
+        slots: kind === 'slot' ? { [plan.slots[0].id]: { checkedItemIds: [plan.slots[0].items[0].id] } } : {},
+        ...(kind === 'log' && { log: [{ id: date, time: '12:00', name: '밥', qty: '', count: 1, kcal: 300 }] }) }
+    })
+    const daysArb = fc.uniqueArray(dayArb, { selector: (d) => d.date, maxLength: 20 })
+    fc.assert(fc.property(daysArb, dayArb, (days, added) => {
+      const diet = (list: DietDay[]) => kindOf(achievements([], catalog, '2027-01-31', never, { plans: DIET_PLANS, days: list }), 'diet')
+      expect(diet(days).value).toBe(days.filter((d) => dietDayRecorded(d, DIET_PLANS)).length)
+      if (days.some((d) => d.date === added.date)) return
+      expect(diet([...days, added]).earned.length).toBeGreaterThanOrEqual(diet(days).earned.length)
+    }), { numRuns: 80 })
+  })
+
+  it('과거 판정: 날짜는 그대로 두고 모든 세션의 시작 시각을 같은 만큼 밀어도(순서 그대로) 결과가 같다 — 시간대를 mock하지 않는다(R6)', () => {
+    fc.assert(fc.property(mixedArb, fc.integer({ min: -14 * 3600, max: 14 * 3600 }), (sessions, shiftSec) => {
+      const shifted = sessions.map((s) => ({ ...s, startedAt: new Date(Date.parse(s.startedAt) + shiftSec * 1000).toISOString() }))
+      expect(achievements(shifted, catalog, '2027-01-31', never, NO_DIET)).toEqual(achievements(sessions, catalog, '2027-01-31', never, NO_DIET))
+    }), { numRuns: 60 })
+  })
+
+  it('주 연속 값은 오늘 탭 불꽃 칩과 같은 weekStreak이다', () => {
+    fc.assert(fc.property(mixedArb, fc.integer({ min: 0, max: 100 }), (sessions, d) => {
+      const today = addDays('2026-09-07', d)
+      expect(kindOf(achievements(sessions, catalog, today, never, NO_DIET), 'streak').value).toBe(weekStreak(sessions, today))
     }), { numRuns: 60 })
   })
 })

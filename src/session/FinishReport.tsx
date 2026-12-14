@@ -211,7 +211,7 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
           <Animated.View style={[{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3] }, medalPop]}>
             {medals.slice(0, 3).map((m) => <View key={`${m.kind}${m.muscle ?? ''}${m.tier}`} accessible accessibilityLabel={medalLabel({ ...m, value: m.tier }, m.tier, session.date)}
               style={{ width: t.space[12] * 2, alignItems: 'center', gap: t.space[1] }}>
-              <Medal kind={m.kind} tier={m.tier} earned size={t.space[12] * 1.5} />
+              <Medal kind={m.kind} muscle={m.muscle} tier={m.tier} earned size={t.space[12] * 1.5} />
               {/* 접근성 이름은 늘 남고, 헤드라인과 겹치는 아래 글자만 빠진다 */}
               {finishCaption(m, hasPr) !== null && <Text variant="footnote" numeric style={{ textAlign: 'center' }}>{finishCaption(m, hasPr)}</Text>}
             </View>)}

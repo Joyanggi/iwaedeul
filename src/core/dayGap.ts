@@ -1,7 +1,7 @@
 import type { RoutineDay, RoutineTemplate, Session } from './types'
 import { recordDayIdOf } from './types'
 import { daysBetween } from './dates'
-import { daysSinceDay, findDayForRecord, hasStrengthWork, strengthSessions } from './derive'
+import { daysSinceDay, daysSinceLastStrength, findDayForRecord, hasStrengthWork, strengthSessions } from './derive'
 import { RETURN_GAP_DAYS } from './suggestNextDay'
 
 /**
@@ -68,12 +68,6 @@ export function staleDaysLine(
   return `오래 안 한 Day — ${sorted
     .map(({ day, days }) => `${dayLabel(day.name)} ${days === null ? '기록 없음' : `${days}일`}`)
     .join(' · ')}`
-}
-
-/** 마지막 근력 세션과 `today` 사이 일수. 근력 세션이 없으면 null */
-function daysSinceLastStrength(sessions: Session[], today: string): number | null {
-  const last = strengthSessions(sessions)[0]
-  return last ? daysBetween(last.date, today) : null
 }
 
 /**
