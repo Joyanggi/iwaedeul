@@ -29,3 +29,12 @@ export function sessionDayName(routine: RoutineTemplate | null | undefined, dayI
   const day = dayId === FREE_DAY_ID ? FREE_DAY : routine && findDayForRecord(routine, dayId)
   return day ? dayTitle(day) : dayId
 }
+
+/**
+ * 마친 운동으로 저장할 수 있는가(사람 결정 2026-12-15, PR #166). 종목이 0개인 자유 운동은 저장하지 않는다 —
+ * 저장하면 주간 점·연속 주·레벨에 아무것도 안 한 운동이 하나 센다. 버리기만 된다. 이미 저장된 기록은 보지 않는다(마칠 때만 묻는다)
+ */
+export const canSaveWorkout = (s: Pick<Session, 'dayId' | 'entries'>) => !(isFreeSession(s) && s.entries.length === 0)
+
+/** 저장할 수 없을 때 운동 마치기 시트에 보이는 이유 한 줄 */
+export const EMPTY_FREE_WORKOUT_NOTE = '종목을 하나 이상 넣어야 저장할 수 있어요.'

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { previousSameDay, weekStreak, workoutOrdinal } from './consistency'
 import { homeCardState, pickedIdFor } from './dayChoice'
 import { daysSinceDay, findDay, weeklyVolume } from './derive'
-import { FREE_DAY, FREE_DAY_ID, isFreeSession, sessionDayName, sessionDayOf } from './freeWorkout'
+import { canSaveWorkout, EMPTY_FREE_WORKOUT_NOTE, FREE_DAY, FREE_DAY_ID, isFreeSession, sessionDayName, sessionDayOf } from './freeWorkout'
 import { healthWorkoutFrom } from './healthWorkout'
 import { summarize } from './history'
 import { completedCount } from './level'
@@ -161,5 +161,17 @@ describe('FW1 Day 순서·하체 가드는 움직이지 않는다 (리뷰 지적
     expect(daysSinceDay([legs, d1, d3], 'd3', '2026-12-12')).toBe(11)
     const s = suggestNextDay({ sessions: [legs, d1, d3], routine: ROUTINE, today: '2026-12-12', now: new Date('2026-12-12T12:00:00.000Z') })
     expect([s.rule, s.day.id]).toEqual(['lowerBodyGuard', 'd3'])
+  })
+})
+
+describe('종목 0개 자유 운동은 저장할 수 없다 (사람 결정 2026-12-15, PR #166)', () => {
+  it('종목 0개 자유 운동만 저장할 수 없다 — 종목이 있는 자유 운동·루틴 Day(종목 0개여도)는 그대로', () => {
+    expect(canSaveWorkout({ dayId: FREE_DAY_ID, entries: [] })).toBe(false)
+    expect(canSaveWorkout({ dayId: FREE_DAY_ID, entries: [cardio('러닝', 30)] })).toBe(true)
+    expect(canSaveWorkout({ dayId: 'd1', entries: [] })).toBe(true)
+    expect(canSaveWorkout(completedSession({ dayId: 'd1', date: '2026-12-08' }))).toBe(true)
+  })
+  it('이유 한 줄은 짧은 쉬운 말', () => {
+    expect(EMPTY_FREE_WORKOUT_NOTE).toBe('종목을 하나 이상 넣어야 저장할 수 있어요.')
   })
 })

@@ -1120,3 +1120,18 @@ describe('app-scans: 자유 운동 FW2 (#155)', () => {
     expect(bad).toEqual([])
   })
 })
+
+describe('app-scans: 종목 0개 자유 운동은 저장하지 않는다 (사람 결정 2026-12-15, PR #166)', () => {
+  const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
+  it('저장 길(finishSession)이 canSaveWorkout으로 막는다 — 마치지 않고 undefined', () => {
+    expect(read('src/state/store.ts')).toMatch(/if \(current\.endedAt\) return current\n\s+if \(!canSaveWorkout\(current\)\) \{ blocked = true; return current \}[\s\S]*return blocked \? undefined : session/)
+  })
+  it('운동 마치기 시트: 운동 저장을 끄고 이유 한 줄, 운동 버리기는 그대로', () => {
+    const screen = read('src/app/workout.tsx')
+    expect(screen).toMatch(/\{!canSaveWorkout\(workout\) && <Text variant="footnote" tone="secondary">\{EMPTY_FREE_WORKOUT_NOTE\}<\/Text>\}\n\s+<Button size="large" title="운동 저장" onPress=\{finish\} disabled=\{!canSaveWorkout\(workout\)\} \/>/)
+    expect(screen).toContain('<Button title="운동 버리기" variant="destructive" onPress={discard} />')
+  })
+  it('오늘 탭 "마치고 시작"은 저장할 수 있는 운동에만', () => {
+    expect(read('src/app/(tabs)/index.tsx')).toMatch(/\.\.\.\(canSaveWorkout\(open\) \? \[\{ text: '마치고 시작', onPress: \(\) => \{\n\s+try \{\n\s+if \(!finishSession\(open\.id\)\) return/)
+  })
+})

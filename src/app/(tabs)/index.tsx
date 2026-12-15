@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { ActivityIndicator, Alert, AppState, Pressable, useWindowDimensions, View } from 'react-native'
 import type { BannerId } from '../../core/bannerQueue'
 import { pickedIdFor } from '../../core/dayChoice'
-import { FREE_DAY_ID } from '../../core/freeWorkout'
+import { canSaveWorkout, FREE_DAY_ID } from '../../core/freeWorkout'
 import { findDay } from '../../core/derive'
 import { dayTitle } from '../../core/weekly'
 import { todayLocal, weekdayKo } from '../../core/dates'
@@ -230,13 +230,14 @@ export default function Index() {
         setPicked(null)
         router.push('/workout')
       } },
-      { text: '마치고 시작', onPress: () => {
+      // 저장할 수 없는 운동(종목 0개 자유 운동)에는 "마치고 시작"이 없다 — 이어서·버리고 시작만(canSaveWorkout)
+      ...(canSaveWorkout(open) ? [{ text: '마치고 시작', onPress: () => {
         try {
-          finishSession(open.id)
+          if (!finishSession(open.id)) return
           stopRest(open.id)
           launch()
         } catch { Alert.alert('운동을 저장하지 못했습니다.') }
-      } },
+      } }] : []),
       { text: '버리고 시작', style: 'destructive', onPress: () => {
         Alert.alert('진행 중인 기록을 삭제할까요?', '이 운동에 입력한 세트가 삭제됩니다.', [
           { text: '취소', style: 'cancel' },

@@ -9,7 +9,7 @@ import { calendarDayLabel, mmss, todayLocal } from '../core/dates'
 import { applyDayChange, planDayChange } from '../core/dayChange'
 import { targetRirText, weekShiftText } from '../core/weekly'
 import { doneSets, doneSetsAll, routineExerciseOfEntry, totalDoneSets, totalVolume, workSetRows } from '../core/derive'
-import { FREE_DAY_ID, sessionDayName, sessionDayOf } from '../core/freeWorkout'
+import { canSaveWorkout, EMPTY_FREE_WORKOUT_NOTE, FREE_DAY_ID, sessionDayName, sessionDayOf } from '../core/freeWorkout'
 import { healthWorkoutFrom } from '../core/healthWorkout'
 import { directionParticle } from '../core/korean'
 import { exerciseHistory } from '../core/history'
@@ -684,7 +684,11 @@ export default function WorkoutScreen() {
     {!editing && restOpen && <RestTimeSheet title="휴식 직접 시작" action="휴식 시작" initial={90} close={() => setRestOpen(false)}
       onPick={(seconds) => startRest(workout.id, `${workout.id}:manual`, seconds, restEntry ? exerciseName(restEntry.recordKey) : '운동 휴식', restProgress(restEntry), restNotice(workout, catalog))} />}
     {!editing && finishing && <PageSheet title="운동 마치기" close={() => setFinishing(false)}
-      footer={<Button size="large" title="운동 저장" onPress={finish} />}>
+      footer={<>
+        {/* 종목이 0개인 자유 운동은 저장하지 않는다 — 버리기만(사람 결정, canSaveWorkout) */}
+        {!canSaveWorkout(workout) && <Text variant="footnote" tone="secondary">{EMPTY_FREE_WORKOUT_NOTE}</Text>}
+        <Button size="large" title="운동 저장" onPress={finish} disabled={!canSaveWorkout(workout)} />
+      </>}>
       <Section tone="accent"><Panel>
         <Text variant="footnote" tone="accent" strong>{calendarDayLabel(workout.date)}</Text>
         <Text variant="title2" strong>{title}</Text>
