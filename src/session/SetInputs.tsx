@@ -5,6 +5,7 @@ import type { SetRecord } from '../core/types'
 import { formatWeight } from '../core/weightScale'
 import { HelpButton } from '../help/HelpButton'
 import { Button, faceFor, Icon, KeyboardBar, SwipeToDelete, Text, useBoldText, useTheme } from '../ui'
+import { useSurface } from '../ui/theme'
 import { NumberField } from '../ui/Fields'
 import { MIN_TOUCH } from '../ui/theme'
 import { useRestCountdown, type RestState } from './rest'
@@ -32,7 +33,7 @@ function KeyboardTools({ id, rest, next, done, doneLabel }: { id: string; rest: 
 }
 
 /**
- * 세트 줄(애슬로직 실측 — docs/ATHLOGIC-SPEC.md 2절 "운동 중"): 번호 원 36 · 무게 칸 40 r12 + kg · 횟수 칸 + 회 · ✓ 원 44.
+ * 세트 줄(애슬로직 실측 — docs/ATHLOGIC-SPEC.md 2절 "운동 중"): 줄 52(화면 바탕 위면 옅은 알약 bgRow) · 번호 원 36 · 무게 칸 40 알약 + kg · 횟수 칸 + 회 · ✓ 원 44(안 끝냄 = 회색 채움).
  * 칸은 시스템 숫자 키보드 글 칸(main 방식, 사람 결정 2026-12-15) — 운동 중 세트는 키보드 위 도구 줄(남은 휴식·다음 칸·세트 완료)을 붙인다.
  * 끝낸 줄은 파란 면(accent.soft) + 파란 번호 원 + 파란 숫자. 손대지 않은 미리 채운 값은 흐리게(textSecondary) — 보이스오버는 "미리 채운 값"을 이름에 붙인다.
  * RIR은 번호 원 오른쪽 위 작은 주황 배지. 지금 할 세트(keyboard)에는 아래 "힘이 n회 더 남았어요 ⓘ − +" 줄(main 방식). view = 끝난 기록 읽기(칸 없이 줄 하나로 읽는다)
@@ -56,6 +57,7 @@ export function SetInputs({ set, label, ordinal, mode, patch, follow, toggle, re
   rir?: boolean
 }) {
   const t = useTheme()
+  const onBody = useSurface() === 'body'
   const bold = useBoldText()
   const id = useId()
   const repsRef = useRef<TextInputInstance>(null)
@@ -96,7 +98,7 @@ export function SetInputs({ set, label, ordinal, mode, patch, follow, toggle, re
     ? <View style={{ width: MIN_TOUCH, alignItems: 'center' }}>{done && <Icon name="done" color={t.colors.accent.text} />}</View>
     : <Pressable accessibilityRole="checkbox" accessibilityLabel={`${label} 완료`} accessibilityState={{ checked: done }} onPress={finish}
       style={({ pressed }) => ({ width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1,
-        backgroundColor: done ? t.colors.accent.fill : 'transparent', borderWidth: done ? 0 : 1.5, borderColor: t.colors.borderEmphasized })}>
+        backgroundColor: done ? t.colors.accent.fill : t.colors.fillNeutral })}>
       <Icon name="done" color={done ? t.colors.onAccent : t.colors.textSecondary} />
     </Pressable>
   // 여유 횟수 작은 증감: 기호만 16, 누름 44(hitSlop). 값이 없으면 "–", +는 1부터, −는 0부터(지휘자 결정 ⑤b-8)
@@ -118,8 +120,8 @@ export function SetInputs({ set, label, ordinal, mode, patch, follow, toggle, re
   const spoken = view ? [label, `${set.weight > 0 ? `${formatWeight(set.weight)}킬로그램 ` : ''}${set.reps}회`,
     set.rir !== undefined && !set.warmup && `힘 ${set.rir}회 남김`, done ? '끝냄' : '안 함'].filter(Boolean).join(', ') : undefined
   const row = <View accessible={view} accessibilityLabel={spoken}
-    style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], paddingVertical: t.space[2], paddingHorizontal: t.space[2], borderRadius: t.radius.tile,
-      backgroundColor: done ? t.colors.accent.soft : 'transparent' }}>
+    style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: t.size.setRow, paddingHorizontal: t.space[2], borderRadius: t.radius.pill,
+      backgroundColor: done ? t.colors.accent.soft : onBody && !view ? t.colors.bgRow : 'transparent' }}>
     {number}
     {cell('weight')}
     {cell('reps')}

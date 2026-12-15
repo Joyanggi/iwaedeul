@@ -21,6 +21,8 @@ export const colors = {
   bgBody: '#1E1E1E',
   bgCard: '#2C2C2C',
   bgSurface: '#373737',
+  /** 운동 중 세트 줄 바탕(애슬로직 실측 — 화면 바탕 위 옅은 알약). 카드 안 줄은 투명 */
+  bgRow: '#262626',
   fillNeutral: '#404040',
   border: '#3E3E40',
   borderEmphasized: '#909096',
@@ -126,9 +128,12 @@ export const size = {
   iconButton: 44,
   /** 카드 제목 줄의 작은 원 버튼(오늘 식단 +): 보이는 28, 누름 44(hitSlop) — 제목 줄이 밀리지 않게(시안, #145) */
   iconButtonSmall: 28,
-  /** 세트 칸(애슬로직 115×40 r12) · 번호 원 36 · ✓ 원 44 */
-  setField: { height: 40, radius: 12 },
+  /** 세트 칸(애슬로직 115×40 알약 — 캡처로 다시 잼, 스펙 표의 r12는 잘못 읽은 값) · 줄 52 · 번호 원 36 · ✓ 원 44 */
+  setField: { height: 40, radius: 20 },
+  setRow: 52,
   setNumber: 36,
+  /** 운동 중 머리 가운데 종목 대시(애슬로직 26×4, 틈 4): 한 칸 폭과 줄 전체 최대 폭 */
+  workoutDash: { width: 26, max: 168 },
   /** 운동 중 종목 그림 카드(애슬로직 398×223) — 안의 부위 그림 */
   exerciseFigure: { height: 223, icon: 160 },
   stepGlyph: { field: 20, small: 16 },

@@ -47,7 +47,7 @@ export default function AnalysisScreen() {
   if (tables && view === 3) return <Screen title="분석">{views}<Achievements tables={tables} /></Screen>
   if (!tables || !routine) return <Screen title="분석">
     {tables && views}
-    <Text tone="secondary">{failed ? '기록을 열 수 없어요.' : tables ? '루틴을 만들면 운동 추이를 볼 수 있어요.' : '분석을 여는 중입니다.'}</Text>
+    <Text tone="secondary">{failed ? '기록을 열 수 없어요.' : tables ? '루틴이 없어요.' : '분석을 여는 중입니다.'}</Text>
   </Screen>
   const today = todayLocal()
   const catalog = new Map(tables.exercises.map((exercise) => [exercise.id, exercise]))
@@ -129,7 +129,7 @@ export default function AnalysisScreen() {
       <MuscleMap recovery={muscleRecovery(sessions, routine, new Date()).filter((r) => r.stage !== 'recovered')} everWorked={sessions.length > 0} />
     </>
   } else if (!picked) {
-    body = <Section><Panel><Text tone="secondary">운동 세트를 완료하면 이곳에서 종목별 변화를 볼 수 있어요.</Text></Panel></Section>
+    body = <Section><Panel><Text tone="secondary">아직 기록이 없어요.</Text></Panel></Section>
   } else {
     const trend = picked.chart ? exerciseTrend(sessions, picked.recordKey) : undefined
     const points = trend?.points.slice(-12) ?? []

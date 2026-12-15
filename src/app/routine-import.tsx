@@ -72,7 +72,6 @@ export default function RoutineImportScreen() {
       {parsed.problems.slice(0, 20).map((p, i) => <Text key={i} variant="footnote">{p.line > 0 ? `${p.line}줄 · ` : ''}{p.message}</Text>)}
       {parsed.problems.length > 20 && <Text variant="footnote">… 그 밖에 {parsed.problems.length - 20}개</Text>}
     </Banner>}
-    <Text tone="secondary">다른 앱·메모·AI가 정리해 준 운동 계획을 붙여 넣어 루틴으로 만들어요. 한 줄에 종목 하나, 칸은 |로 나눠요. 같은 글을 다시 가져오면 기록이 새로 시작돼요.</Text>
     <Collapsible title="형식 보기">
       <View style={{ padding: t.space[4], gap: t.space[2] }}>
         <Text variant="footnote" tone="secondary">## 로 운동일을 나누고 W1 D1처럼 주차를 적으면 주차형 루틴이 돼요. 칸 순서는 자유예요. 종목 이름이 앱 종목과 정확히 같을 때만 자동으로 이어요.</Text>
@@ -160,7 +159,7 @@ export default function RoutineImportScreen() {
           description={[l.targetRir ? targetRirText(l.targetRir) : '', l.note].filter(Boolean).join(' · ') || undefined} />)}
       </Collapsible>)}
     </Panel></Section>
-    <Text variant="footnote" tone="secondary">같은 글을 다시 가져오면 기록이 새로 시작돼요. 고칠 곳은 루틴 편집에서 고쳐 주세요.</Text>
+    <Text variant="footnote" tone="warning">같은 글을 다시 가져오면 기록이 새로 시작돼요.</Text>
     {reason && <Text tone="warning" variant="footnote">{reason}</Text>}
     <Button title="루틴 만들기" icon="add" disabled={Boolean(reason)} onPress={create} />
     <Button title="글 고치기" variant="plain" onPress={() => setParsed(undefined)} />
@@ -193,7 +192,7 @@ function NameSheet({ name, link, catalog, close, pick }: {
         description={e.catalog?.primary?.[0]} divider={i < results.length - 1} onPress={() => pick({ kind: 'exercise', id: e.id })} />)}
     </Panel>
     <Section title="내 종목으로 만들기"><Panel>
-      <Text variant="footnote" tone="secondary">'{name}' 이름 그대로 새 종목을 만들어요. 부위를 골라 주세요.</Text>
+      <Text variant="footnote" tone="secondary">새 종목 '{name}' · 부위를 골라 주세요</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
         {MUSCLE_SUGGESTIONS.map((m) => <Button key={m} title={m} variant={muscle === m ? 'primary' : 'secondary'} onPress={() => setMuscle(m)} />)}
       </View>

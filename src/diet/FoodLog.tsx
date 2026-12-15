@@ -82,8 +82,7 @@ export function FoodLog({ day, meals, history, foods, presets, mutate, openMeal,
             onPress={() => setSheet({ kind: 'entry', meal })} />
           return <View key={meal.id}>
             <ListRow title={meal.name} leading={<MealIcon name={meal.name} />} divider={false}
-              description={[meal.time, entries.length === 0 ? '아직 안 먹었어요'
-                : entries.some(({ kcal }) => kcal !== undefined) && `${logTotals(entries).kcal.toLocaleString()} kcal`].filter(Boolean).join(' · ') || undefined}
+              description={[meal.time, entries.some(({ kcal }) => kcal !== undefined) && `${logTotals(entries).kcal.toLocaleString()} kcal`].filter(Boolean).join(' · ') || undefined}
               control={stackMealAction ? undefined : addFood} />
             {stackMealAction && <View style={{ paddingHorizontal: t.space[4], paddingBottom: t.space[2] }}>{addFood}</View>}
             {entries.length > 0 && <View style={{ paddingLeft: t.space[5], paddingBottom: t.space[2] }}>
@@ -317,7 +316,7 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
       {presets.map((item, index) => <ListRow key={item.key} title={item.name} description={`음식 ${item.foods.length}개`}
         value={item.foods.some(({ kcal }) => kcal !== undefined) ? `${logTotals(item.foods).kcal.toLocaleString()} kcal` : undefined}
         divider={index < presets.length - 1} onPress={() => setPresetKey(item.key)} />)}
-    </Panel> : <Text tone="secondary">끼니에 음식을 기록하면 식사 세트로 저장할 수 있어요.</Text>)}
+    </Panel> : <Text tone="secondary">저장한 식사 세트가 없어요.</Text>)}
   </PageSheet>
 }
 

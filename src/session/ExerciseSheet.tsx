@@ -27,7 +27,7 @@ export function ExerciseSheet({ title, entry, close, setPain, setMemo, routineNo
   return <PageSheet title={title} close={close}>
     <Section title="컨디션">
       <Panel style={{ padding: 0, gap: 0 }}>
-        <ListRow title="통증" description={entry.pain ? '있음 · 아래에 부위와 느낌을 적어요' : '없음 · 아프면 눌러서 표시해요'} checked={hasPain(entry)} divider={false}
+        <ListRow title="통증" checked={hasPain(entry)} divider={false}
           onPress={() => setPain(entry.pain ? undefined : { note: '' })} />
       </Panel>
       {entry.pain && <Panel>

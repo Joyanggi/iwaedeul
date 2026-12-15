@@ -48,6 +48,5 @@ export function Footprint({ sessions, today }: { sessions: Session[]; today: str
         </View>)}
       </View>
     </View>
-    <Text variant="caption1" tone="secondary">한 주에 한 번이라도 운동하면 연속이 이어져요. 이번 주는 아직 기회가 남아 있어 끊기지 않아요.</Text>
   </View>
 }

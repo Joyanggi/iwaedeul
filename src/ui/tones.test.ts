@@ -103,12 +103,13 @@ describe('DS1 Button 모양', () => {
 })
 
 describe('DS1 크기 고정표(3.4)', () => {
-  // #162 애슬로직 실측(docs/ATHLOGIC-SPEC.md 3절): 1차 알약 52, 세트 칸 40·r12, 번호 원 36, 종목 그림 카드 223
-  it('버튼 large 52 · medium 48 · small 36, IconButton 44, 칩 28, 세트 칸 40·반경 12, 번호 원 36, 그림 카드 223, 증감 기호 20·16', () => {
+  // #162 애슬로직 실측(docs/ATHLOGIC-SPEC.md 3절): 1차 알약 52, 세트 칸 40 알약(r20 — 3차에서 캡처로 다시 잼), 세트 줄 52, 번호 원 36, 종목 그림 카드 223
+  it('버튼 large 52 · medium 48 · small 36, IconButton 44, 칩 28, 세트 칸 40·알약 20, 세트 줄 52, 번호 원 36, 그림 카드 223, 증감 기호 20·16', () => {
     expect(size.button).toEqual({ large: 52, medium: 48, small: 36 })
     expect(size.iconButton).toBe(44)
     expect(size.badge).toBe(28)
-    expect(size.setField).toEqual({ height: 40, radius: 12 })
+    expect(size.setField).toEqual({ height: 40, radius: 20 })
+    expect(size.setRow).toBe(52)
     expect(size.setNumber).toBe(36)
     expect(size.exerciseFigure).toEqual({ height: 223, icon: 160 })
     expect(size.stepGlyph).toEqual({ field: 20, small: 16 })

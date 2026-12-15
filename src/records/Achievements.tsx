@@ -178,7 +178,7 @@ export function Achievements({ tables }: { tables: Tables }) {
     <MyLevel count={completedCount(tables.sessions)} art={readLevelArt(settingValue(tables.settings, LEVEL_ART_KEY, null))} />
     {streak && <Section><Panel style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
       <Flame size={t.type.title2} />
-      <Text style={{ flex: 1 }}><Text strong numeric>{streak}</Text><Text tone="secondary"> · 꾸준함이 쌓이고 있어요</Text></Text>
+      <Text strong numeric style={{ flex: 1 }}>{streak}</Text>
     </Panel></Section>}
     {upcoming.length > 0 && <Section title="곧 받을 메달"><Panel style={{ flexDirection: 'row', alignItems: 'flex-start', columnGap: 0 }}>
       {upcoming.map((a) => <Upcoming key={`${a.kind}${a.muscle ?? ''}`} a={a} open={setPick} />)}

@@ -11,7 +11,7 @@ import { pickedIdFor } from '../../core/dayChoice'
 import { canSaveWorkout, FREE_DAY_ID } from '../../core/freeWorkout'
 import { findDay } from '../../core/derive'
 import { dayTitle } from '../../core/weekly'
-import { todayLocal, weekdayKo } from '../../core/dates'
+import { todayLocal } from '../../core/dates'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
 import { dayPlanSummary, DELOAD_SET_PCT, MODE_SCREEN_NAME } from '../../core/setPlan'
 import { stopRest } from '../../session/rest'
@@ -26,6 +26,7 @@ import { HelpButton } from '../../help/HelpButton'
 import { SyncNotice } from '../../home/SyncNotice'
 import { Badge, Banner, Bubble, Button, Flame, Icon, IconButton, PageSheet, Panel, ProgressBar, Screen, Section, Text, useTheme } from '../../ui'
 import type { PartKey } from '../../ui/tones'
+import type { IconName } from '../../ui/Icon'
 import { WorkoutDayPicker } from '../../home/WorkoutDayPicker'
 
 /** 말풍선 한 장의 내용(PLAN v2.9 DS3 B1). 받아들이기·닫기 버튼은 없고, 복귀 선택만 두 동작 버튼이다(R11 — 고른 쪽이 선택 상태로 남는다) */
@@ -33,13 +34,13 @@ function BubbleBody({ bubble, applyReturn, setApplyReturn, stacked }: {
   bubble: HomeBubble; applyReturn: boolean; setApplyReturn: (v: boolean) => void; stacked: boolean
 }) {
   const t = useTheme()
-  if (bubble.kind === 'gap') return <Text>{bubble.message}</Text>
+  if (bubble.kind === 'gap') return <Text variant="subhead" strong>{bubble.message}</Text>
+  // 복귀 선택: 묻는 글 한 줄 + ⓘ + 동작 버튼 둘(이름 "오랜만이라 가볍게"는 ⓘ 시트가 말한다)
   if (bubble.kind === 'return') return <>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-      <Text strong style={{ flex: 1, minWidth: 0 }}>{bubble.title}</Text>
+      <Text variant="subhead" strong style={{ flex: 1, minWidth: 0 }}>{bubble.message}</Text>
       <HelpButton topic="return" />
     </View>
-    <Text tone="secondary">{bubble.message}</Text>
     <View style={{ flexDirection: stacked ? 'column' : 'row', gap: t.space[2], marginTop: t.space[1] }}>
       {[{ title: '평소대로 할게요', on: !applyReturn, value: false }, { title: '가볍게 할게요', on: applyReturn, value: true }].map((choice) =>
         <View key={choice.title} style={stacked ? undefined : { flex: 1 }}>
@@ -48,7 +49,7 @@ function BubbleBody({ bubble, applyReturn, setApplyReturn, stacked }: {
     </View>
   </>
   return <>
-    <Text strong>{bubble.title}</Text>
+    <Text variant="subhead" strong>{bubble.title}</Text>
     {bubble.lines.map((line, i) => <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
       {/* 증량 = success.soft + ↑, 감량 = bgSurface + ↓(의미색 없음 — UI-STANDARD 7-2) */}
       <View accessible={false} style={{ width: t.space[5], height: t.space[5], borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center',
@@ -65,11 +66,12 @@ function BubbleBody({ bubble, applyReturn, setApplyReturn, stacked }: {
  * 오늘 화면(애슬로직 틀 — docs/ATHLOGIC-SPEC.md 2절 "오늘"): 말풍선 하나 → 오늘의 운동 카드 → 식단 카드(끼니 4타일) → 2열 타일(몸무게 · 이번 주).
  * 요일 점 카드·회복 타일·근육 지도·"왜 이 운동이에요?"·백업 줄은 뺐다(7절 "뺀 기능과 이유") — 근육 지도는 분석 탭으로
  */
-function Home({ m, parts, meals, weightKg, applyReturn, setApplyReturn, actions, stacked, openDiet, openRoutines, openHistory, openWeight }: {
+function Home({ m, parts, meals, weightKg, weighedToday, applyReturn, setApplyReturn, actions, stacked, openDiet, openRoutines, openHistory, openWeight }: {
   m: HomeModel
   parts: PartKey[]
   meals: string[]
   weightKg: number | null
+  weighedToday: boolean
   applyReturn: boolean
   setApplyReturn: (v: boolean) => void
   actions: ReactNode
@@ -83,27 +85,41 @@ function Home({ m, parts, meals, weightKg, applyReturn, setApplyReturn, actions,
   const t = useTheme()
   const { header, card, plan, bubbles, diet, week } = m
   const macros = diet.macros ? macroShares(diet.macros) : []
-  // 말풍선은 하나(애슬로직 코치 말풍선) — 복귀 선택은 답을 받아야 하니 있으면 그것을 먼저
+  // 말풍선은 늘 한 장(애슬로직 코치 말풍선) — 복귀 선택은 답을 받아야 하니 있으면 그것을 먼저.
+  // 알릴 것이 없으면 오늘 아직 안 한 기록 하나를 권한다(식단 → 몸무게 → 이번 주 기록)
   const bubble = bubbles.find((b) => b.kind === 'return') ?? bubbles[0]
-  const tile = (title: string, value: string, label: string, onPress: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+  const nudge = diet.kcal === null ? { text: '오늘 먹은 걸 기록해 볼까요?', onPress: openDiet }
+    : !weighedToday ? { text: '오늘 몸무게를 기록해 볼까요?', onPress: openWeight }
+    : { text: '이번 주 운동 기록을 볼까요?', onPress: openHistory }
+  // 2열 타일(애슬로직 체중·수면): 아이콘 + 제목 줄, 아래 값
+  const tile = (icon: IconName, title: string, value: string, label: string, onPress: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
     style={({ pressed }) => [stacked ? undefined : { flex: 1 }, { opacity: pressed ? 0.7 : 1 }]}>
     <Section><Panel style={{ gap: t.space[1] }}>
-      <Text variant="subhead" strong>{title}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+        <Icon name={icon} color={t.colors.accent.text} />
+        <Text variant="subhead" strong>{title}</Text>
+      </View>
       <Text variant="title2" strong numeric>{value}</Text>
     </Panel></Section>
   </Pressable>
   return (
     <>
-      {bubble && <Bubble key={bubble.kind}>
+      {bubble ? <Bubble key={bubble.kind}>
         <BubbleBody bubble={bubble} applyReturn={applyReturn} setApplyReturn={setApplyReturn} stacked={stacked} />
+      </Bubble> : <Bubble key="nudge" accessibilityLabel={nudge.text} onPress={nudge.onPress}>
+        <Text variant="subhead" strong>{nudge.text}</Text>
       </Bubble>}
 
-      {/* 오늘의 운동 카드(애슬로직): 제목 줄 + 루틴 칩 › · 회색 카드 안에 Day 이름·부위 칩·계획 줄·버튼. 파란 hero 카드는 뺐다(#162 사람 결정 2026-12-15) */}
-      <Section title={card.resuming ? '하던 운동 이어 하기' : '오늘의 운동'}
-        trailing={<View style={{ flexShrink: 1, maxWidth: '62%' }}>
-          <Button size="small" variant="secondary" chevron title={header.routineName} accessibilityLabel={`루틴 변경 · 현재 ${header.routineName}`} onPress={openRoutines} />
-        </View>}>
+      {/* 오늘의 운동 카드(애슬로직): 카드 안 제목 줄(아이콘 + 이름 + 루틴 칩 ›) → Day 이름·부위 칩·계획 줄·버튼. 식단 카드와 같은 틀. 파란 hero 카드는 뺐다(#162 사람 결정 2026-12-15) */}
+      <Section>
         <Panel>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+            <Icon name="strength" color={t.colors.accent.text} />
+            <Text variant="subhead" strong accessibilityRole="header" style={{ flex: 1 }}>{card.resuming ? '하던 운동 이어 하기' : '오늘의 운동'}</Text>
+            <View style={{ flexShrink: 1, maxWidth: '62%' }}>
+              <Button size="small" variant="secondary" chevron title={header.routineName} accessibilityLabel={`루틴 변경 · 현재 ${header.routineName}`} onPress={openRoutines} />
+            </View>
+          </View>
           <Text variant="title1" accessibilityRole="header">{card.dayName}</Text>
           {!card.programDone && parts.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1.5] }}>
             {parts.map((part) => <Badge key={part} label={PART_LABEL[part]} />)}
@@ -153,8 +169,8 @@ function Home({ m, parts, meals, weightKg, applyReturn, setApplyReturn, actions,
       </Panel></Section>
 
       <View style={{ flexDirection: stacked ? 'column' : 'row', gap: t.space[3] }}>
-        {tile('몸무게', weightKg === null ? '–' : `${weightKg} kg`, weightKg === null ? '몸무게, 아직 기록 없음, 몸무게 기록 열기' : `몸무게 ${weightKg} 킬로그램, 몸무게 기록 열기`, openWeight)}
-        {tile('이번 주', `${week.strengthCount} / ${week.target}번`, `이번 주 운동 ${week.strengthCount}번, 목표 ${week.target}번, 운동 기록 열기`, openHistory)}
+        {tile('weight', '몸무게', weightKg === null ? '–' : `${weightKg} kg`, weightKg === null ? '몸무게, 아직 기록 없음, 몸무게 기록 열기' : `몸무게 ${weightKg} 킬로그램, 몸무게 기록 열기`, openWeight)}
+        {tile('calendar', '이번 주', `${week.strengthCount} / ${week.target}번`, `이번 주 운동 ${week.strengthCount}번, 목표 ${week.target}번, 운동 기록 열기`, openHistory)}
       </View>
     </>
   )
@@ -261,12 +277,12 @@ export default function Index() {
   const lighter = heroDay && dayPlanSummary(heroDay, DELOAD_SET_PCT)
   const usual = heroDay && dayPlanSummary(heroDay, 0)
   const meals = tables ? mealSchedule(undefined, settingValue<DietMeal[] | undefined>(tables.settings, 'dietMealSchedule', undefined)).map((meal) => meal.name) : []
-  const weightKg = tables ? readBodyLog(tables.settings).at(-1)?.kg ?? null : null
+  const lastWeight = tables ? readBodyLog(tables.settings).at(-1) : undefined
+  const weightKg = lastWeight?.kg ?? null
   const streak = home?.week.streak ?? 0
-  const [, month, day] = today.split('-')
 
   return (
-    <Screen title="오늘" subtitle={`${Number(month)}월 ${Number(day)}일 ${weekdayKo(today)}요일`} headerAction={<>
+    <Screen title="오늘" headerAction={<>
       <SyncNotice />
       {/* 연속 주(4절): 2주부터. 좁은 폭·큰 글자에서는 숫자만 */}
       {streak >= 2 && <Pressable accessibilityRole="button" accessibilityLabel={`${streak}주 연속, 운동 기록 보기`} onPress={() => router.navigate('/history')}
@@ -279,7 +295,7 @@ export default function Index() {
           signIn={cloudAvailable && !signedIn ? () => router.navigate('/settings') : undefined} />
       ) : (
         <View style={{ gap: t.space[6] }}>
-          <Home m={model} parts={heroDay ? dayPlanParts(heroDay) : []} meals={meals} weightKg={weightKg} stacked={stackedActions}
+          <Home m={model} parts={heroDay ? dayPlanParts(heroDay) : []} meals={meals} weightKg={weightKg} weighedToday={lastWeight?.date === today} stacked={stackedActions}
             openDiet={() => router.navigate({ pathname: '/diet', params: { date: today } })} openHistory={() => router.navigate('/history')}
             openWeight={() => router.navigate({ pathname: '/analysis', params: { view: 'weight' } })}
             openRoutines={() => router.push('/routines')} applyReturn={applyReturn} setApplyReturn={setApplyReturn}
@@ -303,12 +319,10 @@ export default function Index() {
           {sheet === 'deload' && <PageSheet compact title={MODE_SCREEN_NAME.deload} close={() => setSheet(null)}
             footer={<Button size="large" title="가벼운 운동 시작" icon="play" onPress={() => { setSheet(null); begin(true) }} />}>
             <Text variant="title2" strong>{model.card.dayName}</Text>
-            {lighter && lighter.sets > 0 && <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: t.space[2] }}>
-              <Text strong numeric>{lighter.sets}세트 · 약 {lighter.minutes}분</Text>
-              <Text variant="footnote" tone="secondary">평소 {usual?.sets}세트</Text>
-            </View>}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-              <Text tone="secondary" style={{ flex: 1, minWidth: 0 }}>평소 중량으로 세트 수를 절반 정도로 줄여요.</Text>
+            {/* 설명 문장은 ⓘ 시트로(문구 덜어내기, #162) — 줄인 세트와 평소 세트만 */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: t.space[2] }}>
+              {lighter && lighter.sets > 0 && <Text strong numeric>{lighter.sets}세트 · 약 {lighter.minutes}분</Text>}
+              {lighter && lighter.sets > 0 && <Text variant="footnote" tone="secondary">평소 {usual?.sets}세트</Text>}
               <HelpButton topic="lighter" />
             </View>
           </PageSheet>}

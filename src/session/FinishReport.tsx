@@ -239,10 +239,6 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
     : streak >= 2 ? `${streak}주째 이어 가고 있어요!` : null
   // 평범한 날 제목은 누적 횟수 — "12번째 운동을 마쳤어요"(숫자만 강조색, DS5). 그날은 칩 '누적 n번째'를 뺀다
   const plainOrdinal = headline === null ? total : null
-  const subline = hasPr ? '꾸준함이 숫자로 보이기 시작했어요'
-    : milestone ? '여기까지 온 것만으로 대단해요'
-    : weekDone ? '계획한 만큼 해냈어요. 남은 날은 편하게 쉬어도 돼요'
-    : streak >= 2 ? '이번 주도 해냈어요. 다음 주에도 만나요' : '기록했어요. 다음에도 이어 가요'
   const chips = [
     // 제목이 이미 말한 것은 칩으로 되풀이하지 않는다
     total !== null && total > 1 && !milestone && plainOrdinal === null && `누적 ${total}번째`,
@@ -275,7 +271,6 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
         <Text variant="title2" strong accessibilityRole="header" style={{ textAlign: 'center', fontSize: t.size.finishTitle }}>
           {headline ?? (plainOrdinal === null ? '오늘 운동 완료!' : <><Text variant="title2" strong tone="accent" style={{ fontSize: t.size.finishTitle }}>{plainOrdinal}</Text>번째 운동을 마쳤어요</>)}
         </Text>
-        <Text tone="secondary" variant="footnote" style={{ textAlign: 'center' }}>{subline}</Text>
         {medals.length > 0 && <View style={{ alignItems: 'center', gap: t.space[2], paddingTop: t.space[2] }}>
           <Text variant="footnote" strong tone="secondary">새 메달</Text>
           <Animated.View style={[{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[3] }, medalPop]}>
@@ -351,9 +346,7 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
           {next.detail !== '' && <Text variant="footnote" tone="secondary" numberOfLines={1}>{next.detail}</Text>}
         </View>
       </View>}
-      {/* 첫 운동(DS9 7절): 끝나고 어디로 가는지 한 줄 — 다음 운동 카드가 오늘 탭의 것이라는 뜻 */}
-      {finish && next && total === 1 && <Text tone="secondary" style={{ textAlign: 'center' }}>다음 운동은 오늘 탭에 있어요</Text>}
-      {finish && <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>기록을 고치려면 기록 탭에서 이 운동을 열고 편집을 눌러 주세요.</Text>}
+      {/* 안내 줄("다음 운동은 오늘 탭에 있어요"·"기록을 고치려면 …")·제목 아래 응원 문장은 뺐다(애슬로직 축하는 제목 한 줄 — 문구 덜어내기, #162 3차) */}
     </Animated.View>
     {/* 공유 이미지(파란 카드)는 화면 밖에 그려 두고 찍는다 — 보이스오버·누름에서 빠진다(#145 지휘자 결정 A).
         shortcut: 화면 밖 캡처는 실기기 확인 전이다, 안 찍히면 기록 탭과 같은 '기록 공유' 시트(ShareCard 그대로)로 바꾼다 */}

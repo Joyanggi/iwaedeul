@@ -156,17 +156,20 @@ describe('⑪b 레벨 그림 옵션 — 설정 행·고르는 화면·그림 (DS
   const settings = read('src/app/(tabs)/settings.tsx')
   const screen = read('src/app/level-art.tsx')
   const art = read('src/records/LevelArt.tsx')
-  it('설정 › 화면 묶음 맨 아래(축하 연출 다음) "레벨 그림" 행: 값은 지금 그림 이름 + ›, 누르면 고르는 화면, 묶음 아래 안내 글', () => {
-    expect(settings).toMatch(/toggle\('축하 연출'[\s\S]*<ListRow title="레벨 그림" value=\{LEVEL_ART_CHOICES\.find\(\(c\) => c\.value === levelArt\)\?\.name\} divider=\{false\} onPress=\{\(\) => router\.push\('\/level-art'\)\} \/>\s*<\/Section>/)
+  // #162 3차 문구 덜어내기: 묶음 아래 안내 글·줄 설명·"(기본)"·목록 아래 글은 뺐다(항목은 이름 한 줄)
+  it('설정 › 화면 묶음 맨 아래(축하 연출 다음) "레벨 그림" 행: 값은 지금 그림 이름 + ›, 누르면 고르는 화면 — 묶음 아래 안내 글 없음', () => {
+    expect(settings).toMatch(/toggle\('축하 연출'[\s\S]*<ListRow title="레벨 그림" icon="figure" value=\{LEVEL_ART_CHOICES\.find\(\(c\) => c\.value === levelArt\)\?\.name\} divider=\{false\} onPress=\{\(\) => router\.push\('\/level-art'\)\} \/>\s*<\/Section>/)
     expect(settings).toMatch(/const levelArt = readLevelArt\(settingValue\(settings, LEVEL_ART_KEY, null\)\)/)
-    expect(settings).toMatch(/<\/Section>\s*<Text variant="footnote" tone="secondary"[^>]*>레벨 그림은 분석 › 메달과 운동 완료 화면에 나와요\.<\/Text><\/View>\s*<Section title="운동 중 소리">/)
+    expect(settings).toMatch(/<\/Section>\s*<Section title="운동 중 소리">/)
+    expect(settings).not.toContain('레벨 그림은 분석 › 메달과 운동 완료 화면에 나와요.')
   })
-  it('고르는 화면: 네이티브 머리 "레벨 그림", 세 줄 = 44pt 미리보기 + 이름(첫 줄 "(기본)") + 한 줄 설명 + radio, 누르는 즉시 levelArt 저장, 목록 아래 글', () => {
+  it('고르는 화면: 네이티브 머리 "레벨 그림", 세 줄 = 44pt 미리보기 + 이름 + radio, 누르는 즉시 levelArt 저장 — 줄 설명·목록 아래 글 없음', () => {
     expect(screen).toMatch(/<Stack\.Screen options=\{\{ headerShown: true, title: '레벨 그림'/)
-    expect(screen).toMatch(/title=\{i === 0 \? `\$\{choice\.name\} \(기본\)` : choice\.name\} description=\{choice\.description\}/)
+    expect(screen).toMatch(/title=\{choice\.name\}\s+leading=/)
+    expect(screen).not.toMatch(/description=|\(기본\)/)
     expect(screen).toMatch(/leading=\{<LevelArtPreview art=\{choice\.value\} \/>\} radio selected=\{choice\.value === art\}/)
     expect(screen).toMatch(/onPress=\{\(\) => \{ try \{ saveSetting\(LEVEL_ART_KEY, choice\.value\) \}/)
-    expect(screen).toMatch(/그림만 바뀌어요\. 운동 7번마다 레벨이 1 오르는 규칙과 레벨 숫자는 그대로예요\./)
+    expect(screen).not.toMatch(/그림만 바뀌어요/)
     expect(screen).not.toMatch(/<Button/)
   })
   it('LevelArt는 고른 그림 하나를 그린다(그림 파일 없이 View) — 미리보기는 44pt(t.space[11]) 칸에 레벨 7 장면을 숫자 없이', () => {

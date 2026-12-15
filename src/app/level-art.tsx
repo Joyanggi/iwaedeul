@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router'
-import { Alert, View } from 'react-native'
+import { Alert } from 'react-native'
 import { LEVEL_ART_KEY, readLevelArt } from '../core/level'
 import { settingValue } from '../core/readModel'
 import { LevelArtPreview } from '../records/LevelArt'
@@ -18,13 +18,10 @@ export default function LevelArtScreen() {
   if (!tables) return <Screen>{header}<Text>설정을 여는 중입니다.</Text></Screen>
   const art = readLevelArt(settingValue(tables.settings, LEVEL_ART_KEY, null))
   return <Screen>{header}
-    <View style={{ gap: t.space[2] }}>
       <Section>
-        {LEVEL_ART_CHOICES.map((choice, i) => <ListRow key={choice.value} title={i === 0 ? `${choice.name} (기본)` : choice.name} description={choice.description}
+        {LEVEL_ART_CHOICES.map((choice, i) => <ListRow key={choice.value} title={choice.name}
           leading={<LevelArtPreview art={choice.value} />} radio selected={choice.value === art} divider={i < LEVEL_ART_CHOICES.length - 1}
           onPress={() => { try { saveSetting(LEVEL_ART_KEY, choice.value) } catch { Alert.alert('설정을 저장하지 못했습니다.') } }} />)}
       </Section>
-      <Text variant="footnote" tone="secondary" style={{ paddingHorizontal: t.space[4] }}>그림만 바뀌어요. 운동 7번마다 레벨이 1 오르는 규칙과 레벨 숫자는 그대로예요.</Text>
-    </View>
   </Screen>
 }

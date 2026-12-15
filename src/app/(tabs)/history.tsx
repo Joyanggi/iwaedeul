@@ -55,7 +55,7 @@ export default function HistoryScreen() {
   {/* 운동 탭(애슬로직: 내 루틴 → 운동 기록 달력). 탭 이름만 "운동"이고 경로 /history는 그대로(사람 결정 2026-12-15) */}
   return <Screen title="운동">
     <Section title="내 루틴">
-      <ListRow title={routine?.name ?? '루틴 없음'} description={routine ? `${routine.days.length}일 구성` : '루틴을 만들거나 가져와요'} icon="routine" divider={false}
+      <ListRow title={routine?.name ?? '루틴 만들기'} icon="routine" divider={false}
         onPress={() => router.push('/routines')} />
     </Section>
     <Section title="운동 기록">
@@ -109,7 +109,6 @@ export default function HistoryScreen() {
         {selectedParts.map((part) => <Badge key={part} label={PART_LABEL[part]} />)}
       </View>}
       {selected.length === 0 && <EmptyState title={date > todayLocal() ? '아직 오지 않은 날이에요' : latest ? '이날은 운동 기록이 없어요' : '첫 운동을 시작해 볼까요?'}
-        description={date > todayLocal() ? '그날 운동을 마치면 여기에 기록돼요.' : latest ? '쉬는 날도 운동의 일부예요.' : '첫 운동을 마치면 달력에 표시돼요.'}
         action={latest && latest.date !== date ? <Button title="최근 운동일로 이동" accessibilityLabel={`최근 운동일로 이동, ${calendarDayLabel(latest.date)}`}
           icon="calendar" variant="secondary" onPress={() => { setMonth(latest.date); setDate(latest.date) }} />
           : !latest && date <= todayLocal() ? <Button title="오늘 탭에서 시작하기" icon="play" variant="secondary" onPress={() => router.navigate('/')} /> : undefined} />}
