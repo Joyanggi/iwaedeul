@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Animated, Easing } from 'react-native'
 import { motion } from './tokens'
 import { useReduceMotion } from './useReduceMotion'
@@ -18,4 +18,18 @@ export function usePressScale() {
     Animated.timing(scale, { toValue: value, duration: motion.press.duration, easing: EASE_OUT, useNativeDriver: true }).start()
   }
   return { style: { transform: [{ scale }] }, onPressIn: to(motion.press.scale), onPressOut: to(1) }
+}
+
+/**
+ * 처음 그릴 때 from(px)만큼 밀린 자리에서 제자리로 미끄러진다 — 아래 시트는 +높이, 위에서 내려오는 판은 −높이.
+ * 동작 줄이기에서는 바로 제자리
+ */
+export function useSlideIn(from: number) {
+  const reduceMotion = useReduceMotion()
+  const [offset] = useState(() => new Animated.Value(reduceMotion ? 0 : from))
+  useEffect(() => {
+    if (reduceMotion) { offset.setValue(0); return }
+    Animated.timing(offset, { toValue: 0, duration: motion.slide.duration, easing: EASE_OUT, useNativeDriver: true }).start()
+  }, [offset, reduceMotion])
+  return { transform: [{ translateY: offset }] }
 }

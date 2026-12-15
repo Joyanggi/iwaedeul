@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AppState } from 'react-native'
 import { buildRoutineBundle, pickOpenSession, settingValue } from '../core/readModel'
+import { REST_ALERTS_KEY } from '../core/restSettings'
 import { cancelRest, endWorkoutActivity, restHaptic, scheduleRest, showWorkoutActivity, tone, type RestProgress } from '../platform/workoutDevice'
 import { currentRecords, saveSetting, useRecords } from '../state/store'
 import { describeNextSet } from './nextSet'
 import { restClock } from './restClock'
 
-/** seconds: 이번에 정한 휴식 길이(남은 시간 고리). 이 키가 생기기 전에 저장된 휴식에는 없다 */
-export type RestState = { sessionId: string; id: string; label: string; at: number; seconds?: number; alerts: 'pending' | 'on' | 'off'; progress?: RestProgress }
+/** seconds: 이번에 정한 휴식 길이(남은 시간 고리). 이 키가 생기기 전에 저장된 휴식에는 없다. paused: 멈춘 동안 남은 초(at은 멈춘 동안 뜻이 없다) */
+export type RestState = { sessionId: string; id: string; label: string; at: number; seconds?: number; alerts: 'pending' | 'on' | 'off'; progress?: RestProgress; paused?: number }
 const setting = 'nativeRestTimer'
 let pending = Promise.resolve()
 let activityPending: Promise<unknown> = Promise.resolve()
@@ -15,6 +16,9 @@ let activityPending: Promise<unknown> = Promise.resolve()
 function queueActivity(action: () => Promise<unknown>) {
   activityPending = activityPending.then(action, action).catch(() => {})
 }
+
+/** 운동 알림 음량 설정 값(마이·운동 설정 시트가 같이 쓴다) */
+export const SOUND_VOLUMES = ['normal', 'loud', 'max'] as const
 
 export function soundOptions() {
   const settings = currentRecords()?.settings ?? []
@@ -48,17 +52,45 @@ export function startRest(sessionId: string, owner: string, seconds: number, lab
     const live = () => restFor(currentRecords()?.settings ?? [])
     const same = () => live()?.id === owner && live()?.at === rest.at
     if (!same()) return
-    const success = await scheduleRest(owner, rest.at, notice ?? label).catch(() => false)
+    // 종료 알림을 끈 기기는 알림을 예약하지 않는다(소리·진동은 앱 안에서 그대로)
+    const success = settingValue(currentRecords()?.settings ?? [], REST_ALERTS_KEY, true) && await scheduleRest(owner, rest.at, notice ?? label).catch(() => false)
     if (same()) saveSetting(setting, { ...rest, alerts: success ? 'on' : 'off' })
     else if (success) cancelRest(owner)
   })
+}
+
+/** 쉬는 중인 휴식의 길이를 total로 바꾼다 — 이미 쉰 시간은 빼고 센다(휴식 타이머 시트 [적용하기]). 멈췄거나 끝난 휴식은 그대로 */
+export function retimeRest(sessionId: string, owner: string, total: number) {
+  const rest = restFor(currentRecords()?.settings ?? [])
+  if (!rest || rest.sessionId !== sessionId || rest.id !== owner || rest.paused !== undefined) return
+  const left = Math.ceil((rest.at - Date.now()) / 1000)
+  if (left <= 0) return
+  const elapsed = Math.max(0, (rest.seconds ?? left) - left)
+  startRest(sessionId, owner, Math.max(1, total - elapsed), rest.label, rest.progress, undefined, total)
+}
+
+/** 일시정지(#162 4차): 남은 초를 들고 알림을 거둔다. 끝난 휴식·이미 멈춘 휴식은 그대로 */
+export function pauseRest(sessionId: string) {
+  const rest = restFor(currentRecords()?.settings ?? [])
+  if (!rest || rest.sessionId !== sessionId || rest.paused !== undefined) return
+  const remaining = Math.ceil((rest.at - Date.now()) / 1000)
+  if (remaining <= 0) return
+  saveSetting(setting, { ...rest, paused: remaining })
+  queue(async () => { cancelRest(rest.id) })
+}
+
+/** 이어서: 남은 초로 새로 시작한다(고리 전체 길이는 그대로) */
+export function resumeRest(sessionId: string) {
+  const rest = restFor(currentRecords()?.settings ?? [])
+  if (!rest || rest.sessionId !== sessionId || rest.paused === undefined) return
+  startRest(rest.sessionId, rest.id, rest.paused, rest.label, rest.progress, undefined, rest.seconds)
 }
 
 export function useRestSignal() {
   const { tables } = useRecords()
   const rest = restFor(tables?.settings ?? [])
   useEffect(() => {
-    if (!rest) return
+    if (!rest || rest.paused !== undefined) return
     let previous = Math.ceil((rest.at - Date.now()) / 1000) + 1
     const tick = () => {
       const next = Math.ceil((rest.at - Date.now()) / 1000)
@@ -81,7 +113,7 @@ export function useRestSignal() {
 }
 
 export function useRestCountdown(rest: RestState | null) {
-  const end = rest?.at
+  const end = rest?.paused === undefined ? rest?.at : undefined
   // 시각을 어느 휴식에서 잰 것인지 같이 들고 있는다 — 새 휴식이 시작된 첫 화면에 지난 시각으로 잰 큰 숫자가 비치지 않게
   const [clock, setClock] = useState(() => ({ end, now: Date.now() }))
   useEffect(() => {
@@ -92,6 +124,7 @@ export function useRestCountdown(rest: RestState | null) {
     return () => { clearTimeout(first); clearInterval(id) }
   }, [end])
   // 남은 초는 휴식 막대와 같은 셈(restClock) 하나 — 끝난 뒤에는 0
+  if (rest?.paused !== undefined) return rest.paused
   return end && clock.end === end ? restClock(end, clock.now)?.remaining ?? 0 : null
 }
 
@@ -123,7 +156,7 @@ export function useWorkoutActivity() {
   const next = open ? describeNextSet(open, catalog) : null
   const started = open ? Date.parse(open.startedAt) : NaN
   // 다 끝낸 뒤에는 휴식 초과 시간 대신 운동 경과 시간을 센다
-  const restEnd = open && !next?.done && rest?.sessionId === open.id ? rest.at : null
+  const restEnd = open && !next?.done && rest?.sessionId === open.id && rest.paused === undefined ? rest.at : null
   const loaded = tables !== null && tables !== undefined
   const sessionId = open?.id
   const title = next?.title

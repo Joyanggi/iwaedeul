@@ -13,10 +13,10 @@ import { LEVEL_ART_CHOICES } from '../../records/levelText'
 import { saveSetting, useRecords } from '../../state/store'
 import { Button, Collapsible, Divider, ListRow, PageSheet, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 import { FONT_LICENSE } from '../../ui/fontLicense'
+import { SOUND_VOLUMES } from '../../session/rest'
 import type { IconName } from '../../ui/Icon'
 import { Panel } from '../../ui/Panel'
 
-const volumes = ['normal', 'loud', 'max'] as const
 
 export default function SettingsScreen() {
   const router = useRouter()
@@ -60,8 +60,8 @@ export default function SettingsScreen() {
       <Collapsible title="소리 조절"><Panel>
         <View style={{ gap: t.space[1] }}>
           <Text variant="footnote" tone="secondary" strong>운동 알림 음량</Text>
-          <Segmented label="운동 알림 음량" values={['기본', '크게', '최대']} selectedIndex={volumes.findIndex((s) => s === settingValue<string>(settings, 'soundVolume', 'normal'))}
-            onChange={(i) => { if (volumes[i]) set('soundVolume', volumes[i]) }} />
+          <Segmented label="운동 알림 음량" values={['기본', '크게', '최대']} selectedIndex={SOUND_VOLUMES.findIndex((s) => s === settingValue<string>(settings, 'soundVolume', 'normal'))}
+            onChange={(i) => { if (SOUND_VOLUMES[i]) set('soundVolume', SOUND_VOLUMES[i]) }} />
         </View>
       </Panel></Collapsible>
       <Divider />

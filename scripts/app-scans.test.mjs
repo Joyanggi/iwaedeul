@@ -185,10 +185,12 @@ describe('app-scans: 운동 방식 표기 (v2.8 GR5)', () => {
     expect(src).toContain("const groups = ['A', 'B', 'core'] as const")
     expect(src).toMatch(/patch\(\{ group: groups\[index\] \}\)/)
   })
-  it('템포 가이드는 없다 — 설정 키·가이드 버튼이 화면에 다시 붙지 않는다 (v2.9 PR ⓪, 저장된 옛 설정 값이 되살아나지 않게)', () => {
-    for (const file of ['src/app/(tabs)/settings.tsx', 'src/session/SetInputs.tsx', 'src/app/workout.tsx']) {
-      expect(read(file), file).not.toMatch(/tempoGuide|aEccentricSec|tempoCountInSec|icon="tempo"|TempoGuide/)
+  it('옛 템포 가이드는 없다 — 옛 설정 키·세트 줄 가이드 버튼이 다시 붙지 않는다 (v2.9 PR ⓪, 저장된 옛 설정 값이 되살아나지 않게). #162 4차 반복수 카운트는 새 키로 아래 줄에만', () => {
+    for (const file of ['src/app/(tabs)/settings.tsx', 'src/session/SetInputs.tsx', 'src/app/workout.tsx', 'src/session/RepCounter.tsx']) {
+      expect(read(file), file).not.toMatch(/tempoGuide|aEccentricSec|tempoCountInSec|TempoGuide/)
     }
+    expect(read('src/session/SetInputs.tsx')).not.toMatch(/icon="tempo"/)
+    expect(read('src/core/restSettings.ts')).toContain("export const REP_COUNTER_KEY = 'repCounter'")
   })
   it('운동 화면: 방식 배지는 섞인 운동(hasMixedStyles)에서만 목표 배지 줄 맨 앞에 붙는다', () => {
     const src = read('src/app/workout.tsx')
@@ -478,8 +480,10 @@ describe('app-scans: 운동 중 ① (v2.9 DS4 ⑤a)', () => {
   })
   it('종목 추가는 목록 시트 맨 아래 하나(+ #155 빈 상태·자유 운동 카드 아래 — 같은 시트의 추가 화면을 연다)이고, 추가 흐름은 같은 시트 안에서 열린다(시트를 겹쳐 띄우지 않는다)', () => {
     // PLAN v2.9 24.1 FW2가 빈 상태와 자유 운동 카드 아래에 둘을 더했다 — 둘 다 setJumpOpen(true); setAddKind(0)로 같은 시트를 연다
-    expect(src.match(/title="종목 추가"/g)).toHaveLength(3)
-    expect(src.match(/title="종목 추가" icon="add"[^\n]*onPress=\{\(\) => \{ setJumpOpen\(true\); setAddKind\(0\) \}\}/g)).toHaveLength(2)
+    // #162 4차: 자유 운동 카드 아래 버튼은 아래 줄 [+ 추가](이름 "종목 추가")로 바뀌었다 — 같은 시트를 연다
+    expect(src.match(/title="종목 추가"/g)).toHaveLength(2)
+    expect(src.match(/title="종목 추가" icon="add"[^\n]*onPress=\{\(\) => \{ setJumpOpen\(true\); setAddKind\(0\) \}\}/g)).toHaveLength(1)
+    expect(src.match(/accessibilityLabel="종목 추가" onPress=\{\(\) => \{ setJumpOpen\(true\); setAddKind\(0\) \}\}/g)).toHaveLength(1)
     expect(src).toMatch(/\{addKind === null \? <>[\s\S]*<Button title="종목 추가" icon="add" variant="secondary" onPress=\{\(\) => setAddKind\(0\)\} \/>\n\s+<\/> : <>/)
     expect(src.match(/<PageSheet title=\{addKind === null/g)).toHaveLength(1)
     expect(src).not.toMatch(/addKind !== null && <PageSheet/)
@@ -580,23 +584,40 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     expect(report).toMatch(/\$\{PR_LABEL\[hit\.kind\]\} \$\{prValue\(hit\)\}/)
     expect(screen).toMatch(/\$\{PR_LABEL\[prHit\.kind\]\} \$\{prValue\(prHit\)\}/)
   })
-  it('휴식 알약(main의 이왜들 모양, #162 사람 결정 2026-12-15 — 애슬로직 패널 아님): inverse 알약 + 고리, −10초·+10초, 그만 쉬기, 끝난 뒤 주황 원 "+m:ss 더 쉬는 중"', () => {
-    expect(screen).toContain('const clock = useRestClock(rest.at)')
-    expect(screen).toContain('if (!clock) return null')
-    expect(screen).not.toMatch(/restPanel/)
-    expect(screen).toContain('<ProgressRing rest value={restRingValue(remaining, rest.seconds)}><Icon name="timer" size={t.type.subhead} /></ProgressRing>')
-    expect(screen).toContain('<Button size="small" tight variant="secondary" title="−10초" accessibilityLabel="휴식 10초 줄이기" onPress={() => adjust(-10)} />')
-    expect(screen).toContain('<Button size="small" tight variant="secondary" title="+10초" accessibilityLabel="휴식 10초 늘리기" onPress={() => adjust(10)} />')
-    expect(screen).toContain('<Text variant="title2" numeric>+{mmss(over)} <Text variant="footnote">더 쉬는 중</Text></Text>')
-    expect(screen).toContain('backgroundColor: t.colors.warning.fill')
-    expect(screen).toContain('<Button size="small" tight title="그만 쉬기" onPress={() => stopRest(rest.sessionId, rest.id)} />')
-    // 알약은 새 휴식마다 다시 만든다(시계가 새 종료 시각에서 시작) — 다음 세트를 완료하면 초과 표시가 사라진다
-    expect(screen).toContain('footer={activeRest ? <RestDock key={activeRest.at} rest={activeRest} /> : null}')
-    // 종료 시각에서만 파생한다 — 초과 시간을 따로 저장하지 않는다. 휴식 길이는 진행선용으로 RestState.seconds에 같이 적는다
-    expect(read('src/session/rest.ts')).toContain('return restClock(at, now)')
-    expect(read('src/session/rest.ts')).toContain('restClock(end, clock.now)?.remaining ?? 0')
-    expect(read('src/session/rest.ts')).toContain('seconds: total ?? seconds,')
-    expect(screen).toContain('Math.max(next, (rest.seconds ?? remaining) + delta)')
+  it('휴식 패널(애슬로직 형식 — #162 4차 사람 결정 2026-12-15, 알약 대신): 아래 붙은 판 + 위 막대, [−] 남은 시간(누르면 휴식 타이머 시트) [+], 끝낸 세트·무게, 큰 일시정지·그만 쉬기', () => {
+    const panel = read('src/session/RestPanel.tsx')
+    expect(panel).toContain('const clock = useRestClock(rest.at)')
+    expect(panel).toContain('if (!clock && paused === undefined) return null')
+    expect(panel).toContain('<IconButton title="휴식 10초 줄이기" icon="remove" disabled={paused !== undefined} onPress={() => adjust(-10)} />')
+    expect(panel).toContain('<IconButton title="휴식 10초 늘리기" icon="add" disabled={paused !== undefined} onPress={() => adjust(10)} />')
+    expect(panel).toContain("const time = resting ? mmss(remaining) : `+${mmss(over)}`")
+    expect(panel).toContain("backgroundColor: resting ? t.colors.accent.fill : t.colors.warning.fill")
+    // 일시정지·이어서는 오른쪽 끝 작은 아이콘이 아니라 글자 있는 보통 버튼(사람 지적: 애슬로직은 누르기 어렵다)
+    expect(panel).toContain('<Button variant="secondary" icon="pause" title="일시정지" accessibilityLabel="휴식 일시정지" onPress={() => pauseRest(rest.sessionId)} />')
+    expect(panel).toContain('<Button variant="secondary" icon="play" title="이어서" accessibilityLabel="휴식 이어서" onPress={() => resumeRest(rest.sessionId)} />')
+    expect(panel).toContain('<Button title="그만 쉬기" onPress={() => stopRest(rest.sessionId, rest.id)} />')
+    expect(panel).toContain('Math.max(next, (rest.seconds ?? remaining) + delta)')
+    // 패널은 새 휴식마다 다시 만든다(시계가 새 종료 시각에서 시작) — 다음 세트를 완료하면 초과 표시가 사라진다
+    expect(screen).toContain('{activeRest ? <RestDock key={activeRest.at} rest={activeRest} sets={totalDoneSets(workout)} volume={volume}')
+    // 종료 시각에서만 파생한다 — 초과 시간을 따로 저장하지 않는다. 멈춘 동안만 남은 초(paused)를 든다
+    const rest = read('src/session/rest.ts')
+    expect(rest).toContain('return restClock(at, now)')
+    expect(rest).toContain('restClock(end, clock.now)?.remaining ?? 0')
+    expect(rest).toContain('seconds: total ?? seconds,')
+    expect(rest).toContain('saveSetting(setting, { ...rest, paused: remaining })')
+    expect(rest).toContain('startRest(rest.sessionId, rest.id, rest.paused, rest.label, rest.progress, undefined, rest.seconds)')
+  })
+  it('휴식 타이머 시트(애슬로직): 타이머 끄기 · 종료 알림 · 권장 자동/직접 5초 단위 · 적용하기 — 세트를 끝낼 때 직접 정한 값 → 권장 순', () => {
+    const panel = read('src/session/RestPanel.tsx')
+    expect(panel).toContain('<PageSheet compact title="휴식 타이머"')
+    expect(panel).toContain("<ListRow icon=\"timer\" title=\"휴식 타이머\"")
+    expect(panel).toContain("<ListRow icon=\"bell\" title=\"휴식 종료 알림\"")
+    expect(panel).toContain('<ListRow title="권장 휴식 시간 자동"')
+    expect(panel).toContain('title="휴식 시간 적용하기"')
+    expect(screen).toContain('if (restTimerOn) startRest(workout.id, owner, restSecondsFor(restOverrides, key, line?.restSec)')
+    expect(read('src/session/rest.ts')).toContain('settingValue(currentRecords()?.settings ?? [], REST_ALERTS_KEY, true) && await scheduleRest(')
+    // 아래 시트는 가림막만 서서히, 판은 아래에서 스르륵(compact 공통)
+    expect(read('src/ui/PageSheet.tsx')).toContain('const slide = useSlideIn(height * 0.5)')
   })
   it('여유 횟수는 지금 할 세트 아래 "힘이 n회 더 남았어요 ⓘ − +" 줄(main 방식, 목표 RIR이 있는 종목만) — 줄에는 번호 원 위 작은 배지, 직접 입력 칸이 없다', () => {
     expect(set).toContain('const rirRow = rir && keyboard && !set.warmup && !done && <View')
@@ -680,7 +701,9 @@ describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
   it.each([
     // v2.9 DS3: 복귀 배너(title={MODE_SCREEN_NAME.return})는 말풍선이 됐다 — 제목은 homeModel이 MODE_SCREEN_NAME.return으로 만들고(homeModel.test), 화면은 동작 버튼 둘
     ['src/app/(tabs)/index.tsx', ["'하던 운동 이어 하기' : '오늘의 운동'", 'title="다른 Day"', '<Button title="가볍게 하기" icon="lighter"', 'title={MODE_SCREEN_NAME.deload}', "'평소대로 할게요'", "'가볍게 할게요'", "'몸무게'"]],
-    ['src/app/workout.tsx', ['MODE_SCREEN_NAME[workout.mode],', '세트 끝 · ${workSetCount}세트 중', '<Badge tone="accent" label={MODE_SCREEN_NAME[workout.mode]} />', "stat('끝낸 세트'", "stat('들어 올린 무게'", '쉬기 ${mmss(line.restSec)}', '더 쉬는 중']],
+    ['src/app/workout.tsx', ['MODE_SCREEN_NAME[workout.mode],', '세트 끝 · ${workSetCount}세트 중', '<Badge tone="accent" label={MODE_SCREEN_NAME[workout.mode]} />', "stat('끝낸 세트'", "stat('들어 올린 무게'", '쉬기 ${mmss(line.restSec)}']],
+    // #162 4차: 휴식 패널은 RestPanel.tsx로 옮겼다
+    ['src/session/RestPanel.tsx', ['더 쉬는 중', '그만 쉬기', '휴식 종료 알림']],
     // v2.9 DS7: 운동별 지표 Segmented를 지워 추이 선은 '최대 무게(추정)' 하나(사람 결정 2026-12-14), '가장 잘한 세트'는 그 ⓘ 안으로 옮겼다
     ['src/app/(tabs)/analysis.tsx', ["['한 주 요약', '운동별', '몸무게', '메달']", 'title={helpTitle}', 'HELP_TOPICS.e1rm.title', '가장 잘한 세트가 ${bestSetText(latest)}', 'title="볼 루틴"', 'title="볼 운동"']],
     // #162 3차: 설정 항목 아래 설명 줄("끄면 …")은 뺐다 — 항목은 이름 한 줄
@@ -848,17 +871,6 @@ describe('app-scans: 운동 중 ③ (v2.9 DS4 ⑤c)', () => {
     expect(card).toContain('title="워밍업" accessibilityLabel="워밍업 추가"')
     expect(card).toContain("title={entry.skipped ? '건너뛰기 해제' : '건너뛰기'} disabled={entry.sets.some((s) => s.done)}")
     expect(card).not.toMatch(/ButtonRow/)
-  })
-  it('휴식 알약 끝난 뒤 주황 원은 고리(restRing)와 같은 크기', () => {
-    expect(screen).toContain('width: t.size.restRing.size, height: t.size.restRing.size, borderRadius: t.radius.pill, backgroundColor: t.colors.warning.fill')
-    expect(read('src/ui/ProgressRing.tsx')).toContain('const fill = rest ? t.colors.restRing.fill : toneRole(t.colors, tone).fill')
-  })
-  it('휴식 알약은 한 줄(main build99): 시간 묶음은 고정 최소 폭 없이 제 폭(flexGrow), 버튼 셋은 tight(좌우 8)', () => {
-    const dock = screen.slice(screen.indexOf('function RestDock('), screen.indexOf('function GoalText('))
-    expect(dock).not.toMatch(/minWidth: \d+/)
-    expect(dock.match(/flexGrow: 1, flexDirection: 'row'/g)).toHaveLength(2)
-    expect(dock.match(/<Button size="small" tight /g)).toHaveLength(3)
-    expect(read('src/ui/Button.tsx')).toContain('paddingHorizontal: small ? (tight ? t.space[2] : t.size.smallButtonInset) : t.space[4]')
   })
   it('기록 상세 "다음 운동 참고"(B12): 줄마다 안내 줄과 같은 표시(↑·↓·○)를 앞에, 글은 같은 verdictText', () => {
     const summary = read('src/session/WorkoutSummary.tsx')
@@ -1108,9 +1120,12 @@ describe('app-scans: 자유 운동 FW2 (#155)', () => {
   it('자유 운동 카드에서 가볍게 하기 숨김("왜 이 운동이에요?"는 #162에서 없어졌다)', () => {
     expect(today).toContain('{!model.card.programDone && model.card.dayId !== FREE_DAY_ID && <View style={stackedActions ? undefined : { flex: 1 }}><Button title="가볍게 하기"')
   })
-  it('빈 세션은 진행 막대 대신 EmptyState + 종목 추가(바로 추가 화면), 자유 운동은 종목이 있어도 카드 아래 종목 추가', () => {
+  it('빈 세션은 진행 막대 대신 EmptyState + 종목 추가(바로 추가 화면), 종목이 있으면 아래 줄 [+ 추가] 하나(#162 4차 — 자유 운동 카드 아래 버튼을 대신한다)', () => {
     expect(screen).toMatch(/: workout\.entries\.length === 0 \? <Section><Panel>\n\s+\{\}\n\s+<EmptyState title="어떤 운동을 할까요\?"\n\s+action=\{<Button title="종목 추가" icon="add" onPress=\{\(\) => \{ setJumpOpen\(true\); setAddKind\(0\) \}\} \/>\} \/>\n\s+<\/Panel><\/Section> : workout\.mode !== 'normal' \? <Badge tone="accent" label=\{MODE_SCREEN_NAME\[workout\.mode\]\} \/> : null\}/)
-    expect(screen).toContain('{!editing && free && workout.entries.length > 0 && <Button title="종목 추가" icon="add" variant="secondary" onPress={() => { setJumpOpen(true); setAddKind(0) }} />}')
+    expect(screen).not.toContain('{!editing && free && workout.entries.length > 0 && <Button title="종목 추가"')
+    expect(screen).toContain('<Button icon="add" title="추가" accessibilityLabel="종목 추가" onPress={() => { setJumpOpen(true); setAddKind(0) }} />')
+    expect(screen).toContain('<IconButton title="운동 설정" icon="settings" onPress={() => setSettingsOpen(true)} />')
+    expect(screen).toContain('<IconButton title="반복수 카운트" icon="tempo" onPress={() => setCounterOpen(true)} />')
   })
   it('addChoices가 키로 한 번만(자유 운동은 주차가 없어 모든 주차가 나온다), 자유 운동에는 "추가 종목" 칩 없음', () => {
     expect(screen).toMatch(/if \(addKeys\.has\(key\) \|\| workout\.entries\.some\(\(entry\) => entry\.recordKey === key\)\) return \[\]\n\s+addKeys\.add\(key\)/)

@@ -62,6 +62,9 @@ const symbols = {
   heart: { ios: 'heart.fill', android: 'favorite' },
   leaf: { ios: 'leaf.fill', android: 'eco' },
   warning: { ios: 'exclamationmark.triangle.fill', android: 'warning' },
+  // #162 4차 운동 중 아래 줄(애슬로직): 운동 설정 · 반복수 카운트(템포)
+  settings: { ios: 'gearshape.fill', android: 'settings' },
+  tempo: { ios: 'metronome.fill', android: 'av_timer' },
 } satisfies Record<string, SymbolViewProps['name']>
 
 export type IconName = keyof typeof symbols

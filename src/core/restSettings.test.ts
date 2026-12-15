@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest'
+import { clampRest, readRepCounter, readRestOverrides, repPhaseAt, restSecondsFor, withRestOverride } from './restSettings'
+
+describe('휴식 타이머 설정', () => {
+  it('직접 정한 값 → 권장 → 90초', () => {
+    expect(restSecondsFor({ a: 120 }, 'a', 60)).toBe(120)
+    expect(restSecondsFor({}, 'a', 60)).toBe(60)
+    expect(restSecondsFor({}, 'a', undefined)).toBe(90)
+  })
+  it('5초 단위 · 10초~1시간으로 자른다, 이상한 값은 버린다', () => {
+    expect([clampRest(93), clampRest(2), clampRest(99999)]).toEqual([95, 10, 3600])
+    expect(readRestOverrides({ a: 61, b: 'x', c: Number.NaN })).toEqual({ a: 60 })
+    expect([readRestOverrides(null), readRestOverrides([1])]).toEqual([{}, {}])
+  })
+  it('자동으로 돌리면 지우고 직접이면 바꾼다', () => {
+    expect(withRestOverride({ a: 60, b: 30 }, 'a', null)).toEqual({ b: 30 })
+    expect(withRestOverride({ b: 30 }, 'a', 122)).toEqual({ b: 30, a: 120 })
+  })
+})
+
+describe('반복수 카운트', () => {
+  const setup = { perRepSec: 2, prepSec: 3 }
+  it('준비 3·2·1 → 회마다 세고 → 끝', () => {
+    expect(repPhaseAt(0, 2, setup)).toEqual({ kind: 'prep', left: 3 })
+    expect(repPhaseAt(2500, 2, setup)).toEqual({ kind: 'prep', left: 1 })
+    expect(repPhaseAt(3000, 2, setup)).toEqual({ kind: 'rep', count: 1, fraction: 0 })
+    expect(repPhaseAt(6000, 2, setup)).toEqual({ kind: 'rep', count: 2, fraction: 0.5 })
+    expect(repPhaseAt(7000, 2, setup)).toEqual({ kind: 'done' })
+  })
+  it('준비 0초면 바로 1회', () => {
+    expect(repPhaseAt(0, 1, { perRepSec: 1, prepSec: 0 })).toEqual({ kind: 'rep', count: 1, fraction: 0 })
+  })
+  it('저장 값은 범위 안으로, 없으면 기본', () => {
+    expect(readRepCounter(null)).toEqual({ perRepSec: 2.5, prepSec: 3 })
+    expect(readRepCounter({ perRepSec: 9, prepSec: -1 })).toEqual({ perRepSec: 6, prepSec: 0 })
+  })
+})

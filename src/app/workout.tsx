@@ -24,17 +24,20 @@ import { availableSubstituteKeys, previewSubstitutes, routineSubstitutes } from 
 import { isCompound, makeRecordKey, parseRecordKey, recordDayIdOf, type Session, type SessionEntry, type SetRecord } from '../core/types'
 import { buildScaleMap, describeScale, isInverseKey, scaleFor } from '../core/weightScale'
 import { celebrate, healthWorkoutStatus, tick, writeHealthWorkout } from '../platform/workoutDevice'
-import { changeSession, finishSession, removeSession, saveExerciseNote, useRecords } from '../state/store'
+import { changeSession, finishSession, removeSession, saveExerciseNote, saveSetting, useRecords } from '../state/store'
 import { Badge, Button, Collapsible, EmptyState, Icon, IconButton, ListRow, PageSheet, PartIcon, PopIn, ProgressBar, ProgressRing, Screen, Section, Segmented, Text, useTheme } from '../ui'
 import type { PartKey } from '../ui/tones'
 import { LabeledField, NumberField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
-import { MIN_TOUCH, SurfaceContext } from '../ui/theme'
+import { MIN_TOUCH } from '../ui/theme'
 import { CardioFields } from '../session/CardioFields'
 import { nextPendingExercise, isPendingExercise, setOrdinal } from '../core/focusNavigation'
 import { ExerciseHistoryRows } from '../session/ExerciseHistoryRows'
-import { restFor, startRest, stopRest, useRestClock, type RestState } from '../session/rest'
-import { restRingValue } from '../session/restClock'
+import { restFor, retimeRest, startRest, stopRest, type RestState } from '../session/rest'
+import { RestDock, RestSettingsSheet } from '../session/RestPanel'
+import { RepCounterSheet } from '../session/RepCounter'
+import { WorkoutSettingsSheet } from '../session/WorkoutSettingsSheet'
+import { readRestOverrides, REST_OVERRIDES_KEY, REST_TIMER_KEY, restSecondsFor, withRestOverride } from '../core/restSettings'
 import { restNotice } from '../session/nextSet'
 import { EXERCISE_STYLE, hasMixedStyles } from '../session/exerciseStyle'
 import { SetInputs } from '../session/SetInputs'
@@ -52,62 +55,15 @@ import { PART_LABEL, partOf } from '../home/bodyRegions'
 import { fillOf, isFinished, statusOf, workoutProgress } from '../session/progress'
 import { dropMarks, markEdited, shiftMarks, touchedOf, type PrefillMarks } from '../session/prefillMarks'
 
+/** 세트 휴식(owner `세션:종목:세트`)의 종목 키. 직접 시작한 휴식(`세션:manual`)은 없다 */
+function restKeyOf(sessionId: string, rest: RestState) {
+  if (!rest.id.startsWith(`${sessionId}:`)) return null
+  return rest.id.slice(sessionId.length + 1, rest.id.lastIndexOf(':')) || null
+}
+
 function restProgress(entry?: SessionEntry) {
   const total = entry ? workSetRows(entry) : 0
   return total > 0 && entry ? { remaining: total - doneSets(entry).length, total } : undefined
-}
-
-/**
- * 휴식 막대(main의 iOS 설정 같던 알약 — 사람 결정 2026-12-15, 애슬로직 패널 대신. PLAN v2.9 8절 운동 중 ⑦): 아래 떠 있는 어두운 알약 —
- * 남은 시간 고리(누르면 휴식 시간 시트)·−10초·+10초·그만 쉬기. 0이 되어도 남아 "+0:12 더 쉬는 중"을 세고(주황 시계, 그만 쉬기만), 끝난 뒤 5분이 지나면 저절로 거둔다(DS4).
- * 어두운 면 위 글자·버튼은 hero 면 규칙(흰 글자) 그대로다
- */
-function RestDock({ rest }: { rest: RestState }) {
-  const t = useTheme()
-  const clock = useRestClock(rest.at)
-  const [picking, setPicking] = useState(false)
-  if (!clock) return null
-  const { remaining, over } = clock
-  const restart = (seconds: number) => startRest(rest.sessionId, rest.id, seconds, rest.label, rest.progress)
-  // ±10초는 쉬던 휴식을 고치는 것 — 고리의 전체 길이에도 더해 고리가 가득으로 튀지 않게(시트에서 고른 시간은 새 휴식)
-  const adjust = (delta: number) => {
-    const next = Math.max(1, remaining + delta)
-    startRest(rest.sessionId, rest.id, next, rest.label, rest.progress, undefined, Math.max(next, (rest.seconds ?? remaining) + delta))
-  }
-  const progress = rest.progress ? `, 남은 세트 ${rest.progress.remaining}/${rest.progress.total}` : ''
-  return <SafeAreaView edges={['bottom', 'left', 'right']} style={{ paddingHorizontal: t.space.screen, paddingVertical: t.space[2], gap: t.space[1] }}>
-    <SurfaceContext.Provider value="hero">
-      {/* 한 줄 알약: 시간 묶음은 제 폭(flexGrow, 기준 폭 = 내용). 글자 크기가 고정이라 430pt에서 고리·시간 + 버튼 셋이 한 줄 */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[1.5], padding: t.space[2], paddingLeft: t.space[3],
-        borderRadius: t.radius.pill, backgroundColor: t.colors.inverse, boxShadow: t.colors.shadow.float }}>
-        {remaining > 0 ? <>
-          <Pressable accessibilityRole="button" accessibilityLabel={`쉬는 중, ${mmss(remaining)} 남음, ${rest.label}${progress}, 휴식 시간 바꾸기`} onPress={() => setPicking(true)}
-            style={({ pressed }) => ({ flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: t.space[2], opacity: pressed ? 0.6 : 1 })}>
-            <ProgressRing rest value={restRingValue(remaining, rest.seconds)}><Icon name="timer" size={t.type.subhead} /></ProgressRing>
-            <View>
-              <Text variant="caption">쉬는 중</Text>
-              <Text variant="title2" numeric>{mmss(remaining)}</Text>
-            </View>
-          </Pressable>
-          <Button size="small" tight variant="secondary" title="−10초" accessibilityLabel="휴식 10초 줄이기" onPress={() => adjust(-10)} />
-          <Button size="small" tight variant="secondary" title="+10초" accessibilityLabel="휴식 10초 늘리기" onPress={() => adjust(10)} />
-        </> : <View accessible accessibilityLabel={`쉬는 시간이 끝났어요, ${mmss(over)} 더 쉬는 중`}
-          style={{ flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-          <View style={{ width: t.size.restRing.size, height: t.size.restRing.size, borderRadius: t.radius.pill, backgroundColor: t.colors.warning.fill, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="timer" size={t.type.subhead} color={t.colors.inverse} />
-          </View>
-          <View>
-            <Text variant="caption">쉬는 시간이 끝났어요</Text>
-            <Text variant="title2" numeric>+{mmss(over)} <Text variant="footnote">더 쉬는 중</Text></Text>
-          </View>
-        </View>}
-        <Button size="small" tight title="그만 쉬기" onPress={() => stopRest(rest.sessionId, rest.id)} />
-      </View>
-    </SurfaceContext.Provider>
-    {rest.alerts === 'off' && <Text variant="caption" tone="secondary">휴식 종료 알림 꺼짐</Text>}
-    {picking && remaining > 0 && <RestTimeSheet title="휴식 시간 바꾸기" action="이 시간으로 바꾸기" initial={remaining}
-      close={() => setPicking(false)} onPick={restart} />}
-  </SafeAreaView>
 }
 
 /** 목표 줄 한 토막: 숫자(6~8·2·1:30)만 굵게, 나머지는 textSecondary(시안 "목표 **6~8**회") */
@@ -178,6 +134,11 @@ export default function WorkoutScreen() {
   const [focusIndex, setFocusIndex] = useState<number | null>(null)
   const [jumpOpen, setJumpOpen] = useState(false)
   const [restOpen, setRestOpen] = useState(false)
+  // 휴식 타이머 시트를 연 종목(휴식 패널 숫자·더보기 휴식 칩)
+  const [restKey, setRestKey] = useState<string | null>(null)
+  // 아래 줄(애슬로직): ⚙ 운동 설정 · 반복수 카운트(템포 가이드)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [counterOpen, setCounterOpen] = useState(false)
   const [sharing, setSharing] = useState(false)
   // ⋯ 종목 시트를 연 종목(B5)
   const [sheetKey, setSheetKey] = useState<string | null>(null)
@@ -229,6 +190,8 @@ export default function WorkoutScreen() {
   </View>
   const rest = restFor(tables.settings)
   const activeRest = !editing && rest?.sessionId === workout.id ? rest : null
+  const restTimerOn = settingValue(tables.settings, REST_TIMER_KEY, true)
+  const restOverrides = readRestOverrides(settingValue(tables.settings, REST_OVERRIDES_KEY, null))
   const adjust = shownRoutine ? resolveSessionAdjust(workout, shownRoutine, tables.sessions) : null
   const adjustment = shownRoutine && adjust ? sessionAdjustText(workout, sessionSetPlan(workout, shownRoutine, adjust), adjust) : undefined
   const scheduledWork = workout.entries.filter((entry) => !entry.skipped)
@@ -335,8 +298,22 @@ export default function WorkoutScreen() {
       if (after && (!before || after.kind !== before.kind || after.value > before.value)) celebrate()
       else tick()
       // 휴식 끝 알림에는 방금 끝낸 종목 대신 다음에 할 세트를 적는다(Fleek '다음 세트: …')
-      startRest(workout.id, owner, line?.restSec ?? 90, exerciseName(key), restProgress(updated), restNotice(next, catalog))
+      // 휴식 타이머를 끈 기기는 쉬지 않는다(휴식 타이머 시트). 길이는 이 종목에 직접 정한 값 → 루틴 줄 권장
+      if (restTimerOn) startRest(workout.id, owner, restSecondsFor(restOverrides, key, line?.restSec), exerciseName(key), restProgress(updated), restNotice(next, catalog))
+      else stopRest(workout.id, owner)
     } else stopRest(workout.id, owner)
+  }
+
+  const lineOfKey = (key: string) => {
+    const entry = workout.entries.find((item) => item.recordKey === key)
+    return entry && shownRoutine ? routineExerciseOfEntry(shownRoutine, entry, workout.dayId) : undefined
+  }
+
+  // 휴식 타이머 시트 [휴식 시간 적용하기]: 직접 정한 값을 남기고(자동이면 지운다), 이 종목으로 쉬는 중이면 지난 시간을 빼고 새 길이로 다시 센다
+  function applyRest(key: string, seconds: number | null) {
+    const next = withRestOverride(restOverrides, key, seconds)
+    try { saveSetting(REST_OVERRIDES_KEY, next) } catch { Alert.alert('설정을 저장하지 못했습니다.'); return }
+    if (activeRest && restKeyOf(workout.id, activeRest) === key) retimeRest(workout.id, activeRest.id, restSecondsFor(next, key, lineOfKey(key)?.restSec))
   }
 
   function swapSheet(key: string, originKey: string, replacements: string[], select: (replacementKey: string) => void) {
@@ -633,7 +610,19 @@ export default function WorkoutScreen() {
   const sessionDetails = <>
     <LabeledField label="운동 메모" value={workout.sessionNote ?? ''} onChange={(sessionNote) => save((s) => ({ ...s, sessionNote }))} multiline />
   </>
-  return <Screen scrollReset={scrollReset} footer={activeRest ? <RestDock key={activeRest.at} rest={activeRest} /> : null}>
+  // 아래 줄(애슬로직 운동 중): 왼쪽 ⚙ 운동 설정 · 반복수 카운트, 오른쪽 [+ 추가]. 휴식 중이면 그 위에 붙는다
+  const bottomTools = workout.entries.length > 0 && <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space.screen, paddingVertical: t.space[2] }}>
+    <IconButton title="운동 설정" icon="settings" onPress={() => setSettingsOpen(true)} />
+    <IconButton title="반복수 카운트" icon="tempo" onPress={() => setCounterOpen(true)} />
+    <View style={{ flex: 1 }} />
+    <Button icon="add" title="추가" accessibilityLabel="종목 추가" onPress={() => { setJumpOpen(true); setAddKind(0) }} />
+  </View>
+  const footer = editing ? null : <View>
+    {bottomTools}
+    {activeRest ? <RestDock key={activeRest.at} rest={activeRest} sets={totalDoneSets(workout)} volume={volume}
+      openSettings={() => setRestKey(restKeyOf(workout.id, activeRest) ?? restEntry?.recordKey ?? null)} /> : <SafeAreaView edges={['bottom']} />}
+  </View>
+  return <Screen scrollReset={scrollReset} footer={footer}>
     <Stack.Screen options={{
       headerShown: true, title: editing ? '운동 기록' : title,
       // 헤더는 시스템 것(뒤로 = 시스템, UI-STANDARD 2절) — 제목 자리만 Day 이름 + 운동한 시간 (PLAN v2.9 DS4 ①)
@@ -680,6 +669,10 @@ export default function WorkoutScreen() {
     </Panel></Section> : workout.mode !== 'normal' ? <Badge tone="accent" label={MODE_SCREEN_NAME[workout.mode]} /> : null}
     {/* 진행 막대·"n세트 끝 · n세트 중" 줄은 머리 가운데 종목 대시로 옮겼다(애슬로직). 가볍게 하는 날·오랜만이라 가볍게만 칩 하나 */}
     {!editing && <FirstWorkoutTips session={workout} sessions={tables.sessions} doneLabel={workout.entries.slice(visibleIndex).map((entry) => entry.skipped ? null : doneButtonLabel(entry.sets)).find(Boolean) ?? null} />}
+    {!editing && settingsOpen && <WorkoutSettingsSheet close={() => setSettingsOpen(false)} timerOff={() => stopRest(workout.id)} />}
+    {!editing && counterOpen && <RepCounterSheet initialReps={(restEntry && restEntry.sets.find((set) => !set.done)?.reps) || 10} close={() => setCounterOpen(false)} />}
+    {!editing && restKey && <RestSettingsSheet name={exerciseName(restKey)} recommended={lineOfKey(restKey)?.restSec ?? 90} override={restOverrides[restKey]}
+      close={() => setRestKey(null)} apply={(seconds) => applyRest(restKey, seconds)} timerOff={() => stopRest(workout.id)} />}
     {!editing && restOpen && <RestTimeSheet title="휴식 직접 시작" action="휴식 시작" initial={90} close={() => setRestOpen(false)}
       onPick={(seconds) => startRest(workout.id, `${workout.id}:manual`, seconds, restEntry ? exerciseName(restEntry.recordKey) : '운동 휴식', restProgress(restEntry), restNotice(workout, catalog))} />}
     {!editing && finishing && <PageSheet title="운동 마치기" close={() => setFinishing(false)}
@@ -757,8 +750,7 @@ export default function WorkoutScreen() {
       </>}
     </PageSheet>}
     {!editing && focusedEntry ? renderEntry(focusedEntry) : workout.entries.map(renderEntry)}
-    {/* 자유 운동은 종목을 넣은 뒤에도 카드 아래에서 바로 더한다(같은 시트의 추가 화면). 루틴 운동은 지금처럼 진행 막대 → 시트 */}
-    {!editing && free && workout.entries.length > 0 && <Button title="종목 추가" icon="add" variant="secondary" onPress={() => { setJumpOpen(true); setAddKind(0) }} />}
+    {/* 종목 추가는 아래 줄 [+ 추가](애슬로직) 하나 — 자유 운동·루틴 운동 같다(#162 4차) */}
     {/* 다음 운동 카드(8절 ⑥): 하나씩 보기에서 다음에 남은 종목으로 바로 넘어간다 */}
     {!editing && nextEntry && <Section>
       <ListRow leading={nextPart && <PartIcon part={nextPart} />} overline="다음 운동" title={exerciseName(nextEntry.recordKey)} divider={false}

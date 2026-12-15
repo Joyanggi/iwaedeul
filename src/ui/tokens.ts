@@ -163,12 +163,18 @@ export const size = {
   doneMark: { size: 26, stroke: 3 },
   /** 휴식 막대 고리(시안 44, 가운데 시계)·끝난 뒤 주황 원 — PLAN v2.9 8절 운동 중 ⑦ */
   restRing: { size: 44, stroke: 5 },
+  /** 휴식 타이머 시트의 m:ss 칸 폭(title1 숫자 4자리가 −·+ 사이에서 흔들리지 않게) */
+  restTime: 96,
+  /** 반복수 카운트의 큰 숫자 */
+  repCount: 96,
 } as const
 
 /** 움직임(PLAN v2.9 3.5). 곡선 EASE_OUT은 react-native가 필요해 motion.ts에 있다 */
 export const motion = {
   press: { duration: 120, scale: 0.97 },
   quick: { duration: 200 },
+  /** 아래 시트가 올라오고 캘린더가 내려오는 길이(애슬로직 "스르륵", #162 4차) */
+  slide: { duration: 280 },
   settle: { duration: 400, friction: 6, tension: 80 },
   celebrate: { maxDuration: 1600 },
 } as const
