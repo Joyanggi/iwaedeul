@@ -31,7 +31,7 @@ import type { PartKey } from '../ui/tones'
 import { LabeledField, NumberField } from '../ui/Fields'
 import { Keypad, type PadField } from '../session/Keypad'
 import { Panel } from '../ui/Panel'
-import { MIN_TOUCH } from '../ui/theme'
+import { MIN_TOUCH, SurfaceContext } from '../ui/theme'
 import { CardioFields } from '../session/CardioFields'
 import { nextPendingExercise, isPendingExercise, setOrdinal } from '../core/focusNavigation'
 import { ExerciseHistoryRows } from '../session/ExerciseHistoryRows'
@@ -90,16 +90,18 @@ function RestDock({ rest, done, volume, startedAt, compact }: { rest: RestState;
   </View>
   if (compact) return <View style={{ backgroundColor: t.colors.inverse }}>
     {line}
-    <View accessible accessibilityLabel={remaining > 0 ? `쉬는 중, ${mmss(remaining)} 남음` : `쉬는 시간이 끝났어요, ${mmss(over)} 더 쉬는 중`}
-      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space[1], paddingVertical: t.space[1] }}>
-      <Icon name="timer" size={t.type.footnote} color={remaining > 0 ? t.colors.textSecondary : t.colors.warning.fill} />
-      <Text variant="footnote" tone="secondary">{remaining > 0 ? '쉬는 중' : '더 쉬는 중'}</Text>
-      <Text variant="footnote" strong numeric>{remaining > 0 ? mmss(remaining) : `+${mmss(over)}`}</Text>
-    </View>
+    <SurfaceContext.Provider value="hero">
+      <View accessible accessibilityLabel={remaining > 0 ? `쉬는 중, ${mmss(remaining)} 남음` : `쉬는 시간이 끝났어요, ${mmss(over)} 더 쉬는 중`}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space[1], paddingVertical: t.space[1] }}>
+        <Icon name="timer" size={t.type.footnote} color={remaining > 0 ? undefined : t.colors.warning.fill} />
+        <Text variant="footnote">{remaining > 0 ? '쉬는 중' : '더 쉬는 중'}</Text>
+        <Text variant="footnote" strong numeric>{remaining > 0 ? mmss(remaining) : `+${mmss(over)}`}</Text>
+      </View>
+    </SurfaceContext.Provider>
   </View>
   return <View style={{ backgroundColor: t.colors.inverse }}>
     {line}
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={{ paddingHorizontal: t.space.screen, paddingVertical: t.space[2], gap: t.space[2] }}>
+    <SurfaceContext.Provider value="hero"><SafeAreaView edges={['bottom', 'left', 'right']} style={{ paddingHorizontal: t.space.screen, paddingVertical: t.space[2], gap: t.space[2] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space[4] }}>
         {remaining > 0 ? <>
           {round('remove', '휴식 10초 줄이기', () => adjust(-10))}
@@ -113,19 +115,19 @@ function RestDock({ rest, done, volume, startedAt, compact }: { rest: RestState;
             <Icon name="timer" color={t.colors.inverse} />
           </View>
           <Text numeric style={{ fontSize: t.size.restPanel.time, fontWeight: t.weight.bold }}>+{mmss(over)}</Text>
-          <Text variant="footnote" tone="secondary">더 쉬는 중</Text>
+          <Text variant="footnote">더 쉬는 중</Text>
         </View>}
         <Button size="small" tight variant="secondary" title="그만 쉬기" onPress={() => stopRest(rest.sessionId, rest.id)} />
       </View>
       <View accessible accessibilityLabel={`끝낸 세트 ${done}, 들어 올린 무게 ${volume}kg, 운동한 시간 ${elapsed}`}
         style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space[1] }}>
-        <Icon name="done" size={t.type.footnote} color={t.colors.textSecondary} />
-        <Text variant="footnote" tone="secondary" numeric>{done}세트 · {volume}kg</Text>
-        <Icon name="timer" size={t.type.footnote} color={t.colors.textSecondary} />
-        <Text variant="footnote" tone="secondary" numeric>{elapsed}</Text>
+        <Icon name="done" size={t.type.footnote} />
+        <Text variant="footnote" numeric>{done}세트 · {volume}kg</Text>
+        <Icon name="timer" size={t.type.footnote} />
+        <Text variant="footnote" numeric>{elapsed}</Text>
       </View>
-      {rest.alerts === 'off' && <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>휴식 종료 알림 꺼짐</Text>}
-    </SafeAreaView>
+      {rest.alerts === 'off' && <Text variant="caption" style={{ textAlign: 'center' }}>휴식 종료 알림 꺼짐</Text>}
+    </SafeAreaView></SurfaceContext.Provider>
     {picking && remaining > 0 && <RestTimeSheet title="휴식 시간 바꾸기" action="이 시간으로 바꾸기" initial={remaining}
       close={() => setPicking(false)} onPick={restart} />}
   </View>

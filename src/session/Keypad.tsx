@@ -89,8 +89,8 @@ export function Keypad({ field, value, step, rir, suggest, onInput, onRir, onSug
           <Icon name="star" size={t.type.footnote} color={t.colors.accent.text} />
           <Text variant="footnote" strong numeric>추천 : {formatWeight(suggest.weight)}kg × {suggest.reps}회</Text>
         </Pressable> : <Text variant="footnote" tone="secondary">{weight ? '무게를 입력해요' : '횟수를 입력해요'}</Text>}
-        <View style={{ flex: 1 }} />
-        {!weight && <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
+      </View>
+      {!weight && <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1], minHeight: t.size.key.rir }}>
           <Text variant="caption" tone="secondary" strong>여유</Text>
           <HelpButton topic="rir" inline />
           {SPARE.map((label, n) => {
@@ -103,8 +103,7 @@ export function Keypad({ field, value, step, rir, suggest, onInput, onRir, onSug
               <Text variant="caption" strong numeric style={{ color: on ? t.colors.onAccent : tone.text }}>{label}</Text>
             </Pressable>
           })}
-        </View>}
-      </View>
+      </View>}
       {row(['1', '2', '3'], iconKey('close', '키패드 닫기', onClose))}
       {row(['4', '5', '6'], pair(small))}
       {row(['7', '8', '9'], pair(big))}
