@@ -65,7 +65,7 @@
 
 - `README.md` "핵심 설계 결정": 지금 동작의 명세. `docs/DESIGN.md`는 v1.0 설계에서 지금도 맞는 판정 근거(4·7절)만 남긴 문서다.
 - 설계·구현·검토에서 UI 일관성을 우선한다. 화면 구성, 조작, 아이콘, 여백, 자간과 문구는 [이왜들 UI 규칙](docs/UI-STANDARD.md)을 따른다.
-- 화면은 `src/ui` 부품과 `theme` 값으로 짓는다(PLAN v2.1 VV6). 모양은 #162 재설계(PLAN v2.10)가 다시 정한다.
+- 화면은 `src/ui` 부품과 `src/ui/tokens.ts` 값으로 짓는다(PLAN v2.1 VV6). 모양은 #162 재설계(PLAN v2.10)가 다시 정한다.
 - `docs/INCIDENTS.md`: 문제 대장. 규칙 메모의 키와 막은 방법. 규칙 정비자만 고친다.
 - 요청: GitHub 이슈(개선·새 기능·구조 변경 양식)나 `docs/FIELD-REPORT-*.md`. 지휘자가 기획을 받으면 이슈로 만든다(`agents/coordinator/INTAKE.md`).
 - `docs/PLAN-*.md`: 설계서. 설계자만 쓴다.

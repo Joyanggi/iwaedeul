@@ -65,7 +65,7 @@ cd ~/orca/workout-tracker-Joyanggi && git pull --ff-only && claude --model sonne
 | 작은 수정으로 정해서 | `이슈 #23을 작은 수정으로 진행해` |
 | 설계로 정해서 | `설계 작업. 주제: 이슈 #24` (PLAN 파일·작업 ID는 적으면 그대로 쓴다) |
 | 설계 검토자 모델 지정 | 위 문장 끝에 `검토자: opus` (안 적으면 sonnet, 구조 변경이면 opus) |
-| 모델 지정 (그 Run만) | 위 문장 끝에 `설계자 모델: sonnet`. 구현자와 리뷰어를 같은 모델로 만드는 지정은 거절된다. **Pro에서 못 쓰는 모델(Fable)은 지정할 수 없다** |
+| 모델 지정 (그 Run만) | 위 문장 끝에 `설계자 모델: sonnet`. 구현자와 리뷰어를 같은 모델로 만드는 지정은 거절된다. |
 | PLAN 작업 하나 | `docs/PLAN-v2.9.md의 DS3를 진행해` |
 | PLAN 남은 작업 전부 | `docs/PLAN-v2.9.md의 미구현 작업을 전부 진행해` |
 | 멈춘 일 이어서 | 새 세션에서 `/coord 이어서 진행해` (진행 파일 `.reports/run-*.md`를 읽고 이어간다) |
@@ -120,7 +120,7 @@ ruleset은 승인 리뷰 0개로 되어 있다(혼자 쓰는 레포라 자기 PR
 | 지금 하는 일의 진행 | `.reports/run-<대상>.md` (지휘자가 단계마다 고친다. 대화가 끊겨도 이어갈 수 있다) |
 | 설계 검토 결과 | `.reports/<PLAN 버전>-<검토자>.md` |
 | 설계 | `docs/PLAN-*.md` (바뀐 부분의 기록) |
-| 화면의 기준 | 최신 PLAN의 화면 절(`src/ui` 부품·`theme` 값). 모양은 #162 재설계(PLAN v2.10)가 다시 정한다 |
+| 화면의 기준 | 최신 PLAN의 화면 절(`src/ui` 부품·`src/ui/tokens.ts` 값). 모양은 #162 재설계(PLAN v2.10)가 다시 정한다 |
 | 리뷰 판정 전문 | `.reports/review-<작업 ID>.md` |
 | 지금 동작의 명세 | `README.md` "핵심 설계 결정" |
 | 구현 기록 | `docs/DEV-RECORD-*.md`, 작은 수정은 PR 본문 |
