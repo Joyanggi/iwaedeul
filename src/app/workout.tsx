@@ -78,12 +78,13 @@ function GoalText({ text }: { text: string }) {
 function InfoLine({ icon, tone = 'secondary', label, children }: { icon: IconName; tone?: 'secondary' | 'warning' | 'streak'; label?: string; children: ReactNode }) {
   const t = useTheme()
   const color = tone === 'warning' ? t.colors.warning.fill : tone === 'streak' ? t.colors.streak.fill : t.colors.textSecondary
-  return <View accessible accessibilityLabel={label} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] }}>
+  // 줄 안 글은 flexShrink — 새 기록 줄은 가로 줄(PopIn) 안에 있어 flex: 1이면 폭이 0이 된다(실기기)
+  return <View accessible accessibilityLabel={label} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1.5], flexShrink: 1 }}>
     <Icon name={icon} size={t.type.footnote} color={color} />
     {typeof children === 'string'
       ? <Text variant="footnote" tone={tone === 'warning' ? 'warning' : 'secondary'} numberOfLines={2}
-        style={[{ flex: 1, minWidth: 0 }, tone === 'streak' && { color: t.colors.streak.text }]}>{children}</Text>
-      : <View style={{ flex: 1, minWidth: 0 }}>{children}</View>}
+        style={[{ flexShrink: 1 }, tone === 'streak' && { color: t.colors.streak.text }]}>{children}</Text>
+      : <View style={{ flexShrink: 1 }}>{children}</View>}
   </View>
 }
 
