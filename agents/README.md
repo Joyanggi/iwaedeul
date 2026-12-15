@@ -178,7 +178,7 @@ ruleset은 승인 리뷰 0개로 되어 있다(혼자 쓰는 레포라 자기 PR
 | 지금 하는 일의 진행 | `.reports/run-<대상>.md` (지휘자가 단계마다 고친다. 대화가 끊겨도 이어갈 수 있다) |
 | 설계 검토 결과 | `.reports/<PLAN 버전>-<검토자>.md` |
 | 설계 | `docs/PLAN-*.md` (바뀐 부분의 기록) |
-| 화면의 기준 | 최신 PLAN의 화면 절(`src/ui` 부품·`theme` 값). `docs/DESIGN.md` 9절은 웹 시절 기준(표시해 둠) |
+| 화면의 기준 | 최신 PLAN의 화면 절(`src/ui` 부품·`theme` 값). 모양은 #162 재설계(PLAN v2.10)가 다시 정한다 |
 | 리뷰 판정 전문 | `.reports/review-<작업 ID>.md` |
 | 지금 동작의 명세 | `README.md` "핵심 설계 결정" |
 | 구현 기록 | `docs/DEV-RECORD-*.md`, 작은 수정은 PR 본문 |
