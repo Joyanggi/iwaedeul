@@ -3989,9 +3989,9 @@ grep: `src/app`·`src/home`·`src/session`·`src/records`에서 `dayId`를 `??`�
 | # | 무엇 | 결정 | 구현 |
 |---|---|---|---|
 | 1 | 직전 자유 운동의 24시간 회복 감점(§4 판정 출력이 바뀐다, R18) | **그대로 둔다** | 코드 변경 없음(`suggestNextDay` `lastMajor`) |
-| 2 | 종목 0개 자유 운동을 저장하면 주간 점·연속 주·레벨에 센다 | **저장할 수 없다** — 운동 마치기 시트의 "운동 저장"을 끄고 이유 한 줄, "운동 버리기"만. "마치고 시작" 같은 다른 저장 길도 같은 규칙 | 판단은 `src/core/freeWorkout.ts` `canSaveWorkout` 하나. 저장 길 `store.finishSession`이 이것으로 막는다(마치지 않고 `undefined`). 마치기 시트: `{EMPTY_FREE_WORKOUT_NOTE}` "종목을 하나 이상 넣어야 저장할 수 있어요." + `운동 저장` `disabled`. 오늘 탭 진행 중 확인 창: 저장할 수 없으면 "마치고 시작" 없이 "이어서 하기"·"버리고 시작"만. 마칠 때만 묻고 이미 저장된 기록(`endedAt` 있음)은 보지 않는다 — `isCompleted`·세는 기준은 그대로 |
+| 2 | 종목 0개 자유 운동을 저장하면 주간 점·연속 주·레벨에 센다 | **저장할 수 없다** — 운동 마치기 시트의 "운동 저장"을 끄고 이유 한 줄, "운동 버리기"만. "마치고 시작" 같은 다른 저장 길도 같은 규칙 | 판단은 `src/core/freeWorkout.ts` `canSaveWorkout` 하나. 저장 길 `store.finishSession`이 이것으로 막는다(마치지 않고 `undefined`). 마치기 시트: `{EMPTY_FREE_WORKOUT_NOTE}` "종목을 하나 이상 넣어야 저장할 수 있어요." + `운동 저장` `disabled`. 오늘 탭 진행 중 확인 창: 저장할 수 없으면 "마치고 시작" 없이 "이어서 하기"·"버리고 시작"만. 저장할 수 없을 때는 마치기 시트의 운동 메모 칸도 두지 않는다 — 적은 글이 버리기와 함께 사라지지 않게(`/code-review high` Important). 마칠 때만 묻고 이미 저장된 기록(`endedAt` 있음)은 보지 않는다 — `isCompleted`·세는 기준은 그대로 |
 
-테스트: `freeWorkout.test.ts` `종목 0개 자유 운동은 저장할 수 없다` 2개, `app-scans` `종목 0개 자유 운동은 저장하지 않는다` 3개(저장 길·마치기 시트·마치고 시작). 결함 복원 4건(판단에서 종목 수 조건 지움 / `finishSession` 막기 지움 / `disabled` 지움 / "마치고 시작" 조건을 늘 참으로) — 모두 빨강, 되돌린 뒤 `cmp` 같음. README "기록의 정확성" 자유 운동 줄에 한 문장 더했다.
+테스트: `freeWorkout.test.ts` `종목 0개 자유 운동은 저장할 수 없다` 2개, `app-scans` `종목 0개 자유 운동은 저장하지 않는다` 3개(저장 길·마치기 시트·마치고 시작). 결함 복원 5건(판단에서 종목 수 조건 지움 / `finishSession` 막기 지움 / `disabled` 지움 / "마치고 시작" 조건을 늘 참으로 / 메모 칸 조건 지움) — 모두 빨강, 되돌린 뒤 `cmp` 같음. README "기록의 정확성" 자유 운동 줄에 한 문장 더했다.
 
 ### 남은 위험 · 리뷰어에게
 
@@ -4005,4 +4005,5 @@ grep: `src/app`·`src/home`·`src/session`·`src/records`에서 `dayId`를 `??`�
 
 - `npm run check` 통과(흔적·경계·린트·knip·타입·테스트·번들) — `Test Files 125 passed (125)`, `Tests 2360 passed (2360)`
 - `npm run typecheck` 통과, `git rev-list --count main..HEAD` = 6(이 기록 커밋 전)
-- 사람 결정 반영 뒤: `npm run check` 통과 — `Test Files 125 passed (125)`, `Tests 2365 passed (2365)`, `git rev-list --count main..HEAD` = 8(이 커밋 포함)
+- 사람 결정 반영 뒤: `npm run check` 통과 — `Test Files 125 passed (125)`, `Tests 2365 passed (2365)`, `git rev-list --count main..HEAD` = 9(리뷰 반영 커밋 포함)
+- 리뷰(`/code-review high`, 사람 결정 커밋): Important 1 고침(메모 칸). Nit 2 — "마치고 시작"의 조기 반환은 지웠다(조건이 이미 막는다, 세션이 사라진 경우 예전처럼 시작), `finishSession`이 막힘과 없음을 같은 `undefined`로 돌려주는 것은 두 화면이 먼저 버튼을 끄거나 빼서 그대로 두었다

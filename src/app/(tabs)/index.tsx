@@ -233,7 +233,7 @@ export default function Index() {
       // 저장할 수 없는 운동(종목 0개 자유 운동)에는 "마치고 시작"이 없다 — 이어서·버리고 시작만(canSaveWorkout)
       ...(canSaveWorkout(open) ? [{ text: '마치고 시작', onPress: () => {
         try {
-          if (!finishSession(open.id)) return
+          finishSession(open.id)
           stopRest(open.id)
           launch()
         } catch { Alert.alert('운동을 저장하지 못했습니다.') }

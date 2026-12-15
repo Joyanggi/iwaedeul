@@ -704,7 +704,8 @@ export default function WorkoutScreen() {
           <ListRow key={row.key} title={exerciseName(row.key)} value={row.value} valueTone="warning" divider={index < rows.length - 1} />)}
       </Panel></Section>}
       {adjustment && <Text variant="footnote" tone="secondary">{adjustment}</Text>}
-      <Section><Panel>{sessionDetails}</Panel></Section>
+      {/* 저장할 수 없는 운동은 버리기만 되므로 메모 칸을 두지 않는다 — 적은 글이 버리기와 함께 사라지지 않게(리뷰 지적) */}
+      {canSaveWorkout(workout) && <Section><Panel>{sessionDetails}</Panel></Section>}
       <Button title="운동 버리기" variant="destructive" onPress={discard} />
     </PageSheet>}
     {/* 종목 목록 시트(진행 막대를 누르면): 끝난 종목 ✓, 하는 중 강조 고리, 아직 빈 고리. 맨 아래 종목 추가는 같은 시트에서 내용만 바꾼다(시트를 겹쳐 띄우지 않게) */}
