@@ -16,8 +16,6 @@ PLAN 구현 PR이 머지되고 정리(`agents/coordinator/PR.md` 5절)까지 끝
 | 1 | 품질 관리자 | claude | sonnet | high | **새 작업 트리** `quality-<PLAN 버전>`, 방금 pull한 `main` 기준 |
 | 2 | 리뷰어 | claude | opus | high | 품질 관리자의 작업 트리 (경로로 지정) |
 
-정리는 판정보다 손이 많이 가서 sonnet이 하고, 동작이 그대로인지는 opus가 본다. 같은 모델이 자기 정리를 리뷰하지 않는다.
-
 ## 3. spec
 
 품질 관리자:
@@ -32,7 +30,7 @@ agents/QUALITY-KEEPER.md를 읽고 품질 정리해.
 ```
 agents/REVIEWER.md를 읽고 이 브랜치를 리뷰해. 품질 정리라 PLAN이 없다.
 기준: agents/QUALITY-KEEPER.md 2·3절. 동작이 바뀌지 않았는지(골든 테스트를 고치지 않았는지, 판정 결과), 지운 것이 정말 안 쓰이는지, 복사본을 지울 때 두 벌의 동작이 같았는지를 본다.
-판정 전문을 worker_done 요약으로 보내.
+판정 전문은 .reports/review-quality-<PLAN 버전>.md에 쓰고, worker_done 요약에는 첫 줄과 "고칠 것"만 보내.
 ```
 반려 규칙은 COORDINATOR.md 3·4절과 같다.
 
