@@ -78,12 +78,19 @@ export function strengthSessions(sessions: Session[]): Session[] {
 }
 
 /**
- * 마지막 근력 세션과 `today` 사이 일수. 근력 세션이 없으면 null.
- * 복귀 공백(`RETURN_GAP_DAYS`)을 재는 유일한 식 — 다음 Day 제안·주차형·Day 공백 줄·다시 시작 메달이 같이 쓴다(PLAN v2.9 DS11)
+ * 마지막 근력 세션 `last`와 `today` 사이 일수. 근력 세션이 없으면 null.
+ * 복귀 공백(`RETURN_GAP_DAYS`)을 재는 유일한 식 — `daysSinceLastStrength`와, 기록을 한 번 훑는 다시 시작 메달이 같이 쓴다(PLAN v2.9 DS11, #120)
+ */
+export function strengthGap(last: Session | undefined, today: string): number | null {
+  return last ? daysBetween(last.date, today) : null
+}
+
+/**
+ * 마지막 근력 세션과 `today` 사이 일수. 근력 세션이 없으면 null (식은 `strengthGap`).
+ * 다음 Day 제안·주차형·Day 공백 줄이 쓴다. 다시 시작 메달은 앞 기록을 매번 거르지 않으려고 지나온 마지막 근력 세션을 들고 가며 `strengthGap`을 직접 쓴다
  */
 export function daysSinceLastStrength(sessions: Session[], today: string): number | null {
-  const last = strengthSessions(sessions)[0]
-  return last ? daysBetween(last.date, today) : null
+  return strengthGap(strengthSessions(sessions)[0], today)
 }
 
 /**

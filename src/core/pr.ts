@@ -53,7 +53,7 @@ interface Best {
   repsAt: Map<number, number>
 }
 
-/** 대상 세션 **이전**의 히스토리 최고값 (같은 날 이전 세션도 포함) */
+/** 대상 세션 **이전**의 히스토리 최고값 (같은 날 이전 세션도 포함). 쌍둥이: `prHitsInOrder`가 같은 규칙(완료·시작 시각 앞·PR 대상·같은 종목 첫 줄)을 한 번 훑으며 누적한다 — 한쪽을 고치면 다른 쪽도 고친다 */
 function bestBefore(
   sessions: Session[],
   recordKey: RecordKey,
@@ -178,8 +178,12 @@ export function prHitsInOrder(done: Session[], isInverse?: (recordKey: RecordKey
     }
     for (const session of group) {
       if (!isPrEligible(session)) continue
-      for (const key of new Set(session.entries.map((e) => e.recordKey))) {
-        const sets = doneSets(session.entries.find((e) => e.recordKey === key)!) // 앞선 기록은 첫 줄만 본다(bestBefore와 같다)
+      const seen = new Set<RecordKey>()
+      for (const entry of session.entries) {
+        const key = entry.recordKey
+        if (seen.has(key)) continue // 앞선 기록은 같은 종목의 첫 줄만 본다(bestBefore와 같다)
+        seen.add(key)
+        const sets = doneSets(entry)
         if (sets.length === 0) continue
         const a = acc.get(key) ?? { weight: -Infinity, e1rmOld: -Infinity, e1rmNew: -Infinity, repsAt: new Map() }
         for (const set of sets) {

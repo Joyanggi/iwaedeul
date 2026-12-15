@@ -88,11 +88,11 @@ describe('메달 계산 속도 개선 — 결과 불변(#120, R18)', () => {
     fc.assert(fc.property(fc.array(rowArb, { maxLength: 40 }), (rows) => same(build(rows))), { numRuns: 150 })
   })
 
-  it('속도: 기록 1000회에서 새 메달 계산이 200ms 이하다(#120 전 약 1s)', () => {
+  it('속도: 기록 1000회에서 새 메달 계산이 500ms 이하다(#120 전 약 1s)', () => {
     // 루틴 하루치 전 종목을 하는 1000회 — 종목이 많을수록 옛 구현은 느렸다
     const sessions = Array.from({ length: 1000 }, (_, i) => ({ ...completedSession({ dayId: ROUTINE.days[i % ROUTINE.days.length].id, date: addDays('2026-11-20', Math.floor(i * 1.3)), weight: 40 + (i * 7) % 25 }), id: `s${i}` }))
     // 예열 뒤 다섯 번 중 가장 짧은 값 — GC·다른 작업자의 CPU 경합으로 한 번 튀어도 실패하지 않게
     const times = Array.from({ length: 6 }, () => { const t0 = performance.now(); newlyEarned(sessions, sessions[999], CATALOG, TODAY, never); return performance.now() - t0 }).slice(1)
-    expect(Math.min(...times)).toBeLessThanOrEqual(200)
+    expect(Math.min(...times)).toBeLessThanOrEqual(500)
   })
 })

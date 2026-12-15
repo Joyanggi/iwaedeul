@@ -1,7 +1,7 @@
 import { completedCardio } from './cardio'
 import { MILESTONES, weekStreak } from './consistency'
-import { addDays, daysBetween, weekStart } from './dates'
-import { doneSets, hasStrengthWork, isCompleted, totalVolume } from './derive'
+import { addDays, weekStart } from './dates'
+import { doneSets, hasStrengthWork, isCompleted, strengthGap, totalVolume } from './derive'
 import { dietDayRecorded } from './diet'
 import { filterMuscleName } from './exerciseFilters'
 import { prHitsInOrder, topPrPerRecord } from './pr'
@@ -171,7 +171,7 @@ export function achievements(sessions: Session[], catalog: Map<string, Exercise>
   }
   out.push(progress({ kind: 'steadyWeeks' }, TIERS.steadyWeeks, steadyLine, steadyLine.length))
 
-  // 다시 시작: 앞선 근력 세션과 RETURN_GAP_DAYS 이상 떨어진 근력 세션 — 앱 복귀 판정과 같은 함수(daysSinceLastStrength).
+  // 다시 시작: 앞선 근력 세션과 RETURN_GAP_DAYS 이상 떨어진 근력 세션 — 앱 복귀 판정과 같은 식(derive.strengthGap — daysSinceLastStrength도 이것을 쓴다).
   // 앞선 = 날짜 순으로 앞(같은 날 먼저 시작한 것 포함 — 공백 0이라 그날 둘째 운동은 세지 않는다, 앱도 그때는 복귀로 보지 않는다).
   // 유산소만 한 세션은 공백을 끊지도, 세지도 않는다.
   // byDate는 날짜·시작 시각 순이라 앞선 마지막 근력 세션은 지나온 것 중 마지막 하나 — 한 번 훑는다(#120)
@@ -179,7 +179,8 @@ export function achievements(sessions: Session[], catalog: Map<string, Exercise>
   let lastStrength: Session | undefined
   for (const s of byDate) {
     if (!hasStrengthWork(s)) continue
-    if (lastStrength && daysBetween(lastStrength.date, s.date) >= RETURN_GAP_DAYS) comebackLine.push({ date: s.date, total: comebackLine.length + 1 })
+    const gap = strengthGap(lastStrength, s.date)
+    if (gap !== null && gap >= RETURN_GAP_DAYS) comebackLine.push({ date: s.date, total: comebackLine.length + 1 })
     lastStrength = s
   }
   out.push(progress({ kind: 'comeback' }, TIERS.comeback, comebackLine, comebackLine.length))
