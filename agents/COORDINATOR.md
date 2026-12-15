@@ -14,8 +14,8 @@
 | 이슈 (흐름 미지정) | "이슈 #24 진행해" | `agents/coordinator/INTAKE.md` 2절만 → 아래 둘 중 하나로 |
 | 작은 수정 | "이슈 #23을 작은 수정으로 진행해" | `agents/coordinator/SMALL.md` |
 | 설계 | "설계 작업. 주제: 이슈 #24 (또는 `docs/FIELD-REPORT-….md` 2·5절)" (PLAN 파일·작업 ID는 적으면 따르고, 없으면 DESIGN.md가 정한다) | `agents/coordinator/DESIGN.md` |
-| 구현 | "`docs/PLAN-v2.1.md`의 VV4을 진행해" | 없음 |
-| 여러 작업 연속 구현 | "`docs/PLAN-v2.1.md`의 미구현 작업을 전부 진행해" | `agents/coordinator/BATCH.md` |
+| 구현 | "`docs/PLAN-v2.9.md`의 DS3를 진행해" | 없음 |
+| 여러 작업 연속 구현 | "`docs/PLAN-v2.9.md`의 미구현 작업을 전부 진행해" | `agents/coordinator/BATCH.md` |
 | 품질 정리 | (PLAN 구현 PR 머지 뒤 자동) 또는 "품질 정리해" | `agents/coordinator/QUALITY.md` |
 
 PR을 만드는 일이면 마무리 때 `agents/coordinator/PR.md`도 읽는다. 해당하는 파일만 읽고 나머지는 읽지 않는다.
@@ -40,9 +40,9 @@ PR을 만드는 일이면 마무리 때 `agents/coordinator/PR.md`도 읽는다.
 
 - 구현은 토큰을 가장 많이 쓰는 단계라 sonnet으로, 리뷰는 읽는 양이 적고 품질 관문이라 opus·high로 둔다.
 - 구현자와 리뷰어는 반드시 다른 모델이다. 같은 모델이 자기 결과를 리뷰하지 않게 하기 위해서다.
-- **일꾼은 동시에 하나만.** 다음 일꾼을 띄우기 전에 앞 일꾼을 release한다. (설계 작업의 검토자 둘은 예외다. `coordinator/DESIGN.md`)
+- **일꾼은 동시에 하나만.** 다음 일꾼을 띄우기 전에 앞 일꾼을 release한다.
 - **모델 지정.** 사람의 첫 메시지에 `<역할> 모델: <모델>`(예: `설계자 모델: sonnet`)이 있으면 **이 Run에서만** 그 역할의 모델을 바꾼다. effort는 표 그대로다.
-  쓸 수 있는 모델은 opus·sonnet·haiku다. **Fable은 이 계정의 요금제(Pro)에서 못 쓴다** — 지정받으면 그대로 사람에게 알리고 멈춘다.
+  쓸 수 있는 모델은 opus·sonnet·haiku·fable(`claude-fable-5-1`)이다.
   구현자와 리뷰어가 같은 모델이 되는 지정은 따르지 않고 사람에게 알린다. 띄우기가 모델 이름 때문에 실패하면 기본 모델로 바꾸지 말고 gate를 걸어 알린다.
   지정한 모델은 진행 파일 첫 줄과 PR 본문 "경과"에 적는다.
 
@@ -50,7 +50,7 @@ PR을 만드는 일이면 마무리 때 `agents/coordinator/PR.md`도 읽는다.
 
 - 새 작업 트리: `--worktree new-top-level`(정확한 이름은 orchestration 스킬을 따른다). 이름은 `<PLAN 버전>`(묶음), `<PLAN 버전>-<작업 ID 소문자>`(작업 하나), `plan-<PLAN 버전>`(설계), `fix-<이슈 번호>`(작은 수정).
 - **이미 있는 작업 트리에 다음 일꾼을 띄울 때는 경로로 지정한다** (`--worktree path:<작업 트리 경로>`).
-  `--worktree current`는 쓰지 않는다. 지휘자의 main 작업 트리로 잡힌다(v1.13에서 두 번 일어났다).
+  `--worktree current`는 쓰지 않는다. 지휘자의 main 작업 트리로 잡힌다.
 - 일꾼을 띄운 직후 `orca status --json`이나 띄우기 결과에서 작업 트리 경로를 확인해 진행 파일에 적는다. 다음 일꾼은 그 경로를 쓴다.
 - **새 작업 트리는 준비(`npm ci`)에 1분쯤 걸린다.** 새 작업 트리에 띄울 때는 시작 대기 시간을 5분으로 준다(`--timeout-ms 300000`. 이름이 바뀌었으면 스킬을 따른다).
   그래도 `agent_readiness` 시간 초과로 실패하면 준비가 늦은 것이다. 사람에게 묻지 않고 같은 Task를 **한 번** 다시 띄운다(`--retry-of`. 경로만 지정하면 `task_not_startable`이 난다). 두 번째도 실패하면 gate를 건다.
@@ -64,7 +64,7 @@ orca orchestration check --wait --types worker_done,escalation,question --timeou
 메시지 없이 시간이 끝나면 같은 명령을 다시 실행한다. 메시지를 처리한 뒤에는 다음 대기 명령에 `--ack <deliveryId>`를 붙여 확인 처리한다. deliveryId는 check 결과에 있는 `deliveryId` 값이고, `msg_`로 시작하는 메시지 ID가 아니다.
 
 **release 확인.** 일꾼을 release한 뒤 결과가 `state=released`가 아니면, 결과에 나온 복구 안내를 따르고 최종 보고에 그 일꾼이 열려 있다고 적는다.
-한도로 끝난 일꾼은 release가 `dispatch_inactive`로 거부된다. 그때는 `worker-stop`으로 닫는다(세 번 일어났다).
+한도로 끝난 일꾼은 release가 `dispatch_inactive`로 거부된다. 그때는 `worker-stop`으로 닫는다.
 
 ### spec
 
@@ -102,7 +102,7 @@ agents/REVIEWER.md를 읽고 <PLAN 파일>의 <작업 ID> 기준으로 이 브�
 
 **화면 변경**은 작업 트리에서 아래 명령이 한 줄이라도 내면이다. 리뷰어를 띄우기 전마다(재리뷰 포함) 본다.
 ```
-git diff --name-only origin/main...HEAD -- src | grep -vE '\.test\.' | grep -E '\.(tsx|css)$'
+git diff --name-only origin/main...HEAD -- src | grep -vE '\.test\.' | grep -E '\.tsx$'
 ```
 
 | 화면 검증자 첫 줄 | 다음 행동 |

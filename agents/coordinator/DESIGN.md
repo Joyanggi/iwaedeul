@@ -3,17 +3,8 @@
 `agents/COORDINATOR.md`의 0·1·3·5·7절과 "기다리는 법"·"작업 트리 지정"은 그대로 따른다. 이 파일은 2·4·6절을 대신한다.
 PR은 `agents/coordinator/PR.md`를 따른다.
 
-일꾼은 전부 Claude이고, **설계 검토자는 한 명이다.**
-
-검토자를 둘 두던 자리였다(Codex·Antigravity). 한 명으로 줄인 근거는 두 가지다.
-- Claude Code 팀이 같은 길을 먼저 갔다: *"We don't try to improve reviews by stacking on more
-  reviewers. Adding a second, more expensive, reviewer on top of the primary one is often a worse
-  approach than tuning the primary."* 대신 `REVIEW.md`로 **일차 검토자를 튜닝한다**
-  (claude.dev, "How the Claude Code team thinks about verification", 2026-11-16).
-- 요금제가 Claude Pro다. 검토자 둘을 동시에 돌리면 5시간 한도를 설계 단계에서 다 쓴다.
-  (Fable은 Pro에서 못 쓴다 — 예전 배치의 검토자 ②였다.)
-
-검토자 하나가 놓칠 몫은 **사람을 쌓는 대신 장치로** 메운다:
+일꾼은 전부 Claude이고, **설계 검토자는 한 명이다**(검토자를 쌓는 것보다 일차 검토자를 튜닝하는 편이 낫고, Pro 한도도 아낀다).
+검토자 하나가 놓칠 몫은 장치로 메운다:
 ① `REVIEW.md`(이 레포에서 무엇이 실패인가)로 검토자를 튜닝 ② `docs/RELIABILITY.md`의 **diff 방아쇠 점검**
 ③ 되돌리기 비싼 변경(`구조 변경`)은 자동 승인 금지 ④ 검토는 **라운드를 쌓되 앞 라운드 위에 쌓는다**.
 
@@ -32,9 +23,7 @@ PR은 `agents/coordinator/PR.md`를 따른다.
 설계자의 생각 과정을 받지 않는다.
 
 > `구조 변경` 라벨이면 **검토를 두 라운드** 돌린다. 사람을 더 부르는 대신 같은 검토자를 다시 쓰되,
-> 2라운드 spec에 1라운드 보고를 넣어 **앞 라운드 위에 쌓게** 한다
-> (*"We point each pass at context from earlier rounds and past failures rather than re-checking
-> everything from scratch. It's cheaper and finds more."*). 처음부터 다시 읽게 하지 않는다.
+> 2라운드 spec에 1라운드 보고를 넣어 **앞 라운드 위에 쌓게** 한다. 처음부터 다시 읽게 하지 않는다.
 
 ### 검토자 선택과 한도
 
@@ -58,12 +47,10 @@ PR은 `agents/coordinator/PR.md`를 따른다.
 
 ## 일꾼 운용
 
-- 설계는 품질 차이가 가장 큰 단계라 opus·high를 쓴다. 대신 호출 횟수가 적다. 사람이 설계자 모델을 지정했으면 검토 반영 때 다시 띄우는 설계자도 같은 모델이다.
+- 설계는 품질 차이가 가장 큰 단계라 opus를 쓴다(effort는 위 표). 대신 호출 횟수가 적다. 사람이 설계자 모델을 지정했으면 검토 반영 때 다시 띄우는 설계자도 같은 모델이다.
 - 설계자가 끝나고 release한 뒤 검토자를 띄운다. 일꾼은 언제나 하나씩이다.
 - 설계자가 PLAN을 커밋하면 지휘자는 그 커밋 SHA(`git rev-parse HEAD`)를 적어두고 검토자 spec에 적는다.
-  **검토는 커밋에 대고 한다** — 검토 중에 설계자가 push하면 그 검토 결과는 버린다
-  (*"A passing review on an out-of-date commit means nothing."*).
-- 검토자는 `npm test`와 `npm run typecheck`를 돌리지 않고 읽기만 한다. 같은 작업 트리에서 동시에 돌아 결과물이 섞이지 않게 하려는 것이다.
+  **검토는 커밋에 대고 한다** — 검토 중에 설계자가 커밋하면 그 검토 결과는 버린다.
 
 ## spec
 
@@ -103,7 +90,7 @@ Orca가 "보고 없이 종료" 알림을 보내면 보고 파일부터 확인한
 ## 검토 반영 (자동)
 
 검토가 끝나면 **설계자에게 반영 판단을 맡긴다.** 지휘자는 어느 지적이 맞는지 판단하지 않는다.
-검토자가 한도로 실패하면 "검토자 선택과 한도"대로 sonnet으로 한 번 바꾼다. 그래도 안 되면 사람에게 넘긴다.
+검토자가 한도로 실패하면 "검토자 선택과 한도"대로 한 칸 내려 한 번 다시 띄운다. 그래도 안 되면 사람에게 넘긴다.
 
 같은 작업 트리에서 설계자를 다시 띄운다.
 ```
@@ -114,12 +101,12 @@ agents/DESIGNER.md 6절대로 검토를 반영해 <PLAN 파일>을 고쳐.
 
 ## 자동 승인
 
-설계자의 보고를 받으면 아래 네 조건을 확인한다. **모두 맞으면** PLAN PR을 만들지 않고 바로 구현 흐름(`agents/coordinator/BATCH.md`)으로 넘어간다.
+설계자의 보고를 받으면 아래 조건을 확인한다. **모두 맞으면** PLAN PR을 만들지 않고 바로 구현 흐름(`agents/coordinator/BATCH.md`)으로 넘어간다.
 - **검토자가 검토를 마쳤음**(보고 파일의 SHA가 이번 PLAN 커밋과 같다).
-- 두 검토자의 판정이 모두 "그대로 진행 가능"
+- 검토자의 판정이 "그대로 진행 가능"
 - 설계자가 기각한 지적이 없음
 - 설계자 보고의 "사람에게 남은 것"이 없음
-- **이슈 라벨이 `구조 변경`이 아님.** 검토자가 설계자와 같은 회사 모델이라 서로 놓치는 곳이 겹칠 수 있다.
+- **이슈 라벨이 `구조 변경`이 아님.** 검토자와 설계자가 같은 Claude라 놓치는 곳이 겹칠 수 있다.
   되돌리기 비용이 큰 변경(데이터 모델, 저장 위치, 플랫폼, README 결정 뒤집기)은 사람이 PLAN을 읽고 머지한다.
 
 구현은 plan 브랜치를 기준으로 한다. 같은 작업 트리에서 이어서 할지, plan 브랜치에서 새 작업 트리를 만들지는 orchestration 스킬을 읽고 가능한 방법을 고른다.
@@ -133,7 +120,7 @@ PLAN 문서를 `agents/coordinator/PR.md`대로 PR로 올리고 gate를 건다. 
 
 ```
 설계 확정 후보: <PLAN 파일> (작업 <접두사>1~<n>)
-검토자: <실제로 검토한 검토자. 바꿨다면 "antigravity → claude (사유: 한도 초과)" 식으로>
+검토자: <실제로 검토한 검토자. 바꿨다면 "opus → sonnet (사유: 한도 초과)" 식으로>
 자동 승인하지 않은 이유: <맞지 않은 조건>
 반영한 지적: <설계자 보고의 반영 목록 원문>
 기각한 지적: <설계자 보고의 기각 목록과 이유 원문>
