@@ -1,10 +1,10 @@
 import { completedCardio } from './cardio'
 import { MILESTONES, weekStreak } from './consistency'
 import { addDays, weekStart } from './dates'
-import { daysSinceLastStrength, doneSets, hasStrengthWork, isCompleted, totalVolume } from './derive'
+import { doneSets, hasStrengthWork, isCompleted, strengthGap, totalVolume } from './derive'
 import { dietDayRecorded } from './diet'
 import { filterMuscleName } from './exerciseFilters'
-import { detectPrs, topPrPerRecord } from './pr'
+import { prHitsInOrder, topPrPerRecord } from './pr'
 import { RETURN_GAP_DAYS } from './suggestNextDay'
 import { parseRecordKey, type DietDay, type DietPlan, type Exercise, type MuscleKey, type RecordKey, type Session } from './types'
 
@@ -171,21 +171,24 @@ export function achievements(sessions: Session[], catalog: Map<string, Exercise>
   }
   out.push(progress({ kind: 'steadyWeeks' }, TIERS.steadyWeeks, steadyLine, steadyLine.length))
 
-  // 다시 시작: 앞선 근력 세션과 RETURN_GAP_DAYS 이상 떨어진 근력 세션 — 앱 복귀 판정과 같은 함수(daysSinceLastStrength).
+  // 다시 시작: 앞선 근력 세션과 RETURN_GAP_DAYS 이상 떨어진 근력 세션 — 앱 복귀 판정과 같은 식(derive.strengthGap — daysSinceLastStrength도 이것을 쓴다).
   // 앞선 = 날짜 순으로 앞(같은 날 먼저 시작한 것 포함 — 공백 0이라 그날 둘째 운동은 세지 않는다, 앱도 그때는 복귀로 보지 않는다).
   // 유산소만 한 세션은 공백을 끊지도, 세지도 않는다.
-  // shortcut: 세션마다 앞 기록을 다시 거르는 O(n²) — 새 기록 메달과 같은 크기라 같이 느려지면 그때 한 번 훑기로 바꾼다
+  // byDate는 날짜·시작 시각 순이라 앞선 마지막 근력 세션은 지나온 것 중 마지막 하나 — 한 번 훑는다(#120)
   const comebackLine: { date: string; total: number }[] = []
-  for (const [i, s] of byDate.entries()) {
+  let lastStrength: Session | undefined
+  for (const s of byDate) {
     if (!hasStrengthWork(s)) continue
-    const gap = daysSinceLastStrength(byDate.slice(0, i), s.date)
+    const gap = strengthGap(lastStrength, s.date)
     if (gap !== null && gap >= RETURN_GAP_DAYS) comebackLine.push({ date: s.date, total: comebackLine.length + 1 })
+    lastStrength = s
   }
   out.push(progress({ kind: 'comeback' }, TIERS.comeback, comebackLine, comebackLine.length))
 
-  // 새 기록: 완료 보고와 같은 셈(종목당 하나). shortcut: 세션마다 전체 기록을 다시 훑는 O(n²) — 수천 회가 되어 분석 탭이 느려지면 한 번 훑으며 최고값을 들고 가게 바꾼다
+  // 새 기록: 완료 보고와 같은 셈(종목당 하나). prHitsInOrder는 세션마다 detectPrs를 부른 것과 같은 결과를 한 번 훑어 얻는다(#120)
   let prs = 0
-  const prLine = done.map((s) => ({ date: s.date, total: prs += topPrPerRecord(detectPrs(sessions, s, isInverse)).length }))
+  const prHits = prHitsInOrder(done, isInverse)
+  const prLine = done.map((s, i) => ({ date: s.date, total: prs += topPrPerRecord(prHits[i]).length }))
   out.push(progress({ kind: 'prs' }, MILESTONES, prLine, prs))
 
   // 누적 무게: 완료 보고와 같은 셈(어시스트 종목 제외, isInverse)
