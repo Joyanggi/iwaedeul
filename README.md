@@ -423,8 +423,8 @@ EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=<ios-client-id>.apps.googleusercontent.com
 
 | 문서 | 내용 |
 |---|---|
-| `docs/PLAN-v2.*.md` · `docs/DEV-RECORD-v2.*.md` | 버전별 설계와 구현 기록 (v2.0 = 네이티브 전환) |
-| [docs/PLAN-v1.22.md](docs/PLAN-v1.22.md) | 계정·서버 동기화 설계(v2.4가 구현) |
+| `docs/PLAN-*.md` · `docs/DEV-RECORD-*.md` | 진행 중인 버전의 설계와 구현 기록만. 끝난 버전(v1.22·v2.0~v2.9)은 태그 `archive/v2-era` |
+| [docs/ENV-CONSTRAINTS.md](docs/ENV-CONSTRAINTS.md) | 이 환경에서 확인된 빌드·검사 제약 |
 | [docs/UI-STANDARD.md](docs/UI-STANDARD.md) | 화면 규칙(일관성·접근성·말) |
 | [docs/DESIGN.md](docs/DESIGN.md) | 판정 규칙의 근거 — v1.0 설계에서 지금도 맞는 4·7절만 남김 |
 | [docs/RELIABILITY.md](docs/RELIABILITY.md) · [docs/INCIDENTS.md](docs/INCIDENTS.md) | 과거 사고와 방아쇠 · 문제 대장 |
