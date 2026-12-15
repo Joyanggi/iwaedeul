@@ -8,7 +8,7 @@
  *   파일을 안 주면 <base>...HEAD에서 바뀐 src/core·src/db·src/home의 .ts(테스트 제외)만 돌린다. 바뀐 게 없으면 아무것도 안 한다.
  *   전체(src/core 45개)는 수십 분이 걸려서 기본으로 돌지 않는다. 전체는 `npx stryker run`.
  * 판정하지 않는다(살아남은 변이가 있어도 종료 코드 0). 결과 표는 구현자가 기록에 옮기고 리뷰어가 본다.
- * 화면(.tsx)은 대상이 아니다 — 화면은 ui-check와 화면 검증자가 본다. CI에서 돌지 않는다.
+ * 화면(.tsx)은 대상이 아니다 — 화면은 화면 검증자가 본다. CI에서 돌지 않는다.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'

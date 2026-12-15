@@ -13,13 +13,13 @@
 
 ## 이 앱
 
-1인용 운동·식단 기록 앱 **이왜들**(레포 `iwaedeul`, 2026-11-27에 `workout-tracker`에서 이름을 바꿨다). 데이터는 기기 SQLite에 있고(웹 시절 IndexedDB), 로그인하면 Supabase로 기기 간 동기화한다(선택, v2.4). Gist 백업은 v2.4에서 없앴고 예전 Gist JSON은 데이터 파일 메뉴에서 복원한다.
+1인용 운동·식단 기록 앱 **이왜들**(레포 `iwaedeul`, 2026-11-27에 `workout-tracker`에서 이름을 바꿨다). 데이터는 기기 SQLite에 있고, 로그인하면 Supabase로 기기 간 동기화한다(선택, v2.4). Gist 백업은 v2.4에서, 백업 파일 복원은 v2.9에서 없앴다.
 백업 형식의 `APP_ID`(`"workout-tracker"`)와 Gist 파일 이름 `workout-tracker-backup.json`은 **데이터 식별자라 바꾸지 않는다** — 바꾸면 기존 백업을 못 읽는다.
 `README.md`의 "핵심 설계 결정"을 뒤집는 변경은 하지 않는다.
 
 **v2.0부터 Expo 네이티브 앱(iOS 먼저, 안드로이드 같은 코드베이스)으로 옮긴다** — `docs/PLAN-v2.0.md`·`docs/PLAN-v2.1.md`.
-웹은 Pages의 마지막 배포본(`WEB_FINAL` 커밋)이고 레포에서 지웠다(웹 배포·웹 화면·Dexie·PWA 없음). 지금 레포는 순수 TS 코어(`src/core`, 경계 검사가 지킨다)와
-앱 뿌리(`native/` 아님)다. 위 설명 중 웹·IndexedDB 얘기는 `WEB_FINAL`의 것이고, README의 설계 결정 중 뒤집는 것은
+웹앱(v1.x)은 레포에서 지웠고 `WEB_FINAL` 커밋에만 있다. 지금 레포는 순수 TS 코어(`src/core`, 경계 검사가 지킨다)와
+앱 뿌리(`native/` 아님)다. README의 설계 결정 중 뒤집는 것은
 PLAN v2.0 "뒤집는 README 결정"과 PLAN v2.1이 더 뒤집은 것(웹 배포·웹 코드), PLAN v2.7 11.1(루틴 id 규칙)뿐이다.
 
 ## 검증 — "됐다" 대신 돌린 결과
@@ -65,9 +65,9 @@ PLAN v2.0 "뒤집는 README 결정"과 PLAN v2.1이 더 뒤집은 것(웹 배포
 
 ## 문서
 
-- `README.md` "핵심 설계 결정": 지금 동작의 명세. `docs/DESIGN.md`는 v1.0 당시 설계라 지금과 다를 수 있다 (4·7절 판정 근거만 지금 기준, 9절 UI 방향은 웹 시절).
+- `README.md` "핵심 설계 결정": 지금 동작의 명세. `docs/DESIGN.md`는 v1.0 설계에서 지금도 맞는 판정 근거(4·7절)만 남긴 문서다.
 - 설계·구현·검토에서 UI 일관성을 우선한다. 화면 구성, 조작, 아이콘, 여백, 자간과 문구는 [이왜들 UI 규칙](docs/UI-STANDARD.md)을 따른다.
-- 화면(네이티브)은 `src/ui` 부품과 `theme` 값으로 짓는다(PLAN v2.1 VV6). 웹 화면·Astryx는 `WEB_FINAL`에만 있다.
+- 화면은 `src/ui` 부품과 `theme` 값으로 짓는다(PLAN v2.1 VV6). 모양은 #162 재설계(PLAN v2.10)가 다시 정한다.
 - `docs/INCIDENTS.md`: 문제 대장. 규칙 메모의 키와 막은 방법. 규칙 정비자만 고친다.
 - 요청: GitHub 이슈(개선·새 기능·구조 변경 양식)나 `docs/FIELD-REPORT-*.md`. 지휘자가 기획을 받으면 이슈로 만든다(`agents/coordinator/INTAKE.md`).
 - `docs/PLAN-*.md`: 설계서. 설계자만 쓴다.

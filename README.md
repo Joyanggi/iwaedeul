@@ -32,8 +32,6 @@ Pages 주소는 더 이상 유지하지 않습니다.
 
 ## 기능
 
-웹앱 v1.21.0(`WEB_FINAL`)에서 이어받은 기능입니다.
-
 | 탭 | 내용 |
 |---|---|
 | **홈** | Day 자동 제안 + 근거, 주간 도트, 근육 지도(회복 세 단계), 복귀·증량·감량 제안·백업 배너, **첫 실행**: 플랜 찾기·루틴 직접 만들기·텍스트로 가져오기(기본 루틴 없음, v2.7), 자유 운동(다른 Day › 루틴 없이) |
@@ -256,8 +254,8 @@ Pages 주소는 더 이상 유지하지 않습니다.
   "현재 루틴에 없음" 뱃지를 달고 목록 뒤로 보냅니다.
   (기록 › 종목별 탭은 지웠고 v2.9 ⑧에서 분석으로 옮길 때 이 결정을 따릅니다 (v2.9 ⓪b, 사람 결정 2026-12-11))
 
-- **`isActive`(boolean)를 IndexedDB 인덱스로 쓰지 않는다**
-  IndexedDB는 boolean을 유효한 키로 취급하지 않아 해당 레코드가 인덱스에서 조용히 누락됩니다.
+- **`isActive`(boolean)를 인덱스로 쓰지 않는다**
+  boolean·NULL 키는 인덱스에서 조용히 빠질 수 있습니다(docs/RELIABILITY.md R1).
   활성 루틴은 `settings.activeRoutineId`로 찾습니다.
 
 - **유산소 종류 목록과 한 줄 표기는 `cardio.ts` 한 곳에 둔다**
@@ -272,11 +270,6 @@ Pages 주소는 더 이상 유지하지 않습니다.
   루틴 종목은 원래 Day 줄(`종목@d1`, 얹은 종목과 같은 규칙), 유산소는 `종목@free`다. 그래서 프리필·증량·PR·회복은 루틴 기록과 이어지고
   Day 순서·주차 진행은 움직이지 않는다. 주간 목표·연속 주·메달·레벨·Apple 건강은 다른 운동처럼 센다(마친 운동 한 기준).
   종목이 0개인 자유 운동은 저장하지 않는다(`canSaveWorkout` 한 곳 — 마치기 시트의 "운동 저장"이 꺼지고 버리기만 된다, 오늘 탭 "마치고 시작"도 없다).
-
-### iOS · PWA
-
-웹앱(PWA)의 결정 — 서비스워커·AudioContext·Astryx 테마·화면 나눠 읽기·여백·한글 줄바꿈 — 은 웹 소스와 함께 WEB_FINAL의 README에 있다.
-네이티브가 이어받는 것은 그 단계 PLAN이 이 문서에 다시 적는다(휴식 타이머는 종료 시각을 저장한다 — v2.2).
 
 ### 백업 · 비밀값
 
@@ -320,7 +313,7 @@ erDiagram
 테이블은 `routines`, `exercises`, `sessions`, `settings(key-value)`, `exerciseNotes`,
 `dietPlans`, `dietDays` 일곱 개입니다 (백업 스키마 v3 — `exerciseNotes` 행이 머신 세팅 메모와
 무게 단위를 함께 담고, `dietDays`는 날짜가 PK라 "하루 하나"를 스키마가 강제합니다).
-웹은 IndexedDB(Dexie)에, 네이티브 앱은 같은 일곱 테이블을 SQLite(Drizzle)에 둡니다 — 세션 안의 중첩(`entries[].sets[]`)은
+앱은 일곱 테이블을 SQLite(Drizzle)에 둡니다 — 세션 안의 중첩(`entries[].sets[]`)은
 JSON 열로 두고 쿼리에 쓰는 값만 열로 꺼냅니다(PLAN v2.0 4.1).
 앱은 같은 일곱 테이블을 SQLite(`src/db/schema.ts`)에 둔다 — 행 = 기본키 + 승격 열 + body(JSON).
 직접 등록한 음식은 테이블을 늘리지 않고 settings의 userFoods 행 하나에 둡니다. 스키마 버전을 올리지 않아야 배포를 되돌릴 수 있기 때문입니다.
@@ -477,7 +470,7 @@ Markdown 내보내기는 지웠습니다 (v2.9 ⓪b, 사람 결정 2026-12-11). 
 | [docs/PLAN-v2.0.md](docs/PLAN-v2.0.md) | 네이티브 전환 설계 — 단계·DB·디자인·검증 |
 | [docs/PLAN-v2.1.md](docs/PLAN-v2.1.md) · [docs/DEV-RECORD-v2.1.md](docs/DEV-RECORD-v2.1.md) | 지금 단계의 설계와 구현 기록 |
 | [docs/PLAN-v1.22.md](docs/PLAN-v1.22.md) | 계정·서버 동기화 설계(v2.4가 구현) |
-| [docs/DESIGN.md](docs/DESIGN.md) | v1.0 설계 — 4·7절 판정 근거는 지금 기준 |
+| [docs/DESIGN.md](docs/DESIGN.md) | 판정 규칙의 근거 — v1.0 설계에서 지금도 맞는 4·7절만 남김 |
 | [docs/RELIABILITY.md](docs/RELIABILITY.md) · [docs/INCIDENTS.md](docs/INCIDENTS.md) | 과거 사고와 방아쇠 · 문제 대장 |
 | [CLAUDE.md](CLAUDE.md) · [REVIEW.md](REVIEW.md) · [agents/](agents/README.md) | 에이전트 개발 하네스 규칙 |
 
@@ -490,4 +483,3 @@ Markdown 내보내기는 지웠습니다 (v2.9 ⓪b, 사람 결정 2026-12-11). 
 - 식단은 **정해진 플랜의 준수 여부**와, 플랜 밖에서 먹은 것의 **시간별 기록**을 받습니다. 음식은 기기에 저장된 공용 식품·배달 메뉴에서 검색하며, 사진 인식은 하지 않습니다 (입력 마찰).
 - 대체운동의 **첫 세트 시작 무게는 추정값**입니다. 종목 간 하중 전이에 검증된 공식은 없습니다(머신 표시 무게가 브랜드·지렛대 구조에 따라 다름). 그래서 첫 세트를 RIR 3~4로 수행하고 그 실측으로 2세트부터 무게를 다시 계산합니다.
 - 무료 Apple 계정이라 앱 서명이 **7일마다 만료**됩니다. 만료되면 앱이 실행 즉시 닫히고, 맥북에서 다시 설치해야 합니다. 원격 푸시·TestFlight·iCloud는 쓸 수 없습니다(로컬 알림은 됩니다).
-- 웹앱(v1.21.0)만의 한계 — iOS 키보드 연락처 제안, 무음 스위치와 ambient 오디오, 화면이 꺼지면 휴식 알림 없음 등 — 는 `archive/web-era`의 README에 있습니다. 네이티브가 푸는 것은 PLAN v2.0 1절.
