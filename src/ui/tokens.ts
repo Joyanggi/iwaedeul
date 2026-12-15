@@ -12,20 +12,21 @@ const JUST = '#C0262E'
 // [0]은 recoveryLevel이 내지 않는 칸(그리지 않는다) — 같은 계열의 밝은 값으로만 채운다
 const recovery = ['#F5A04A', RECOVERING, JUST]
 
-const lightAccent = role('#2763EE', '#1F55D6', '#E6EEFF')
-const lightDanger = status('#E5484D', '#BE2A2F', '#FDECEC')
+// 강조 파랑: 애슬로직 #0085FF는 흰 글자 대비 3.6이라 한 단계 진하게(docs/ATHLOGIC-SPEC.md 3절·단점 ⑦)
+const lightAccent = role('#0D71EA', '#0A5FC9', '#E3EEFD')
+const lightDanger = status('#D93025', '#B3261E', '#FCEAE8')
 
 const light = {
-  bgBody: '#F2F4F8',
+  bgBody: '#F2F2F7',
   bgCard: '#FFFFFF',
-  bgSurface: '#EBEEF4',
-  fillNeutral: '#EBEEF4',
-  border: '#E3E6ED',
+  bgSurface: '#EEEEF2',
+  fillNeutral: '#EDEDF2',
+  border: '#E2E2E7',
   borderEmphasized: '#767C88',
   cardEdge: '#00000000',
-  textPrimary: '#14161B',
-  textSecondary: '#5A5F6B',
-  textDisabled: '#646975',
+  textPrimary: '#141416',
+  textSecondary: '#5D5D63',
+  textDisabled: '#60656F',
   overlayPressed: '#00000012',
   scrim: '#00000052',
   accent: lightAccent,
@@ -44,15 +45,15 @@ const light = {
   onAccentFaint: '#FFFFFF0F',
   onAccentDim: '#FFFFFF99',
   // 오늘 hero 오른쪽 위 장식 원 — 흰색 7%(시안). 걸치는 흰 글자 4.53
-  heroDecor: '#FFFFFF12',
+  heroDecor: '#FFFFFF00',
   // 완료 화면 불꽃 원 안쪽 주황 빛(시안 radial-gradient — 두 테마 같은 값, #145)
   streakGlow: 'radial-gradient(circle at 50% 60%, #FFAA3C73, transparent 70%)',
   // 휴식 막대의 어두운 면(PLAN v2.9 8절 운동 중 ⑦, 지휘자 결정 ⑤b-6). 위 글자·버튼은 hero 면 규칙(onAccent 흰 글자) 그대로
-  inverse: '#14161B',
+  inverse: '#1E1E1E',
   /** 휴식 막대 고리: 청록 채움 + 반투명 흰 바탕(막대 면 inverse 위 — 두 테마 같은 값, 시안 mock.html) */
   restRing: { fill: '#5CCDB9', track: '#FFFFFF24' },
   // 떠 있는 것만(3.2 shadow.float): 휴식 막대. RN boxShadow 문자열
-  shadow: { float: '0px 8px 24px #2763EE47' },
+  shadow: { float: '0px 8px 24px #0D71EA47' },
   // 부위 6색 + 유산소 — 부위끼리 견주는 그림(분석 › 부위 균형 막대·칩, 메달 리본)과 완료 꽃가루에만 쓴다(PLAN v2.9 22.7 MM4)
   chartPart: {
     chest: role('#EE4F78', '#BD2652', '#FDE8EE'),
@@ -69,7 +70,7 @@ const light = {
     fat: role('#14A37C', '#0F7659', '#E1F6EF'),
   },
   // past = accent.fill을 bgCard 위에 42% 섞은 값(palette.test.ts가 다시 계산해 맞춘다)
-  chart: { past: '#A4BDF8' },
+  chart: { past: '#99C3F6' },
   // 근육 지도 회색 몸. 카드(bgSurface)에서 떨어지도록 한 단계 어둡게(근육 지도 그림 교체 B1, 2026-12-10)
   muscleBase: '#C4C8D1',
   // 근육 회복 지도(PLAN v2.8 GR2 → v2.9 #141 MM3): 회복 중 주황 → 방금 빨강. 진할수록 덜 회복됐고, 밝기도 내려가 순서가 보인다
@@ -88,20 +89,21 @@ const light = {
   levelBarbell: { bar: '#A7ADB8', plateEdge: '#E0E3E8', plates: ['#D7263D', '#1F5FD1', '#E8B800', '#1E9E4A', '#F1F2F4', '#D7263D', '#B9BEC7'] },
 }
 
-const darkAccent = role('#2763EE', '#8CB2FF', '#2763EE38')
-const darkDanger = status('#FF5D61', '#FF9A9C', '#FF5D612E')
+// 다크 = 애슬로직 실측(docs/ATHLOGIC-SPEC.md 3절): 바탕 #1E1E1E · 카드 #2D2D2D · 완료 줄 파랑 22% · 수정 글자 #5CB1FF
+const darkAccent = role('#0D71EA', '#5CB1FF', '#0D71EA38')
+const darkDanger = status('#EC4235', '#FF8A80', '#EC42352E')
 
 const dark: typeof light = {
-  bgBody: '#0E0F13',
-  bgCard: '#1A1B21',
-  bgSurface: '#26282F',
-  fillNeutral: '#2E3039',
-  border: '#2C2E37',
-  borderEmphasized: '#7C818E',
-  cardEdge: '#FFFFFF0F',
-  textPrimary: '#F4F5F8',
-  textSecondary: '#A3A7B3',
-  textDisabled: '#979BA8',
+  bgBody: '#1E1E1E',
+  bgCard: '#2B2B2B',
+  bgSurface: '#373739',
+  fillNeutral: '#3C3C3E',
+  border: '#3E3E40',
+  borderEmphasized: '#8A8A90',
+  cardEdge: '#00000000',
+  textPrimary: '#FFFFFF',
+  textSecondary: '#B8B8BD',
+  textDisabled: '#BCBCC1',
   overlayPressed: '#FFFFFF14',
   scrim: '#0000008C',
   accent: darkAccent,
@@ -110,15 +112,16 @@ const dark: typeof light = {
   accentMuted: darkAccent.soft,
   success: status('#2FC46F', '#6FDB9C', '#2FC46F2E'),
   streak: role('#FF7A3D', '#FFA57A', '#FF7A3D2E'),
-  warning: status('#F2B124', '#FFD36B', '#F2B1242E'),
+  warning: status('#F2B124', '#FFD36B', '#F2B12414'),
   danger: darkDanger,
   error: darkDanger,
   onAccentSoft: '#FFFFFF29',
   onAccentFaint: '#FFFFFF0F',
   onAccentDim: '#FFFFFF99',
-  heroDecor: '#FFFFFF12',
+  heroDecor: '#FFFFFF00',
   streakGlow: 'radial-gradient(circle at 50% 60%, #FFAA3C73, transparent 70%)',
-  inverse: '#2E3039',
+  // 휴식 패널: 애슬로직 #242324는 바탕과 1.09라 선으로만 구분됐다 → 카드보다 한 단계 아래
+  inverse: '#313133',
   restRing: { fill: '#5CCDB9', track: '#FFFFFF24' },
   shadow: { float: '0px 8px 24px #00000066' },
   chartPart: {
@@ -135,7 +138,7 @@ const dark: typeof light = {
     protein: role('#FF7454', '#FFA690', '#FF74542E'),
     fat: role('#2FCB9E', '#7FE6C8', '#2FCB9E2E'),
   },
-  chart: { past: '#1F3977' },
+  chart: { past: '#1E487B' },
   // 근육 지도 회색 몸 — 라이트와 같은 값. #D3D4DA는 실기기 다크에서 카드 안 밝은 덩어리로 튀어 회색 단계 한 칸 아래로(사람 결정 2026-12-15, #141).
   // 다음 칸 #A3A7B3(textSecondary)은 방금 빨강과 2.46이라 3:1(palette.test MM4 ①)에 못 미친다
   muscleBase: '#C4C8D1',
@@ -145,7 +148,7 @@ const dark: typeof light = {
   medal: { bronze: '#D19463', silver: '#C3CAD4', gold: '#EDC04A', locked: '#8A8D96', ink: '#231B13' },
   ribbon: { prs: '#9B66E6' },
   // 빈 판은 시안 그대로, 번호는 textSecondary와 같은 값(시안 #8A8E97은 판 위 3.30)
-  levelStack: { plate: '#3A3D46', number: '#A3A7B3' },
+  levelStack: { plate: '#484850', number: '#B8B8BD' },
   // 봉만 시안 다크 값으로 한 단계 어둡게, 원판은 라이트와 같다
   levelBarbell: { bar: '#8E949F', plateEdge: '#E0E3E8', plates: ['#D7263D', '#1F5FD1', '#E8B800', '#1E9E4A', '#F1F2F4', '#D7263D', '#B9BEC7'] },
 }
@@ -155,21 +158,23 @@ export const colors = { light, dark }
 /** 숫자 키(0~12·0.5·1.5)는 v2.1부터 쓰는 4pt 눈금, 이름 키는 PLAN v2.9 3.2 */
 export const space = {
   0: 0, 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 7: 28, 8: 32, 9: 36, 10: 40, 11: 44, 12: 48, 0.5: 2, 1.5: 6,
-  screen: 20, gap: 12, section: 24, card: 18,
+  screen: 16, gap: 12, section: 24, card: 16,
 } as const
 
 /** inner·element·container·page는 옛 이름(DS1에서 부품이 새 이름으로 옮긴다) */
 export const radius = {
-  inner: 6, element: 14, container: 20, page: 28,
-  hero: 28, card: 22, tile: 16, control: 14, pill: 999,
-  /** 마스코트 말풍선: 왼쪽 위 꼬리 4, 나머지 18(시안 notices B, #145) */
-  bubble: 18, bubbleTail: 4,
+  inner: 6, element: 12, container: 16, page: 20,
+  hero: 20, card: 16, tile: 12, control: 12, pill: 999,
+  /** 마스코트 말풍선: 애슬로직은 꼬리 없는 r16 */
+  bubble: 16, bubbleTail: 16,
+  /** 키패드 키(애슬로직 91×48 r8) */
+  key: 8,
 } as const
 
 /** caption1·caption2는 옛 이름(⑨에서 caption으로). 굵기(글꼴)·자간은 Text가 3.3 표대로 붙인다 */
 export const type = {
-  largeTitle: 34, title1: 28, title2: 22, title3: 19, body: 17, footnote: 13, caption1: 12, caption2: 11,
-  display: 44, subhead: 15, caption: 12,
+  largeTitle: 26, title1: 24, title2: 20, title3: 17, body: 16, footnote: 13, caption1: 12, caption2: 11,
+  display: 40, subhead: 15, caption: 12,
 } as const
 
 export const weight = { normal: '400', semibold: '600', bold: '700', heavy: '800' } as const
@@ -184,13 +189,17 @@ export const font = { face: { '400': 'NanumSquareRoundOTFR', '600': 'NanumSquare
 
 /** 크기 고정표(PLAN v2.9 3.4) — 보이는 크기. 누름 영역은 theme.ts MIN_TOUCH(44) 이상 */
 export const size = {
-  button: { large: 56, medium: 48, small: 36 },
+  button: { large: 52, medium: 48, small: 36 },
   /** small 버튼의 좌우 여백(글자 폭 + 14) */
   smallButtonInset: 14,
   iconButton: 44,
   /** 카드 제목 줄의 작은 원 버튼(오늘 식단 +): 보이는 28, 누름 44(hitSlop) — 제목 줄이 밀리지 않게(시안, #145) */
   iconButtonSmall: 28,
-  setField: { height: 64, radius: 18 },
+  /** 세트 칸(애슬로직 115×40 r12) · 번호 원 36 · ✓ 원 44 */
+  setField: { height: 40, radius: 12 },
+  setNumber: 36,
+  /** 앱 키패드(애슬로직): 키 48, 틈 6, 오른쪽 열 보정 키 54, RIR 칩 30 */
+  key: { height: 48, gap: 6, side: 54, rir: 30 },
   stepGlyph: { field: 20, small: 16 },
   badge: 28,
   /** 탭 바 라벨 = iOS 기본 크기(UITabBarItem 10pt). 글꼴을 주면 크기도 같이 줘야 한다 — 안 주면 RN이 14로 그린다(RCTFont 기본, #152) */
@@ -214,6 +223,8 @@ export const size = {
   doneMark: { size: 26, stroke: 3 },
   /** 휴식 막대 고리(시안 44, 가운데 시계)·끝난 뒤 주황 원 — PLAN v2.9 8절 운동 중 ⑦ */
   restRing: { size: 44, stroke: 5 },
+  /** 휴식 패널(애슬로직): ± 원 48, 시간 28, 위 진행선 2 */
+  restPanel: { button: 48, time: 28, line: 2 },
 } as const
 
 /** 움직임(PLAN v2.9 3.5). 곡선 EASE_OUT은 react-native가 필요해 motion.ts에 있다 */

@@ -102,11 +102,14 @@ describe.each(['light', 'dark'] as const)('DS1 Button 모양 — %s', (mode) => 
 })
 
 describe('DS1 크기 고정표(3.4)', () => {
-  it('버튼 large 56 · medium 48 · small 36, IconButton 44, 칩 28, 세트 숫자 칸 64·반경 18, 증감 기호 20·16', () => {
-    expect(size.button).toEqual({ large: 56, medium: 48, small: 36 })
+  // #162 애슬로직 실측(docs/ATHLOGIC-SPEC.md 3절): 1차 알약 52, 세트 칸 40·r12, 번호 원 36, 키 48
+  it('버튼 large 52 · medium 48 · small 36, IconButton 44, 칩 28, 세트 칸 40·반경 12, 번호 원 36, 키 48, 증감 기호 20·16', () => {
+    expect(size.button).toEqual({ large: 52, medium: 48, small: 36 })
     expect(size.iconButton).toBe(44)
     expect(size.badge).toBe(28)
-    expect(size.setField).toEqual({ height: 64, radius: 18 })
+    expect(size.setField).toEqual({ height: 40, radius: 12 })
+    expect(size.setNumber).toBe(36)
+    expect(size.key).toEqual({ height: 48, gap: 6, side: 54, rir: 30 })
     expect(size.stepGlyph).toEqual({ field: 20, small: 16 })
   })
 })
@@ -119,9 +122,9 @@ describe('DS1 ProgressBar 값', () => {
 
 // #145 시안 맞추기 — 오늘 화면 값(시안 mock.html·notices.html B). 값이 바뀌면 시안과 다시 견준다
 describe('#145 오늘 시안 값', () => {
-  it('말풍선: 마스코트 64, 왼쪽 위 꼬리 4 · 나머지 18', () => {
+  it('말풍선: 마스코트 64, 꼬리 없는 r16(#162 애슬로직)', () => {
     expect(size.bubbleMascot).toBe(64)
-    expect([radius.bubbleTail, radius.bubble]).toEqual([4, 18])
+    expect([radius.bubbleTail, radius.bubble]).toEqual([16, 16])
   })
   it('이번 주 불꽃 제목 옆 38 · 요일 원 안 26, "n주 연속" 칩 높이 34 · 불꽃 20', () => {
     expect(size.weekFlame).toEqual({ title: 38, day: 26 })
@@ -131,10 +134,9 @@ describe('#145 오늘 시안 값', () => {
     expect(size.iconButtonSmall).toBe(28)
     expect((size.iconButton - size.iconButtonSmall) / 2).toBe(8)
   })
-  it('hero 장식 원 180 · 흰 7%(두 테마 같은 값), 보조 버튼 면 흰 16%', () => {
-    expect(size.heroDecor).toEqual({ size: 180, right: -30, top: -40 })
+  it('hero 장식 원은 투명(#162 애슬로직 카드엔 장식이 없다), 보조 버튼 면 흰 16%', () => {
     for (const mode of ['light', 'dark'] as const) {
-      expect(colors[mode].heroDecor).toBe('#FFFFFF12')
+      expect(colors[mode].heroDecor).toBe('#FFFFFF00')
       expect(colors[mode].onAccentSoft).toBe('#FFFFFF29')
     }
   })
