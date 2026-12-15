@@ -100,15 +100,24 @@ export function detectPrs(
   target: Session,
   isInverse?: (recordKey: RecordKey) => boolean,
 ): PrHit[] {
-  if (!isPrEligible(target)) return []
   const newRule = target.date >= E1RM_PR_RULE_SINCE
+  return hitsAgainst(target, (recordKey) => bestBefore(sessions, recordKey, target, newRule), newRule, isInverse)
+}
+
+function hitsAgainst(
+  target: Session,
+  bestOf: (recordKey: RecordKey) => Best | null,
+  newRule: boolean,
+  isInverse?: (recordKey: RecordKey) => boolean,
+): PrHit[] {
+  if (!isPrEligible(target)) return []
 
   const hits: PrHit[] = []
   for (const entry of target.entries) {
     const sets = doneSets(entry)
     if (sets.length === 0) continue
 
-    const prev = bestBefore(sessions, entry.recordKey, target, newRule)
+    const prev = bestOf(entry.recordKey)
     if (prev === null) continue // 첫 기록
 
     const topWeight = Math.max(...sets.map((s) => s.weight))
@@ -145,6 +154,46 @@ export function detectPrs(
     }
   }
   return hits
+}
+
+/**
+ * `detectPrs(sessions, s, isInverse)`를 완료 세션마다 부른 것과 같은 결과를 한 번 훑어 얻는다(#120).
+ * `done`은 시작 시각 오름차순 완료 세션. 최고값을 종목별로 들고 가고, 시작 시각이 같은 세션끼리는 서로 "이전"이 아니라서 묶음이 끝난 뒤에 더한다.
+ * 옛 셈(날짜 < E1RM_PR_RULE_SINCE)과 새 셈의 e1RM 최고값을 따로 들고 간다 — 판정하는 세션의 날짜가 셈을 고른다.
+ */
+export function prHitsInOrder(done: Session[], isInverse?: (recordKey: RecordKey) => boolean): PrHit[][] {
+  interface Acc { weight: number; e1rmOld: number; e1rmNew: number; repsAt: Map<number, number> }
+  const acc = new Map<RecordKey, Acc>()
+  const result: PrHit[][] = []
+  for (let from = 0; from < done.length;) {
+    let to = from + 1
+    while (to < done.length && done[to].startedAt === done[from].startedAt) to++
+    const group = done.slice(from, to)
+    for (const target of group) {
+      const newRule = target.date >= E1RM_PR_RULE_SINCE
+      result.push(hitsAgainst(target, (key) => {
+        const a = acc.get(key)
+        return a ? { weight: a.weight, e1rm: newRule ? a.e1rmNew : a.e1rmOld, repsAt: a.repsAt } : null
+      }, newRule, isInverse))
+    }
+    for (const session of group) {
+      if (!isPrEligible(session)) continue
+      for (const key of new Set(session.entries.map((e) => e.recordKey))) {
+        const sets = doneSets(session.entries.find((e) => e.recordKey === key)!) // 앞선 기록은 첫 줄만 본다(bestBefore와 같다)
+        if (sets.length === 0) continue
+        const a = acc.get(key) ?? { weight: -Infinity, e1rmOld: -Infinity, e1rmNew: -Infinity, repsAt: new Map() }
+        for (const set of sets) {
+          a.weight = Math.max(a.weight, set.weight)
+          a.e1rmOld = Math.max(a.e1rmOld, prE1rm(set, false))
+          a.e1rmNew = Math.max(a.e1rmNew, prE1rm(set, true))
+          a.repsAt.set(set.weight, Math.max(a.repsAt.get(set.weight) ?? 0, set.reps))
+        }
+        acc.set(key, a)
+      }
+    }
+    from = to
+  }
+  return result
 }
 
 /** recordKey별로 묶고, 종목당 가장 의미 있는 하나만 남긴다 */
