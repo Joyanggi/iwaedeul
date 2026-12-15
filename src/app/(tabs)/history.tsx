@@ -13,12 +13,13 @@ import { dayParts, PART_LABEL } from '../../home/bodyRegions'
 import { useRecords } from '../../state/store'
 import { Badge, Button, DateStrip, EmptyState, IconButton, ListRow, Screen, Section, Text, useTheme } from '../../ui'
 import { Panel } from '../../ui/Panel'
-import { MIN_TOUCH } from '../../ui/theme'
 
-/** 달력 칸의 점(PLAN v2.9 DS6): 부위·유산소는 찬 점, 식단은 속 빈 고리 점 — 하체 초록과 모양으로 가른다 */
-function Dot({ color, hollow }: { color: string; hollow?: boolean }) {
+/** 달력 칸의 작은 칩(애슬로직 실측 — docs/ATHLOGIC-SPEC.md 2절 "운동 탭" 달력: 칩 높이 16 r8, 칸마다 둘까지): 부위는 accent, 식단은 success */
+function CellChip({ label, tone }: { label: string; tone: 'accent' | 'success' }) {
   const t = useTheme()
-  return <View style={{ height: t.space[1.5], width: t.space[1.5], borderRadius: t.radius.pill, borderColor: color, borderWidth: hollow ? 1.5 : 0, backgroundColor: hollow ? 'transparent' : color }} />
+  return <View style={{ height: t.space[4], paddingHorizontal: t.space[1], borderRadius: t.radius.key, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors[tone].soft }}>
+    <Text variant="caption2" strong numberOfLines={1} style={{ color: t.colors[tone].text }}>{label}</Text>
+  </View>
 }
 
 export default function HistoryScreen() {
@@ -68,21 +69,23 @@ export default function HistoryScreen() {
             const cardio = cell.sessions.some((session) => completedCardio(session).length > 0)
             const chosen = date === cell.date
             const isToday = cell.date === today
-            const foreground = chosen ? t.colors.onAccent : cell.inMonth ? t.colors.textPrimary : t.colors.textSecondary
+            // 칩 둘까지: 부위(없으면 근력/유산소) 먼저, 식단은 마지막 — 넘치면 "+n"
+            const chips = [...(parts.length ? parts.map((part) => PART_LABEL[part]) : [strength && '근력', cardio && '유산소'].filter((x): x is string => !!x)).map((label) => ({ label, tone: 'accent' as const })),
+              ...(diet ? [{ label: '식단', tone: 'success' as const }] : [])]
+            const shown = chips.length > 2 ? [chips[0], { label: `+${chips.length - 1}`, tone: 'accent' as const }] : chips
             return <Pressable key={cell.date} accessibilityRole="button"
               accessibilityLabel={[cell.date, isToday && '오늘', parts.length ? parts.map((part) => PART_LABEL[part]).join('·') : strength && '근력 운동', cardio && '유산소 운동', diet && '식단 기록'].filter(Boolean).join(', ')}
               accessibilityState={{ selected: chosen }} onPress={() => { setDate(cell.date); if (!isSameMonth(cell.date, month)) setMonth(cell.date) }}
               style={({ pressed }) => ({
-                flex: 1, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', gap: t.space[0.5], borderRadius: t.radius.control,
-                borderColor: isToday && !chosen ? t.colors.accent.fill : 'transparent', borderWidth: 1.5,
-                backgroundColor: chosen ? t.colors.accent.fill : pressed ? t.colors.overlayPressed : 'transparent',
+                flex: 1, minHeight: t.size.calendarCell, alignItems: 'stretch', paddingTop: t.space[1], paddingHorizontal: t.space[0.5], gap: t.space[0.5], borderRadius: t.radius.tile,
+                backgroundColor: chosen ? t.colors.accent.soft : pressed ? t.colors.overlayPressed : 'transparent',
               })}>
-              <Text numeric variant="footnote" strong={chosen || isToday} style={{ color: foreground }}>{Number(cell.date.slice(8))}</Text>
-              {/* 운동한 날 점 하나(강조 한 색, #141 MM4 — 부위는 보이스오버 이름과 아래 날 카드의 칩이 말한다). 고른 날은 파란 면 위라 점을 흰색으로 */}
-              <View style={{ height: t.space[1.5], flexDirection: 'row', gap: t.space[0.5] }}>
-                {(strength || cardio) && <Dot color={chosen ? foreground : t.colors.accent.fill} />}
-                {diet && <Dot hollow color={chosen ? foreground : t.colors.success.fill} />}
+              {/* 오늘 = 파란 원 숫자(애슬로직), 고른 날 = 연한 파란 칸 */}
+              <View style={{ alignSelf: 'center', width: t.space[6], height: t.space[6], borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center',
+                backgroundColor: isToday ? t.colors.accent.fill : 'transparent' }}>
+                <Text numeric variant="footnote" strong={chosen || isToday} style={{ color: isToday ? t.colors.onAccent : cell.inMonth ? t.colors.textPrimary : t.colors.textSecondary }}>{Number(cell.date.slice(8))}</Text>
               </View>
+              {shown.map((chip) => <CellChip key={chip.label} label={chip.label} tone={chip.tone} />)}
             </Pressable>
           })}
         </View>)}

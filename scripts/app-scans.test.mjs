@@ -603,16 +603,15 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
 describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
   const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
   // v2.9 DS6: 범례 줄을 지우고(8절 "지우는 것") 부위 이름은 날 카드의 부위 칩(점 + 이름)이 말한다
-  it('기록 달력: 범례 줄이 없고, 운동한 날 채운 점 하나(strength || cardio, accent.fill)·식단 속 빈 점, 오늘은 강조 고리 (#141 MM4)', () => {
+  it('기록 달력(애슬로직 #162): 칸마다 작은 칩 둘까지(부위 accent, 식단 success, 넘치면 +n), 오늘은 파란 원 숫자, 고른 날은 accent.soft 칸 — 범례 줄·점 없음', () => {
     const src = read('src/app/(tabs)/history.tsx')
-    expect(src).not.toMatch(/━|•|□|CalendarMark|\['diet', '식단'\]/)
+    expect(src).not.toMatch(/━|•|□|CalendarMark|\['diet', '식단'\]|<Dot /)
     expect(src).toContain('const parts = dayParts(cell.sessions, routineOf)')
-    expect(src).toContain('{(strength || cardio) && <Dot color={chosen ? foreground : t.colors.accent.fill} />}')
-    expect(src.match(/<Dot color=/g)).toHaveLength(1) // 채운 점은 하나 — 부위마다 찍지 않는다
-    expect(src).not.toMatch(/parts\.map\(\(part\) => <Dot/)
-    expect(src).toMatch(/\{diet && <Dot hollow color=\{chosen \? foreground : t\.colors\.success\.fill\} \/>\}/)
-    // 부위를 못 고른 근력 날도 점이 있다(strength) — 문장이 센 날과 점 있는 날이 어긋나지 않게(리뷰 반영)
-    expect(src).toMatch(/borderColor: isToday && !chosen \? t\.colors\.accent\.fill : 'transparent'/)
+    expect(src).toContain("const shown = chips.length > 2 ? [chips[0], { label: `+${chips.length - 1}`, tone: 'accent' as const }] : chips")
+    expect(src).toContain("...(diet ? [{ label: '식단', tone: 'success' as const }] : [])")
+    expect(src).toContain("backgroundColor: isToday ? t.colors.accent.fill : 'transparent'")
+    expect(src).toContain("backgroundColor: chosen ? t.colors.accent.soft : pressed ? t.colors.overlayPressed : 'transparent'")
+    expect(src).toContain('minHeight: t.size.calendarCell')
     expect(src).toMatch(/<Badge key=\{part\} label=\{PART_LABEL\[part\]\} \/>/)
     // 달력 아래 한 문장은 이미 있는 월 요약 값(운동한 날 수·끝낸 세트) — 날 수라 "n일"(지휘자 결정, "n번"이 아니다)
     expect(src).toContain('월엔 ${trainedDays.length}일 운동했어요`, monthSets > 0 && `${monthSets}세트`')
