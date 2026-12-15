@@ -19,7 +19,7 @@
 백업 형식의 `APP_ID`(`"workout-tracker"`)와 옛 Gist 파일 이름 `workout-tracker-backup.json`은 **데이터 식별자라 바꾸지 않는다.**
 `README.md`의 "핵심 설계 결정"을 뒤집는 변경은 하지 않는다.
 웹앱(v1.x)과 웹 시절 문서는 지웠고 `WEB_FINAL` 커밋·태그 `archive/web-era`에만 있다(`git show archive/web-era:docs/PLAN-v1.13.md`처럼 꺼내 읽는다).
-v2.0~v2.8의 PLAN·DEV-RECORD·시안 그림(`docs/screenshots`)도 지웠고 태그 `archive/v2-era`에 있다 — 코드 주석의 "PLAN v2.5 §4" 같은 근거는 `git show archive/v2-era:docs/PLAN-v2.5.md`로 읽는다.
+v2.0~v2.9의 PLAN·DEV-RECORD·시안 그림(`docs/screenshots`)도 지웠고 태그 `archive/v2-era`에 있다 — 코드 주석의 "PLAN v2.5 §4" 같은 근거는 `git show archive/v2-era:docs/PLAN-v2.5.md`로 읽는다.
 
 ## 검증 — "됐다" 대신 돌린 결과
 
@@ -70,7 +70,9 @@ v2.0~v2.8의 PLAN·DEV-RECORD·시안 그림(`docs/screenshots`)도 지웠고 �
 - `docs/INCIDENTS.md`: 문제 대장. 규칙 메모의 키와 막은 방법. 규칙 정비자만 고친다.
 - 요청: GitHub 이슈(개선·새 기능·구조 변경 양식)나 `docs/FIELD-REPORT-*.md`. 지휘자가 기획을 받으면 이슈로 만든다(`agents/coordinator/INTAKE.md`).
 - `docs/PLAN-*.md`: 설계서. 설계자만 쓴다.
-- `docs/DEV-RECORD-*.md`: 구현 기록. 맨 위에 "이 환경에서 확인된 제약" 목록이 있다. 구현자가 쓴다.
+- `docs/DEV-RECORD-*.md`: 구현 기록. 구현자가 쓴다.
+- **레포에는 진행 중인 버전의 PLAN·DEV-RECORD만 둔다.** 그 버전 PR이 다 머지되면 지휘자가 태그 `archive/<버전>`을 달고 두 파일을 지우는 PR을 올린다.
+- `docs/ENV-CONSTRAINTS.md`: 이 환경에서 확인된 제약(빌드·검사 함정). 구현자가 작업 전에 읽고, 새로 겪으면 한 줄 더한다.
 - `REVIEW.md`: 이 레포에서 무엇이 "실패"인가 — 리뷰어·설계 검토자가 읽는다. 지적은 Important / Nit / Pre-existing 셋으로만 나눈다.
 - `docs/RELIABILITY.md`: 과거 사고를 diff 방아쇠와 함께 적어 둔 표.
 
