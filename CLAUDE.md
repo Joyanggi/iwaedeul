@@ -20,7 +20,7 @@
 - 커밋·PR 전에 **`verify` 스킬**(`.claude/skills/verify/`)로 바꾼 것에 맞는 검사를 돌리고 **출력(숫자·스크린샷)을 보고에 넣는다.**
 - **검사 루프는 세 번까지.** 세 번째도 같은 실패면 멈추고 사람에게 간다.
 - 깨진 테스트를 지우거나 `.skip`·`sleep`으로 통과시키지 않는다. 흔들리면 원인을 찾고, 끝내 못 찾으면 **지우고 왜 지웠는지 적는다.**
-- **push 전에 `/code-review`를 돌린다.** (로컬 `/code-review`는 `REVIEW.md`를 읽지 않는다. 그래서 리뷰어·검토자 spec이 `REVIEW.md`를 따로 읽힌다.)
+- **push 전에 `/code-review`를 돌린다.** (로컬 `/code-review`는 `REVIEW.md`를 읽지 않는다. 그래서 리뷰어·설계 검토자 역할 파일이 `REVIEW.md`를 따로 읽힌다.)
 - 실기기 검증은 `.claude/skills/verify-device/`를 따른다. 시뮬레이터는 쓰지 않는다(USB로 연결한 아이폰 + mobile MCP).
 - 바꾼 파일이 `docs/RELIABILITY.md`의 방아쇠에 걸리면 그 항목만 확인한다.
 - 리뷰 기준은 `REVIEW.md`다. **`REVIEW.md`·`docs/RELIABILITY.md`는 `main` 판본을 읽는다** — 심사받는 변경이 심사 규칙을 같이 고칠 수 있으면 그 규칙은 이미 깨진 것이다.
