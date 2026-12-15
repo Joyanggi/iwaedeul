@@ -1,3 +1,4 @@
+import { FREE_DAY, FREE_DAY_ID } from '../core/freeWorkout'
 import { isWeeklyRoutine, weekNumbers } from '../core/weekly'
 import type { RoutineDay, RoutineTemplate } from '../core/types'
 import { Collapsible, ListRow, PageSheet, Section, Text } from '../ui'
@@ -34,5 +35,10 @@ export function WorkoutDayPicker({ routine, currentDayId, recommendedDayId, open
       </Collapsible>}
     </> : <Section title="운동일">{rows(routine.days)}</Section>}
     {routine.fallbackDays.length > 0 && <Section title="짧은 운동일">{rows(routine.fallbackDays)}</Section>}
+    {/* 자유 운동(#155 B): 맨 아래 한 줄. 고르면 오늘 카드가 "자유 운동"이 되고 같은 "운동 시작"으로 시작한다(AA1) */}
+    <Section title="루틴 없이">
+      <ListRow title={FREE_DAY.name} description={FREE_DAY.subtitle} radio selected={currentDayId === FREE_DAY_ID}
+        value={openDayId === FREE_DAY_ID ? '진행 중' : undefined} valueTone="accent" divider={false} onPress={() => select(FREE_DAY_ID)} />
+    </Section>
   </PageSheet>
 }

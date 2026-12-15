@@ -3,8 +3,9 @@ import type { CardioRecord, RecordKey, RoutineTemplate, Session, SetRecord } fro
 import { makeRecordKey, parseRecordKey, recordDayIdOf } from './types'
 import { isSameMonth, monthGrid } from './dates'
 import { hasPain } from './pain'
-import { dayTitle, isWeeklyRoutine } from './weekly'
+import { isWeeklyRoutine } from './weekly'
 import { completedSessions, doneSets, e1rm, findDayForRecord, findDay, plannedInDay, totalDoneSets, totalVolume } from './derive'
+import { sessionDayName } from './freeWorkout'
 
 /** 기록 탭 조회 (DESIGN.md §5.3) */
 
@@ -46,7 +47,6 @@ export function summarize(
   /** 볼륨에서 제외할 기록 라인 (T8 어시스티드 — 보조 무게는 볼륨이 아니다) */
   excludeFromVolume?: (recordKey: RecordKey) => boolean,
 ): SessionSummary {
-  const day = findDayForRecord(routine, session.dayId)
   const durationMin =
     session.endedAt
       ? Math.round(
@@ -55,7 +55,7 @@ export function summarize(
       : null
   return {
     session,
-    dayName: day ? dayTitle(day) : session.dayId,
+    dayName: sessionDayName(routine, session.dayId),
     setCount: totalDoneSets(session),
     volume: totalVolume(session, excludeFromVolume),
     durationMin,

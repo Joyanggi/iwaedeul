@@ -1,5 +1,6 @@
 import { addDays, weekStart } from './dates'
 import { isCompleted } from './derive'
+import { isFreeSession } from './freeWorkout'
 import type { Session } from './types'
 
 /**
@@ -55,8 +56,9 @@ export function reachedWeekGoal(sessions: Session[], target: Session, goal: numb
   return upTo(sessions, target).filter((s) => weekStart(s.date) === week).length === goal
 }
 
-/** 같은 루틴·같은 Day를 지난번에 마친 기록 — 완료 보고의 "지난번보다" 비교 대상 */
+/** 같은 루틴·같은 Day를 지난번에 마친 기록 — 완료 보고의 "지난번보다" 비교 대상. 자유 운동은 종목이 매번 달라 비교하지 않는다(#155) */
 export function previousSameDay(sessions: Session[], target: Session): Session | undefined {
+  if (isFreeSession(target)) return undefined
   return sessions
     .filter((s) => s.id !== target.id && countsAsWorkout(s) && s.routineId === target.routineId && s.dayId === target.dayId && s.startedAt < target.startedAt)
     .reduce<Session | undefined>((latest, s) => !latest || s.startedAt > latest.startedAt ? s : latest, undefined)

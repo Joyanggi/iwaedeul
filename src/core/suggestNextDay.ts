@@ -4,6 +4,7 @@ import { daysBetween, hoursBetweenIso } from './dates'
 import { completedSessions, daysSinceDay, daysSinceLastStrength, hasStrengthWork, strengthSessions, weeklyVolume } from './derive'
 import { dayTitle, firstDayOfWeek, isWeeklyRoutine } from './weekly'
 import { deriveMuscleShares, resolveMuscleTargets } from './routineEdit'
+import { isFreeSession } from './freeWorkout'
 
 /**
  * Day 자동 제안 — DESIGN.md §4 볼륨 예산.
@@ -69,10 +70,15 @@ export interface DaySuggestion {
 
 /** 그 Day에서 총 세트의 MAJOR_MUSCLE_SHARE 이상을 차지하는 부위 */
 export function majorMuscles(day: RoutineDay): Set<MuscleKey> {
-  const total = Object.values(day.muscleSets).reduce((a, b) => a + b, 0)
+  return majorOf(day.muscleSets)
+}
+
+/** 부위별 세트 중 총합의 MAJOR_MUSCLE_SHARE 이상인 부위 */
+function majorOf(muscleSets: Record<MuscleKey, number>): Set<MuscleKey> {
+  const total = Object.values(muscleSets).reduce((a, b) => a + b, 0)
   const out = new Set<MuscleKey>()
   if (total === 0) return out
-  for (const [muscle, sets] of Object.entries(day.muscleSets)) {
+  for (const [muscle, sets] of Object.entries(muscleSets)) {
     if (sets / total >= MAJOR_MUSCLE_SHARE) out.add(muscle)
   }
   return out
@@ -166,6 +172,8 @@ export function suggestNextDay(args: {
   const week = weeklyVolume(sessions, routine, today)
   const targets = resolveMuscleTargets(routine)
   const lastMajor = (() => {
+    // 자유 운동(#155)은 Day 계획이 없다 — 그 세션에서 끝낸 세트의 부위 몫(대체·보조 0.5 규칙 그대로)으로 같은 문턱을 쓴다
+    if (isFreeSession(last)) return majorOf(weeklyVolume([last], routine, last.date).sets)
     const day = candidates.find((d) => d.id === last.dayId)
     return day ? majorMuscles(day) : new Set<MuscleKey>()
   })()

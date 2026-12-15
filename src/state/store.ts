@@ -6,6 +6,7 @@ import { mergeExerciseCatalog } from '../db/managedExercises'
 import { readAllTables } from '../db/readAll'
 import * as records from '../db/records'
 import type { Session } from '../core/types'
+import { canSaveWorkout } from '../core/freeWorkout'
 import { healthWorkoutStatus, setHealthWorkoutSync, writeHealthWorkout } from '../platform/workoutDevice'
 
 type Snapshot = { tables: BackupTables | null; failed: boolean; revision: number }
@@ -88,11 +89,13 @@ async function saveToHealth(session: Session) {
   return writeHealthWorkout(session, true)
 }
 
-/** 로컬 완료를 먼저 확정한다. 건강 연동이 실패해도 운동 기록을 보존한다. */
+/** 로컬 완료를 먼저 확정한다. 건강 연동이 실패해도 운동 기록을 보존한다. 저장할 수 없는 운동(종목 0개 자유 운동)은 마치지 않고 undefined */
 export function finishSession(id: string, onHealth?: (saved: boolean) => void) {
   let justFinished = false
+  let blocked = false
   const session = changeSession(id, (current) => {
     if (current.endedAt) return current
+    if (!canSaveWorkout(current)) { blocked = true; return current }
     justFinished = true
     return { ...current, endedAt: new Date().toISOString() }
   })
@@ -100,7 +103,7 @@ export function finishSession(id: string, onHealth?: (saved: boolean) => void) {
     if (upgradeLegacy()) refreshRecords(true)
     void saveToHealth(session).then((saved) => onHealth?.(saved), () => onHealth?.(false))
   }
-  return session
+  return blocked ? undefined : session
 }
 
 export function removeSession(id: string) {

@@ -8,6 +8,7 @@ import type {
   Session,
   SessionEntry,
 } from './types'
+import { isFreeSession } from './freeWorkout'
 import { parseRecordKey, recordDayIdOf } from './types'
 import { daysBetween, weekDates } from './dates'
 import { isWeeklyRoutine } from './weekly'
@@ -274,7 +275,8 @@ export function daysSinceDay(
 ): number | null {
   // 근력 기준 (X3) — 유산소만 한 하체 날은 "하체를 했다"가 아니다
   const last = strengthSessions(sessions).find(
-    (s) => s.dayId === dayId || findDayIdOfRecord(s) === dayId,
+    // 자유 운동(#155)은 어느 Day도 아니다 — 첫 종목 키(얹은 루틴 줄)로 그 Day를 한 것으로 세지 않는다
+    (s) => s.dayId === dayId || (!isFreeSession(s) && findDayIdOfRecord(s) === dayId),
   )
   return last ? daysBetween(last.date, today) : null
 }

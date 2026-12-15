@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { ActivityIndicator, Alert, AppState, Pressable, useWindowDimensions, View } from 'react-native'
 import type { BannerId } from '../../core/bannerQueue'
 import { pickedIdFor } from '../../core/dayChoice'
+import { canSaveWorkout, FREE_DAY_ID } from '../../core/freeWorkout'
 import { findDay } from '../../core/derive'
 import { dayTitle } from '../../core/weekly'
 import { todayLocal, weekdayKo } from '../../core/dates'
@@ -229,13 +230,14 @@ export default function Index() {
         setPicked(null)
         router.push('/workout')
       } },
-      { text: '마치고 시작', onPress: () => {
+      // 저장할 수 없는 운동(종목 0개 자유 운동)에는 "마치고 시작"이 없다 — 이어서·버리고 시작만(canSaveWorkout)
+      ...(canSaveWorkout(open) ? [{ text: '마치고 시작', onPress: () => {
         try {
           finishSession(open.id)
           stopRest(open.id)
           launch()
         } catch { Alert.alert('운동을 저장하지 못했습니다.') }
-      } },
+      } }] : []),
       { text: '버리고 시작', style: 'destructive', onPress: () => {
         Alert.alert('진행 중인 기록을 삭제할까요?', '이 운동에 입력한 세트가 삭제됩니다.', [
           { text: '취소', style: 'cancel' },
@@ -289,7 +291,7 @@ export default function Index() {
         <View style={{ gap: t.space[6] }}>
           <Home m={model} parts={heroDay ? dayPlanParts(heroDay) : []} stacked={stackedActions} openDiet={() => router.navigate({ pathname: '/diet', params: { date: today } })}
             openAccount={() => router.navigate('/settings')} openHistory={() => router.navigate('/history')}
-            openWhy={!model.card.programDone && (why.length > 0 || model.scores.length > 0) ? () => setSheet('why') : undefined}
+            openWhy={!model.card.programDone && model.card.dayId !== FREE_DAY_ID && (why.length > 0 || model.scores.length > 0) ? () => setSheet('why') : undefined}
             openRoutines={() => router.push('/routines')} applyReturn={applyReturn} setApplyReturn={setApplyReturn} dismiss={(id) => setDismissed((d) => ({ ...d, [id]: true }))}
             actions={<>
               {model.card.programDone
@@ -297,7 +299,8 @@ export default function Index() {
                 : <Button size="large" title={model.card.resuming ? '운동 이어서 하기' : '운동 시작'} accessibilityLabel={model.card.cta} icon="play" onPress={() => begin()} />}
               <View style={{ flexDirection: stackedActions ? 'column' : 'row', gap: t.space[2] }}>
                 <View style={stackedActions ? undefined : { flex: 1 }}><Button title="다른 Day" icon="swap" variant="secondary" onPress={() => setSheet('day')} /></View>
-                {!model.card.programDone && <View style={stackedActions ? undefined : { flex: 1 }}><Button title="가볍게 하기" icon="lighter"
+                {/* 자유 운동 카드에는 줄일 계획 세트가 없어 가볍게 하기가 없다 — "다른 Day"가 한 줄을 다 쓴다(#155) */}
+                {!model.card.programDone && model.card.dayId !== FREE_DAY_ID && <View style={stackedActions ? undefined : { flex: 1 }}><Button title="가볍게 하기" icon="lighter"
                   variant="secondary" onPress={() => setSheet('deload')} disabled={model.card.resuming} /></View>}
               </View>
             </>} />

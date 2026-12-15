@@ -15,7 +15,8 @@ import { dietDayKnown, summarizeDietDay } from '../core/diet'
 import { DIET_GOALS_KEY, readDietGoals } from '../core/dietGoals'
 import { PERSONAL_DIET_PLAN } from '../core/dietMeals'
 import { completedEntryCardio } from '../core/cardio'
-import { completedSessions, doneSetsAll, findDayForRecord } from '../core/derive'
+import { FREE_DAY_ID, sessionDayName } from '../core/freeWorkout'
+import { completedSessions, doneSetsAll } from '../core/derive'
 import { hasFinalConsonant } from '../core/korean'
 import { progressionHintsOn, progressionSuggestions } from '../core/progression'
 import { buildDietData, buildRoutineBundle, exerciseLabel, pickActiveRoutine, pickOpenSession, settingValue } from '../core/readModel'
@@ -155,10 +156,12 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     programDone: suggestion.programDone,
   })
   const displayed = card.day
+  // 자유 운동 카드(#155)는 계획 세트·Day 공백·복귀가 없다 — 줄일 계획이 없고 어느 Day도 아니다
+  const free = displayed.id === FREE_DAY_ID
   // "운동 시작"(startWorkout)과 같은 입력 — 복귀 단계는 "평소대로/가볍게" 선택(applyReturn)이 켰을 때만 세트를 줄인다(R7)
   const setPct = modeAdjustFor(applyReturn && returnStep ? 'return' : 'normal', returnStep)?.setPct ?? 0
-  const gapNotice = card.resuming || card.programDone ? undefined : dayGapNotice({ sessions, routine, day: displayed, today, returnSuggested: Boolean(returnStep) })
-  const staleLine = card.resuming || weekly ? undefined : staleDaysLine(lastDone, sessions, today, displayed)
+  const gapNotice = card.resuming || card.programDone || free ? undefined : dayGapNotice({ sessions, routine, day: displayed, today, returnSuggested: Boolean(returnStep) })
+  const staleLine = card.resuming || weekly || free ? undefined : staleDaysLine(lastDone, sessions, today, displayed)
 
   const signedIntoCloud = input.cloudBackup?.signedIn === true
   const backupAt = input.cloudBackup?.lastSyncAt ?? null
@@ -170,7 +173,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
   // ── 배너 큐 ──
   const queue = bannerQueue(
     {
-      hasReturn: !!returnStep && !card.resuming,
+      hasReturn: !!returnStep && !card.resuming && !free,
       backupStale: backupStale || Boolean(accountUnset),
       hasProgressions: progressions.length > 0,
     },
@@ -238,7 +241,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       // 일반 카드는 키를 만들지 않는다 (WK0 골든이 그대로다)
       ...(card.programDone ? { programDone: true as const } : {}),
     },
-    ...(card.resuming || card.programDone ? {} : { plan: dayPlanSummary(displayed, setPct) }),
+    ...(card.resuming || card.programDone || free ? {} : { plan: dayPlanSummary(displayed, setPct) }),
     queue,
     banners,
     bubbles,
@@ -260,7 +263,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     } : { text: done.length > 0 ? '모든 부위가 회복됐어요' : '운동을 마치면 회복이 여기에 보여요' },
     scores: suggestion.scores.map((s) => ({
       dayId: s.dayId,
-      name: findDayForRecord(routine, s.dayId)?.name ?? s.dayId,
+      name: sessionDayName(routine, s.dayId),
       penalized: s.penalized,
       detail: s.contributions.length === 0 ? '목표 충족' : s.contributions.map((c) => `${c.muscle} ${c.sets}${c.firstExposure ? '★' : ''}`).join(' · '),
       scoreText: s.score.toFixed(1),

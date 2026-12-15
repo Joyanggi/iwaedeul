@@ -7,9 +7,11 @@ import { equipmentTags } from '../core/exerciseFilters'
 import { PLATE_BAR_KEY, PLATE_KINDS_KEY, plateText, readPlateSetup } from '../core/plates'
 import { calendarDayLabel, mmss, todayLocal } from '../core/dates'
 import { applyDayChange, planDayChange } from '../core/dayChange'
-import { dayTitle, targetRirText, weekShiftText } from '../core/weekly'
-import { doneSets, doneSetsAll, findDayForRecord, routineExerciseOfEntry, totalDoneSets, totalVolume, workSetRows } from '../core/derive'
+import { targetRirText, weekShiftText } from '../core/weekly'
+import { doneSets, doneSetsAll, routineExerciseOfEntry, totalDoneSets, totalVolume, workSetRows } from '../core/derive'
+import { canSaveWorkout, EMPTY_FREE_WORKOUT_NOTE, FREE_DAY_ID, sessionDayName, sessionDayOf } from '../core/freeWorkout'
 import { healthWorkoutFrom } from '../core/healthWorkout'
+import { directionParticle } from '../core/korean'
 import { exerciseHistory } from '../core/history'
 import { lastNote } from '../core/noteHistory'
 import { hasPain, lastPainChipText } from '../core/pain'
@@ -24,7 +26,7 @@ import { isCompound, makeRecordKey, parseRecordKey, recordDayIdOf, type Session,
 import { buildScaleMap, describeScale, isInverseKey, scaleFor } from '../core/weightScale'
 import { celebrate, healthWorkoutStatus, tick, writeHealthWorkout } from '../platform/workoutDevice'
 import { changeSession, finishSession, removeSession, saveExerciseNote, useRecords } from '../state/store'
-import { Badge, Button, Collapsible, Icon, IconButton, ListRow, PageSheet, PartIcon, PopIn, ProgressBar, ProgressRing, Screen, Section, Segmented, Text, useTheme } from '../ui'
+import { Badge, Button, Collapsible, EmptyState, Icon, IconButton, ListRow, PageSheet, PartIcon, PopIn, ProgressBar, ProgressRing, Screen, Section, Segmented, Text, useTheme } from '../ui'
 import type { PartKey } from '../ui/tones'
 import { ButtonRow, LabeledField, NumberField } from '../ui/Fields'
 import { Panel } from '../ui/Panel'
@@ -191,8 +193,10 @@ export default function WorkoutScreen() {
   // 끝난 기록 보기 — 칸 없이 읽기만. 편집을 누르면 같은 카드에서 칸이 열린다(운동 중 전용 분기는 editing으로 숨는다)
   const viewing = editing && !edit
   const { catalog } = shownRoutine ? buildRoutineBundle(shownRoutine, tables.exercises) : { catalog: new Map(tables.exercises.map((e) => [e.id, e])) }
-  const day = shownRoutine && findDayForRecord(shownRoutine, workout.dayId)
-  const title = day ? dayTitle(day) : workout.dayId
+  // 자유 운동(#155)은 FREE_DAY — 머리줄·마치기 시트·완료 화면이 "자유 운동"이다
+  const day = shownRoutine && sessionDayOf(shownRoutine, workout.dayId)
+  const title = sessionDayName(shownRoutine, workout.dayId)
+  const free = workout.dayId === FREE_DAY_ID
   // 막 마친 운동은 간결한 보고만 보여 주고, 고치기는 기록 탭(?id=)에서만 한다
   if (finishedId) {
     // 홈과 같은 규칙으로 다음 운동을 미리 알려 준다(번핏·짐워크의 '다음 루틴')
@@ -260,10 +264,13 @@ export default function WorkoutScreen() {
   // 방식(주력·감각·코어)이 섞인 운동에서만 카드에 방식 배지를 붙인다 — 계획 줄을 못 찾은 종목·유산소는 세지 않는다
   const mixedStyles = hasMixedStyles(workout.entries.map((entry) => shownRoutine ? routineExerciseOfEntry(shownRoutine, entry, workout.dayId) : undefined))
   const exerciseName = (key: string) => exerciseLabel(catalog, parseRecordKey(key).exerciseId)
-  // 주차형은 같은 주차의 Day만 — 42개 Day가 다 나오지 않게 (WK1)
+  // 주차형은 같은 주차의 Day만 — 42개 Day가 다 나오지 않게 (WK1). 자유 운동은 주차가 없어 모든 주차가 나오고 같은 자리 Day는 키가 같다 — 키마다 한 번만(첫 주차)
+  const addKeys = new Set<string>()
   const addChoices = shownRoutine?.days.filter(sameWeek(day)).flatMap((candidate) => candidate.exercises.flatMap((line) => {
     const key = makeRecordKey(line.exerciseId, recordDayIdOf(candidate))
-    return workout.entries.some((entry) => entry.recordKey === key) ? [] : [{ key, line, dayName: candidate.name }]
+    if (addKeys.has(key) || workout.entries.some((entry) => entry.recordKey === key)) return []
+    addKeys.add(key)
+    return [{ key, line, dayName: candidate.name }]
   })) ?? []
   // 기록의 Day 바꾸기 후보 — 주차형은 같은 주차 Day와 짧은 운동일만(종목 추가와 같은 WK1 거르기)
   const dayChoices = shownRoutine ? dayChangeChoices(shownRoutine, day) : []
@@ -508,7 +515,7 @@ export default function WorkoutScreen() {
       part && <Badge key="part" label={PART_LABEL[part]} />,
       mixedStyles && line && <Badge key="style" icon={EXERCISE_STYLE[line.group].icon} label={EXERCISE_STYLE[line.group].label} />,
       entry.substituteFor && origin && <Badge key="sub" label={`${origin.shortName} 대체`} />,
-      entry.extra && <Badge key="extra" label="추가 종목" />,
+      entry.extra && !free && <Badge key="extra" label="추가 종목" />,
       hasPain(entry) && <Badge key="pain" tone="danger" label="통증 있음" />,
       // 접기 제목이 말하던 건너뜀을 끝난 기록 칩으로(지휘자 결정 — 유산소 카드와 같은 칩)
       editing && entry.skipped && <Badge key="skipped" label="건너뜀" />,
@@ -659,7 +666,11 @@ export default function WorkoutScreen() {
       {/* 자동 저장이 켜져 있으면 마칠 때 이미 저장했으므로 수동 버튼은 자동 저장을 끈 기기에만 보인다 */}
       {healthWorkoutStatus() !== 'unsupported' && healthWorkoutStatus() !== 'on' && healthWorkoutFrom(workout) &&
         <Button title="Apple 건강에 보내기" icon="health" variant="secondary" disabled={exportingHealth} onPress={() => { void exportHealth() }} />}
-    </> : <Pressable accessibilityRole="button" accessibilityLabel={['종목 목록 열기', statusLine, position].filter(Boolean).join(', ')}
+    </> : workout.entries.length === 0 ? <Section><Panel>
+      {/* 빈 운동(#155 자유 운동): 진행 막대 대신 빈 상태 — 종목 목록을 건너뛰고 바로 종목 추가 */}
+      <EmptyState title="어떤 운동을 할까요?" description="루틴 종목이나 유산소를 골라 넣어요."
+        action={<Button title="종목 추가" icon="add" onPress={() => { setJumpOpen(true); setAddKind(0) }} />} />
+    </Panel></Section> : <Pressable accessibilityRole="button" accessibilityLabel={['종목 목록 열기', statusLine, position].filter(Boolean).join(', ')}
       onPress={() => setJumpOpen(true)} style={({ pressed }) => ({ gap: t.space[2], paddingVertical: t.space[2], opacity: pressed ? 0.6 : 1 })}>
       {/* 칸 = 종목, 색 = 강조 한 색(칸 사이 틈이 종목을 나눈다, #141 MM4), 채움 = 끝낸 본세트/계획 본세트(유산소는 끝냄). 누르면 종목 목록 시트 */}
       <ProgressBar label="운동 진행" segments={progress.rows.map((row) => ({ value: fillOf(row), tone: 'accent' }))} />
@@ -673,7 +684,11 @@ export default function WorkoutScreen() {
     {!editing && restOpen && <RestTimeSheet title="휴식 직접 시작" action="휴식 시작" initial={90} close={() => setRestOpen(false)}
       onPick={(seconds) => startRest(workout.id, `${workout.id}:manual`, seconds, restEntry ? exerciseName(restEntry.recordKey) : '운동 휴식', restProgress(restEntry), restNotice(workout, catalog))} />}
     {!editing && finishing && <PageSheet title="운동 마치기" close={() => setFinishing(false)}
-      footer={<Button size="large" title="운동 저장" onPress={finish} />}>
+      footer={<>
+        {/* 종목이 0개인 자유 운동은 저장하지 않는다 — 버리기만(사람 결정, canSaveWorkout) */}
+        {!canSaveWorkout(workout) && <Text variant="footnote" tone="secondary">{EMPTY_FREE_WORKOUT_NOTE}</Text>}
+        <Button size="large" title="운동 저장" onPress={finish} disabled={!canSaveWorkout(workout)} />
+      </>}>
       <Section tone="accent"><Panel>
         <Text variant="footnote" tone="accent" strong>{calendarDayLabel(workout.date)}</Text>
         <Text variant="title2" strong>{title}</Text>
@@ -689,7 +704,8 @@ export default function WorkoutScreen() {
           <ListRow key={row.key} title={exerciseName(row.key)} value={row.value} valueTone="warning" divider={index < rows.length - 1} />)}
       </Panel></Section>}
       {adjustment && <Text variant="footnote" tone="secondary">{adjustment}</Text>}
-      <Section><Panel>{sessionDetails}</Panel></Section>
+      {/* 저장할 수 없는 운동은 버리기만 되므로 메모 칸을 두지 않는다 — 적은 글이 버리기와 함께 사라지지 않게(리뷰 지적) */}
+      {canSaveWorkout(workout) && <Section><Panel>{sessionDetails}</Panel></Section>}
       <Button title="운동 버리기" variant="destructive" onPress={discard} />
     </PageSheet>}
     {/* 종목 목록 시트(진행 막대를 누르면): 끝난 종목 ✓, 하는 중 강조 고리, 아직 빈 고리. 맨 아래 종목 추가는 같은 시트에서 내용만 바꾼다(시트를 겹쳐 띄우지 않게) */}
@@ -742,6 +758,8 @@ export default function WorkoutScreen() {
       </>}
     </PageSheet>}
     {!editing && focus && focusedEntry ? renderEntry(focusedEntry, 0) : workout.entries.map(renderEntry)}
+    {/* 자유 운동은 종목을 넣은 뒤에도 카드 아래에서 바로 더한다(같은 시트의 추가 화면). 루틴 운동은 지금처럼 진행 막대 → 시트 */}
+    {!editing && free && workout.entries.length > 0 && <Button title="종목 추가" icon="add" variant="secondary" onPress={() => { setJumpOpen(true); setAddKind(0) }} />}
     {/* 다음 운동 카드(8절 ⑥): 하나씩 보기에서 다음에 남은 종목으로 바로 넘어간다 */}
     {!editing && nextEntry && <Section>
       <ListRow leading={nextPart && <PartIcon part={nextPart} />} overline="다음 운동" title={exerciseName(nextEntry.recordKey)} divider={false}
@@ -768,7 +786,7 @@ export default function WorkoutScreen() {
         divider={false} onPress={() => setRemap(true)} />
     </Section>}
     {editing && !viewing && shownRoutine && remap && <PageSheet title="기록의 Day 바꾸기" close={() => setRemap(false)}>
-      <Text tone="secondary">{title}로 시작했지만 다른 Day 운동을 했다면 바꿔요. 그 Day에 있는 종목은 그 Day 기록으로 옮기고, 없는 종목은 지금 기록에 그대로 둬요.</Text>
+      <Text tone="secondary">{title}{directionParticle(title)} 시작했지만 다른 Day 운동을 했다면 바꿔요. 그 Day에 있는 종목은 그 Day 기록으로 옮기고, 없는 종목은 지금 기록에 그대로 둬요.</Text>
       <Section>
         {dayChoices.map((candidate, index) => <ListRow key={candidate.id} title={candidate.name} description={candidate.subtitle}
           radio selected={candidate.id === workout.dayId} divider={index < dayChoices.length - 1} onPress={() => {

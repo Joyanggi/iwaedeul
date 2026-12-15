@@ -3856,3 +3856,154 @@ Day별 분 (약 결과 분) · 종목 수 · 세트 수(유산소 빼고). 목�
 
 - `npm run check` 통과(흔적·경계·린트·knip·타입·테스트·번들) — `Test Files 122 passed (122)`, `Tests 2312 passed (2312)`
 - `npm run typecheck` 통과, `git rev-list --count main..HEAD` = 4(이 기록 커밋 전)
+
+## #155 자유 운동 (PLAN v2.9 24.1 FW0~FW2)
+
+기준: PLAN v2.9 24.1·24.3·24.4(FW 줄)·24.5·24.8, 시안 `compare-155-free.png`·`-dark.png`. 순서 FW0 → FW1 → FW2, 그 뒤 지휘자 결정·변이 보강·리뷰 반영 커밋.
+**실기기 빌드·설치·조작, push·PR은 하지 않았다.** 확인 목록만 아래에 있다. 백업·동기화 형식(`SCHEMA_VERSION`)·골든 파일은 바꾸지 않았다 — 세션 `dayId`에 새 값 `free`만 생긴다.
+
+### 범위 표
+
+| 커밋 | 작업 | 바뀐 파일 |
+|---|---|---|
+| `f80e1b1` | FW0 과거 판정 불변 속성 3개(코드 변경 없음, FW1 전 코드에서 통과) | `src/core/properties.test.ts` |
+| `08edd44` | FW1 `FREE_DAY`·`sessionDayOf`·`sessionDayName`, 카드(`homeCardState`·`displayDay`), 시작(빈 세션·`normal`), 홈 카드(plan·Day 공백·오래 안 한 줄·복귀 없음), 직전 자유 운동의 24시간 감점, `previousSameDay`, 기록 제목, 분석·기록 탭의 "free" 날 글자 없앰, README | `src/core/freeWorkout.ts`(새)·`.test.ts`(새), `dayChoice.ts`, `consistency.ts`, `history.ts`, `suggestNextDay.ts`, `src/home/homeModel.ts`, `src/session/startWorkout.ts`·`.test.ts`(새), `src/app/(tabs)/analysis.tsx`·`history.tsx`, `README.md`, 테스트 |
+| `9f28ebb` | FW2 다른 Day 시트 "루틴 없이" 한 줄, 자유 운동 hero(가볍게·왜 숨김), 운동 화면 제목·빈 상태·카드 아래 종목 추가·"추가 종목" 칩 없음·`addChoices` 키 한 번 | `src/home/WorkoutDayPicker.tsx`, `src/app/(tabs)/index.tsx`, `src/app/workout.tsx`, `scripts/app-scans.test.mjs` |
+| `1946301` | 지휘자 결정: Day 바꾸기 설명 조사 받침(`directionParticle`), 스캔 정규식 보강, FW0 보강 | `src/core/korean.ts`·`.test.ts`(새), `src/app/workout.tsx`, 스캔, 속성 |
+| `2626634` | 변이 생존 보강 + 시안에 없던 상태 한 장 | 테스트, `mock-155-156/history-156.html`(`part=free`)·`render.sh`(`155-dayfix`), `compare-155-dayfix(-dark).png`(새) |
+| `f6155ff` | 리뷰 반영: 자유 운동은 첫 종목 키로 그 Day를 한 것이 되지 않는다(`daysSinceDay`), 숫자 Day 조사 | `src/core/derive.ts`, `korean.ts`, 테스트 |
+
+`git diff --stat main..HEAD`(이 기록 전): 25 files changed, 508 insertions(+), 43 deletions(-).
+
+### 과거 판정 불변 근거
+
+- 골든 셋(`v26.golden.json`·`v29c-v26.golden.json`·`v29d-v26.golden.json`)과 `v27` 골든을 **고치지 않고** 통과한다 — 바뀐 코드는 모두 `dayId === 'free'`(또는 고른 값·열린 세션이 `free`)일 때만 갈린다.
+- FW0 속성: 골든 기록 끝(마지막 날 + 1~20일)에 자유 운동(레터럴이 있는 Day의 근력 줄 전부 + `cardio-treadmill@free`, 세트·무게·반복·분은 fast-check)을 더해도 ① 그 전 세션마다의 `progressionVerdicts` ② 그 전 날짜의 `suggestNextDay` ③ 그 전 주의 `weeklyVolume`이 같다. FW1 전에 커밋해 통과했고 FW1·FW2 뒤에도 통과한다.
+- 바뀌는 판정(R18)은 둘, 둘 다 `dayId === 'free'` 세션이 있을 때만이다 — 그런 과거 세션은 없다:
+  ① 직전 근력 세션이 자유 운동이면 그 세션에서 끝낸 세트의 부위 몫(`weeklyVolume([last])`, 대체·보조 0.5 그대로)에 같은 문턱(`MAJOR_MUSCLE_SHARE`)을 써서 24시간 회복 감점을 건다(PLAN 24.1 FW1 표, F1 "24시간 회복 감점도 자유 운동 종목으로 본다"). 전에는 Day를 못 찾아 감점이 없었다.
+  ② `daysSinceDay`의 "첫 종목 키로 정규 Day를 한 것으로 본다"(짧은 운동일 규칙)에서 자유 운동을 뺀다(리뷰 Important) — 빼지 않으면 하체 줄을 먼저 넣은 자유 운동이 하체 Day를 한 것이 되어 하체 가드·오래 안 한 Day 줄이 움직인다. PLAN "Day 순서·주차 진행·하체 가드는 움직이지 않는다"를 지키는 쪽이다.
+- 백업·동기화: 새 칸 없음. 옛 빌드 기기에서는 자유 운동 제목이 날 글자 "free"로 보인다(24.4 위험 — 화면만, 데이터 같음).
+
+### PLAN 검증 ↔ 테스트
+
+| PLAN 24.1 검증(FW) | 테스트 |
+|---|---|
+| `startWorkout(FREE)` → `free`·지금 루틴·`normal`·종목 0 — 공백+`applyReturn`, `deload`에서도 | `src/session/startWorkout.test.ts` `FW1 startWorkout(FREE)` 3개(+ 루틴 Day는 그대로 1개). 코어 테스트는 `src/session`을 import할 수 없어(경계) 이 파일에 뒀다 |
+| `homeCardState` 네 경우, `pickedIdFor(FREE, …, 'free')` → `null` | `freeWorkout.test.ts` `FW1 homeCardState·pickedIdFor` 6개 |
+| `previousSameDay(자유 운동)` → `undefined`, `summarize().dayName` → "자유 운동" | `FW1 완료 화면·기록 탭` 2개 |
+| 자유 운동(가슴 6세트, 10시간 전) → Push `penalized` / 유산소만 → 감점 없음 / `weeklyVolume`·`muscleRecovery` | `FW1 판정 — 직전 자유 운동의 24시간 회복 감점 (R18)` 3개 |
+| 주차형 `nextWeeklyDay` 그대로, `weekStreak`·`workoutOrdinal`·`completedCount`, `healthWorkoutFrom` → 러닝 | `FW1 세는 것` 3개 |
+| (리뷰) 하체 줄을 먼저 넣은 자유 운동 뒤 하체 가드 | `FW1 Day 순서·하체 가드는 움직이지 않는다` |
+| 홈 카드: plan·Day 공백·오래 안 한 줄·복귀 없음, 진행 중 이어 하기 | `homeModel.test.ts` `FW1 자유 운동 카드` 3개 |
+| 속성: FW0, `nextDayId`는 `free`를 내지 않는다 | `properties.test.ts` `자유 운동은 과거 판정을 바꾸지 않는다 (FW0)` 3개, `루틴 Day id는 자유 운동 id와 겹치지 않는다` |
+| FW2 스캔 4개 | `app-scans` `자유 운동 FW2 (#155)` — 시트 줄, 가볍게·왜 숨김, 빈 상태 + 종목 추가, `addChoices` 키 한 번 + 칩 없음, 제목 `sessionDayName` |
+| (지휘자 결정) "free"가 화면 글자에 나오지 않는다 | `app-scans` `화면 코드는 dayId를 글자로 쓰지 않는다 …`, `freeWorkout.test.ts` `화면 이름: …` |
+| (지휘자 결정) 조사 으로/로 | `korean.test.ts` 14개("자유 운동"·"Day 1 — Push"·"Push 축소"·"Day 3" 등) |
+
+수정표 밖: `scripts/app-scans.test.mjs` `종목 추가는 목록 시트 맨 아래 하나(+ #155 …)` — `title="종목 추가"` 1개 → 3개(PLAN FW2가 빈 상태·카드 아래 버튼을 더한 기계적 결과, 둘 다 같은 시트를 여는지 함께 본다). `지난 기록 보기·편집 HV2` 의 Day 바꾸기 설명 줄 — `{title}로` → `{title}{directionParticle(title)}`(지휘자 결정).
+
+### "free"를 글자로 보이던 곳 (지휘자 결정 — 모두 `sessionDayName`/`sessionDayOf`)
+
+| 자리 | 전 | 후 |
+|---|---|---|
+| `src/core/history.ts` `summarize` (기록 탭 날 카드 제목) | `day ? dayTitle(day) : session.dayId` | `sessionDayName(routine, dayId)` |
+| `src/app/(tabs)/history.tsx:110` 루틴이 없을 때 | `dayName: s.dayId` | `sessionDayName(undefined, s.dayId)` |
+| `src/app/(tabs)/analysis.tsx:53` 운동별 줄 이름 | `findDayForRecord(…)?.name ?? dayId` → "트레드밀 · free" | `sessionDayOf(…)?.name ?? dayId` → "트레드밀 · 자유 운동" |
+| `src/app/workout.tsx:197` 머리줄·마치기 시트·완료 화면·공유 | `day ? dayTitle(day) : workout.dayId` | `sessionDayName(shownRoutine, workout.dayId)` |
+| `src/home/homeModel.ts:266` "왜 이 운동이에요?" 점수 줄 | `findDayForRecord(…)?.name ?? s.dayId` | `sessionDayName(routine, s.dayId)`(제안 점수에는 `free`가 없지만 같은 함수로) |
+
+grep: `src/app`·`src/home`·`src/session`·`src/records`에서 `dayId`를 `??`·`:`의 대체 글자로 쓰는 줄 — 위 다섯 곳뿐이었다. 스캔이 `findDayForRecord` 직접 조회와 `?? dayId`·`dayName/title … dayId`를 막는다.
+
+### 결함 복원 표 (백업 → 결함 → 해당 테스트 → 되돌림 → `cmp` 같음)
+
+| # | 되살린 결함 | 빨간 테스트 |
+|---|---|---|
+| F1 | 열린 세션 `free` 분기 지움(`homeCardState`) | `열린 세션 FREE·고른 값 없음 …`, homeModel `진행 중 자유 운동 …` |
+| F2 | 고른 값 `free` 분기 지움(`displayDay`) | homeCardState 3개, homeModel 1개 |
+| F3 | `startWorkout` 복귀 무시 지움 / 디로드 무시 지움 | `14일 넘은 공백 + applyReturn true …` / `deload true …` |
+| F4 | `lastMajor` 자유 운동 분기 지움 | `가슴 루틴 줄 6세트 자유 운동이 … penalized` |
+| F5 | `previousSameDay` 자유 운동 분기 지움 | `previousSameDay(자유 운동) → undefined …` |
+| F6 | 홈 `hasReturn`·`plan` 자유 운동 조건 지움(각각) | `고른 값 FREE → 카드 …` |
+| F7 | 홈 `gapNotice`·`staleLine` 자유 운동 조건 지움(각각, 변이 생존에서 찾아 테스트를 더한 뒤) | `예전 자유 운동(20일 전) + …` |
+| F8 | `sessionDayName`의 `FREE_DAY` 분기 지움 | `화면 이름: …`, `summarize(자유 운동).dayName …` |
+| F9 | `daysSinceDay` 자유 운동 제외 지움 | `하체 줄(@d3)을 먼저 넣은 자유 운동은 …` |
+| W1 | 자유 운동 카드에서 가볍게 하기 다시 보임 | 스캔 `자유 운동 카드에서 가볍게 하기·… 숨김` |
+| W2 | `addChoices` 키 중복 허용 | 스캔 `addChoices가 키로 한 번만 …` |
+| W3 | 다른 Day 시트 줄 `selected` 고정 | 스캔 `다른 Day 시트 맨 아래 …` |
+| W4 | "추가 종목" 칩을 자유 운동에도 | 스캔 `addChoices가 키로 한 번만 …, 칩 없음` |
+| W5 | 운동 화면 제목을 `day.name : workout.dayId`로 | 스캔 `운동 화면 Day = sessionDayOf …`, `화면 코드는 dayId를 글자로 …` |
+| W6 | 기록 탭 `dayName: s.dayId` / 분석 `findDayForRecord` | 스캔 `화면 코드는 dayId를 글자로 …` — **처음에는 `dayName: s.dayId`를 놓쳤다**(정규식이 콜론 두 개를 요구). 정규식을 고친 뒤 잡힘 |
+| W7 | Day 바꾸기 설명 `{title}로` 되돌림 / 조사 함수 ㄹ·숫자 분기 지움 | 스캔 HV2 Day 바꾸기 / `korean.test.ts` |
+| P1 | `weeklyVolume` 주 날짜 거르기 지움 | FW0 `그 전 주의 weeklyVolume이 같다` |
+| P2 | `pastRecords`가 뒤 세션도 셈 | FW0 속성은 **못 잡았다**(이 골든 데이터로는 회차가 `WEIGHT_FINDING_RECORDS`·`NOVICE_RECORDS` 경계를 넘지 않는다) — `v26`·`v27`·`v29cProgression` 골든 6개가 잡는다. FW0은 자유 운동 쪽 불변을 본다 |
+| P3 | `nextDayId`가 `free`를 낸다 | `nextDayId는 어떤 taken에서도 free를 내지 않는다` |
+
+모두 되돌린 뒤 `cmp` 같음, `git status` 깨끗.
+
+### 변이 테스트
+
+`npm run mutation`은 여전히 dry-run에서 죽는다(제약 1). ⓪d처럼 **커밋하지 않은 임시 설정**(vitest include를 `src/core`·`src/home` 테스트로, json 보고서만)으로 바뀐 파일을 하나씩 돌렸다. 임시 파일은 지웠다. `derive.ts`(리뷰 반영 한 줄)는 `v112.test` 소스 스캔이 계측된 코드에서 깨져(⓪d와 같다) 돌리지 않았다 — 결함 복원 F9가 그 줄을 본다. `korean.ts`는 새 함수라 결함 복원 W7로 대신했다.
+
+| 파일 | 점수 | 잡음 | 살아남음 | 테스트 없음 | 바뀐 줄에서 살아남음 |
+|---|---|---|---|---|---|
+| freeWorkout.ts | 95% | 20 | 1 | 0 | 1 → 0(`isBuffer` — `FREE_DAY` 전체 값 테스트로 보강) |
+| dayChoice.ts | 95% | 62 | 3 | 0 | 0 |
+| consistency.ts | 88% | 119 | 16 | 0 | 0 |
+| history.ts | 88% | 101 | 13 | 1 | 0 |
+| suggestNextDay.ts | 85% | 217 | 38 | 1 | 2(옮긴 줄) |
+| homeModel.ts | 86% | 242 | 32 | 7 | 2 → 0(163·164 — 옛 자유 운동 기록 테스트로 보강) |
+
+- `dayChoice.ts:42` `pickedDayId === null` → false: `findDay(routine, null)`이 없어 제안으로 돌아간다(같은 값 변이, 옛 줄).
+- `suggestNextDay.ts:80·82`: `majorMuscles` 몸통을 `majorOf`로 옮긴 옛 줄(`total === 0`, `>=` 경계) — 식은 그대로다.
+- `consistency.ts:63·64`: `previousSameDay`의 옛 거르기 줄(이번에 넣은 `isFreeSession` 줄은 잡힘).
+- 점수는 보강 전 값이다(보강 뒤 다시 돌리지 않았다).
+
+### 시안과 다른 곳 (지휘자 결정만)
+
+| 무엇 | 시안·PLAN | 구현 | 까닭 · 누가 |
+|---|---|---|---|
+| 분석 › 운동별 `@free` 유산소 줄 이름 | PLAN 표에 없음(화면 검증 "어떻게 보이나"만) | "트레드밀 · 자유 운동"(전에는 "트레드밀 · free") | 날 글자 "free"를 화면에 보이지 않는다 — **지휘자 결정**. 같은 이름 함수로 다른 자리(위 표)도 |
+| 자유 운동 기록의 "기록의 Day 바꾸기" 시트 설명 | #156 원문 "{Day}로 시작했지만" → "자유 운동로" | 받침으로 고른다 — "자유 운동으로", "Day 1 — Push로", "Push 축소로", "Day 3으로". 확인 창 "(으)로"는 PLAN 24.5대로 | **지휘자 결정**. 그림 `compare-155-dayfix.png`·`-dark.png`(시안 소스 `history-156.html?part=free`) |
+
+24.5의 차이(머리줄 휴식 버튼은 근력 세트가 있을 때만 등)는 PLAN대로다.
+
+### 실기기 확인 목록 (지휘자가 한다 — 라이트·다크 둘 다)
+
+1. 오늘 → 다른 Day → 시트 끝까지 스크롤: 맨 아래 "루틴 없이 › 자유 운동 · 종목을 직접 골라 넣어요"(일반·주차형·짧은 운동일 있는 루틴)
+2. 자유 운동을 고른 오늘 카드: 제목 "자유 운동", 설명 줄, 부위 칩 없음, "운동 시작" + "다른 Day"가 한 줄을 다 씀(가볍게 없음), 복귀 말풍선 없음
+3. 운동 시작 → 빈 상태("어떤 운동을 할까요?" + 종목 추가) → 종목 추가 › 유산소 › 러닝 → 30분 완료 → 마치기(시트 제목 "자유 운동") → 운동 저장 → 완료 화면(지난번 비교 없음, 다음 운동 = 원래 차례)
+4. 기록 탭 날 카드 제목 "자유 운동", 이번 주 점·연속 주가 하나 늘어남, Apple 건강에 러닝으로(주의: 카탈로그 "트레드밀"은 건강 앱 매핑이 없어 '기타'로 간다 — 지금 규칙, 이번 범위 밖)
+5. 진행 중 홈으로 → "하던 운동 이어 하기 · 자유 운동" → 이어서. 다른 Day 시트에서 자유 운동 줄 "진행 중"
+6. 루틴 종목(사이드 레터럴, Day 1) 추가 → 미리 채운 무게가 Day 1 지난 기록 → 마친 뒤 다음 Day 1에서 프리필이 이어받나, 분석 › 운동별 추이에 그날, 회복 지도에 어깨 "방금"
+7. 종목 2개 넣은 운동 화면: 카드 아래 "종목 추가"(보조 버튼), "추가 종목" 칩 없음, 하나씩·전체 보기
+8. 종목 추가 시트 두 탭 — 주차형에서 같은 종목이 한 번씩
+9. 루틴 운동 진행 중에 자유 운동 고르기 → 운동 시작 → 확인 창 셋(이어서/마치고 시작/버리고 시작)
+10. 주차형: 자유 운동 뒤 오늘 카드 차례 그대로
+11. 기록 탭 자유 운동 → 편집 → 기록의 Day 바꾸기("자유 운동으로 시작했지만 …") → Day 1 → 확인 창 → 제목 Day 1, 유산소는 그대로
+12. 분석 › 운동별 `@free` 유산소 줄 "… · 자유 운동"
+13. 글자 최대: 빈 상태·시트 줄 줄바꿈, hero 버튼
+14. (사람 결정 2) 자유 운동 시작 → 종목 없이 마치기 → "운동 저장" 꺼짐 + "종목을 하나 이상 넣어야 저장할 수 있어요." → 운동 버리기. 홈에서 다른 Day 고르고 운동 시작 → 확인 창에 "마치고 시작" 없음(이어서 하기·버리고 시작). 종목 하나 넣으면 저장 켜짐
+
+### 사람 결정 (2026-12-15, PR #166 — 리뷰 Important 둘)
+
+| # | 무엇 | 결정 | 구현 |
+|---|---|---|---|
+| 1 | 직전 자유 운동의 24시간 회복 감점(§4 판정 출력이 바뀐다, R18) | **그대로 둔다** | 코드 변경 없음(`suggestNextDay` `lastMajor`) |
+| 2 | 종목 0개 자유 운동을 저장하면 주간 점·연속 주·레벨에 센다 | **저장할 수 없다** — 운동 마치기 시트의 "운동 저장"을 끄고 이유 한 줄, "운동 버리기"만. "마치고 시작" 같은 다른 저장 길도 같은 규칙 | 판단은 `src/core/freeWorkout.ts` `canSaveWorkout` 하나. 저장 길 `store.finishSession`이 이것으로 막는다(마치지 않고 `undefined`). 마치기 시트: `{EMPTY_FREE_WORKOUT_NOTE}` "종목을 하나 이상 넣어야 저장할 수 있어요." + `운동 저장` `disabled`. 오늘 탭 진행 중 확인 창: 저장할 수 없으면 "마치고 시작" 없이 "이어서 하기"·"버리고 시작"만. 저장할 수 없을 때는 마치기 시트의 운동 메모 칸도 두지 않는다 — 적은 글이 버리기와 함께 사라지지 않게(`/code-review high` Important). 마칠 때만 묻고 이미 저장된 기록(`endedAt` 있음)은 보지 않는다 — `isCompleted`·세는 기준은 그대로 |
+
+테스트: `freeWorkout.test.ts` `종목 0개 자유 운동은 저장할 수 없다` 2개, `app-scans` `종목 0개 자유 운동은 저장하지 않는다` 3개(저장 길·마치기 시트·마치고 시작). 결함 복원 5건(판단에서 종목 수 조건 지움 / `finishSession` 막기 지움 / `disabled` 지움 / "마치고 시작" 조건을 늘 참으로 / 메모 칸 조건 지움) — 모두 빨강, 되돌린 뒤 `cmp` 같음. README "기록의 정확성" 자유 운동 줄에 한 문장 더했다.
+
+### 남은 위험 · 리뷰어에게
+
+- (리뷰 Important → 사람 결정 1) 직전 자유 운동의 24시간 회복 감점 — 그대로 둔다.
+- (리뷰 Important → 사람 결정 2) 종목 0개 자유 운동 저장 — 막았다(위 표). 종목을 넣었다가 세트를 하나도 안 끝내고 저장하는 것은 루틴 운동과 같은 규칙이라 막지 않는다.
+- (리뷰 Nit) 주차형 루틴에서 자유 운동 기록의 Day 바꾸기 시트는 모든 주차 Day가 나온다(`FREE_DAY`에 주차가 없다 — 전에도 모르는 Day면 같았다).
+- (리뷰 Nit) "자유 운동에는 줄일 계획이 없다"를 화면(`index.tsx`)·홈(`homeModel`)·시작(`startWorkout`)이 각자 `FREE_DAY_ID`로 본다. 한 플래그로 모으지 않았다.
+- 주차형에서 직전 세션이 자유 운동이면 주차 무게 옮기기(`weekShift`)가 없다(`findDayForRecord`가 `free`를 모른다) — 일반 프리필은 그대로.
+
+### 실행 결과
+
+- `npm run check` 통과(흔적·경계·린트·knip·타입·테스트·번들) — `Test Files 125 passed (125)`, `Tests 2360 passed (2360)`
+- `npm run typecheck` 통과, `git rev-list --count main..HEAD` = 6(이 기록 커밋 전)
+- 사람 결정 반영 뒤: `npm run check` 통과 — `Test Files 125 passed (125)`, `Tests 2365 passed (2365)`, `git rev-list --count main..HEAD` = 9(리뷰 반영 커밋 포함)
+- 리뷰(`/code-review high`, 사람 결정 커밋): Important 1 고침(메모 칸). Nit 2 — "마치고 시작"의 조기 반환은 지웠다(조건이 이미 막는다, 세션이 사라진 경우 예전처럼 시작), `finishSession`이 막힘과 없음을 같은 `undefined`로 돌려주는 것은 두 화면이 먼저 버튼을 끄거나 빼서 그대로 두었다

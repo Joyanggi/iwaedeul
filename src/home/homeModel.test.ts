@@ -500,3 +500,35 @@ describe('DS3 회복 타일 문장 (⓪d 세 단계 — %·남은 시간 없음)
     }
   })
 })
+
+describe('FW1 자유 운동 카드 (PLAN v2.9 24.1 — 계획·Day 공백·복귀 없음)', () => {
+  const gap = [done('d1', '2026-10-20')] // 38일 공백 → 복귀 말풍선이 뜨는 기록
+  const at = (sessions: Session[], pickedDayId: string | null) => {
+    const m = homeModel({ tables: tables({ sessions }), today: TODAY, now: NOW, applyReturn: true, dismissed: {}, pickedDayId })
+    if (m.empty) throw new Error('empty')
+    return m
+  }
+  it('고른 값 FREE → 카드 "자유 운동"·설명, plan·gapNotice·staleLine 없음, 복귀 말풍선 없음, card.dayId = free(운동 시작에 넘긴다)', () => {
+    const m = at(gap, 'free')
+    expect(m.card).toMatchObject({ dayId: 'free', dayName: '자유 운동', subtitle: '종목을 직접 골라 넣어요', resuming: false, cta: '자유 운동 시작', exerciseLine: '' })
+    expect(m.card.gapNotice).toBeUndefined()
+    expect(m.card.staleLine).toBeUndefined()
+    expect(m.plan).toBeUndefined()
+    expect(m.queue).not.toContain('return')
+    expect(m.bubbles.some((b) => b.kind === 'return' || b.kind === 'gap')).toBe(false)
+    // 같은 기록에서 Day 카드는 복귀 말풍선이 있다 — 숨긴 것은 자유 운동 카드뿐
+    expect(at(gap, null).queue).toContain('return')
+  })
+  it('예전 자유 운동(20일 전) + 최근 Day 운동이 있어도 자유 운동 카드에는 Day 공백 줄·오래 안 한 줄이 없다', () => {
+    const old: Session = { id: 'old-free', date: '2026-11-07', dayId: 'free', routineId: ROUTINE.id, mode: 'normal', startedAt: '2026-11-07T08:00:00.000Z', endedAt: '2026-11-07T09:00:00.000Z',
+      entries: [{ recordKey: 'lateral-raise@d1', plannedOrder: 1, performedOrder: 1, extra: true, skipped: false, sets: [{ weight: 8, reps: 12, done: true, doneAt: '2026-11-07T08:10:00.000Z' }] }] }
+    const m = at([old, done('d2', '2026-11-25')], 'free')
+    expect(m.card.gapNotice).toBeUndefined()
+    expect(m.card.staleLine).toBeUndefined()
+  })
+  it('진행 중 자유 운동 → "자유 운동" 이어 하기 카드', () => {
+    const open: Session = { id: 'open-free', date: TODAY, dayId: 'free', routineId: ROUTINE.id, mode: 'normal', startedAt: `${TODAY}T08:30:00.000Z`, entries: [] }
+    const m = at([open], null)
+    expect(m.card).toMatchObject({ dayId: 'free', dayName: '자유 운동', resuming: true, cta: '이어서 하기' })
+  })
+})

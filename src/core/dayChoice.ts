@@ -1,5 +1,6 @@
 import type { RoutineDay, RoutineTemplate } from './types'
 import { findDay } from './derive'
+import { FREE_DAY, FREE_DAY_ID } from './freeWorkout'
 import { dayTitle } from './weekly'
 
 /**
@@ -39,6 +40,8 @@ export function displayDay(
   suggested: RoutineDay,
 ): RoutineDay {
   if (pickedDayId === null) return suggested
+  // 자유 운동은 루틴에 없는 가상 Day다(#155) — findDay가 모르니 먼저 본다
+  if (pickedDayId === FREE_DAY_ID) return FREE_DAY
   return findDay(routine, pickedDayId) ?? suggested
 }
 
@@ -98,8 +101,8 @@ export function homeCardState(args: {
   const picked = displayDay(routine, pickedDayId, suggested)
 
   if (openDayId !== null && pickedDayId === null) {
-    // 세션의 Day를 못 찾으면(시드 교체) 제안으로 되돌린다 — displayDay와 같은 실패 방향
-    const day = findDay(routine, openDayId) ?? suggested
+    // 세션의 Day를 못 찾으면(시드 교체) 제안으로 되돌린다 — displayDay와 같은 실패 방향. 자유 운동은 그보다 먼저(#155)
+    const day = openDayId === FREE_DAY_ID ? FREE_DAY : findDay(routine, openDayId) ?? suggested
     return {
       day,
       reason: '진행 중인 세션이 있어요',

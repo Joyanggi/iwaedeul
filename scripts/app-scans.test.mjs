@@ -466,8 +466,10 @@ describe('app-scans: 운동 중 ① (v2.9 DS4 ⑤a)', () => {
     expect(src).toContain("title: '운동 완료', headerTitle: undefined,")
     expect(src).toContain("title: '운동', headerTitle: undefined }")
   })
-  it('종목 추가는 목록 시트 맨 아래 하나뿐이고, 추가 흐름은 같은 시트 안에서 열린다(시트를 겹쳐 띄우지 않는다)', () => {
-    expect(src.match(/title="종목 추가"/g)).toHaveLength(1)
+  it('종목 추가는 목록 시트 맨 아래 하나(+ #155 빈 상태·자유 운동 카드 아래 — 같은 시트의 추가 화면을 연다)이고, 추가 흐름은 같은 시트 안에서 열린다(시트를 겹쳐 띄우지 않는다)', () => {
+    // PLAN v2.9 24.1 FW2가 빈 상태와 자유 운동 카드 아래에 둘을 더했다 — 둘 다 setJumpOpen(true); setAddKind(0)로 같은 시트를 연다
+    expect(src.match(/title="종목 추가"/g)).toHaveLength(3)
+    expect(src.match(/title="종목 추가" icon="add"[^\n]*onPress=\{\(\) => \{ setJumpOpen\(true\); setAddKind\(0\) \}\}/g)).toHaveLength(2)
     expect(src).toMatch(/\{addKind === null \? <>[\s\S]*<Button title="종목 추가" icon="add" variant="secondary" onPress=\{\(\) => setAddKind\(0\)\} \/>\n\s+<\/> : <>/)
     expect(src.match(/<PageSheet title=\{addKind === null/g)).toHaveLength(1)
     expect(src).not.toMatch(/addKind !== null && <PageSheet/)
@@ -1059,7 +1061,8 @@ describe('app-scans: 지난 기록 보기·편집 HV2 (#156)', () => {
   it('기록의 Day 바꾸기(D1): 편집에서만 설명 줄 → 시트(같은 주차 + 짧은 운동일, 라디오) → 확인 창, 문구 원문', () => {
     expect(body).toContain('{editing && !viewing && shownRoutine && <Section>\n      <ListRow title="기록의 Day 바꾸기" description="다른 Day 운동을 했다면, 같은 종목 기록을 그 Day 쪽으로 옮겨 다음 무게 제안이 이어져요" value={title}')
     expect(body).toContain('{editing && !viewing && shownRoutine && remap && <PageSheet title="기록의 Day 바꾸기" close={() => setRemap(false)}>')
-    expect(body).toContain('<Text tone="secondary">{title}로 시작했지만 다른 Day 운동을 했다면 바꿔요. 그 Day에 있는 종목은 그 Day 기록으로 옮기고, 없는 종목은 지금 기록에 그대로 둬요.</Text>')
+    // 조사는 받침으로 고른다("자유 운동으로" — 지휘자 결정 2026-12-15, #155). 확인 창은 PLAN 24.5대로 "(으)로"
+    expect(body).toContain('<Text tone="secondary">{title}{directionParticle(title)} 시작했지만 다른 Day 운동을 했다면 바꿔요. 그 Day에 있는 종목은 그 Day 기록으로 옮기고, 없는 종목은 지금 기록에 그대로 둬요.</Text>')
     expect(body).toContain('radio selected={candidate.id === workout.dayId}')
     expect(body).toContain('Alert.alert(`${candidate.name}(으)로 바꿀까요?`, `${candidate.name} 기록으로 옮기는 종목 ${plan.remapped.length}개 · 지금 기록에 그대로 두는 종목 ${plan.kept.length + plan.unchanged.length}개`')
     expect(body).toContain("{ text: '바꾸기', onPress: () => {")
@@ -1075,5 +1078,61 @@ describe('app-scans: 지난 기록 보기·편집 HV2 (#156)', () => {
   })
   it('완료 화면 안내: 기록 탭에서 열고 편집을 누른다', () => {
     expect(read('src/session/FinishReport.tsx')).toContain('기록을 고치려면 기록 탭에서 이 운동을 열고 편집을 눌러 주세요.')
+  })
+})
+
+describe('app-scans: 자유 운동 FW2 (#155)', () => {
+  const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
+  const screen = read('src/app/workout.tsx')
+  const today = read('src/app/(tabs)/index.tsx')
+  it('다른 Day 시트 맨 아래(짧은 운동일 다음) "루틴 없이" 묶음에 FREE_DAY_ID 줄 — 고른 표시·진행 중 표시', () => {
+    const picker = read('src/home/WorkoutDayPicker.tsx')
+    expect(picker).toMatch(/<Section title="짧은 운동일">[^\n]*\n\s+\{\}\n\s+<Section title="루틴 없이">\n\s+<ListRow title=\{FREE_DAY\.name\} description=\{FREE_DAY\.subtitle\} radio selected=\{currentDayId === FREE_DAY_ID\}\n\s+value=\{openDayId === FREE_DAY_ID \? '진행 중' : undefined\}[^\n]*onPress=\{\(\) => select\(FREE_DAY_ID\)\} \/>\n\s+<\/Section>\n\s+<\/PageSheet>/)
+  })
+  it('자유 운동 카드에서 가볍게 하기·"왜 이 운동이에요?" 숨김', () => {
+    expect(today).toContain('{!model.card.programDone && model.card.dayId !== FREE_DAY_ID && <View style={stackedActions ? undefined : { flex: 1 }}><Button title="가볍게 하기"')
+    expect(today).toContain('openWhy={!model.card.programDone && model.card.dayId !== FREE_DAY_ID && (why')
+  })
+  it('빈 세션은 진행 막대 대신 EmptyState + 종목 추가(바로 추가 화면), 자유 운동은 종목이 있어도 카드 아래 종목 추가', () => {
+    expect(screen).toMatch(/: workout\.entries\.length === 0 \? <Section><Panel>\n\s+\{\}\n\s+<EmptyState title="어떤 운동을 할까요\?" description="루틴 종목이나 유산소를 골라 넣어요\."\n\s+action=\{<Button title="종목 추가" icon="add" onPress=\{\(\) => \{ setJumpOpen\(true\); setAddKind\(0\) \}\} \/>\} \/>\n\s+<\/Panel><\/Section> : <Pressable accessibilityRole="button" accessibilityLabel=\{\['종목 목록 열기'/)
+    expect(screen).toContain('{!editing && free && workout.entries.length > 0 && <Button title="종목 추가" icon="add" variant="secondary" onPress={() => { setJumpOpen(true); setAddKind(0) }} />}')
+  })
+  it('addChoices가 키로 한 번만(자유 운동은 주차가 없어 모든 주차가 나온다), 자유 운동에는 "추가 종목" 칩 없음', () => {
+    expect(screen).toMatch(/if \(addKeys\.has\(key\) \|\| workout\.entries\.some\(\(entry\) => entry\.recordKey === key\)\) return \[\]\n\s+addKeys\.add\(key\)/)
+    expect(screen).toContain('entry.extra && !free && <Badge key="extra" label="추가 종목" />')
+  })
+  it('운동 화면 Day = sessionDayOf, 제목 = sessionDayName — 머리줄·마치기 시트·완료 화면이 "자유 운동"', () => {
+    expect(screen).toContain('const day = shownRoutine && sessionDayOf(shownRoutine, workout.dayId)')
+    expect(screen).toContain('const title = sessionDayName(shownRoutine, workout.dayId)')
+  })
+  // 지휘자 결정(2026-12-15): 세션 dayId를 글자로 보이는 곳은 모두 sessionDayName/sessionDayOf — 날 글자 "free"가 화면에 나오지 않는다
+  it('화면 코드는 dayId를 글자로 쓰지 않는다 — findDayForRecord 직접 조회·`?? dayId` 대체 글자 없음', () => {
+    const files = ['src/app/', 'src/home/', 'src/session/', 'src/records/'].flatMap(listFiles).filter((f) => !/\.test\./.test(f.path))
+    const bad = []
+    for (const f of files) {
+      stripComments(f.text).split('\n').forEach((line, i) => {
+        const at = `${f.path}:${i + 1}`
+        if (/\bfindDayForRecord\b/.test(line)) bad.push(`${at} findDayForRecord`)
+        if (/\?\?\s*(\w+\.)?dayId\b/.test(line) && !line.includes('sessionDayOf(')) bad.push(`${at} ?? dayId`)
+        if (/\b(dayName|title)\b\s*[:=]([^\n]*[:?])?\s*(\w+\.)?dayId\b/.test(line)) bad.push(`${at} 제목에 dayId`)
+      })
+    }
+    expect(bad).toEqual([])
+  })
+})
+
+describe('app-scans: 종목 0개 자유 운동은 저장하지 않는다 (사람 결정 2026-12-15, PR #166)', () => {
+  const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
+  it('저장 길(finishSession)이 canSaveWorkout으로 막는다 — 마치지 않고 undefined', () => {
+    expect(read('src/state/store.ts')).toMatch(/if \(current\.endedAt\) return current\n\s+if \(!canSaveWorkout\(current\)\) \{ blocked = true; return current \}[\s\S]*return blocked \? undefined : session/)
+  })
+  it('운동 마치기 시트: 운동 저장을 끄고 이유 한 줄, 메모 칸 없음(버리면 사라진다), 운동 버리기는 그대로', () => {
+    const screen = read('src/app/workout.tsx')
+    expect(screen).toMatch(/\{canSaveWorkout\(workout\) && <Section><Panel>\{sessionDetails\}<\/Panel><\/Section>\}\n\s+<Button title="운동 버리기"/)
+    expect(screen).toMatch(/\{!canSaveWorkout\(workout\) && <Text variant="footnote" tone="secondary">\{EMPTY_FREE_WORKOUT_NOTE\}<\/Text>\}\n\s+<Button size="large" title="운동 저장" onPress=\{finish\} disabled=\{!canSaveWorkout\(workout\)\} \/>/)
+    expect(screen).toContain('<Button title="운동 버리기" variant="destructive" onPress={discard} />')
+  })
+  it('오늘 탭 "마치고 시작"은 저장할 수 있는 운동에만', () => {
+    expect(read('src/app/(tabs)/index.tsx')).toMatch(/\.\.\.\(canSaveWorkout\(open\) \? \[\{ text: '마치고 시작', onPress: \(\) => \{\n\s+try \{\n\s+finishSession\(open\.id\)\n\s+stopRest\(open\.id\)/)
   })
 })

@@ -123,7 +123,19 @@ const dimRow = (s, i, last) => `<div style="padding:0 12px;${last ? '' : 'border
   <span class="f1 num sec"><span class="tx rd">${fw(s[0])}</span><span class="footnote sec"> kg</span><span class="tx">  ×  </span><span class="tx rd">${s[1]}</span><span class="footnote sec"> 회</span></span></div></div>`
 const skipCard = `<div class="section"><div class="card"><div class="row g3" style="padding:16px 16px 0">${partIcon(skipEx.part, 52)}<div class="f1 col" style="gap:6px"><span class="title2">${skipEx.name}</span><div class="chips">${badge(skipEx.label)}${badge('건너뜀')}</div></div></div>${panel(`<div>${skipEx.sets.map((x, i) => dimRow(x, i, i === skipEx.sets.length - 1)).join('')}</div>`, 'padding-top:8px;gap:4px')}</div></div>`
 const skipPhone = phone({ scheme: S, h: 'auto', body: head([SHARE, EDIT]) + `<div class="scr">${summary()}${viewCard(EX[0])}${skipCard}${cardioView}${lower}${memoView}</div>` })
-if (new URLSearchParams(location.search).get('part') === 'skip') {
+// #155 뒤 지휘자 결정(2026-12-15): 자유 운동 기록의 Day 바꾸기 — 설명 조사는 받침으로("자유 운동으로"), 자유 운동은 후보에 없어 고른 줄이 없다
+const freeRow = section(listRow({ title: '기록의 Day 바꾸기', description: '다른 Day 운동을 했다면, 같은 종목 기록을 그 Day 쪽으로 옮겨 다음 무게 제안이 이어져요', value: '자유 운동', chevron: true, divider: false }))
+const freeBottom = phone({ scheme: S, body: head([DONE]) + `<div class="scr" style="gap:16px">${cardioEdit('ga')}${memoEdit}${freeRow}${del}</div>` })
+const freeSheet = phone({ scheme: S, overlay: pageSheet({ title: '기록의 Day 바꾸기', behind: head([DONE]), body: `
+  <span class="tx sec">자유 운동으로 시작했지만 다른 Day 운동을 했다면 바꿔요. 그 Day에 있는 종목은 그 Day 기록으로 옮기고, 없는 종목은 지금 기록에 그대로 둬요.</span>
+  ${section([['Day 1 — Push', '가슴 · 어깨 · 삼두'], ['Day 2 — Pull', '등 · 이두'], ['Day 3 — Legs', '하체 · 코어']].map(([t, d], i) =>
+    listRow({ title: t, description: d, radio: true, selected: false, divider: i < 2 })).join(''))}` }) })
+if (new URLSearchParams(location.search).get('part') === 'free') {
+  document.getElementById('app').innerHTML = pageCss + `<h1>#155 자유 운동 기록 — 기록의 Day 바꾸기${S === 'dark' ? ' — 다크' : ''}</h1>
+<p class="lead">구현 뒤 지휘자 결정(2026-12-15). 시트 설명의 조사를 받침으로 고른다 — "자유 운동<b>으로</b> 시작했지만", "Day 1 — Push로", "Push 축소로". 확인 창은 PLAN 24.5대로 "(으)로". 자유 운동은 루틴 Day가 아니라 후보 줄에 없고 고른 줄도 없다. 고르면 그 Day에 있는 종목은 그 Day 줄로 옮기고, 유산소(<code>@free</code>)는 지금 기록에 그대로 둔다.</p>
+${row([opt('편집', '자유 운동 기록 편집 맨 아래', '줄 값은 "자유 운동"', [capd('편집 모드 맨 아래', freeBottom), capd('줄을 누르면', freeSheet)], { w: 300 })])}`
+  done()
+} else if (new URLSearchParams(location.search).get('part') === 'skip') {
   document.getElementById('app').innerHTML = pageCss + `<h1>#156 보기 모드 — 건너뛴 근력 종목${S === 'dark' ? ' — 다크' : ''}</h1>
 <p class="lead">구현 뒤 지휘자 결정(2026-12-15). 접기를 없애면 접기 제목("레터럴 · 건너뜀")이 사라지므로, 끝난 기록(보기·편집)에서만 칩 줄에 "건너뜀"을 붙인다 — 유산소 카드와 같은 부품·같은 말. 운동 중 화면은 그대로. 안 한 세트 줄은 흐린 값·✓ 없음, 보이스오버 "세트 1, 8킬로그램 12회, 안 함".</p>
 ${row([opt('보기', '건너뛴 근력 종목이 있는 기록', '벤치 프레스(끝냄) · 사이드 레터럴 레이즈(건너뜀) · 러닝머신', [capd('보기 모드', skipPhone)], { w: 300 })])}`

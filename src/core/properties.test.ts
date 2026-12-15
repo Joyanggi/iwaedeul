@@ -14,19 +14,20 @@ import { addDays, daysBetween, parseDateStr, weekDates, weekStart } from './date
 import { STEP_PRESETS, snapDownToScale, stepBelow, stepDown, stepUp } from './weightScale'
 import { deletableRoutineIds, pickActiveRoutine, pickOpenSession } from './readModel'
 import { BUNDLED_EXERCISES } from './seed'
-import { findDayForRecord, plannedInDay, routineExerciseOfEntry } from './derive'
+import { findDayForRecord, plannedInDay, routineExerciseOfEntry, weeklyVolume } from './derive'
 import { upgradeLegacyData } from './legacyData'
 import { buildSession } from './sessionFactory'
 import { weekShiftWeight } from './prefill'
-import { judgeProgression, verdictText, type PastRecord } from './progression'
-import { appendWeekCopy, finalizeRoutine, resolveMuscleTargets, takenDayIds, usedKeys } from './routineEdit'
+import { judgeProgression, progressionVerdicts, verdictText, type PastRecord } from './progression'
+import { appendWeekCopy, finalizeRoutine, nextDayId, resolveMuscleTargets, takenDayIds, usedKeys } from './routineEdit'
+import { FREE_DAY_ID } from './freeWorkout'
 import { parseRoutineText } from './routineText'
 import { estimateDayMinutes, warmupSets } from './plans'
 import { nextWeeklyDay, RETURN_GAP_DAYS, suggestNextDay } from './suggestNextDay'
 import { completedSession, DIET_PLANS, ROUTINE } from './testFixtures'
 import { makeRecordKey, parseRecordKey, recordDayIdOf } from './types'
 import type { DietDay, RoutineExercise, Session, SessionEntry } from './types'
-import { sess } from './v26Fixtures'
+import { goldenHistory, planRoutine, sess } from './v26Fixtures'
 import { LEGACY, LEGACY_EXERCISES } from './v27Fixtures'
 import { validateRoutine } from './validateRoutine'
 import { weeklyRoutine } from './weeklyFixtures'
@@ -739,5 +740,70 @@ describe('속성: 시간 어림 워밍업 (PLAN v2.9 23.2 PF4)', () => {
       expect(warmupSets({ ...l, cardio: { type: '걷기', minutes } })).toBe(0)
       return estimateDayMinutes([...ls, { ...l, cardio: { type: '걷기', minutes } }]) === estimateDayMinutes(ls) + minutes
     }))
+  })
+})
+
+describe('속성: 자유 운동은 과거 판정을 바꾸지 않는다 (PLAN v2.9 24.1 FW0)', () => {
+  // 지어낸 3주치 골든 기록 끝(마지막 날 다음 날 이후)에 자유 운동 세션(`dayId: 'free'`)을 하나 더한다.
+  // 루틴 종목은 원래 Day 줄(F1), 유산소는 `@free` 줄이다. 그 전 세션·날짜·주의 판정이 더하기 전과 같아야 한다
+  const routine = planRoutine()
+  const golden = goldenHistory(routine)
+  const lastDate = golden.reduce((d, s) => (s.date > d ? s.date : d), '')
+  // 사이드 레터럴이 있는 Day의 근력 줄 전부 — 고립 종목(직전 기록을 보는 판정)이 있어야 미래 기록이 새어 들어가는 결함을 잡는다
+  const lineDay = routine.days.find((d) => d.exercises.some((e) => e.exerciseId === 'lateral-raise')) ?? routine.days[0]
+  const lines = lineDay.exercises.filter((e) => !e.cardio)
+  const freeSession = (gap: number, setCount: number, weight: number, reps: number, minutes: number): Session => {
+    const date = addDays(lastDate, gap)
+    const at = `${date}T09:00:00.000Z`
+    return {
+      id: 'free-1', date, dayId: 'free', routineId: routine.id, mode: 'normal', startedAt: at, endedAt: `${date}T10:00:00.000Z`,
+      entries: [
+        ...lines.map((line, i): SessionEntry => ({ recordKey: makeRecordKey(line.exerciseId, recordDayIdOf(lineDay)), plannedOrder: i + 1, performedOrder: i + 1, firstSetAt: at, extra: true, skipped: false,
+          sets: Array.from({ length: setCount }, () => ({ weight, reps, done: true, doneAt: at })) })),
+        { recordKey: makeRecordKey('cardio-treadmill', 'free'), plannedOrder: 99, performedOrder: 99, extra: true, skipped: false, sets: [],
+          cardio: { type: '트레드밀', minutes, done: true } },
+      ],
+    }
+  }
+  const free = fc.tuple(fc.integer({ min: 1, max: 20 }), fc.integer({ min: 1, max: 6 }), fc.integer({ min: 0, max: 200 }), fc.integer({ min: 1, max: 30 }), fc.integer({ min: 1, max: 90 }))
+  const catalog = new Map(BUNDLED_EXERCISES.map((e) => [e.id, e]))
+  const goldenDates = [...new Set(golden.map((s) => s.date))].sort()
+
+  it('그 전 세션마다의 progressionVerdicts가 같다', () => {
+    const before = golden.map((s) => [...progressionVerdicts(s, routine, golden, undefined, catalog)])
+    fc.assert(fc.property(free, ([gap, n, w, r, m]) => {
+      const all = [...golden, freeSession(gap, n, w, r, m)]
+      expect(golden.map((s) => [...progressionVerdicts(s, routine, all, undefined, catalog)])).toEqual(before)
+    }), { numRuns: 20 })
+  })
+
+  it('그 전 날짜의 suggestNextDay가 같다', () => {
+    const at = (sessions: Session[], today: string) => {
+      const s = suggestNextDay({ sessions: sessions.filter((x) => x.date <= today), routine, today, now: new Date(`${today}T12:00:00.000Z`) })
+      return { day: s.day.id, rule: s.rule, reason: s.reason, scores: s.scores, gapDays: s.gapDays }
+    }
+    const before = goldenDates.map((d) => at(golden, d))
+    fc.assert(fc.property(free, ([gap, n, w, r, m]) => {
+      const all = [...golden, freeSession(gap, n, w, r, m)]
+      expect(goldenDates.map((d) => at(all, d))).toEqual(before)
+    }), { numRuns: 20 })
+  })
+
+  it('그 전 주의 weeklyVolume이 같다', () => {
+    fc.assert(fc.property(free, ([gap, n, w, r, m]) => {
+      const added = freeSession(gap, n, w, r, m)
+      const all = [...golden, added]
+      for (const d of goldenDates.filter((x) => weekStart(x) < weekStart(added.date))) {
+        expect(weeklyVolume(all, routine, d)).toEqual(weeklyVolume(golden, routine, d))
+      }
+    }), { numRuns: 20 })
+  })
+})
+
+describe('속성: 루틴 Day id는 자유 운동 id와 겹치지 않는다 (PLAN v2.9 24.1 FW1)', () => {
+  // 루틴 Day id를 만드는 길은 nextDayId뿐이다(플랜 만들기·텍스트 가져오기·주차 복사)
+  it('nextDayId는 어떤 taken에서도 free를 내지 않는다', () => {
+    const id = fc.oneof(fc.string(), fc.constant(FREE_DAY_ID), fc.nat({ max: 60 }).map((n) => `d${n}`))
+    fc.assert(fc.property(fc.array(id, { maxLength: 40 }), (taken) => nextDayId(new Set(taken)) !== FREE_DAY_ID))
   })
 })
