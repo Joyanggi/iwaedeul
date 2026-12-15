@@ -124,8 +124,8 @@ describe('DS1 ProgressBar 값', () => {
 
 // #145 시안 맞추기 — 오늘 화면 값(시안 mock.html·notices.html B). 값이 바뀌면 시안과 다시 견준다
 describe('#145 오늘 시안 값', () => {
-  it('말풍선: 마스코트 64, 꼬리 없는 r16(#162 애슬로직)', () => {
-    expect(size.bubbleMascot).toBe(64)
+  it('말풍선: 마스코트 원 80, 꼬리 없는 r16(#162 애슬로직)', () => {
+    expect(size.bubbleMascot).toBe(80)
     expect([radius.bubbleTail, radius.bubble]).toEqual([16, 16])
   })
   it('이번 주 불꽃 제목 옆 38 · 요일 원 안 26, "n주 연속" 칩 높이 34 · 불꽃 20', () => {
