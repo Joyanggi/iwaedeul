@@ -208,6 +208,8 @@ export const size = {
   streakBadge: { height: 34, flame: 20 },
   /** 말풍선 마스코트(시안 notices B 64, #145) */
   bubbleMascot: 64,
+  /** 오늘 식단 카드 끼니 타일 높이(애슬로직 85×101 — 폭은 4등분) */
+  mealTile: 101,
   /** 이번 주 카드 불꽃: 제목 옆 38, 요일 원 안 26(시안, #145) */
   weekFlame: { title: 38, day: 26 },
   /** 오늘 hero 오른쪽 위 장식 원(시안 180, 오른쪽 −30·위 −40에서 hero 밖으로 잘린다, #145) */

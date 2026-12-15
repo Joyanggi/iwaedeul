@@ -1,4 +1,7 @@
 import { MIN_TOUCH } from '../../ui/theme'
+import { readBodyLog } from '../../core/bodyLog'
+import { mealSchedule } from '../../core/dietMeals'
+import type { DietMeal } from '../../core/types'
 import { cloudAvailable, useCloudStatus } from '../../state/cloudSync'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -10,21 +13,18 @@ import { findDay } from '../../core/derive'
 import { dayTitle } from '../../core/weekly'
 import { todayLocal, weekdayKo } from '../../core/dates'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
-import { recoveryLevel } from '../../core/recovery'
 import { dayPlanSummary, DELOAD_SET_PCT, MODE_SCREEN_NAME } from '../../core/setPlan'
 import { stopRest } from '../../session/rest'
 import { startWorkout } from '../../session/startWorkout'
 import { currentRecords, finishSession, removeSession, saveRoutine, startFresh, useRecords } from '../../state/store'
 import { homeModel, type HomeBubble, type HomeModel } from '../../home/homeModel'
-import { PART_LABEL, partOf } from '../../home/bodyRegions'
+import { PART_LABEL } from '../../home/bodyRegions'
 import { dayPlanParts } from '../../home/dayPlanParts'
-import { MuscleMap } from '../../home/MuscleMap'
-import { MACRO_LABEL, macroShares } from '../../diet/mealLook'
+import { MACRO_LABEL, macroShares, mealIcon } from '../../diet/mealLook'
 import { FirstRunStart } from '../../onboarding/GettingStarted'
 import { HelpButton } from '../../help/HelpButton'
 import { SyncNotice } from '../../home/SyncNotice'
-import { WeekDots } from '../../home/WeekDots'
-import { Badge, Banner, Bubble, Button, Flame, Icon, IconButton, ListRow, PageSheet, Panel, PartIcon, ProgressBar, Screen, Section, Text, useTheme } from '../../ui'
+import { Badge, Banner, Bubble, Button, Flame, Icon, IconButton, PageSheet, Panel, ProgressBar, Screen, Section, Text, useTheme } from '../../ui'
 import type { PartKey } from '../../ui/tones'
 import { WorkoutDayPicker } from '../../home/WorkoutDayPicker'
 
@@ -61,35 +61,45 @@ function BubbleBody({ bubble, applyReturn, setApplyReturn, stacked }: {
   </>
 }
 
-function Home({ m, parts, applyReturn, setApplyReturn, dismiss, actions, stacked, openDiet, openRoutines, openAccount, openHistory, openWhy }: {
+/**
+ * 오늘 화면(애슬로직 틀 — docs/ATHLOGIC-SPEC.md 2절 "오늘"): 말풍선 하나 → 오늘의 운동 카드 → 식단 카드(끼니 4타일) → 2열 타일(몸무게 · 이번 주).
+ * 요일 점 카드·회복 타일·근육 지도·"왜 이 운동이에요?"·백업 줄은 뺐다(7절 "뺀 기능과 이유") — 근육 지도는 분석 탭으로
+ */
+function Home({ m, parts, meals, weightKg, applyReturn, setApplyReturn, actions, stacked, openDiet, openRoutines, openHistory, openWeight }: {
   m: HomeModel
   parts: PartKey[]
+  meals: string[]
+  weightKg: number | null
   applyReturn: boolean
   setApplyReturn: (v: boolean) => void
-  dismiss: (id: BannerId) => void
   actions: ReactNode
   /** 좁은 폭·큰 글자 — 나란한 버튼·타일을 세로로 */
   stacked: boolean
   openDiet: () => void
   openRoutines: () => void
-  openAccount: () => void
   openHistory: () => void
-  openWhy?: () => void
+  openWeight: () => void
 }) {
   const t = useTheme()
-  const [bubblesOpen, setBubblesOpen] = useState(false)
-  const { header, card, plan, bubbles, backup, recoveryTile, diet } = m
+  const { header, card, plan, bubbles, diet, week } = m
   const macros = diet.macros ? macroShares(diet.macros) : []
-  const shown = bubblesOpen ? bubbles : bubbles.slice(0, 1)
-  const tiredPart = recoveryTile.muscle ? partOf(recoveryTile.muscle) : undefined
-  const tiredLevel = recoveryTile.stage ? recoveryLevel(recoveryTile.stage) : 0
+  // 말풍선은 하나(애슬로직 코치 말풍선) — 복귀 선택은 답을 받아야 하니 있으면 그것을 먼저
+  const bubble = bubbles.find((b) => b.kind === 'return') ?? bubbles[0]
+  const tile = (title: string, value: string, label: string, onPress: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+    style={({ pressed }) => [stacked ? undefined : { flex: 1 }, { opacity: pressed ? 0.7 : 1 }]}>
+    <Section><Panel style={{ gap: t.space[1] }}>
+      <Text variant="subhead" strong>{title}</Text>
+      <Text variant="title2" strong numeric>{value}</Text>
+    </Panel></Section>
+  </Pressable>
   return (
     <>
+      {bubble && <Bubble key={bubble.kind}>
+        <BubbleBody bubble={bubble} applyReturn={applyReturn} setApplyReturn={setApplyReturn} stacked={stacked} />
+      </Bubble>}
+
       <Section tone="hero">
         <Panel style={{ padding: t.space[5] }}>
-          {/* 장식 원(시안 180 · 흰 7%): hero 오른쪽 위 밖으로 잘린다. 꾸밈이라 보이스오버·누름에서 빠진다 */}
-          <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ position: 'absolute', width: t.size.heroDecor.size, height: t.size.heroDecor.size,
-            right: t.size.heroDecor.right, top: t.size.heroDecor.top, borderRadius: t.radius.pill, backgroundColor: t.colors.heroDecor }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
             <Text variant="subhead" style={{ flex: 1 }}>
               {card.resuming ? '하던 운동 이어 하기' : '오늘 할 운동'}
@@ -109,38 +119,14 @@ function Home({ m, parts, applyReturn, setApplyReturn, dismiss, actions, stacked
         </Panel>
       </Section>
 
-      {shown.length > 0 && <View style={{ gap: t.space[2] }}>
-        {shown.map((bubble, i) => <Bubble key={bubble.kind} mascot={i === 0}>
-          <BubbleBody bubble={bubble} applyReturn={applyReturn} setApplyReturn={setApplyReturn} stacked={stacked} />
-        </Bubble>)}
-        {bubbles.length > 1 && <View style={{ alignSelf: 'flex-start', marginStart: t.size.bubbleMascot + t.space[2] }}>
-          <Button size="small" variant="plain" title={bubblesOpen ? '알림 접기' : `다른 알림 ${bubbles.length - 1}개`} onPress={() => setBubblesOpen(!bubblesOpen)} />
-        </View>}
-      </View>}
-
-      <WeekDots dots={m.week.dots} target={m.week.target} strengthCount={m.week.strengthCount} openHistory={openHistory} />
-
-      {backup && <Section>
-        <ListRow icon="cloud" title={backup.title} description={backup.message} divider={false} control={<View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
-          {backup.actions.includes('openAccount') && <Button size="small" variant="secondary" title="계정 설정" onPress={openAccount} />}
-          {backup.actions.includes('dismiss') && <IconButton title="알림 닫기" icon="close" onPress={() => dismiss(backup.id)} />}
-        </View>} />
-      </Section>}
-
-      <View style={{ flexDirection: stacked ? 'column' : 'row', gap: t.space[3] }}>
-        <View style={stacked ? undefined : { flex: 1 }}><Section><Panel>
-          <Text variant="subhead" strong accessibilityRole="header">근육 회복</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-            {tiredPart && <PartIcon part={tiredPart} size={52} tint={tiredLevel ? t.colors.recovery[tiredLevel - 1] : undefined} />}
-            <Text variant="subhead" style={{ flex: 1, minWidth: 0 }}>{recoveryTile.text}</Text>
-          </View>
-        </Panel></Section></View>
-        <View style={stacked ? undefined : { flex: 1 }}><Section><Panel>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-            <Text variant="subhead" strong accessibilityRole="header" style={{ flex: 1 }}>오늘 식단</Text>
-            <IconButton small title="음식 기록" icon="add" onPress={openDiet} />
-          </View>
-          <Text variant="title1" numeric tone={diet.kcal === null ? 'secondary' : undefined} accessibilityLabel={diet.kcal === null ? '칼로리 미입력' : `${diet.kcal} kcal${diet.goalKcal ? `, 목표 ${diet.goalKcal} kcal` : ''}`}>
+      {/* 식단 카드(애슬로직): 제목 줄 · "0 / 2224 kcal" · 끼니 타일 4개(85×101, 누르면 식단 탭) · 탄단지 막대(이왜들) */}
+      <Section><Panel>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+          <Icon name="food" color={t.colors.accent.text} />
+          <Text variant="subhead" strong accessibilityRole="header" style={{ flex: 1 }}>식단</Text>
+          <IconButton small title="음식 기록" icon="add" onPress={openDiet} />
+        </View>
+        <Text variant="title1" numeric tone={diet.kcal === null ? 'secondary' : undefined} accessibilityLabel={diet.kcal === null ? '칼로리 미입력' : `${diet.kcal} kcal${diet.goalKcal ? `, 목표 ${diet.goalKcal} kcal` : ''}`}>
             {diet.kcal === null ? '–' : diet.kcal.toLocaleString()}<Text variant="footnote" tone="secondary"> {diet.goalKcal ? `/ ${diet.goalKcal.toLocaleString()} kcal` : 'kcal'}</Text>
           </Text>
           {macros.length > 0 && <ProgressBar segments={macros.map(({ macro, kcal }) => ({ value: 1, tone: { macro }, share: kcal }))}
@@ -155,18 +141,25 @@ function Home({ m, parts, applyReturn, setApplyReturn, dismiss, actions, stacked
                 </Text>
               </View>)}
           </View>
-        </Panel></Section></View>
+        <View style={{ flexDirection: 'row', gap: t.space[2] }}>
+          {meals.map((name) => <Pressable key={name} accessibilityRole="button" accessibilityLabel={`${name} 음식 추가`} onPress={openDiet}
+            style={({ pressed }) => ({ flex: 1, minHeight: t.size.mealTile, borderRadius: t.radius.tile, padding: t.space[2], justifyContent: 'space-between',
+              backgroundColor: pressed ? t.colors.fillNeutral : t.colors.bgSurface })}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <View style={{ width: t.space[6], height: t.space[6], borderRadius: t.radius.pill, backgroundColor: t.colors.fillNeutral, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="add" size={t.type.footnote} />
+              </View>
+              <Icon name={mealIcon(name)} color={t.colors.textSecondary} />
+            </View>
+            <Text variant="footnote" strong numberOfLines={1}>{name}</Text>
+          </Pressable>)}
+        </View>
+      </Panel></Section>
+
+      <View style={{ flexDirection: stacked ? 'column' : 'row', gap: t.space[3] }}>
+        {tile('몸무게', weightKg === null ? '–' : `${weightKg} kg`, weightKg === null ? '몸무게, 아직 기록 없음, 몸무게 기록 열기' : `몸무게 ${weightKg} 킬로그램, 몸무게 기록 열기`, openWeight)}
+        {tile('이번 주', `${week.strengthCount} / ${week.target}번`, `이번 주 운동 ${week.strengthCount}번, 목표 ${week.target}번, 운동 기록 열기`, openHistory)}
       </View>
-
-      <MuscleMap recovery={m.recovery} everWorked={m.everWorked} />
-
-      {/* 가운데 회색 글자 + ⓘ(시안) — 누름 44 */}
-      {openWhy && <Pressable accessibilityRole="button" accessibilityLabel="왜 이 운동이에요?" onPress={openWhy}
-        style={({ pressed }) => ({ alignSelf: 'center', minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: t.space[1.5], paddingHorizontal: t.space[3],
-          borderRadius: t.radius.pill, backgroundColor: pressed ? t.colors.overlayPressed : 'transparent' })}>
-        <Icon name="info" />
-        <Text variant="subhead" tone="secondary">왜 이 운동이에요?</Text>
-      </Pressable>}
     </>
   )
 }
@@ -180,8 +173,9 @@ export default function Index() {
   const { width, fontScale } = useWindowDimensions()
   const stackedActions = width < 355 || fontScale > 1.25
   const [picked, setPicked] = useState<{ routineId: string; dayId: string } | null>(null)
-  const [sheet, setSheet] = useState<'day' | 'deload' | 'why' | null>(null)
-  const [dismissed, setDismissed] = useState<Partial<Record<BannerId, true>>>({})
+  const [sheet, setSheet] = useState<'day' | 'deload' | null>(null)
+  // 닫는 배너(백업 줄)가 오늘 화면에서 빠져 닫은 것이 없다 — homeModel 입력 모양만 지킨다
+  const [dismissed] = useState<Partial<Record<BannerId, true>>>({})
   const today = todayLocal()
   const signedIn = cloud.kind === 'active'
   const lastSyncAt = signedIn ? cloud.lastSyncAt : null
@@ -270,8 +264,8 @@ export default function Index() {
   // 가볍게 시트 숫자 — `begin(true)`가 시작하는 Day(= 카드 Day)와 세션을 만들 때와 같은 세트 계산(R7·R9). 표시만 한다
   const lighter = heroDay && dayPlanSummary(heroDay, DELOAD_SET_PCT)
   const usual = heroDay && dayPlanSummary(heroDay, 0)
-  // 추천 근거 한 문장(복귀 말풍선이 있으면 빼는 지금 규칙) + 오래 안 한 Day 줄 — "왜 이 운동이에요?" 시트(B4)
-  const why = home ? [!home.bubbles.some((b) => b.kind === 'return') && home.card.reason, home.card.staleLine].filter(Boolean) : []
+  const meals = tables ? mealSchedule(undefined, settingValue<DietMeal[] | undefined>(tables.settings, 'dietMealSchedule', undefined)).map((meal) => meal.name) : []
+  const weightKg = tables ? readBodyLog(tables.settings).at(-1)?.kg ?? null : null
   const streak = home?.week.streak ?? 0
   const [, month, day] = today.split('-')
 
@@ -289,10 +283,10 @@ export default function Index() {
           signIn={cloudAvailable && !signedIn ? () => router.navigate('/settings') : undefined} />
       ) : (
         <View style={{ gap: t.space[6] }}>
-          <Home m={model} parts={heroDay ? dayPlanParts(heroDay) : []} stacked={stackedActions} openDiet={() => router.navigate({ pathname: '/diet', params: { date: today } })}
-            openAccount={() => router.navigate('/settings')} openHistory={() => router.navigate('/history')}
-            openWhy={!model.card.programDone && model.card.dayId !== FREE_DAY_ID && (why.length > 0 || model.scores.length > 0) ? () => setSheet('why') : undefined}
-            openRoutines={() => router.push('/routines')} applyReturn={applyReturn} setApplyReturn={setApplyReturn} dismiss={(id) => setDismissed((d) => ({ ...d, [id]: true }))}
+          <Home m={model} parts={heroDay ? dayPlanParts(heroDay) : []} meals={meals} weightKg={weightKg} stacked={stackedActions}
+            openDiet={() => router.navigate({ pathname: '/diet', params: { date: today } })} openHistory={() => router.navigate('/history')}
+            openWeight={() => router.navigate({ pathname: '/analysis', params: { view: 'weight' } })}
+            openRoutines={() => router.push('/routines')} applyReturn={applyReturn} setApplyReturn={setApplyReturn}
             actions={<>
               {model.card.programDone
                 ? <Button size="large" title="다시 시작" accessibilityLabel={`다시 시작, ${routine ? dayTitle(routine.days[0]) : ''}부터`} icon="repeat" onPress={restart} />
@@ -321,14 +315,6 @@ export default function Index() {
               <Text tone="secondary" style={{ flex: 1, minWidth: 0 }}>평소 중량으로 세트 수를 절반 정도로 줄여요.</Text>
               <HelpButton topic="lighter" />
             </View>
-          </PageSheet>}
-          {sheet === 'why' && <PageSheet title="왜 이 운동이에요?" close={() => setSheet(null)}>
-            {why.length > 0 && <Section><Panel><Text>{why.join(' · ')}</Text></Panel></Section>}
-            {model.scores.length > 0 && <Section>
-              {model.scores.map((s, i) => <ListRow key={s.dayId} title={s.penalized ? `${s.name} · 회복 우선` : s.name} description={s.detail} value={s.scoreText}
-                divider={i < model.scores.length - 1} />)}
-            </Section>}
-            {model.scores.length > 0 && <Text variant="footnote" tone="secondary">★ 이번 주 아직 운동하지 않은 부위</Text>}
           </PageSheet>}
         </View>
       )}

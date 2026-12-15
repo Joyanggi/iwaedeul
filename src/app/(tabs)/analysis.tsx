@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { weeklyWorkload } from '../../core/analysis'
@@ -11,6 +11,8 @@ import { exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readM
 import { parseRecordKey } from '../../core/types'
 import { isInverseKey } from '../../core/weightScale'
 import { PART_LABEL } from '../../home/bodyRegions'
+import { MuscleMap } from '../../home/MuscleMap'
+import { muscleRecovery } from '../../core/recovery'
 import { Achievements } from '../../records/Achievements'
 import { DAY_PAGE, analysisExercises, bestSetText, exerciseDays, exerciseTrend, otherRoutineInPeriod, partBalance, setCountText, trendTitle, weekChange } from '../../records/analysisModel'
 import { BodyWeight } from '../../records/BodyWeight'
@@ -28,7 +30,9 @@ export default function AnalysisScreen() {
   const { tables, failed } = useRecords()
   const t = useTheme()
   const router = useRouter()
-  const [view, setView] = useState(0)
+  // 오늘 탭 몸무게 타일에서 오면 몸무게 보기로. shortcut: 탭이 이미 떠 있으면 첫 값만 쓰여 바뀌지 않는다, 불편이 보이면 params를 key로 다시 그린다
+  const params = useLocalSearchParams<{ view?: string }>()
+  const [view, setView] = useState(params.view === 'weight' ? 2 : 0)
   const [choosing, setChoosing] = useState<'routine' | 'exercise' | null>(null)
   const [help, setHelp] = useState<'week' | 'trend' | null>(null)
   const [exerciseQuery, setExerciseQuery] = useState('')
@@ -121,6 +125,8 @@ export default function AnalysisScreen() {
           description={`이번 주 ${exposures}회`} divider={index < bars.length - 1} />)}
       </Panel></Collapsible></Section>}
       <Section><Panel><Footprint sessions={tables.sessions} today={today} /></Panel></Section>
+      {/* 근육 지도(회복 단계) — 오늘 탭에서 옮겨 왔다(#162 애슬로직 틀: 홈은 말풍선·오늘의 운동·식단·2열 타일만) */}
+      <MuscleMap recovery={muscleRecovery(sessions, routine, new Date()).filter((r) => r.stage !== 'recovered')} everWorked={sessions.length > 0} />
     </>
   } else if (!picked) {
     body = <Section><Panel><Text tone="secondary">운동 세트를 완료하면 이곳에서 종목별 변화를 볼 수 있어요.</Text></Panel></Section>
