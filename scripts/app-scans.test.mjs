@@ -647,6 +647,19 @@ describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
     // 달력 아래 한 문장은 이미 있는 월 요약 값(운동한 날 수·끝낸 세트) — 날 수라 "n일"(지휘자 결정, "n번"이 아니다)
     expect(src).toContain('월엔 ${trainedDays.length}일 운동했어요`, monthSets > 0 && `${monthSets}세트`')
   })
+  it('운동 탭(애슬로직 #162 4차): 내 루틴 카드 → 루틴 직접 만들기 → 프로그램 둘러보기 → 운동 기록 [캘린더|리스트], 캘린더는 위에서 내려온다', () => {
+    const src = read('src/app/(tabs)/history.tsx')
+    const at = (text) => { const i = src.indexOf(text); expect(i, text).toBeGreaterThan(-1); return i }
+    expect(at('<Section title="내 루틴" card={false}>')).toBeLessThan(at('title="루틴 직접 만들기"'))
+    expect(at('title="루틴 직접 만들기"')).toBeLessThan(at('<Section title="운동 프로그램" card={false}>'))
+    expect(at('<Section title="운동 프로그램" card={false}>')).toBeLessThan(at('<Section title="운동 기록"'))
+    expect(src).toContain("<Segmented label=\"운동 기록 보기\" values={['캘린더', '리스트']} selectedIndex={view} onChange={setView} />")
+    expect(src).toContain('{view === 0 ? calendar : list}')
+    // 리스트는 이 달에 끝낸 운동을 최근 것부터(completedSessions 순서) — 카드마다 부위 칩 + 날짜·시각 · 세트 · 시간
+    expect(src).toContain('const monthDone = done.filter((s) => isSameMonth(s.date, month))')
+    expect(src).toContain("const slide = useSlideIn(-t.size.calendarCell * 6)")
+    expect(src).toContain("router.push({ pathname: '/plans', params: { start: 'browse' } })")
+  })
   it('식단: 합계 카드가 날짜 줄 바로 아래(끼니 목록보다 위), 메모·이날 기록 삭제가 맨 아래(B15 ②)', () => {
     const src = read('src/app/(tabs)/diet.tsx')
     const at = (text) => { const i = src.indexOf(text); expect(i, text).toBeGreaterThan(-1); return i }
