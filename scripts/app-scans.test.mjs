@@ -224,9 +224,10 @@ describe('app-scans: 글자→그림 (v2.8 GR3)', () => {
   it('운동 화면에 ✓ 글자가 없다', () => {
     expect(read('src/app/workout.tsx')).not.toContain('✓')
   })
-  it('휴식 배지에 timer 아이콘이 있고 글자는 "휴식 m:ss" 그대로다', () => {
-    // v2.9 ⑤c: 목표 배지 줄이 목표 글 줄(시안 "목표 6~8회 · 힘 2회 남기기 · ⏱ 쉬기 1:30")로 — 시계 아이콘은 그대로
-    expect(read('src/app/workout.tsx')).toMatch(/<Icon name="timer" size=\{t\.type\.footnote\} \/>\n\s+<GoalText text=\{`쉬기 \$\{mmss\(line\.restSec\)\}`\} \/>/)
+  it('휴식은 더보기 안 timer 칩 "휴식 m:ss"(꺼지면 "휴식 꺼짐") — 누르면 휴식 타이머 시트', () => {
+    // #162 4차: 목표 글 줄의 "⏱ 쉬기 1:30"이 애슬로직 더보기 칩(휴식 타이머)으로 — 시계 아이콘은 그대로, 종목별로 바꾼 값을 보여 준다
+    expect(read('src/app/workout.tsx')).toContain("icon=\"timer\" title={restTimerOn ? `휴식 ${mmss(restSec)}` : '휴식 꺼짐'}")
+    expect(read('src/app/workout.tsx')).toContain('onPress={() => setRestKey(key)}')
   })
   it('플랜 카드 세 칸 머리에 calendar·timer·strength 아이콘이 있다', () => {
     const src = read('src/app/plans.tsx')
@@ -570,11 +571,12 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     expect(screen).toContain("mode={viewing ? 'view' : 'row'}")
     expect(screen).not.toMatch(/Collapsible key=|const focused = /)
   })
-  it('원판 줄(B8)은 더보기 안 footnote(지금 할 세트 기준), 0kg 경고는 그 세트 아래 warning, 새 기록 칩은 streak 면 + 불꽃', () => {
+  it('원판 줄(B8)은 더보기 안 안내 한 줄(지금 할 세트 기준), 0kg 경고는 그 세트 아래 warning, 새 기록은 streak 트로피 줄', () => {
     expect(screen).toMatch(/const plates = currentSet && barbell \? plateText\(/)
-    expect(screen).toContain('{plates && <Text variant="footnote" tone="secondary" numeric>원판 {plates}</Text>}')
+    expect(screen).toContain('{plates && <InfoLine icon="strength">{`원판 ${plates}`}</InfoLine>}')
     expect(screen).toContain('{zeroWeightHint(set, inverse, exercise?.allowZeroWeight) && <Text variant="footnote" tone="warning">무게가 0kg으로 기록됐어요</Text>}')
-    expect(screen).toContain('<Badge tone="streak" icon="flame" label={`새 기록 · ${PR_LABEL[prHit.kind]} ${prValue(prHit)}`} />')
+    // #162 4차: 새 기록은 칩이 아니라 더보기 안내 한 줄(트로피, streak 색) — 목표·통증·원판·메모와 같은 모양
+    expect(screen).toContain('<InfoLine icon="trophy" tone="streak">{`새 기록 · ${PR_LABEL[prHit.kind]} ${prValue(prHit)}`}</InfoLine>')
   })
   it('새 기록 글(prValue 하나 — 운동 중 칩·완료 화면·공유 이미지): 무게 기록은 "71.5 → 74kg +2.5", 지난 기록이 없으면 "74kg", 횟수 기록은 그대로', () => {
     const report = read('src/session/FinishReport.tsx')
@@ -701,7 +703,7 @@ describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
   it.each([
     // v2.9 DS3: 복귀 배너(title={MODE_SCREEN_NAME.return})는 말풍선이 됐다 — 제목은 homeModel이 MODE_SCREEN_NAME.return으로 만들고(homeModel.test), 화면은 동작 버튼 둘
     ['src/app/(tabs)/index.tsx', ["'하던 운동 이어 하기' : '오늘의 운동'", 'title="다른 Day"', '<Button title="가볍게 하기" icon="lighter"', 'title={MODE_SCREEN_NAME.deload}', "'평소대로 할게요'", "'가볍게 할게요'", "'몸무게'"]],
-    ['src/app/workout.tsx', ['MODE_SCREEN_NAME[workout.mode],', '세트 끝 · ${workSetCount}세트 중', '<Badge tone="accent" label={MODE_SCREEN_NAME[workout.mode]} />', "stat('끝낸 세트'", "stat('들어 올린 무게'", '쉬기 ${mmss(line.restSec)}']],
+    ['src/app/workout.tsx', ['MODE_SCREEN_NAME[workout.mode],', '세트 끝 · ${workSetCount}세트 중', '<Badge tone="accent" label={MODE_SCREEN_NAME[workout.mode]} />', "stat('끝낸 세트'", "stat('들어 올린 무게'", '휴식 ${mmss(restSec)}', '휴식 꺼짐', 'title="기록 분석"']],
     // #162 4차: 휴식 패널은 RestPanel.tsx로 옮겼다
     ['src/session/RestPanel.tsx', ['더 쉬는 중', '그만 쉬기', '휴식 종료 알림']],
     // v2.9 DS7: 운동별 지표 Segmented를 지워 추이 선은 '최대 무게(추정)' 하나(사람 결정 2026-12-14), '가장 잘한 세트'는 그 ⓘ 안으로 옮겼다
@@ -804,30 +806,35 @@ describe('app-scans: 운동 중 ③ (v2.9 DS4 ⑤c)', () => {
   const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
   const screen = read('src/app/workout.tsx')
   const card = screen.slice(screen.indexOf('function renderEntry('), screen.indexOf('const sessionDetails'))
-  it('머리(애슬로직 크기): 이름 title2 + ⋯(이름 바로 옆) → 그림 칸 223(bgCard, 부위 그림 160) → 조작 칩 셋 48 줄 나눠 채움 [메모 · 기록][대체(후보가 있을 때만)][더보기] — 워밍업·건너뛰기·칩·안내는 더보기 안(#162)', () => {
+  it('머리(애슬로직 크기): 이름 title2 + ⋯(이름 바로 옆) → 그림 칸 223(bgCard, 부위 그림 160) → 조작 칩 셋 48 줄 나눠 채움 [기록 분석][메모][더보기] — 휴식·대체·워밍업·건너뛰기·칩·안내는 더보기 안(#162 4차)', () => {
+    // 기록 분석(애슬로직)은 이 종목 지난 기록 시트 — ⋯ 종목 시트에 있던 '지난 기록'을 옮겼다
+    expect(card).toContain('<Button variant="secondary" icon="chart" title="기록 분석" accessibilityLabel={`${name} 기록 분석`} onPress={() => setHistoryKey(key)} />')
+    expect(card).toContain('<PageSheet title={`${name} 기록`} close={() => setHistoryKey(null)}>')
     expect(card).toContain("<View accessible={false} style={{ height: t.size.exerciseFigure.height, borderRadius: t.radius.card, backgroundColor: t.colors.bgCard")
     expect(card).toContain('{part ? <PartIcon part={part} size={t.size.exerciseFigure.icon} /> : <Icon name="routine"')
     expect(card).toContain("<Text variant={editing ? 'title2' : 'largeTitle'} strong accessibilityRole=\"header\" style={{ flexShrink: 1, minWidth: 0 }}>{name}</Text>")
     expect(card).toContain("<View style={{ flex: 1 }}><Button variant=\"secondary\" title={more ? '접기' : '더보기'} icon={more ? 'up' : 'down'}")
     expect(card).toContain('const moreView = more && !viewing && <View')
-    expect(card).toMatch(/<Button variant="secondary" icon="edit" title="메모 · 기록" accessibilityLabel=\{`\$\{name\} 종목 메모와 설정`\} onPress=\{\(\) => setSheetKey\(key\)\} \/>/)
+    expect(card).toMatch(/<Button variant="secondary" icon="edit" title="메모" accessibilityLabel=\{`\$\{name\} 종목 메모와 설정`\} onPress=\{\(\) => setSheetKey\(key\)\} \/>/)
     expect(card).toContain('{replacements.length > 0 && <View style={{ flex: 1 }}><Button variant="secondary" icon="swap" title="대체" accessibilityLabel="대체 운동 선택" onPress={() => setSwapKey(key)} /></View>}')
     expect(card).toContain('<IconButton title={`${name} 종목 메모와 설정`} icon="more" onPress={() => setSheetKey(key)} />')
   })
-  it('머리 칩 순서: 부위 → 방식(섞였을 때) → "○○ 대체" → "추가 종목" → 오늘 통증(danger "통증 있음")', () => {
-    expect(card).toMatch(/part && <Badge key="part" label=\{PART_LABEL\[part\]\} \/>[\s\S]*mixedStyles && line && <Badge key="style"[\s\S]*<Badge key="sub" label=\{`\$\{origin\.shortName\} 대체`\} \/>[\s\S]*<Badge key="extra" label="추가 종목" \/>[\s\S]*hasPain\(entry\) && <Badge key="pain" tone="danger" label="통증 있음" \/>/)
+  it('더보기 칩 순서: 방식(섞였을 때) → "○○ 대체" → "추가 종목" → 오늘 통증(danger "통증 있음") — 부위 칩은 없다(그림이 말한다, #162 4차)', () => {
+    expect(card).not.toContain('<Badge key="part"')
+    expect(card).toMatch(/mixedStyles && line && <Badge key="style"[\s\S]*<Badge key="sub" label=\{`\$\{origin\.shortName\} 대체`\} \/>[\s\S]*<Badge key="extra" label="추가 종목" \/>[\s\S]*hasPain\(entry\) && <Badge key="pain" tone="danger" label="통증 있음" \/>/)
   })
-  it('이번 메모는 이름 아래 한 줄(textSecondary, 한 줄에서 자름) — 카드에 메모 입력칸이 없다', () => {
-    expect(card).toContain('<Text variant="footnote" tone="secondary" numberOfLines={1}>{entry.sensoryNote}</Text>')
+  it('이번 메모는 더보기 안 안내 한 줄(연필 아이콘) — 카드에 메모 입력칸이 없다(#162 4차)', () => {
+    expect(card).toContain('const memo = entry.sensoryNote || null')
+    expect(card).toContain('{memo && <InfoLine icon="edit">{memo}</InfoLine>}')
     expect(card).not.toMatch(/label="종목 메모"|LabeledField/)
   })
-  it('목표 줄(시안): 목표·힘 n회 남기기·⏱ 쉬기 — 배지 줄이 아니라 숫자만 굵은 글', () => {
-    expect(card).toContain("<GoalText text={line.openReps ? '횟수 자유' : `목표 ${line.repMin}~${line.repMax}회`} />")
-    expect(card).toContain('{line.targetRir && <GoalText text={targetRirText(line.targetRir)} />}')
+  it('목표 줄: 반복 아이콘 + "목표 a~b회 · 힘 n회 남기기" 한 줄 — 배지 줄이 아니라 숫자만 굵은 글(쉬기는 휴식 칩으로, #162 4차)', () => {
+    expect(card).toContain("const goal = line && [line.openReps ? '횟수 자유' : `목표 ${line.repMin}~${line.repMax}회`, line.targetRir && targetRirText(line.targetRir)].filter(Boolean)")
+    expect(card).toContain("{goal && <InfoLine icon=\"repeat\" label={goal.join(', ')}><GoalText text={goal.join(' · ')} /></InfoLine>}")
     expect(card).not.toMatch(/<Badge label=\{line\.openReps|label=\{`휴식 \$\{mmss/)
   })
   it('안내 줄(③-1, B7) 순서: 통증 다음 날(warning ⚠︎) → 증량·감량 제안 → 복귀 여유 횟수 → 주차 처방 근거', () => {
-    expect(card).toMatch(/!editing && pain && <View key="pain"[\s\S]*<Icon name="warning"[\s\S]*tone="warning"[\s\S]*verdict && <VerdictLine key="verdict"[\s\S]*returnRir && <Text key="return"[\s\S]*!editing && entry\.weekShift && <Text key="week"/)
+    expect(card).toMatch(/!editing && pain && <InfoLine key="pain" icon="warning" tone="warning"[\s\S]*verdict && <VerdictLine key="verdict"[\s\S]*returnRir && <Text key="return"[\s\S]*!editing && entry\.weekShift && <Text key="week"/)
     expect(card).not.toMatch(/tone="error"/)
     // 조건: 기록 편집이 아니고 주차 처방 근거가 없고(설정이 꺼지면 lastVerdict가 없다) 보통 세션일 때 — 가볍게 하는 날·오랜만이라 가볍게는 칸과 어긋나 숨긴다(지휘자 결정 ⑤c-1)
     expect(card).toContain("const shown = !editing && !entry.weekShift && workout.mode === 'normal' ? prefill?.lastVerdict : undefined")
@@ -848,9 +855,10 @@ describe('app-scans: 운동 중 ③ (v2.9 DS4 ⑤c)', () => {
     expect(card).not.toMatch(/<Collapsible title="(자세와|지난 기록)|<Collapsible title=\{`(컨디션|기구 설정)/)
     expect(card).toContain('const sheet = sheetKey === key && <ExerciseSheet')
   })
-  it('⋯ 종목 시트(B5) 순서: 컨디션 → 종목 메모 → 지난 기록 → 기구 설정 → 자세 팁, 자극 점수·자세 흔들림 칸이 없다', () => {
+  it('⋯ 종목 시트(B5) 순서: 컨디션 → 종목 메모 → 기구 설정 → 자세 팁, 자극 점수·자세 흔들림 칸이 없다 — 지난 기록은 기록 분석 시트로(#162 4차)', () => {
     const sheet = read('src/session/ExerciseSheet.tsx')
-    expect(sheet).toMatch(/<Section title="컨디션">[\s\S]*<Section title="종목 메모">[\s\S]*<Section title="지난 기록">[\s\S]*<Section title=\{gear\.title\}>[\s\S]*<Section title=\{cueTip \? '자세 팁' : '수행 순서'\}>/)
+    expect(sheet).not.toContain('<Section title="지난 기록">')
+    expect(sheet).toMatch(/<Section title="컨디션">[\s\S]*<Section title="종목 메모">[\s\S]*<Section title=\{gear\.title\}>[\s\S]*<Section title=\{cueTip \? '자세 팁' : '수행 순서'\}>/)
     expect(sheet).toContain('maxLength={200}')
     expect(sheet).toContain('이 운동에서 {entry.performedOrder}번째로 했어요')
     expect(sheet).not.toMatch(/자극 점수|stimulus|흔들림/)
