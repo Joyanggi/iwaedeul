@@ -30,19 +30,20 @@ PLAN 구현 PR이 머지되면 (같은 지휘자 세션에서 이어서)
 
 ## 2. 역할과 모델
 
-| 역할 | 파일 | 에이전트·모델 | 왜 |
-|---|---|---|---|
-| 지휘자 | `COORDINATOR.md` (+ `coordinator/`) | Claude Sonnet · low | 코드를 안 읽고 보고 첫 줄만 보고 판단한다. 싸게 오래 돈다 |
-| 설계자 | `DESIGNER.md` | Claude Opus · **medium** (구조 변경이면 high. 첫 메시지에 `설계자 모델: sonnet`처럼 지정하면 그 Run만 바뀜) | 품질 차이가 가장 큰 단계. 호출은 적다. **medium이 기본**이고, 모자라면 effort를 한 칸 올리는 것이 모델을 바꾸는 것보다 먼저다 |
-| 설계 검토자 | `PLAN-REVIEWER.md` | Claude **Sonnet · high** (구조 변경이면 Opus · medium) | **한 명이다.** 반복해서 도는 검토 작업은 Sonnet이 제자리다 |
-| 구현자 | `IMPLEMENTER.md` | Claude Sonnet · medium | 토큰을 가장 많이 쓰는 단계. 범위가 정해진 구현은 Sonnet·medium이 제자리다 |
-| 화면 검증자 | `SCREEN-CHECKER.md` | Claude Sonnet · medium | 화면 파일이 바뀐 작업만. 유선 아이폰 + mobile MCP(`verify-device`)로 찍어 **직접 보고** 넘침·잘림·겹침·가림을 거른다. 기기·MCP로 못 보는 것(조명, 손맛)은 "사람만 볼 수 있는 것"으로 PR에 넘긴다 |
-| 리뷰어 | `REVIEWER.md` | Claude Opus · high (작은 수정은 medium) | 구현자와 다른 모델이어야 한다. 읽는 양은 적다 |
-| 규칙 정비자 | `RULES-KEEPER.md` | Claude Sonnet · high (사람이 직접 띄움) | 규칙 메모를 키로 묶어 세고(`scripts/incidents.mjs`), 문제 대장(`docs/INCIDENTS.md`)을 따라 같은 문제가 다시 안 나오게 규칙·안전장치를 고친다 |
-| 품질 관리자 | `QUALITY-KEEPER.md` (+ `coordinator/QUALITY.md`) | Claude Sonnet · high, 리뷰는 Opus | PLAN 구현 PR이 머지되면 지휘자가 이어서 띄운다. 복사본·안 쓰는 코드·테스트만 살린 코드를 동작 변경 없이 치운다 |
+지휘자가 띄우는 일꾼의 모델·effort는 일꾼 배치 표(`COORDINATOR.md` 2절, `coordinator/DESIGN.md`·`SMALL.md`·`QUALITY.md`)가 정본이다. 아래는 요약이다.
 
-**일꾼은 전부 Claude이고 요금제는 Pro다.** 설계 검토자는 한 명이고, 검토자를 쌓는 대신 `REVIEW.md`·`docs/RELIABILITY.md`로 튜닝한다.
-모델·effort를 고르는 규칙은 `CLAUDE.md` "토큰 절약"에 있다(medium에서 시작, 모델보다 effort를 먼저 올린다, 작은 모델은 찾기·로그 읽기에만).
+| 역할 | 파일 | 모델 · effort | 한 줄 |
+|---|---|---|---|
+| 지휘자 | `COORDINATOR.md` (+ `coordinator/`) | Sonnet · low | 코드를 안 읽고 보고 첫 줄만 보고 판단한다. 싸게 오래 돈다 |
+| 설계자 | `DESIGNER.md` | Opus · medium (구조 변경 high) | 품질 차이가 가장 큰 단계. 호출은 적다 |
+| 설계 검토자 | `PLAN-REVIEWER.md` | Sonnet · high (구조 변경 Opus · medium) | **한 명.** 쌓는 대신 `REVIEW.md`·`docs/RELIABILITY.md`로 튜닝한다 |
+| 구현자 | `IMPLEMENTER.md` | Sonnet · medium | 토큰을 가장 많이 쓰는 단계 |
+| 화면 검증자 | `SCREEN-CHECKER.md` | Sonnet · medium | 화면 파일이 바뀐 작업만. 유선 아이폰에서 찍어 직접 보고 깨진 화면을 거른다 |
+| 리뷰어 | `REVIEWER.md` | Opus · high (작은 수정 medium) | 구현자와 다른 모델이어야 한다 |
+| 규칙 정비자 | `RULES-KEEPER.md` | Sonnet · high (사람이 직접 띄움) | 규칙 메모를 키로 세어 같은 문제가 다시 안 나오게 규칙·안전장치를 고친다 |
+| 품질 관리자 | `QUALITY-KEEPER.md` (+ `coordinator/QUALITY.md`) | Sonnet · high, 리뷰는 Opus | PLAN 구현 PR 머지 뒤 흔적을 동작 변경 없이 치운다 |
+
+일꾼은 전부 Claude이고 요금제는 Pro다. 모델 지정(`설계자 모델: sonnet`)은 그 Run에서만 바뀐다.
 
 ## 3. 사람이 하는 말
 
@@ -53,8 +54,7 @@ cd ~/orca/workout-tracker-Joyanggi && git pull --ff-only && claude --model sonne
 ```
 
 (앞 경로는 Orca가 등록한 main 클론, `--add-dir` 경로는 Orca가 작업 트리를 만드는 폴더다. 다르면 그 경로로 바꾼다.)
-**pull은 띄우기 전에 한다.** `CLAUDE.md`는 세션이 시작될 때 읽히고, 지휘자는 규칙 파일을 읽은 뒤에야 1-4의 pull을 한다.
-옛 main에서 띄우면 지휘자가 **옛 규칙대로** 움직인다.
+**pull은 띄우기 전에 한다.** `CLAUDE.md`는 세션 시작 때 읽히므로, 옛 main에서 띄우면 지휘자가 **옛 규칙대로** 움직인다.
 첫 메시지는 `/coord ` 다음에 아래 중 하나를 붙인다. `/coord`는 `.claude/commands/coord.md`이고, `agents/COORDINATOR.md를 읽고 진행해.` 아래에 붙인 말을 넣어 보낸다(그 문장을 직접 쳐도 같다).
 일꾼은 이 명령을 스스로 부르지 못한다(`disable-model-invocation`).
 
@@ -109,7 +109,7 @@ ruleset은 승인 리뷰 0개로 되어 있다(혼자 쓰는 레포라 자기 PR
 | 도구 | 누가 언제 | 무엇을 |
 |---|---|---|
 | 변이 테스트 (StrykerJS) `npm run mutation` | 구현자가 `src/core`를 바꿨을 때 | 바뀐 파일의 줄마다 결함을 넣어 보고 테스트가 잡는지. 살아남은 변이 = 테스트의 구멍. 파일당 1분쯤 걸려 CI에 넣지 않았다 |
-| 검사 루프 | 구현자 | `npm run check`가 통과할 때까지 고치고 다시 돌린다. 세 번까지(`IMPLEMENTER.md` 3절) |
+| 검사 루프 | 구현자 | `npm run check`가 통과할 때까지 고치고 다시 돌린다. 세 번까지(`CLAUDE.md` "검증") |
 
 ## 6. 상태가 있는 곳
 
@@ -118,7 +118,7 @@ ruleset은 승인 리뷰 0개로 되어 있다(혼자 쓰는 레포라 자기 PR
 | 해야 할 일 | GitHub 이슈 |
 | 리뷰 기준 (이 코드에서 무엇이 실패인가) | `REVIEW.md` · `docs/RELIABILITY.md` (방아쇠 달린 과거 사고) |
 | 지금 하는 일의 진행 | `.reports/run-<대상>.md` (지휘자가 단계마다 고친다. 대화가 끊겨도 이어갈 수 있다) |
-| 설계 검토 결과 | `.reports/<PLAN 버전>-<검토자>.md` |
+| 설계 검토 결과 | `.reports/<PLAN 버전>-review.md` |
 | 설계 | `docs/PLAN-*.md` (바뀐 부분의 기록) |
 | 화면의 기준 | 최신 PLAN의 화면 절(`src/ui` 부품·`src/ui/tokens.ts` 값). 모양은 #162 재설계(PLAN v2.10)가 다시 정한다 |
 | 리뷰 판정 전문 | `.reports/review-<작업 ID>.md` |

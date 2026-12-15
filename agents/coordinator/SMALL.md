@@ -24,7 +24,7 @@
 | 화면 검증자 | claude | sonnet | medium | 구현자의 작업 트리. 화면 변경이 있을 때만 (COORDINATOR.md 3절) |
 | 리뷰어 | claude | opus | medium | 구현자의 작업 트리 (경로로 지정) |
 
-리뷰어 effort를 medium으로 낮춘 것은 diff가 작아서다. 반려 규칙(COORDINATOR.md 3·4절)은 같다.
+리뷰어 effort는 diff가 작아 medium이다. 반려 규칙(COORDINATOR.md 3·4절)은 같다.
 화면 검증 spec은 COORDINATOR.md 2절의 것에서 `<PLAN 파일>의 <작업 ID>`를 `이슈 #<번호>`로, 보고서 이름을 `screen-check-fix-<번호>.md`로 바꿔 쓴다.
 
 ## 3. spec
@@ -38,7 +38,7 @@ agents/IMPLEMENTER.md를 읽고 이슈 #<번호>를 8절(작은 수정)대로 �
 리뷰:
 ```
 agents/REVIEWER.md를 읽고 이슈 #<번호>의 성공 기준으로 이 브랜치를 리뷰해(5절 작은 수정).
-판정 전문을 worker_done 요약으로 보내.
+판정 전문은 .reports/review-fix-<번호>.md에 쓰고, worker_done 요약에는 첫 줄과 "고칠 것"만 보내.
 ```
 
 ## 4. 마무리

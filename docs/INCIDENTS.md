@@ -1,8 +1,7 @@
 # 문제 대장
 
-에이전트 작업 중에 계획대로 안 된 일을 **키**로 묶어 두는 표다. 규칙 정비자(`agents/RULES-KEEPER.md`)만 고친다.
-키는 **원인**의 이름이다(작업 ID나 날짜를 넣지 않는다). 있는 키는 `node scripts/incidents.mjs --keys`로 본다.
-지휘자는 PR의 `## 규칙 메모`에 키를 붙여 적고(`agents/coordinator/PR.md` 3절), `node scripts/incidents.mjs --after-pr <지난 정비 PR>`가 키마다 몇 번 나왔는지 세어 이 표와 맞춰 본다.
+에이전트 작업 중에 계획대로 안 된 일을 **키**(원인의 이름)로 묶어 두는 표다. 규칙 정비자(`agents/RULES-KEEPER.md`)만 고친다.
+키를 짓는 법은 `agents/coordinator/PR.md` 3절, 세는 법은 `node scripts/incidents.mjs --after-pr <지난 정비 PR>`.
 
 **상태**
 - `열림`: 아직 못 막았다. 2회 이상이면 다음 정비에서 막는다
