@@ -2,14 +2,12 @@ import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Alert, Switch, View } from 'react-native'
 import { BAR_OPTIONS_KG, PLATE_BAR_KEY, PLATE_KINDS_KEY, PLATES_KG, readPlateSetup } from '../../core/plates'
-import { LEVEL_ART_KEY, readLevelArt } from '../../core/level'
 import { PROGRESSION_HINTS_KEY, progressionHintsOn } from '../../core/progression'
 import { settingValue } from '../../core/readModel'
 import { readReturnPreference, RETURN_PROFILE_KEY, RETURN_RECOMMENDATIONS_KEY, returnProfiles } from '../../core/returnPreference'
 import { HealthPanel } from '../../settings/HealthPanel'
 import { HabitRemindersPanel } from '../../settings/HabitRemindersPanel'
 import { AccountDeletion, AccountPanel } from '../../settings/AccountPanel'
-import { LEVEL_ART_CHOICES } from '../../records/levelText'
 import { saveSetting, useRecords } from '../../state/store'
 import { Button, Collapsible, Divider, ListRow, PageSheet, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 import { FONT_LICENSE } from '../../ui/fontLicense'
@@ -25,7 +23,6 @@ export default function SettingsScreen() {
   const { tables } = useRecords()
   if (!tables) return <Screen title="마이"><Text>설정을 여는 중입니다.</Text></Screen>
   const { settings } = tables
-  const levelArt = readLevelArt(settingValue(settings, LEVEL_ART_KEY, null))
   const ignoresSilent = settingValue(settings, 'ignoreSilent', false)
   const returnPreference = readReturnPreference(settings)
   const plateSetup = readPlateSetup(settingValue(settings, PLATE_BAR_KEY, null), settingValue(settings, PLATE_KINDS_KEY, null))
@@ -52,9 +49,7 @@ export default function SettingsScreen() {
       {/* 화면 테마 항목은 뺐다 — 다크만(사람 결정 2026-12-15, 애슬로직처럼) */}
       {/* v2.9 DS5: 기기 설정(동기화하지 않음). 끄면 완료 화면이 색종이·숫자 세기 없이 마지막 장면으로 열린다 */}
       {toggle('축하 연출', settingValue(settings, 'celebrations', true), (v) => set('celebrations', v), false, 'star')}
-      <Divider />
-      {/* v2.9 DS10: 기기 설정 levelArt(동기화하지 않음) — 그림만 고르고 레벨 숫자는 같다 */}
-      <ListRow title="레벨 그림" icon="figure" value={LEVEL_ART_CHOICES.find((c) => c.value === levelArt)?.name} divider={false} onPress={() => router.push('/level-art')} />
+      {/* 레벨 그림 고르기는 지웠다 — 바벨 하나(#162 4차 사람 결정) */}
     </Section>
     <Section title="운동 중 소리">
       <Collapsible title="소리 조절"><Panel>

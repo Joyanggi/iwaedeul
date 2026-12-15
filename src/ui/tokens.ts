@@ -84,9 +84,7 @@ export const colors = {
   // 리본(PLAN v2.9 DS11, 3.1 "메달 리본")은 src/records/Medal.tsx ribbonColor가 역할 색을 고른다 — 새 기록만 고유 보라. 부위 메달은 그 부위 색
   medal: { bronze: '#D19463', silver: '#C3CAD4', gold: '#EDC04A', locked: '#8A8D96', ink: '#231B13' },
   ribbon: { prs: '#9B66E6' },
-  // 내 레벨 웨이트 스택(PLAN v2.9 DS10): 빈 판은 시안 그대로, 번호는 textSecondary와 같은 값(시안 #8A8E97은 판 위 3.30)
-  levelStack: { plate: '#484850', number: '#B8B8BD' },
-  // 레벨 그림 바벨(PLAN v2.9 DS10 옵션): 봉은 시안 다크 값, 원판은 국제 원판 색(BARBELL_KG 25·20·15·10·5·2.5·1.25 순, 흰 5는 테두리 plateEdge)
+  // 레벨 그림 바벨(PLAN v2.9 DS10 — #162 4차부터 레벨 그림은 바벨 하나): 봉은 시안 다크 값, 원판은 국제 원판 색(BARBELL_KG 25·20·15·10·5·2.5·1.25 순, 흰 5는 테두리 plateEdge)
   levelBarbell: { bar: '#8E949F', plateEdge: '#E0E3E8', plates: ['#D7263D', '#1F5FD1', '#E8B800', '#1E9E4A', '#F1F2F4', '#D7263D', '#B9BEC7'] },
 }
 

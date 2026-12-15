@@ -263,21 +263,6 @@ describe('iOS 팔레트: 다크 메달 색 (v2.8 GR6)', () => {
   })
 })
 
-// PLAN v2.9 DS10: 내 레벨 웨이트 스택 — 판 열 장이 카드 위에서 또렷하고(빈 판 ≥ 1.5), 판 번호(8pt)가 작은 글자 기준으로 읽힌다(≥ 4.5)
-describe('iOS 팔레트: 다크 레벨 웨이트 스택 (v2.9 DS10)', () => {
-  const c = colors
-  it('빈 판이 카드(bgCard)에서 떨어진다(≥ 1.5)', () => {
-    expect(ratio(solid(c.levelStack.plate), solid(c.bgCard))).toBeGreaterThanOrEqual(1.5)
-  })
-  it('빈 판 번호가 빈 판 위에서 읽힌다(≥ 4.5)', () => {
-    expect(ratio(solid(c.levelStack.number), solid(c.levelStack.plate))).toBeGreaterThanOrEqual(4.5)
-  })
-  it('켠 판 번호(onAccent)가 켠 판(accent.fill) 위에서 읽힌다(≥ 4.5)', () => {
-    expect(ratio(solid(c.onAccent), solid(c.accent.fill))).toBeGreaterThanOrEqual(4.5)
-  })
-  it('다크 번호는 textSecondary와 같은 값이다(지휘자 결정)', () => expect(c.levelStack.number).toBe(c.textSecondary))
-})
-
 // PLAN v2.9 DS10 옵션(⑪b): 바벨 원판은 기구의 실제 색이라 라이트·다크가 같고, 봉·케틀벨 바닥 선이 카드에서 떨어진다
 describe('iOS 팔레트: 다크 레벨 그림 바벨 (v2.9 ⑪b)', () => {
   const c = colors
