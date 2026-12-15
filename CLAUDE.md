@@ -19,6 +19,7 @@
 백업 형식의 `APP_ID`(`"workout-tracker"`)와 옛 Gist 파일 이름 `workout-tracker-backup.json`은 **데이터 식별자라 바꾸지 않는다.**
 `README.md`의 "핵심 설계 결정"을 뒤집는 변경은 하지 않는다.
 웹앱(v1.x)과 웹 시절 문서는 지웠고 `WEB_FINAL` 커밋·태그 `archive/web-era`에만 있다(`git show archive/web-era:docs/PLAN-v1.13.md`처럼 꺼내 읽는다).
+v2.0~v2.8의 PLAN·DEV-RECORD·시안 그림(`docs/screenshots`)도 지웠고 태그 `archive/v2-era`에 있다 — 코드 주석의 "PLAN v2.5 §4" 같은 근거는 `git show archive/v2-era:docs/PLAN-v2.5.md`로 읽는다.
 
 ## 검증 — "됐다" 대신 돌린 결과
 
