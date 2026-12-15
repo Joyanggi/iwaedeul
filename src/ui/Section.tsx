@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import { Text } from './Text'
 import { sectionFace, type SectionTone } from './tones'
 import { SurfaceContext, useTheme } from './theme'
@@ -25,8 +25,7 @@ export function Section({ title, children, tone = 'neutral', trailing, card = tr
           {trailing}
         </View>
       )}
-      {card ? <View style={{ backgroundColor: sectionFace(t.colors, tone), borderRadius: hero ? t.radius.hero : t.radius.card, overflow: 'hidden',
-        borderWidth: t.scheme === 'dark' && !hero ? StyleSheet.hairlineWidth : 0, borderColor: t.colors.cardEdge }}>
+      {card ? <View style={{ backgroundColor: sectionFace(t.colors, tone), borderRadius: hero ? t.radius.hero : t.radius.card, overflow: 'hidden' }}>
         <SurfaceContext.Provider value={tone}>{children}</SurfaceContext.Provider>
       </View> : <SurfaceContext.Provider value="body">{children}</SurfaceContext.Provider>}
     </View>

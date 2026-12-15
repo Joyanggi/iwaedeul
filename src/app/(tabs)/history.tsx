@@ -7,7 +7,7 @@ import { dietMonthStats } from '../../core/diet'
 import { completedSessions, doneSets, hasStrengthWork, totalDoneSets, totalVolume } from '../../core/derive'
 import { sessionDayName } from '../../core/freeWorkout'
 import { calendarCells, summarize } from '../../core/history'
-import { buildDietData } from '../../core/readModel'
+import { buildDietData, pickActiveRoutine, settingValue } from '../../core/readModel'
 import { isInverseKey } from '../../core/weightScale'
 import { dayParts, PART_LABEL } from '../../home/bodyRegions'
 import { useRecords } from '../../state/store'
@@ -17,7 +17,7 @@ import { Panel } from '../../ui/Panel'
 /** 달력 칸의 작은 칩(애슬로직 실측 — docs/ATHLOGIC-SPEC.md 2절 "운동 탭" 달력: 칩 높이 16 r8, 칸마다 둘까지): 부위는 accent, 식단은 success */
 function CellChip({ label, tone }: { label: string; tone: 'accent' | 'success' }) {
   const t = useTheme()
-  return <View style={{ height: t.space[4], paddingHorizontal: t.space[1], borderRadius: t.radius.key, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors[tone].soft }}>
+  return <View style={{ height: t.space[4], paddingHorizontal: t.space[1], borderRadius: t.radius.inner, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors[tone].soft }}>
     <Text variant="caption2" strong numberOfLines={1} style={{ color: t.colors[tone].text }}>{label}</Text>
   </View>
 }
@@ -28,8 +28,9 @@ export default function HistoryScreen() {
   const { tables } = useRecords()
   const [date, setDate] = useState(todayLocal)
   const [month, setMonth] = useState(todayLocal)
-  if (!tables) return <Screen title="기록"><Text>기록을 여는 중입니다.</Text></Screen>
+  if (!tables) return <Screen title="운동"><Text>기록을 여는 중입니다.</Text></Screen>
   const { sessions } = tables
+  const routine = pickActiveRoutine(tables.routines, settingValue<string | null>(tables.settings, 'activeRoutineId', null))
   const catalog = new Map(tables.exercises.map((e) => [e.id, e]))
   const routines = new Map(tables.routines.map((r) => [r.id, r]))
   const diet = buildDietData({ plans: tables.dietPlans, rawDays: tables.dietDays, settings: tables.settings, sessions })
@@ -51,8 +52,13 @@ export default function HistoryScreen() {
     setDate(next.slice(0, 7) + '-01')
   }
 
-  return <Screen title="기록">
-    <Section>
+  {/* 운동 탭(애슬로직: 내 루틴 → 운동 기록 달력). 탭 이름만 "운동"이고 경로 /history는 그대로(사람 결정 2026-12-15) */}
+  return <Screen title="운동">
+    <Section title="내 루틴">
+      <ListRow title={routine?.name ?? '루틴 없음'} description={routine ? `${routine.days.length}일 구성` : '루틴을 만들거나 가져와요'} icon="routine" divider={false}
+        onPress={() => router.push('/routines')} />
+    </Section>
+    <Section title="운동 기록">
       <DateStrip label={monthLabel(month)} previousLabel="이전 달" nextLabel="다음 달" resetLabel="이번 달"
         onPrevious={() => move(-1)} onNext={() => move(1)}
         onReset={() => { setMonth(today); setDate(today) }} />

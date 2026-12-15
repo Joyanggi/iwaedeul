@@ -12,7 +12,8 @@ export function TextField({ style, onFocus, onBlur, maxLength = 100, ...rest }: 
     <TextInput
       placeholderTextColor={t.colors.textSecondary}
       selectionColor={t.colors.accent.text}
-      keyboardAppearance={t.scheme}
+      keyboardAppearance="dark"
+      allowFontScaling={false}
       // 상한 전에 저장된 더 긴 글은 자르지 않는다(안드로이드는 maxLength로 기존 값도 자른다)
       maxLength={Math.max(maxLength, rest.value?.length ?? 0)}
       {...rest}

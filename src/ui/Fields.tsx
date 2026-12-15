@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type Ref } from 'react'
 import { View, type StyleProp, type TextInputInstance, type TextStyle } from 'react-native'
 import { Button } from './Button'
-import { type IconName } from './Icon'
+import type { IconName } from './Icon'
 import { Text } from './Text'
 import { TextField } from './TextField'
 import { useTheme } from './theme'
@@ -30,7 +30,8 @@ export function LabeledField({ label, value, onChange, multiline, numeric, place
   )
 }
 
-export function NumberField({ label, value, onChange, onCommit, whole = false, blank = false, style, onClear, note, inputRef }: {
+/** 숫자 글 칸(시스템 숫자 키보드, main 방식 — 사람 결정 2026-12-15). 세트 칸은 style로 애슬로직 칸 모양(40 r12)을 입힌다 */
+export function NumberField({ label, value, onChange, onCommit, whole = false, blank = false, style, onClear, note, inputRef, accessoryId }: {
   label: string
   value: number
   onChange: (value: number) => void
@@ -40,17 +41,20 @@ export function NumberField({ label, value, onChange, onCommit, whole = false, b
   blank?: boolean
   onClear?: () => void
   style?: StyleProp<TextStyle>
-  /** 칸 보이스오버 이름 끝에 붙이는 말(예: "미리 채운 값" — 색만으로 가르지 않는다). −/+ 이름에는 붙이지 않는다 */
+  /** 칸 보이스오버 이름 끝에 붙이는 말(예: "미리 채운 값" — 색만으로 가르지 않는다) */
   note?: string
+  /** 다른 칸에서 이 칸으로 초점을 옮길 때(키보드 도구 줄 [다음 칸]) */
   inputRef?: Ref<TextInputInstance>
+  /** 숫자 키보드 위 도구 줄(InputAccessoryView nativeID, iOS) */
+  accessoryId?: string
 }) {
   const [draft, setDraft] = useState<string | null>(null)
   const [start, setStart] = useState<number | null>(null)
-  // 입력 중에 칸이 사라지면(세트 완료로 현재 세트 줄이 한 줄로 접힘) blur가 오지 않는다 — 그때도 입력을 한 번 마친다
+  // 입력 중에 칸이 사라지면(세트 완료로 줄이 바뀜) blur가 오지 않는다 — 그때도 입력을 한 번 마친다
   const unfinished = useRef<(() => void) | undefined>(undefined)
   useEffect(() => { unfinished.current = start !== null && start !== value && onCommit ? () => onCommit(start, value) : undefined })
   useEffect(() => () => unfinished.current?.(), [])
-  const field = <TextField ref={inputRef} accessibilityLabel={[label, note].filter(Boolean).join(', ')} value={draft ?? (blank ? '' : String(value))} placeholder={blank ? '–' : undefined} keyboardType={whole ? 'number-pad' : 'decimal-pad'} maxLength={whole ? 4 : LIMIT.number}
+  return <TextField ref={inputRef} inputAccessoryViewID={accessoryId} accessibilityLabel={[label, note].filter(Boolean).join(', ')} value={draft ?? (blank ? '' : String(value))} placeholder={blank ? '–' : undefined} keyboardType={whole ? 'number-pad' : 'decimal-pad'} maxLength={whole ? 4 : LIMIT.number}
     autoComplete="off" textContentType="none" selectTextOnFocus
     onFocus={() => setStart(value)}
     onBlur={() => { setDraft(null); if (start !== null && start !== value) onCommit?.(start, value); setStart(null) }} onChangeText={(text) => {
@@ -61,7 +65,6 @@ export function NumberField({ label, value, onChange, onCommit, whole = false, b
       const n = Number(normalized)
       if (normalized !== '' && Number.isFinite(n)) onChange(n)
     }} style={[{ minWidth: 55, textAlign: 'center' }, style]} />
-  return field
 }
 
 export function ButtonRow({ items, size }: { size?: 'small'; items: {

@@ -288,16 +288,17 @@ describe('app-scans: 근육 지도 (v2.8 GR2)', () => {
 describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
   const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
   const home = read('src/app/(tabs)/index.tsx')
-  it('hero는 Section tone="hero" 하나이고 부위 칩(이름만, 점 없음 — #141 MM4)·계획 줄을 그린다 — 옛 Collapsible·Segmented·배너 카드 큐가 없다', () => {
-    expect(home.match(/<Section tone="hero">/g)).toHaveLength(1)
+  it('오늘의 운동은 회색 카드(제목 줄 Section) 하나 — 파란 hero 카드는 뺐다(#162 사람 결정 2026-12-15). 부위 칩(이름만, 점 없음 — #141 MM4)·계획 줄을 그린다 — 옛 Collapsible·Segmented·배너 카드 큐가 없다', () => {
+    expect(home).not.toMatch(/tone="hero"/)
+    expect(home.match(/<Section title=\{card\.resuming \? '하던 운동 이어 하기' : '오늘의 운동'\}/g)).toHaveLength(1)
     expect(home).toContain('<Badge key={part} label={PART_LABEL[part]} />')
     expect(home).toContain('`${plan.exercises}가지 운동`, plan.sets > 0 && `${plan.sets}세트`, plan.minutes > 0 && `약 ${plan.minutes}분`')
     expect(home).not.toMatch(/Collapsible|Segmented|BannerCard|<Banner tone="accent"/)
   })
-  it('오늘의 운동 카드(애슬로직 r16, 장식 원 없음): "오늘 할 운동" 15pt 보통, 루틴 칩 끝 ›, 식단 카드 + = 작은 원(IconButton small)', () => {
+  it('오늘의 운동 카드(애슬로직, 장식 원 없음): 제목 줄 오른쪽에 루틴 칩 끝 ›, Day 이름 title1, 식단 카드 + = 작은 원(IconButton small)', () => {
     expect(home).not.toMatch(/heroDecor/)
-    expect(home).toMatch(/<Text variant="subhead" style=\{\{ flex: 1 \}\}>\s+\{card\.resuming \? '하던 운동 이어 하기' : '오늘 할 운동'\}/)
-    expect(home).toContain('<Button size="small" variant="secondary" chevron title={header.routineName}')
+    expect(home).toMatch(/trailing=\{<View style=\{\{ flexShrink: 1, maxWidth: '62%' \}\}>\s+<Button size="small" variant="secondary" chevron title=\{header\.routineName\}/)
+    expect(home).toContain('<Text variant="title1" accessibilityRole="header">{card.dayName}</Text>')
     expect(home).toContain('<IconButton small title="음식 기록" icon="add" onPress={openDiet} />')
   })
   it('말풍선은 하나(애슬로직 코치 말풍선) — 복귀 선택이 있으면 그것, 아니면 첫째. 복귀 선택은 동작 버튼 둘이고 고른 쪽이 선택 상태(R11)', () => {
@@ -310,8 +311,8 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(home).toContain('backgroundColor: line.down ? t.colors.bgSurface : t.colors.success.soft')
     expect(home).toContain("<Icon name={line.down ? 'down' : 'up'}")
   })
-  it('오늘 화면 순서(애슬로직): 말풍선 → 오늘의 운동(hero) → 식단 카드(끼니 타일) → 2열 타일(몸무게 · 이번 주). 백업 줄·요일 점 카드는 없다(설정·기록 탭에 있다)', () => {
-    expect(home).toMatch(/\{bubble && <Bubble [\s\S]*<Section tone="hero">[\s\S]*\{meals\.map\([\s\S]*\{tile\('몸무게'[\s\S]*\{tile\('이번 주'/)
+  it('오늘 화면 순서(애슬로직): 말풍선 → 오늘의 운동 → 식단 카드(끼니 타일) → 2열 타일(몸무게 · 이번 주). 백업 줄·요일 점 카드는 없다(설정·기록 탭에 있다)', () => {
+    expect(home).toMatch(/\{bubble && <Bubble [\s\S]*<Section title=\{card\.resuming[\s\S]*\{meals\.map\([\s\S]*\{tile\('몸무게'[\s\S]*\{tile\('이번 주'/)
     expect(home).not.toMatch(/WeekDots|backup|openAccount/)
     expect(existsSync(new URL('src/home/WeekDots.tsx', ROOT))).toBe(false)
   })
@@ -378,10 +379,11 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
     expect(src).toMatch(/<SurfaceContext\.Provider value="body">/)
   })
   // SetInputs는 ⑤b(결정 20 — 완료 버튼을 칸 아래로)부터 이 칸을 쓴다(아래 '운동 중 ②')
-  it('NumberField는 글 칸 하나 — 세트 칸의 증감·도구 줄은 앱 키패드(src/session/Keypad.tsx)로 갔다(#162)', () => {
+  it('NumberField는 시스템 숫자 키보드 글 칸 하나(main 방식, #162 사람 결정 2026-12-15) — 증감 칸·앱 키패드가 없고, 도구 줄은 accessoryId로 붙인다', () => {
     const src = read('src/ui/Fields.tsx')
-    expect(src).not.toMatch(/onStep|accessoryId|InputAccessoryView|setField/)
-    expect(src).toContain('return field')
+    expect(src).not.toMatch(/onStep|setField|Keypad/)
+    expect(src).toContain('inputAccessoryViewID={accessoryId}')
+    expect(existsSync(new URL('src/session/Keypad.tsx', ROOT))).toBe(false)
   })
   it('Flame: 켜짐 = flame.fill 여러 색, 꺼짐 = flame 외곽선 textDisabled, 튀기는 동작 줄이기면 끈다, 보이스오버에서 빠진다', () => {
     const src = read('src/ui/Flame.tsx')
@@ -391,7 +393,7 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
   })
   it('PartIcon: 근육 지도 층(몸·단단한 부위 층)에 부위 층 tint ?? recovery[2], 칸 bgSurface, 유산소 기호 recoveryTone.just.text, chartPart 없음 (#141 MM4)', () => {
     const src = read('src/ui/PartIcon.tsx')
-    expect(src).toMatch(/size\?: 40 \| 52/)
+    expect(src).toMatch(/size\?: number/) // 운동 중 그림 칸(exerciseFigure.icon 160)까지 — #162
     expect(src).toMatch(/tintColor: t\.colors\.muscleBase/)
     expect(src).toMatch(/tintColor: tint \?\? t\.colors\.recovery\[2\]/) // v2.9 DS3: 오늘 회복 타일은 회복 단계 색(tint)
     expect(src).toContain("overflow: 'hidden' as const, backgroundColor: t.colors.bgSurface }")
@@ -498,44 +500,40 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
   })
   const set = read('src/session/SetInputs.tsx')
   const screen = read('src/app/workout.tsx')
-  it('세트 칸은 누르면 앱 키패드가 열리는 Pressable(40 r12 bgSurface, 열린 칸은 accent 테두리) — 시스템 키보드·증감 칸이 없다(#162 애슬로직)', () => {
-    expect(set).not.toMatch(/TextInput|NumberField|onStep|KeyboardTools|width: 34|caption2 \{/)
-    expect(set).toContain('onPress={() => onFocus?.(field)}')
-    expect(set).toContain('minHeight: t.size.setField.height, borderRadius: t.size.setField.radius')
-    expect(set).toContain("borderColor: open ? t.colors.accent.fill : 'transparent'")
+  it('세트 칸은 NumberField(시스템 숫자 키보드, 40 r12 bgSurface, 끝낸 줄은 투명) — 앱 키패드·증감 칸이 없다(#162 main 방식)', () => {
+    expect(set).not.toMatch(/Keypad|onStep|onFocus|width: 34|caption2 \{/)
+    expect(set).toContain('<NumberField label={`${label} ${weight ? \'무게\' : \'횟수\'}`} value={weight ? set.weight : set.reps} whole={!weight}')
+    expect(set).toContain("minHeight: t.size.setField.height, paddingVertical: 0, borderRadius: t.size.setField.radius, backgroundColor: done ? 'transparent' : t.colors.bgSurface")
   })
   it('끝낸 줄(애슬로직): accent.soft 면 + accent 번호 원 + accent 숫자, ✓는 44 원 체크박스(끝내면 accent 면, 아니면 테두리) — 초록·ProgressRing 없음', () => {
     expect(set).toContain("backgroundColor: done ? t.colors.accent.soft : 'transparent'")
     expect(set).toContain('backgroundColor: done ? t.colors.accent.fill : t.colors.fillNeutral')
     expect(set).toContain('const ink = done ? t.colors.accent.text : t.colors.textPrimary')
     expect(set).not.toMatch(/success\.(soft|fill)|ProgressRing/)
-    expect(set).toMatch(/accessibilityRole="checkbox" accessibilityLabel=\{`\$\{label\} 완료`\} accessibilityState=\{\{ checked: done \}\} onPress=\{toggle\}/)
+    expect(set).toMatch(/accessibilityRole="checkbox" accessibilityLabel=\{`\$\{label\} 완료`\} accessibilityState=\{\{ checked: done \}\} onPress=\{finish\}/)
     expect(set).toContain("backgroundColor: done ? t.colors.accent.fill : 'transparent', borderWidth: done ? 0 : 1.5, borderColor: t.colors.borderEmphasized")
   })
-  it('세트 완료는 줄의 ✓와 횟수 키패드의 ✓ 키(accent) — 줄 아래 큰 완료 버튼은 없다. ✓ 키는 완료 뒤 다음 세트 무게 칸을 연다', () => {
-    const pad = read('src/session/Keypad.tsx')
-    expect(pad).toContain("iconKey('done', '세트 완료', onDone, true)")
-    expect(pad).toContain("iconKey('next', '다음 칸, 횟수', onNext, true)")
+  it('세트 완료는 줄의 ✓와 키보드 도구 줄의 [세트 완료](키보드를 닫고 toggle) — 줄 아래 큰 완료 버튼은 없다. [다음 칸]은 무게 칸에서만 횟수 칸으로', () => {
+    expect(set).toContain('const finish = () => { Keyboard.dismiss(); toggle() }')
+    expect(set).toContain('<Button size="small" icon="done" title="세트 완료" accessibilityLabel={doneLabel} onPress={done} />')
+    expect(set).toContain('{next && <Button size="small" variant="secondary" title="다음 칸" accessibilityLabel="다음 칸, 횟수" onPress={next} />}')
+    expect(set).toContain('next={() => repsRef.current?.focus()}')
     expect(set).not.toMatch(/size="large"/)
-    expect(screen).toContain('if (!set.done) replaceSet(entry, i)')
-    expect(screen).toContain('const next = entry.sets.findIndex((s, j) => j > i && !s.done)')
+    expect(screen).toContain('toggle={() => replaceSet(entry, i)}')
   })
-  it('키패드는 화면 바닥(Screen footer)에 하나 — 열리면 휴식 패널은 한 줄(compact). KeyboardBar·InputAccessoryView는 없다(#162)', () => {
-    expect(existsSync(new URL('src/ui/KeyboardBar.tsx', ROOT))).toBe(false)
-    expect(read('src/ui/index.ts')).not.toMatch(/KeyboardBar/)
-    expect(screen).toContain('footer={padView || dock ? <>{dock}{padView}</> : null}')
-    expect(screen).toContain('compact={!!padView}')
-    expect(screen).toContain("const open = !viewing && pad?.key === key && pad.index === i ? pad.field : null")
-    const pad = read('src/session/Keypad.tsx')
-    expect(pad).toContain("<SafeAreaView edges={['bottom', 'left', 'right']} style={{ backgroundColor: t.colors.inverse")
-    expect(pad).toContain("{row(['1', '2', '3'], iconKey('close', '키패드 닫기', onClose))}")
-    // 키마다 버튼 역할·이름(애슬로직 키는 글자라 보이스오버가 못 눌렀다)
-    expect(pad.match(/accessibilityRole="button"/g).length).toBeGreaterThanOrEqual(4)
+  it('도구 줄은 iOS InputAccessoryView(KeyboardBar, main 방식)이고 지금 할 세트에만(keyboard) — 앱 키패드(Keypad.tsx)는 없다(#162 사람 결정 2026-12-15)', () => {
+    expect(existsSync(new URL('src/session/Keypad.tsx', ROOT))).toBe(false)
+    expect(read('src/ui/index.ts')).toContain('KeyboardBar')
+    expect(read('src/ui/KeyboardBar.tsx')).toMatch(/<InputAccessoryView nativeID=\{id\}/)
+    expect(screen).toContain('keyboard={i === nextSet ? { rest: activeRest } : undefined}')
+    expect(screen).not.toMatch(/padView|setPad\(|commitPad/)
+    expect(set).toContain('<KeyboardTools id={`${id}-weight`} rest={keyboard.rest} next={() => repsRef.current?.focus()} done={finish} doneLabel={doneTitle} />')
+    expect(set).toContain('<KeyboardTools id={`${id}-reps`} rest={keyboard.rest} done={finish} doneLabel={doneTitle} />')
   })
   it('미리 채운 값: 손대지 않은 칸은 textSecondary + 보이스오버 "미리 채운 값", 끝낸 세트·보기는 진하다', () => {
-    expect(set).toContain('const faint = (field: PadField) => !done && !touched?.[field]')
-    expect(set).toContain("faint(field) && '미리 채운 값'")
-    expect(set).toContain('color: dim ? t.colors.textSecondary : ink')
+    expect(set).toContain('const faint = (field: Field) => !done && !touched?.[field]')
+    expect(set).toContain("note={faint(field) ? '미리 채운 값' : undefined}")
+    expect(set).toContain('const color = dim ? t.colors.textSecondary : ink')
     // 손댄 칸은 편집 앞뒤를 견줘(뒤로 따라간 값 포함) 화면 상태로만 든다 — 세트를 지우거나 워밍업을 앞에 넣으면 같이 민다
     expect(screen).toContain('if (after && !editing) setMarks((m) => markEdited(m, key, entry.sets, after))')
     expect(screen).toContain('touched={touchedOf(marks, key, i)}')
@@ -543,22 +541,19 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     expect(screen).toContain("setMarks((m) => shiftMarks(m, key, 'prepended'))")
     expect(screen).toContain('setMarks((m) => dropMarks(m, replacementKey))')
   })
-  it('키패드를 닫거나 다른 칸으로 옮길 때(commitPad) 뒤 세트 따라가기 — 시작값은 pad 상태에 있어 칸이 사라져도 센다. 유산소 칸(NumberField)은 blur 없이도 마친다', () => {
+  it('입력을 마칠 때(onCommit from→to) 뒤 세트 따라가기 — 칸이 사라져도 마친다(main 방식). 그새 세트 수가 바뀌었으면 버린다', () => {
     const fields = read('src/ui/Fields.tsx')
     expect(fields).toContain('useEffect(() => { unfinished.current = start !== null && start !== value && onCommit ? () => onCommit(start, value) : undefined })')
     expect(fields).toContain('useEffect(() => () => unfinished.current?.(), [])')
-    expect(screen).toContain('function commitPad()')
-    expect(screen).toContain('applyEditSet(s, pad.key, pad.index, pad.field, pad.start, to)')
-    expect(screen).toContain('const closePad = () => { commitPad(); setPad(null) }')
-    expect(screen).toContain('setPad({ key, index, field, start: entry.sets[index][field] })')
+    expect(screen).toContain("s.entries.find((item) => item.recordKey === key)?.sets.length === entry.sets.length ? applyEditSet(s, key, i, field, from, to) : s)")
+    expect(set).toContain('onCommit={follow && ((from, to) => follow(field, from, to))}')
   })
   it('세트 줄은 모두 같은 모양(row), 끝난 기록 보기만 view — 전체 보기·접기가 없다(#162 하나씩 보기만)', () => {
     expect(screen).toContain("mode={viewing ? 'view' : 'row'}")
-    expect(screen).toContain('const current = i === nextSet')
     expect(screen).not.toMatch(/Collapsible key=|const focused = /)
   })
-  it('원판 줄(B8)은 현재 세트 안 caption, 0kg 경고는 그 세트 아래 warning, 새 기록 칩은 streak 면 + 불꽃', () => {
-    expect(screen).toMatch(/const plates = current && barbell \? plateText\(/)
+  it('원판 줄(B8)은 더보기 안 footnote(지금 할 세트 기준), 0kg 경고는 그 세트 아래 warning, 새 기록 칩은 streak 면 + 불꽃', () => {
+    expect(screen).toMatch(/const plates = currentSet && barbell \? plateText\(/)
     expect(screen).toContain('{plates && <Text variant="footnote" tone="secondary" numeric>원판 {plates}</Text>}')
     expect(screen).toContain('{zeroWeightHint(set, inverse, exercise?.allowZeroWeight) && <Text variant="footnote" tone="warning">무게가 0kg으로 기록됐어요</Text>}')
     expect(screen).toContain('<Badge tone="streak" icon="flame" label={`새 기록 · ${PR_LABEL[prHit.kind]} ${prValue(prHit)}`} />')
@@ -571,31 +566,29 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     expect(report).toMatch(/\$\{PR_LABEL\[hit\.kind\]\} \$\{prValue\(hit\)\}/)
     expect(screen).toMatch(/\$\{PR_LABEL\[prHit\.kind\]\} \$\{prValue\(prHit\)\}/)
   })
-  it('휴식 패널(애슬로직): inverse 면 + 위 2pt 진행선, [−] 시간 [+] 원 48, 그만 쉬기, 아래 끝낸 세트·무게·운동한 시간 줄, 끝난 뒤 "+m:ss 더 쉬는 중"', () => {
+  it('휴식 알약(main의 이왜들 모양, #162 사람 결정 2026-12-15 — 애슬로직 패널 아님): inverse 알약 + 고리, −10초·+10초, 그만 쉬기, 끝난 뒤 주황 원 "+m:ss 더 쉬는 중"', () => {
     expect(screen).toContain('const clock = useRestClock(rest.at)')
     expect(screen).toContain('if (!clock) return null')
-    expect(screen).toContain('height: t.size.restPanel.line, backgroundColor: t.colors.restRing.track')
-    expect(screen).toContain("round('remove', '휴식 10초 줄이기', () => adjust(-10))")
-    expect(screen).toContain("round('add', '휴식 10초 늘리기', () => adjust(10))")
-    expect(screen).toContain('<Text numeric style={{ fontSize: t.size.restPanel.time, fontWeight: t.weight.bold }}>+{mmss(over)}</Text>')
+    expect(screen).not.toMatch(/restPanel/)
+    expect(screen).toContain('<ProgressRing rest value={restRingValue(remaining, rest.seconds)}><Icon name="timer" size={t.type.subhead} /></ProgressRing>')
+    expect(screen).toContain('<Button size="small" tight variant="secondary" title="−10초" accessibilityLabel="휴식 10초 줄이기" onPress={() => adjust(-10)} />')
+    expect(screen).toContain('<Button size="small" tight variant="secondary" title="+10초" accessibilityLabel="휴식 10초 늘리기" onPress={() => adjust(10)} />')
+    expect(screen).toContain('<Text variant="title2" numeric>+{mmss(over)} <Text variant="footnote">더 쉬는 중</Text></Text>')
     expect(screen).toContain('backgroundColor: t.colors.warning.fill')
-    expect(screen).toContain('<Button size="small" tight variant="secondary" title="그만 쉬기" onPress={() => stopRest(rest.sessionId, rest.id)} />')
-    expect(screen).toContain('{done}세트 · {volume}kg')
-    // 패널은 새 휴식마다 다시 만든다(시계가 새 종료 시각에서 시작) — 다음 세트를 완료하면 초과 표시가 사라진다
-    expect(screen).toContain('<RestDock key={activeRest.at} rest={activeRest} done={totalDoneSets(workout)} volume={volume} startedAt={workout.startedAt} compact={!!padView} />')
+    expect(screen).toContain('<Button size="small" tight title="그만 쉬기" onPress={() => stopRest(rest.sessionId, rest.id)} />')
+    // 알약은 새 휴식마다 다시 만든다(시계가 새 종료 시각에서 시작) — 다음 세트를 완료하면 초과 표시가 사라진다
+    expect(screen).toContain('footer={activeRest ? <RestDock key={activeRest.at} rest={activeRest} /> : null}')
     // 종료 시각에서만 파생한다 — 초과 시간을 따로 저장하지 않는다. 휴식 길이는 진행선용으로 RestState.seconds에 같이 적는다
     expect(read('src/session/rest.ts')).toContain('return restClock(at, now)')
     expect(read('src/session/rest.ts')).toContain('restClock(end, clock.now)?.remaining ?? 0')
     expect(read('src/session/rest.ts')).toContain('seconds: total ?? seconds,')
     expect(screen).toContain('Math.max(next, (rest.seconds ?? remaining) + delta)')
   })
-  it('여유 횟수는 횟수 키패드 위 칩 0~6+(0 빨강 → 3 노랑 → 5 초록) — 줄에는 번호 원 위 작은 배지, 직접 입력 칸이 없다', () => {
-    const pad = read('src/session/Keypad.tsx')
-    expect(pad).toContain("const SPARE = ['0', '1', '2', '3', '4', '5', '6+']")
-    expect(pad).toContain('onPress={() => onRir(n)}')
-    expect(pad).toContain('const tone = n <= 1 ? t.colors.danger : n <= 3 ? t.colors.warning : t.colors.success')
-    // 여유 줄은 추천 줄과 다른 줄(430pt에서 칩 7개 + 추천 칩이 한 줄에 안 들어간다 — 실기기)
-    expect(pad).toMatch(/\{!weight && <View style=\{\{ flexDirection: 'row', alignItems: 'center', gap: t\.space\[1\], minHeight: t\.size\.key\.rir \}\}>\n\s+<Text variant="caption" tone="secondary" strong>여유<\/Text>/)
+  it('여유 횟수는 지금 할 세트 아래 "힘이 n회 더 남았어요 ⓘ − +" 줄(main 방식, 목표 RIR이 있는 종목만) — 줄에는 번호 원 위 작은 배지, 직접 입력 칸이 없다', () => {
+    expect(set).toContain('const rirRow = rir && keyboard && !set.warmup && !done && <View')
+    expect(set).toContain("힘이 <Text variant=\"subhead\" strong numeric>{set.rir === undefined ? '– ' : set.rir}회</Text> 더 남았어요")
+    expect(set).toContain('onPress={() => patch({ rir: Math.min(10, Math.max(0, (set.rir ?? 0) + dir)) })}')
+    expect(screen).toContain("rir={line?.targetRir !== undefined && line.group !== 'core'}")
     expect(set).toContain("{set.rir !== undefined && !set.warmup && <View style={{ position: 'absolute'")
     expect(set).toContain('backgroundColor: t.colors.streak.fill')
   })
@@ -672,7 +665,7 @@ describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
   })
   it.each([
     // v2.9 DS3: 복귀 배너(title={MODE_SCREEN_NAME.return})는 말풍선이 됐다 — 제목은 homeModel이 MODE_SCREEN_NAME.return으로 만들고(homeModel.test), 화면은 동작 버튼 둘
-    ['src/app/(tabs)/index.tsx', ["'하던 운동 이어 하기' : '오늘 할 운동'", 'title="다른 Day"', '<Button title="가볍게 하기" icon="lighter"', 'title={MODE_SCREEN_NAME.deload}', "'평소대로 할게요'", "'가볍게 할게요'", "tile('몸무게'"]],
+    ['src/app/(tabs)/index.tsx', ["'하던 운동 이어 하기' : '오늘의 운동'", 'title="다른 Day"', '<Button title="가볍게 하기" icon="lighter"', 'title={MODE_SCREEN_NAME.deload}', "'평소대로 할게요'", "'가볍게 할게요'", "tile('몸무게'"]],
     ['src/app/workout.tsx', ['MODE_SCREEN_NAME[workout.mode],', '세트 끝 · ${workSetCount}세트 중', "stat('끝낸 세트'", "stat('들어 올린 무게'", '쉬기 ${mmss(line.restSec)}', '더 쉬는 중']],
     // v2.9 DS7: 운동별 지표 Segmented를 지워 추이 선은 '최대 무게(추정)' 하나(사람 결정 2026-12-14), '가장 잘한 세트'는 그 ⓘ 안으로 옮겼다
     ['src/app/(tabs)/analysis.tsx', ["['한 주 요약', '운동별', '몸무게', '메달']", 'title={helpTitle}', 'HELP_TOPICS.e1rm.title', '가장 잘한 세트가 ${bestSetText(latest)}', 'title="볼 루틴"', 'title="볼 운동"']],
@@ -681,9 +674,8 @@ describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
     ['src/settings/HabitRemindersPanel.tsx', ['<Segmented label="쉰 날"']],
     // ⑤b: 캡션 "여유 횟수"가 세트 칸 아래 줄 "힘이 n회 더 남았어요"(8절 ④)로 — 증감 이름은 "여유 횟수"
     // ⑤c: "지난번 …" 줄(자세와 지난번 세트 접기)은 현재 세트 머리 "지난번 60kg × 7회"(⑤b)가 대신 말한다
-    // #162: 지난번 값은 키패드 위 "추천 : 60kg × 8회" 칩, 여유 횟수는 키패드 칩 "힘 n회 남김"
-    ['src/session/SetInputs.tsx', ['힘 ${set.rir}회 남김', '미리 채운 값']],
-    ['src/session/Keypad.tsx', ['추천 : {formatWeight(suggest.weight)}kg × {suggest.reps}회', '힘 ${label}회 남김', "'세트 완료'", "'키패드 닫기'"]],
+    // #162: 여유 횟수 줄 "힘이 n회 더 남았어요"는 지금 할 세트 아래(main 방식)
+    ['src/session/SetInputs.tsx', ['힘 ${set.rir}회 남김', '미리 채운 값', '여유 횟수 ${dir > 0 ? \'올리기\' : \'줄이기\'}', '더 남았어요', 'title="세트 완료"']],
   ])('%s에 5절 표의 새 말이 있다', (file, words) => {
     const src = read(file)
     for (const word of words) expect(src).toContain(word)
@@ -696,7 +688,7 @@ describe('app-scans: 도움말 (v2.9 DS9)', () => {
   it.each([
     ['src/app/workout.tsx', ["workout.mode === 'return' ? 'return' : 'lighter'"]],
     // 시안(compare-workout.png)은 "힘이 2회 더 남았어요 ⓘ" — 카드 머리 칩·목표 줄에는 ⓘ가 없다
-    ['src/session/Keypad.tsx', ['<HelpButton topic="rir" inline />']],
+    ['src/session/SetInputs.tsx', ['<HelpButton topic="rir" inline />']],
     ['src/app/(tabs)/index.tsx', ['<HelpButton topic="return" />', '<HelpButton topic="lighter" />']],
     ['src/routine/RoutineExerciseSheet.tsx', ['<HelpButton topic="style" />']],
     ['src/app/(tabs)/analysis.tsx', ['{...HELP_TOPICS.volume}', 'HELP_TOPICS.e1rm.lines']],
@@ -773,12 +765,15 @@ describe('app-scans: 운동 중 ③ (v2.9 DS4 ⑤c)', () => {
   const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
   const screen = read('src/app/workout.tsx')
   const card = screen.slice(screen.indexOf('function renderEntry('), screen.indexOf('const sessionDetails'))
-  it('카드 머리: 부위 미니 그림 52 + 이름 title2 + 칩, 아래 조작 칩 줄 [메모 · 기록][대체 운동(후보가 있을 때만)][워밍업][건너뛰기](#162 애슬로직)', () => {
-    expect(card).toContain('{part && <PartIcon part={part} size={52} />}')
-    expect(card).toContain('<Text variant="title2" strong accessibilityRole="header">{name}</Text>')
+  it('카드 머리(애슬로직 크기): 이름 title2 + ⋯ → 그림 칸 223(부위 그림 160, 동작 그림은 따로) → 조작 칩 셋 [메모 · 기록][대체 운동(후보가 있을 때만)][더보기] — 워밍업·건너뛰기·칩·안내는 더보기 안(#162)', () => {
+    expect(card).toContain("<View accessible={false} style={{ height: t.size.exerciseFigure.height, borderRadius: t.radius.card, backgroundColor: t.colors.bgSurface")
+    expect(card).toContain('{part ? <PartIcon part={part} size={t.size.exerciseFigure.icon} /> : <Icon name="routine"')
+    expect(card).toContain('<Text variant="title2" strong accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{name}</Text>')
+    expect(card).toContain("<Button size=\"small\" tight variant=\"secondary\" title=\"더보기\" icon={more ? 'up' : 'down'}")
+    expect(card).toContain('const moreView = more && !viewing && <View')
     expect(card).toMatch(/<Button size="small" tight variant="secondary" title="메모 · 기록" accessibilityLabel=\{`\$\{name\} 종목 메모와 설정`\} onPress=\{\(\) => setSheetKey\(key\)\} \/>/)
     expect(card).toContain('{replacements.length > 0 && <Button size="small" tight variant="secondary" title="대체 운동" accessibilityLabel="대체 운동 선택" onPress={() => setSwapKey(key)} />}')
-    expect(card).not.toMatch(/IconButton/)
+    expect(card).toContain('<IconButton title={`${name} 종목 메모와 설정`} icon="more" onPress={() => setSheetKey(key)} />')
   })
   it('머리 칩 순서: 부위 → 방식(섞였을 때) → "○○ 대체" → "추가 종목" → 오늘 통증(danger "통증 있음")', () => {
     expect(card).toMatch(/part && <Badge key="part" label=\{PART_LABEL\[part\]\} \/>[\s\S]*mixedStyles && line && <Badge key="style"[\s\S]*<Badge key="sub" label=\{`\$\{origin\.shortName\} 대체`\} \/>[\s\S]*<Badge key="extra" label="추가 종목" \/>[\s\S]*hasPain\(entry\) && <Badge key="pain" tone="danger" label="통증 있음" \/>/)
@@ -821,14 +816,14 @@ describe('app-scans: 운동 중 ③ (v2.9 DS4 ⑤c)', () => {
     expect(sheet).toContain('이 운동에서 {entry.performedOrder}번째로 했어요')
     expect(sheet).not.toMatch(/자극 점수|stimulus|흔들림/)
   })
-  it('새 기록 칩은 기록을 깬 세트 줄 바로 아래(시안 ★) — 그 세트를 못 찾을 때만 카드 맨 위', () => {
-    expect(card).toContain('const prRow = prHit ? prSetIndex(entry.sets, prHit, workout.date) : -1')
-    expect(card).toContain('{prHit && prRow < 0 && prChip}')
-    expect(card).toContain('below={i === prRow ? prChip : undefined}')
+  it('새 기록 칩은 더보기 안(#162 정보 줄이기) — 세트 줄 아래 끼우지 않는다', () => {
+    expect(card).not.toMatch(/prSetIndex|below=/)
+    expect(card).toContain('{prChip}')
   })
-  it('세트 줄 숫자는 title3 고정폭(끝낸 줄은 accent.text), kg·회는 칸 옆 footnote textSecondary(#162 애슬로직)', () => {
+  it('세트 줄 숫자는 title3 굵은 고정폭(끝낸 줄은 accent.text), kg·회는 칸 옆 footnote textSecondary(#162 애슬로직)', () => {
     const set = read('src/session/SetInputs.tsx')
-    expect(set).toContain('<Text variant="title3" numeric style={{ color: dim ? t.colors.textSecondary : ink }}>{value}</Text>')
+    expect(set).toContain("fontSize: t.type.title3, fontFamily: faceFor(t.weight.bold, bold), fontVariant: ['tabular-nums'], color }} />")
+    expect(set).toContain('<Text variant="title3" numeric style={{ color }}>{value}</Text>')
     expect(set).toContain("<Text variant=\"footnote\" tone=\"secondary\">{weight ? 'kg' : '회'}</Text>")
   })
   it('세트 줄 아래 [− 마지막 세트 삭제][+ 세트 추가] 둘(small secondary 반반), 워밍업·건너뛰기는 머리 칩 줄(#162 애슬로직)', () => {
@@ -838,14 +833,15 @@ describe('app-scans: 운동 중 ③ (v2.9 DS4 ⑤c)', () => {
     expect(card).toContain("title={entry.skipped ? '건너뛰기 해제' : '건너뛰기'} disabled={entry.sets.some((s) => s.done)}")
     expect(card).not.toMatch(/ButtonRow/)
   })
-  it('휴식 패널 ± 원은 restPanel.button(48), 끝난 뒤 주황 원도 같은 크기', () => {
-    expect(screen).toContain('width: t.size.restPanel.button, height: t.size.restPanel.button, borderRadius: t.radius.pill, backgroundColor: t.colors.warning.fill')
+  it('휴식 알약 끝난 뒤 주황 원은 고리(restRing)와 같은 크기', () => {
+    expect(screen).toContain('width: t.size.restRing.size, height: t.size.restRing.size, borderRadius: t.radius.pill, backgroundColor: t.colors.warning.fill')
     expect(read('src/ui/ProgressRing.tsx')).toContain('const fill = rest ? t.colors.restRing.fill : toneRole(t.colors, tone).fill')
   })
-  it('휴식 패널: 시간 글자 칸은 고정 최소 폭(숫자가 바뀌어도 ± 원이 흔들리지 않게), 그만 쉬기는 tight 하나', () => {
-    const dock = screen.slice(screen.indexOf('function RestDock('), screen.indexOf('function WorkoutTitle('))
-    expect(dock).toContain('minWidth: t.space[12] * 2')
-    expect(dock.match(/<Button size="small" tight /g)).toHaveLength(1)
+  it('휴식 알약은 한 줄(main build99): 시간 묶음은 고정 최소 폭 없이 제 폭(flexGrow), 버튼 셋은 tight(좌우 8)', () => {
+    const dock = screen.slice(screen.indexOf('function RestDock('), screen.indexOf('function GoalText('))
+    expect(dock).not.toMatch(/minWidth: \d+/)
+    expect(dock.match(/flexGrow: 1, flexDirection: 'row'/g)).toHaveLength(2)
+    expect(dock.match(/<Button size="small" tight /g)).toHaveLength(3)
     expect(read('src/ui/Button.tsx')).toContain('paddingHorizontal: small ? (tight ? t.space[2] : t.size.smallButtonInset) : t.space[4]')
   })
   it('기록 상세 "다음 운동 참고"(B12): 줄마다 안내 줄과 같은 표시(↑·↓·○)를 앞에, 글은 같은 verdictText', () => {
@@ -911,8 +907,8 @@ describe('app-scans: 둥근 글꼴 (#152 RF)', () => {
     expect(sources.filter((f) => /ui-rounded|font\.rounded/.test(f.text)).map((f) => f.path)).toEqual([])
     expect(sources.filter((f) => f.path.endsWith('.tsx') && /(^|\s)rounded(\s|>|=|\?|:)/m.test(f.text)).map((f) => f.path)).toEqual([])
   })
-  it('src에서 fontFamily는 tones(withFace)·Text·TextField·Fields·탭 바·Segmented·뿌리 Stack에만, 값은 faceFor(굵기, 볼드체 텍스트)', () => {
-    const allowed = ['src/ui/tones.ts', 'src/ui/Text.tsx', 'src/ui/TextField.tsx', 'src/ui/Fields.tsx', 'src/app/(tabs)/_layout.tsx', 'src/ui/Segmented.tsx', 'src/app/_layout.tsx']
+  it('src에서 fontFamily는 tones(withFace)·Text·TextField·Fields·세트 칸·탭 바·Segmented·뿌리 Stack에만, 값은 faceFor(굵기, 볼드체 텍스트)', () => {
+    const allowed = ['src/ui/tones.ts', 'src/ui/Text.tsx', 'src/ui/TextField.tsx', 'src/ui/Fields.tsx', 'src/session/SetInputs.tsx', 'src/app/(tabs)/_layout.tsx', 'src/ui/Segmented.tsx', 'src/app/_layout.tsx']
     const users = sources.filter((f) => /fontFamily/.test(f.text))
     expect(users.map((f) => f.path).filter((path) => !allowed.includes(path))).toEqual([])
     // 모든 fontFamily가 faceFor(앱 굵기, 볼드체 텍스트)·그 결과(label)·withFace 안의 것 중 하나다
@@ -1003,7 +999,7 @@ describe('app-scans: 지난 기록 보기·편집 HV1 (#156)', () => {
     expect(set).toContain('const dim = faint(field) || (view && !done)')
     expect(set).toContain("done ? '끝냄' : '안 함'].filter(Boolean).join(', ') : undefined")
     expect(set).toContain('<View accessible={view} accessibilityLabel={spoken}')
-    expect(set).toContain('disabled={view}')
+    expect(set).toContain('{view ? <View style={{ flex: 1, minHeight: t.size.setField.height')
   })
   it('머리줄: 운동 중 = 보기 전환·휴식·마치기 그대로, 끝난 기록 보기 = 공유·편집, 편집 = 편집 완료(주 캡슐)', () => {
     expect(screen).toMatch(/headerRight: !editing \? \(\) => <View[\s\S]*?<Button title="마치기"[\s\S]*?<\/View> : viewing \? \(\) => <View[\s\S]*?<IconButton title="이 운동 공유" icon="share"[\s\S]*?<Button title="편집" size="small" variant="secondary" onPress=\{\(\) => setEdit\(true\)\} \/>[\s\S]*?: \(\) => <Button title="편집 완료" size="small" onPress=\{stopEdit\} \/>,/)
@@ -1017,7 +1013,7 @@ describe('app-scans: 지난 기록 보기·편집 HV1 (#156)', () => {
   })
   it('조작 칩 줄·목표 줄·세트 추가 줄은 viewing이 아닐 때만', () => {
     expect(card).toContain('const tools = !viewing && <View')
-    expect(card).toContain('{line && !viewing && <View')
+    expect(card).toContain('const moreView = more && !viewing && <View')
     expect(card).toContain("{!viewing && <View style={{ flexDirection: 'row', gap: t.space[2] }}>")
   })
   it('건너뛴 근력 종목은 끝난 기록에서만 "건너뜀" 칩(지휘자 결정 — 유산소 카드와 같은 칩)', () => {

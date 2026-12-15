@@ -205,7 +205,7 @@ describe('⑪b 레벨 그림 옵션 — 설정 행·고르는 화면·그림 (DS
 describe('#145 완료 화면 화면 카드와 공유 카드', () => {
   const screen = read('src/app/workout.tsx')
   it('화면 카드는 막 마친 운동에서만 흰 카드(bgCard): 주인공 숫자(44 굵게) + 비유·비교 한 줄 + 회색 칸 셋(bgSurface) + 노란 "새 기록" 칸(warning.soft)', () => {
-    expect(finish).toMatch(/\{finish \? <View style=\{\{ padding: t\.space\[5\], gap: t\.space\[4\], borderRadius: t\.radius\.card, backgroundColor: t\.colors\.bgCard,/)
+    expect(finish).toMatch(/\{finish \? <View style=\{\{ padding: t\.space\[5\], gap: t\.space\[4\], borderRadius: t\.radius\.card, backgroundColor: t\.colors\.bgCard \}\}>/)
     expect(finish).toContain('style={{ fontSize: t.type.display, fontWeight: t.weight.heavy, letterSpacing: -1 }}')
     expect(finish).toContain("[analogy && `이 운동으로 ${analogy}`, compare].filter(Boolean).join(' · ')")
     expect(finish).toContain('borderRadius: t.radius.tile, backgroundColor: t.colors.bgSurface }}>')

@@ -68,7 +68,7 @@ const REGION_PART: Record<Region, Exclude<PartKey, 'cardio'>> = {
   upperBack: 'back', lats: 'back', lowerBack: 'back',
   hips: 'legs', quads: 'legs', hamstrings: 'legs', adductors: 'legs', calves: 'legs', legs: 'legs',
 }
-const PART_ORDER = Object.keys(colors.light.chartPart) as PartKey[]
+const PART_ORDER = Object.keys(colors.chartPart) as PartKey[]
 /** 부위 칩·점의 이름(PLAN v2.9 3.1 부위 색 표) — 색만으로 말하지 않는다 */
 export const PART_LABEL: Record<PartKey, string> = { chest: '가슴', back: '등', shoulders: '어깨', arms: '팔', legs: '하체', core: '코어', cardio: '유산소' }
 

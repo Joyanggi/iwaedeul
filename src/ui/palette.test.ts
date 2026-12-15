@@ -51,12 +51,13 @@ function roles(node: object, path = ''): [string, Role][] {
 const shape = (n: unknown, p = ''): string[] =>
   n && typeof n === 'object' ? Object.entries(n).flatMap(([k, v]) => [`${p}${k}`, ...shape(v, `${p}${k}.`)]).sort() : []
 
-describe('tokens: 두 테마의 모양', () => {
-  it('라이트에 있는 키 경로는 다크에도 있고 그 반대도 같다(재귀 비교)', () => {
-    expect(shape(colors.dark)).toEqual(shape(colors.light))
+describe('tokens: 팔레트 모양(다크 하나 — 라이트는 뺐다, 사람 결정 2026-12-15 #162)', () => {
+  it('애슬로직 실측 면 값(docs/ATHLOGIC-SPEC.md 3절) — 대비 하한에 걸리는 셋만 한 칸 옮김: 바탕 #1E1E1E · 카드 #2C2C2C · 칸 #373737 · 보조 면 #404040', () => {
+    expect([colors.bgBody, colors.bgCard, colors.bgSurface, colors.fillNeutral]).toEqual(['#1E1E1E', '#2C2C2C', '#373737', '#404040'])
+    expect(shape(colors)).toContain('accent.fill')
   })
   it('역할 찾기가 3.1의 역할을 모두 찾는다(헛도는 반복문 막이)', () => {
-    expect(roles(colors.light).map(([name]) => name)).toEqual([
+    expect(roles(colors).map(([name]) => name)).toEqual([
       'accent', 'success', 'streak', 'warning', 'danger',
       'chartPart.chest', 'chartPart.back', 'chartPart.shoulders', 'chartPart.arms', 'chartPart.legs', 'chartPart.core', 'chartPart.cardio',
       'macro.carb', 'macro.protein', 'macro.fat',
@@ -64,17 +65,16 @@ describe('tokens: 두 테마의 모양', () => {
     ])
   })
   it('옛 이름은 새 값의 별칭이다(textAccent·accentMuted·error·muted·onMuted)', () => {
-    for (const c of [colors.light, colors.dark]) {
-      expect(c.textAccent).toBe(c.accent.text)
-      expect(c.accentMuted).toBe(c.accent.soft)
-      expect(c.error).toBe(c.danger)
-      for (const s of [c.success, c.warning, c.danger]) expect([s.muted, s.onMuted]).toEqual([s.soft, s.text])
-    }
+    const c = colors
+    expect(c.textAccent).toBe(c.accent.text)
+    expect(c.accentMuted).toBe(c.accent.soft)
+    expect(c.error).toBe(c.danger)
+    for (const s of [c.success, c.warning, c.danger]) expect([s.muted, s.onMuted]).toEqual([s.soft, s.text])
   })
 })
 
 describe('palette: 다크 면 구분 (VV6 → v2.9 화면 값)', () => {
-  const d = colors.dark
+  const d = colors
   it('① 다크 bgCard vs bgBody ≥ 1.1', () => expect(ratio(solid(d.bgCard), solid(d.bgBody))).toBeGreaterThanOrEqual(1.1))
   // v2.9 3.1: 옛 검사는 Astryx 생성값을 쟀고 하한 1.5였다. 화면에 나오는 값을 재도록 옮기며 1.25로(PLAN v2.9 3.1)
   it('② 다크 fillNeutral vs bgCard ≥ 1.25', () => expect(ratio(over(d.fillNeutral, d.bgCard), solid(d.bgCard))).toBeGreaterThanOrEqual(1.25))
@@ -83,8 +83,8 @@ describe('palette: 다크 면 구분 (VV6 → v2.9 화면 값)', () => {
   it('⑤ 다크 bgSurface vs bgCard ≥ 1.15', () => expect(ratio(solid(d.bgSurface), solid(d.bgCard))).toBeGreaterThanOrEqual(1.15))
 })
 
-describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode) => {
-  const c = colors[mode]
+describe('palette: 다크 대비 (v2.9 3.1)', () => {
+  const c = colors
   const card = (hex: string) => over(hex, c.bgCard)
   const all = roles(c)
   // 카드·막대 바탕에 fill을 그리지 않는 역할 — 이름으로 하나씩만 뺀다(새 역할이 같은 길로 빠지지 않게).
@@ -218,11 +218,10 @@ describe.each(['light', 'dark'] as const)('palette: %s 대비 (v2.9 3.1)', (mode
 
 // PLAN v2.8 GR2 → v2.9 #141 MM3: 회복 지도 색 — 라이트·다크 값이 같아도 각각 잰다(R12).
 // 그려지는 순서 = recoveryLevel 0·2·3의 색 [muscleBase, recovery[1], recovery[2]]. recovery[0]은 그리지 않는 칸이라 재지 않는다(PLAN 22.1)
-describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 회복 지도 색 (v2.8 GR2, #141 MM3)', (mode) => {
-  const c = colors[mode]
+describe('iOS 팔레트: 다크 회복 지도 색 (v2.8 GR2, #141 MM3)', () => {
+  const c = colors
   const drawn = [c.muscleBase, c.recovery[1], c.recovery[2]]
-  // 라이트 하한 1.15: 몸 색을 #C4C8D1로 어둡게 한 B1 그림(2026-12-10)에서 정한 값. 다크는 1.3
-  const floor = mode === 'light' ? 1.15 : 1.3
+  const floor = 1.3
   it(`그리는 두 단계(회복 중·방금) 각각이 몸 색(muscleBase)과 구분된다(≥ ${floor})`, () => {
     for (const color of drawn.slice(1)) expect(ratio(solid(color), solid(c.muscleBase))).toBeGreaterThanOrEqual(floor)
   })
@@ -243,8 +242,8 @@ describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 회복 지도 색 (
 })
 
 // PLAN v2.8 GR6: 메달 색 — 라이트·다크 각각 잰다(R12). 가운데 그림(각인)은 금속·잠금 면 위에 그려진다
-describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 메달 색 (v2.8 GR6)', (mode) => {
-  const m = colors[mode].medal
+describe('iOS 팔레트: 다크 메달 색 (v2.8 GR6)', () => {
+  const m = colors.medal
   it.each(['bronze', 'silver', 'gold', 'locked'] as const)('각인(ink)이 %s 면에서 읽힌다(≥ 4.5)', (face) => {
     expect(ratio(solid(m.ink), solid(m[face]))).toBeGreaterThanOrEqual(4.5)
   })
@@ -252,11 +251,11 @@ describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 메달 색 (v2.8 GR
     expect(ratio(solid(m.silver), solid(m.locked))).toBeGreaterThanOrEqual(1.5)
   })
   it('잠금 면이 카드(bgCard)에서 떨어진다(≥ 1.5, 리본·빛이 없어 면 색이 윤곽을 맡는다)', () => {
-    expect(ratio(solid(m.locked), solid(colors[mode].bgCard))).toBeGreaterThanOrEqual(1.5)
+    expect(ratio(solid(m.locked), solid(colors.bgCard))).toBeGreaterThanOrEqual(1.5)
   })
   // PLAN v2.9 DS11 시안: 메달 묶음은 카드 없이 화면 바탕 위에 놓인다
   it('잠금 면이 화면 바탕(bgBody)에서도 떨어진다(≥ 1.5)', () => {
-    expect(ratio(solid(m.locked), solid(colors[mode].bgBody))).toBeGreaterThanOrEqual(1.5)
+    expect(ratio(solid(m.locked), solid(colors.bgBody))).toBeGreaterThanOrEqual(1.5)
   })
   // PLAN v2.9 DS11: 잠금도 무엇인지 보이게 가운데 그림을 55%(0x8C)로 흐리게 그린다(Medal.tsx LOCKED_SYMBOL_OPACITY)
   it('잠금 면 위 흐린 각인(55%)도 보인다(≥ 2)', () => {
@@ -265,8 +264,8 @@ describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 메달 색 (v2.8 GR
 })
 
 // PLAN v2.9 DS10: 내 레벨 웨이트 스택 — 판 열 장이 카드 위에서 또렷하고(빈 판 ≥ 1.5), 판 번호(8pt)가 작은 글자 기준으로 읽힌다(≥ 4.5)
-describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 레벨 웨이트 스택 (v2.9 DS10)', (mode) => {
-  const c = colors[mode]
+describe('iOS 팔레트: 다크 레벨 웨이트 스택 (v2.9 DS10)', () => {
+  const c = colors
   it('빈 판이 카드(bgCard)에서 떨어진다(≥ 1.5)', () => {
     expect(ratio(solid(c.levelStack.plate), solid(c.bgCard))).toBeGreaterThanOrEqual(1.5)
   })
@@ -276,15 +275,14 @@ describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 레벨 웨이트 �
   it('켠 판 번호(onAccent)가 켠 판(accent.fill) 위에서 읽힌다(≥ 4.5)', () => {
     expect(ratio(solid(c.onAccent), solid(c.accent.fill))).toBeGreaterThanOrEqual(4.5)
   })
-  if (mode === 'dark') it('다크 번호는 textSecondary와 같은 값이다(지휘자 결정)', () => expect(c.levelStack.number).toBe(c.textSecondary))
+  it('다크 번호는 textSecondary와 같은 값이다(지휘자 결정)', () => expect(c.levelStack.number).toBe(c.textSecondary))
 })
 
 // PLAN v2.9 DS10 옵션(⑪b): 바벨 원판은 기구의 실제 색이라 라이트·다크가 같고, 봉·케틀벨 바닥 선이 카드에서 떨어진다
-describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 레벨 그림 바벨 (v2.9 ⑪b)', (mode) => {
-  const c = colors[mode]
-  it('원판 색은 BARBELL_KG 7종, 라이트·다크가 같다(국제 원판 색 — 정보가 아니다)', () => {
+describe('iOS 팔레트: 다크 레벨 그림 바벨 (v2.9 ⑪b)', () => {
+  const c = colors
+  it('원판 색은 BARBELL_KG 7종(국제 원판 색 — 정보가 아니다)', () => {
     expect(c.levelBarbell.plates).toHaveLength(7)
-    expect(c.levelBarbell.plates).toEqual(colors.light.levelBarbell.plates)
   })
   it('봉이 카드(bgCard)에서 떨어진다(≥ 1.5)', () => {
     expect(ratio(solid(c.levelBarbell.bar), solid(c.bgCard))).toBeGreaterThanOrEqual(1.5)
@@ -292,8 +290,8 @@ describe.each(['light', 'dark'] as const)('iOS 팔레트: %s 레벨 그림 바�
 })
 
 // PLAN v2.9 22.7 MM4: 부위 그림 빨강·유산소 기호·달력 점 — 라이트·다크 각각(R12)
-describe.each(['light', 'dark'] as const)('palette: %s 목표 근육 빨강·달력 점 (#141 MM4)', (mode) => {
-  const c = colors[mode]
+describe('palette: 다크 목표 근육 빨강·달력 점 (#141 MM4)', () => {
+  const c = colors
   it('① 부위 그림의 빨강(recovery[2]) vs 몸(muscleBase) ≥ 3', () => {
     expect(ratio(solid(c.recovery[2]), solid(c.muscleBase))).toBeGreaterThanOrEqual(3)
   })
@@ -304,7 +302,4 @@ describe.each(['light', 'dark'] as const)('palette: %s 목표 근육 빨강·달
     expect(ratio(solid(c.accent.fill), solid(c.bgCard))).toBeGreaterThanOrEqual(3)
   })
 })
-// 깨지면 설계자에게 — PLAN v2.9 22.7 바탕 규칙: 두 테마 모두 3을 넘으면 PartIcon 칸을 투명으로 바꿀 수 있다는 뜻이다
-it('④ PartIcon 칸이 bgSurface인 근거: 두 테마 중 하나라도 몸(muscleBase) vs bgCard < 3 (깨지면 설계자에게 — PLAN v2.9 22.7 바탕 규칙)', () => {
-  expect((['light', 'dark'] as const).some((mode) => ratio(solid(colors[mode].muscleBase), solid(colors[mode].bgCard)) < 3)).toBe(true)
-})
+// ④(PartIcon 칸이 bgSurface인 근거 — 라이트에서 몸 vs bgCard < 3)는 라이트를 빼며 지웠다. 다크만의 몸 vs bgCard는 8을 넘어 칸을 투명으로 바꿔도 된다(설계자 몫, PLAN v2.9 22.7)

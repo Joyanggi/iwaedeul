@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react'
-import { AccessibilityInfo, Alert, Animated, Easing, Share, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { AccessibilityInfo, Alert, Animated, Easing, Share, useWindowDimensions, View } from 'react-native'
 import { captureRef } from 'react-native-view-shot'
 import { completedCardio } from '../core/cardio'
 import { isMilestone, monthOrdinal, previousSameDay, reachedWeekGoal, volumeAnalogy, weekStreak, workoutOrdinal } from '../core/consistency'
@@ -295,8 +295,7 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
     </View>}
     {/* ④ 450ms 숫자 카드와 아래 묶음. 화면 카드(흰 카드)와 공유 이미지 카드(파란 카드, ShareCard)는 따로다(#145 사람 결정) */}
     <Animated.View style={[{ gap: t.space[4] }, cardIn]}>
-      {finish ? <View style={{ padding: t.space[5], gap: t.space[4], borderRadius: t.radius.card, backgroundColor: t.colors.bgCard,
-        borderWidth: t.scheme === 'dark' ? StyleSheet.hairlineWidth : 0, borderColor: t.colors.cardEdge }}>
+      {finish ? <View style={{ padding: t.space[5], gap: t.space[4], borderRadius: t.radius.card, backgroundColor: t.colors.bgCard }}>
         <View style={{ gap: t.space[0.5] }}>
           <Text variant="footnote" strong tone="secondary">{hero.label}</Text>
           <CountUp value={hero.amount} format={(n) => n.toLocaleString()} progress={scene} range={SCENE.count} play={play}

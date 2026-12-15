@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { Mascot } from './Mascot'
 import { SurfaceContext, useTheme } from './theme'
 
@@ -13,7 +13,7 @@ export function Bubble({ children, onPress, accessibilityLabel, mascot = true }:
   const t = useTheme()
   const card = { flex: 1, minWidth: 0, gap: t.space[1], paddingVertical: t.space[3], paddingHorizontal: t.space[4],
     borderRadius: t.radius.bubble, borderTopLeftRadius: t.radius.bubbleTail,
-    backgroundColor: t.colors.bgCard, borderWidth: t.scheme === 'dark' ? StyleSheet.hairlineWidth : 0, borderColor: t.colors.cardEdge }
+    backgroundColor: t.colors.bgCard }
   return <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space[2] }}>
     {mascot ? <Mascot size={t.size.bubbleMascot} /> : <View style={{ width: t.size.bubbleMascot }} />}
     <SurfaceContext.Provider value="neutral">

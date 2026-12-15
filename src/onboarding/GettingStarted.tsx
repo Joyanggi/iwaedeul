@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { Button, Icon, Text, useTheme } from '../ui'
 import type { IconName } from '../ui/Icon'
 import { Mascot } from '../ui/Mascot'
@@ -11,7 +11,7 @@ function StartCard({ icon, title, onPress, primary }: { icon: IconName; title: s
   const look = primary ? buttonLook(t.colors, 'primary') : undefined
   return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}
     style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: t.space[3], minHeight: MIN_TOUCH, padding: t.space[4], borderRadius: t.radius.card,
-      backgroundColor: look?.face ?? t.colors.bgCard, borderWidth: !look && t.scheme === 'dark' ? StyleSheet.hairlineWidth : 0, borderColor: t.colors.cardEdge, opacity: pressed ? 0.7 : 1 })}>
+      backgroundColor: look?.face ?? t.colors.bgCard, opacity: pressed ? 0.7 : 1 })}>
     <Icon name={icon} color={look?.ink ?? t.colors.accent.text} />
     <Text strong style={[{ flex: 1, minWidth: 0 }, look && { color: look.ink }]}>{title}</Text>
   </Pressable>

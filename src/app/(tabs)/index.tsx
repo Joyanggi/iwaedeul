@@ -98,17 +98,13 @@ function Home({ m, parts, meals, weightKg, applyReturn, setApplyReturn, actions,
         <BubbleBody bubble={bubble} applyReturn={applyReturn} setApplyReturn={setApplyReturn} stacked={stacked} />
       </Bubble>}
 
-      <Section tone="hero">
-        <Panel style={{ padding: t.space[5] }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-            <Text variant="subhead" style={{ flex: 1 }}>
-              {card.resuming ? '하던 운동 이어 하기' : '오늘 할 운동'}
-            </Text>
-            <View style={{ flexShrink: 1, maxWidth: '62%' }}>
-              <Button size="small" variant="secondary" chevron title={header.routineName} accessibilityLabel={`루틴 변경 · 현재 ${header.routineName}`} onPress={openRoutines} />
-            </View>
-          </View>
-          <Text variant="largeTitle" accessibilityRole="header">{card.dayName}</Text>
+      {/* 오늘의 운동 카드(애슬로직): 제목 줄 + 루틴 칩 › · 회색 카드 안에 Day 이름·부위 칩·계획 줄·버튼. 파란 hero 카드는 뺐다(#162 사람 결정 2026-12-15) */}
+      <Section title={card.resuming ? '하던 운동 이어 하기' : '오늘의 운동'}
+        trailing={<View style={{ flexShrink: 1, maxWidth: '62%' }}>
+          <Button size="small" variant="secondary" chevron title={header.routineName} accessibilityLabel={`루틴 변경 · 현재 ${header.routineName}`} onPress={openRoutines} />
+        </View>}>
+        <Panel>
+          <Text variant="title1" accessibilityRole="header">{card.dayName}</Text>
           {!card.programDone && parts.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1.5] }}>
             {parts.map((part) => <Badge key={part} label={PART_LABEL[part]} />)}
           </View>}

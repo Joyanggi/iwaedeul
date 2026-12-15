@@ -1,7 +1,7 @@
 // 부품의 색·글자 규칙(PLAN v2.9 DS1) — 순수 함수라 RN 없이 tones.test.ts가 잰다. 부품(.tsx)은 이 값을 그리기만 한다.
 import { font, type colors, type size, type type, type weight } from './tokens'
 
-export type Colors = (typeof colors)['light']
+export type Colors = typeof colors
 type Role = { fill: string; text: string; soft: string }
 export type PartKey = keyof Colors['chartPart']
 export type MacroKey = keyof Colors['macro']
@@ -43,12 +43,12 @@ export function textColor(c: Colors, tone: TextTone, onHero = false): string {
 }
 
 export type TextVariant = keyof typeof type
-type Look = { weight: keyof typeof weight; letterSpacing?: number; maxScale?: number }
+type Look = { weight: keyof typeof weight; letterSpacing?: number }
 // 3.3 글자 위계. 제목 다섯은 굵기가 하나로 고정이고 나머지는 strong으로 400/600
 const HEADINGS: Partial<Record<TextVariant, Look>> = {
-  display: { weight: 'heavy', letterSpacing: -0.6, maxScale: 1.4 },
+  display: { weight: 'heavy', letterSpacing: -0.6 },
   largeTitle: { weight: 'heavy', letterSpacing: -0.6 },
-  title1: { weight: 'bold', letterSpacing: -0.3, maxScale: 1.4 },
+  title1: { weight: 'bold', letterSpacing: -0.3 },
   title2: { weight: 'bold', letterSpacing: -0.3 },
   title3: { weight: 'bold' },
 }

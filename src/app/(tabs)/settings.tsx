@@ -14,9 +14,7 @@ import { saveSetting, useRecords } from '../../state/store'
 import { Button, Collapsible, Divider, ListRow, PageSheet, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 import { FONT_LICENSE } from '../../ui/fontLicense'
 import { Panel } from '../../ui/Panel'
-import type { ThemePreference } from '../../ui/theme'
 
-const themeChoices = ['system', 'light', 'dark'] as const
 const volumes = ['normal', 'loud', 'max'] as const
 
 export default function SettingsScreen() {
@@ -24,10 +22,9 @@ export default function SettingsScreen() {
   const t = useTheme()
   const [license, setLicense] = useState(false)
   const { tables } = useRecords()
-  if (!tables) return <Screen title="설정"><Text>설정을 여는 중입니다.</Text></Screen>
+  if (!tables) return <Screen title="마이"><Text>설정을 여는 중입니다.</Text></Screen>
   const { settings } = tables
   const routine = pickActiveRoutine(tables.routines, settingValue<string | null>(settings, 'activeRoutineId', null))
-  const theme = settingValue<ThemePreference>(settings, 'themePreference', 'system')
   const levelArt = readLevelArt(settingValue(settings, LEVEL_ART_KEY, null))
   const ignoresSilent = settingValue(settings, 'ignoreSilent', false)
   const returnPreference = readReturnPreference(settings)
@@ -42,7 +39,8 @@ export default function SettingsScreen() {
       value={value} onValueChange={onValueChange} trackColor={{ true: t.colors.accent.fill }} />} />
   )
 
-  return <Screen title="설정">
+  {/* 탭 이름 "마이"(애슬로직 — 설정은 마이 안, 사람 결정 2026-12-15). 경로 /settings는 그대로 */}
+  return <Screen title="마이">
     <AccountPanel />
     <Section title="운동">
       <ListRow title="루틴 관리" description={routine?.name} icon="routine" onPress={() => router.push('/routines')} />
@@ -51,11 +49,7 @@ export default function SettingsScreen() {
     </Section>
     <HabitRemindersPanel />
     <View style={{ gap: t.space[2] }}><Section title="화면">
-      <Panel>
-        <Segmented label="화면 테마" values={['시스템', '라이트', '다크']} selectedIndex={Math.max(0, themeChoices.indexOf(theme))}
-          onChange={(i) => { if (themeChoices[i]) set('themePreference', themeChoices[i]) }} />
-      </Panel>
-      <Divider />
+      {/* 화면 테마 항목은 뺐다 — 다크만(사람 결정 2026-12-15, 애슬로직처럼) */}
       {/* v2.9 DS5: 기기 설정(동기화하지 않음). 끄면 완료 화면이 색종이·숫자 세기 없이 마지막 장면으로 열린다 */}
       {toggle('축하 연출', settingValue(settings, 'celebrations', true), (v) => set('celebrations', v), false,
         '끄면 운동을 마친 화면이 움직이지 않고 바로 보여요.')}

@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { badgeLook, buttonLook, clampRatio, faceFor, sectionFace, textColor, textLook, toneRole, withFace } from './tones'
 import { colors, font, radius, size, weight } from './tokens'
 
-describe.each(['light', 'dark'] as const)('DS1 Badge 색(toneRole) — %s', (mode) => {
-  const c = colors[mode]
+describe('DS1 Badge 색(toneRole)', () => {
+  const c = colors
   it('부위·식단·상태 키를 받는다: { chartPart }는 그 부위, { macro }는 그 영양소, 문자열은 3.1 역할', () => {
     expect(toneRole(c, { chartPart: 'back' })).toBe(c.chartPart.back)
     expect(toneRole(c, { chartPart: 'cardio' })).toBe(c.chartPart.cardio)
@@ -25,8 +25,8 @@ describe.each(['light', 'dark'] as const)('DS1 Badge 색(toneRole) — %s', (mod
   })
 })
 
-describe.each(['light', 'dark'] as const)('DS1 Section 톤 — %s', (mode) => {
-  const c = colors[mode]
+describe('DS1 Section 톤', () => {
+  const c = colors
   it('neutral = bgCard, hero = accent.fill, accent·success·warning = 그 soft', () => {
     expect(sectionFace(c, 'neutral')).toBe(c.bgCard)
     expect(sectionFace(c, 'hero')).toBe(c.accent.fill)
@@ -45,12 +45,13 @@ describe.each(['light', 'dark'] as const)('DS1 Section 톤 — %s', (mode) => {
 
 describe('DS1 Text 위계(3.3)', () => {
   // #152: 둥근 글꼴은 앱 전체(나눔스퀘어라운드)라 위계 표에서 rounded가 빠졌다
-  it('display·largeTitle은 800·자간 −0.6, display만 글자 크기 1.4배까지', () => {
-    expect(textLook('display')).toEqual({ weight: 'heavy', letterSpacing: -0.6, maxScale: 1.4 })
+  // 글자 크기 배율 제한(maxScale)은 뺐다 — 글자 크기를 아이폰 설정과 상관없이 고정한다(#162 사람 결정 2026-12-15)
+  it('display·largeTitle은 800·자간 −0.6', () => {
+    expect(textLook('display')).toEqual({ weight: 'heavy', letterSpacing: -0.6 })
     expect(textLook('largeTitle')).toEqual({ weight: 'heavy', letterSpacing: -0.6 })
   })
-  it('title1은 700·−0.3·1.4배 제한(운동 중 숫자 칸이 넘치지 않게), title2 700·−0.3, title3 700', () => {
-    expect(textLook('title1')).toEqual({ weight: 'bold', letterSpacing: -0.3, maxScale: 1.4 })
+  it('title1·title2 700·−0.3, title3 700', () => {
+    expect(textLook('title1')).toEqual({ weight: 'bold', letterSpacing: -0.3 })
     expect(textLook('title2')).toEqual({ weight: 'bold', letterSpacing: -0.3 })
     expect(textLook('title3')).toEqual({ weight: 'bold' })
   })
@@ -62,8 +63,8 @@ describe('DS1 Text 위계(3.3)', () => {
   })
 })
 
-describe.each(['light', 'dark'] as const)('DS1 Button 모양 — %s', (mode) => {
-  const c = colors[mode]
+describe('DS1 Button 모양', () => {
+  const c = colors
   it('outline 변형이 없다 — 어느 면에서도 버튼에 테두리가 없다(#145: hero 보조 버튼도 테두리를 뺐다)', () => {
     for (const surface of ['neutral', 'hero'] as const) for (const v of ['primary', 'secondary', 'plain', 'destructive'] as const) {
       expect(Object.keys(buttonLook(c, v, { surface })).filter((k) => k !== 'bold').sort()).toEqual(['face', 'ink'])
@@ -102,14 +103,14 @@ describe.each(['light', 'dark'] as const)('DS1 Button 모양 — %s', (mode) => 
 })
 
 describe('DS1 크기 고정표(3.4)', () => {
-  // #162 애슬로직 실측(docs/ATHLOGIC-SPEC.md 3절): 1차 알약 52, 세트 칸 40·r12, 번호 원 36, 키 48
-  it('버튼 large 52 · medium 48 · small 36, IconButton 44, 칩 28, 세트 칸 40·반경 12, 번호 원 36, 키 48, 증감 기호 20·16', () => {
+  // #162 애슬로직 실측(docs/ATHLOGIC-SPEC.md 3절): 1차 알약 52, 세트 칸 40·r12, 번호 원 36, 종목 그림 카드 223
+  it('버튼 large 52 · medium 48 · small 36, IconButton 44, 칩 28, 세트 칸 40·반경 12, 번호 원 36, 그림 카드 223, 증감 기호 20·16', () => {
     expect(size.button).toEqual({ large: 52, medium: 48, small: 36 })
     expect(size.iconButton).toBe(44)
     expect(size.badge).toBe(28)
     expect(size.setField).toEqual({ height: 40, radius: 12 })
     expect(size.setNumber).toBe(36)
-    expect(size.key).toEqual({ height: 48, gap: 6, side: 54, rir: 30 })
+    expect(size.exerciseFigure).toEqual({ height: 223, icon: 160 })
     expect(size.stepGlyph).toEqual({ field: 20, small: 16 })
   })
 })
@@ -135,10 +136,8 @@ describe('#145 오늘 시안 값', () => {
     expect((size.iconButton - size.iconButtonSmall) / 2).toBe(8)
   })
   it('hero 장식 원은 투명(#162 애슬로직 카드엔 장식이 없다), 보조 버튼 면 흰 16%', () => {
-    for (const mode of ['light', 'dark'] as const) {
-      expect(colors[mode].heroDecor).toBe('#FFFFFF00')
-      expect(colors[mode].onAccentSoft).toBe('#FFFFFF29')
-    }
+    expect(colors.heroDecor).toBe('#FFFFFF00')
+    expect(colors.onAccentSoft).toBe('#FFFFFF29')
   })
 })
 
