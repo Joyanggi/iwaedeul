@@ -722,7 +722,9 @@ describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
     // v2.9 DS7: 운동별 지표 Segmented를 지워 추이 선은 '최대 무게(추정)' 하나(사람 결정 2026-12-14), '가장 잘한 세트'는 그 ⓘ 안으로 옮겼다
     ['src/app/(tabs)/analysis.tsx', ["['한 주 요약', '운동별', '몸무게', '메달']", 'title={helpTitle}', 'HELP_TOPICS.e1rm.title', '가장 잘한 세트가 ${bestSetText(latest)}', 'title="볼 루틴"', 'title="볼 운동"']],
     // #162 3차: 설정 항목 아래 설명 줄("끄면 …")은 뺐다 — 항목은 이름 한 줄
-    ['src/app/(tabs)/settings.tsx', ["toggle('증량·감량 제안'", "'오랜만이라 가볍게 추천'"]],
+    // #162 4차: 증량·감량 제안은 마이 › 운동 설정 시트(운동 중 ⚙와 같은 WorkoutSettingsSheet)로
+    ['src/app/(tabs)/settings.tsx', ["entry('운동 설정'", "'오랜만이라 가볍게 추천'", "entry('알림 설정'"]],
+    ['src/session/WorkoutSettingsSheet.tsx', ["'증량·감량 제안'"]],
     ['src/diet/FoodLog.tsx', ["day.date === todayLocal() ? '오늘 먹은 것' : '먹은 것'"]],
     ['src/settings/HabitRemindersPanel.tsx', ['<Segmented label="쉰 날"']],
     // ⑤b: 캡션 "여유 횟수"가 세트 칸 아래 줄 "힘이 n회 더 남았어요"(8절 ④)로 — 증감 이름은 "여유 횟수"
@@ -1009,10 +1011,21 @@ describe('app-scans: 둥근 글꼴 (#152 RF)', () => {
     const plist = readFileSync(new URL('native/rest-widget/WorkoutRest-Info.plist', ROOT), 'utf8')
     expect(plist).toMatch(/<key>UIAppFonts<\/key>\s*<array>\s*<string>NanumSquareRoundOTFR\.otf<\/string>\s*<string>NanumSquareRoundOTFB\.otf<\/string>\s*<\/array>/)
   })
+  it('마이(애슬로직 #162 4차): 머리 카드(마스코트 + 레벨·운동 수) → 운동 [루틴 관리·운동 설정·원판 설정] → 앱 설정 [알림 설정·축하 연출], 줄 앞은 둥근 네모 아이콘', () => {
+    const settings = stripComments(readFileSync(new URL('src/app/(tabs)/settings.tsx', ROOT), 'utf8'))
+    const at = (text) => { const i = settings.indexOf(text); expect(i, text).toBeGreaterThan(-1); return i }
+    expect(at('<Mascot size={t.size.tile.icon} />')).toBeLessThan(at('<Section title="운동">'))
+    expect(at("entry('루틴 관리'")).toBeLessThan(at("entry('운동 설정'"))
+    expect(at("entry('원판 설정'")).toBeLessThan(at('<Section title="앱 설정">'))
+    expect(settings).toContain('leading={<IconTile name={icon} />}')
+    // 운동 설정은 운동 중 ⚙와 같은 시트, 알림 설정 안에 운동 휴식 종료 알림(애슬로직 알림 설정 첫 줄)
+    expect(settings).toContain("{sheet === 'workout' && <WorkoutSettingsSheet close={close}")
+    expect(settings).toMatch(/<PageSheet title="알림 설정" close=\{close\}>[\s\S]*운동 휴식 종료 알림[\s\S]*<HabitRemindersPanel \/>/)
+  })
   it('설정 맨 아래 "앱 정보" › 글꼴 라이선스 줄이 전문(FONT_LICENSE)을 전체 높이 시트로 연다', () => {
     const settings = stripComments(readFileSync(new URL('src/app/(tabs)/settings.tsx', ROOT), 'utf8'))
-    expect(settings).toMatch(/<AccountDeletion \/>\s*<Section title="앱 정보">\s*<ListRow title="글꼴 라이선스" icon="info" value="나눔스퀘어라운드" onPress=\{\(\) => setLicense\(true\)\} \/>\s*<\/Section>/)
-    expect(settings).toContain('{license && <PageSheet title="글꼴 라이선스" close={() => setLicense(false)}><Text variant="footnote" selectable>{FONT_LICENSE}</Text></PageSheet>}')
+    expect(settings).toMatch(/<AccountDeletion \/>\s*<Section title="앱 정보">\s*\{entry\('글꼴 라이선스', 'info', \(\) => setSheet\('license'\), false\)\}\s*<\/Section>/)
+    expect(settings).toContain("{sheet === 'license' && <PageSheet title=\"글꼴 라이선스\" close={close}><Text variant=\"footnote\" selectable>{FONT_LICENSE}</Text></PageSheet>}")
   })
   it('뿌리 Stack 머리 제목은 B(600) — 머리를 켠 화면(루틴·플랜 찾기·운동 완료 등, 지휘자 결정)', () => {
     const root = stripComments(readFileSync(new URL('src/app/_layout.tsx', ROOT), 'utf8'))

@@ -93,10 +93,10 @@ describe('DS5 완료 화면 연출', () => {
     expect(read('src/app/workout.tsx')).not.toMatch(/Confetti/)
   })
 
-  it('설정 › 화면 묶음에 "축하 연출" 스위치(기본 켬, 기기 설정 celebrations)', () => {
+  it('마이 › 앱 설정 묶음에 "축하 연출" 스위치(기본 켬, 기기 설정 celebrations)', () => {
     const settings = read('src/app/(tabs)/settings.tsx')
-    // ⑪b: 화면 묶음 아래에 레벨 그림 안내 글이 붙어 묶음 끝이 </Section> 바로 뒤가 아니다
-    expect(settings).toMatch(/<Section title="화면">[\s\S]*toggle\('축하 연출', settingValue\(settings, 'celebrations', true\), \(v\) => set\('celebrations', v\)[\s\S]*<\/Section>[\s\S]*?<Section title="운동 중 소리">/)
+    // #162 4차: 화면 묶음은 마이 "앱 설정"으로 합쳤다(레벨 그림 행을 지워 축하 연출 하나가 남았다)
+    expect(settings).toMatch(/<Section title="앱 설정">[\s\S]*toggle\('축하 연출', settingValue\(settings, 'celebrations', true\), \(v\) => set\('celebrations', v\)[\s\S]*<\/Section>/)
   })
 })
 
