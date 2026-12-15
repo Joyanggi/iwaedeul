@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Alert, Keyboard, useWindowDimensions, View } from 'react-native'
+import { Alert, Keyboard, Pressable, View } from 'react-native'
 import { todayLocal } from '../core/dates'
 import { foodNutrientKeys, logTotals, sortedLog } from '../core/diet'
 import { mealsWithChange } from '../core/dietMeals'
@@ -12,7 +12,7 @@ import { newId } from '../platform/id'
 import { saveSetting } from '../state/store'
 import { mealIcon } from './mealLook'
 import { PublicFoodPicker } from './PublicFoodPicker'
-import { Button, Collapsible, Divider, Icon, IconButton, LabeledField, ListRow, NumberField, PageSheet, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
+import { Button, Collapsible, Icon, IconButton, LabeledField, ListRow, NumberField, PageSheet, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
 
 const hhmm = () => new Date().toTimeString().slice(0, 5)
 const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/
@@ -46,8 +46,6 @@ export function FoodLog({ day, meals, history, foods, presets, mutate, openMeal,
   opened?: () => void
 }) {
   const t = useTheme()
-  const { width, fontScale } = useWindowDimensions()
-  const stackMealAction = width < 355 || fontScale > 1.25
   const [own, setSheet] = useState<SheetKind | null>(null)
   // 빈 상태 버튼의 요청은 상태로 옮기지 않고 시트를 바로 그린다 — 닫을 때 요청을 비운다
   const sheet: SheetKind | null = own ?? (openMeal ? { kind: 'entry', meal: openMeal } : null)
@@ -74,31 +72,46 @@ export function FoodLog({ day, meals, history, foods, presets, mutate, openMeal,
   }
 
   return <>
-    <Section title={day.date === todayLocal() ? '오늘 먹은 것' : '먹은 것'}>
-      <Panel style={{ padding: 0, gap: 0 }}>
-        {meals.map((meal, index) => {
+    <Section title={day.date === todayLocal() ? '오늘 먹은 것' : '먹은 것'} card={false}>
+      {/* 끼니 타일 2칸씩(인아웃 "먹었어요" — #162 4차): 큰 아이콘 + ＋ + 이름 + 시각·kcal, 누르면 그 끼니에 음식 추가 */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[3] }}>
+        {meals.map((meal) => {
           const entries = log.filter((item) => item.mealId === meal.id)
-          const addFood = <Button size="small" title="음식 추가" accessibilityLabel={`${meal.name} 음식 추가`} icon="add" variant="secondary"
-            onPress={() => setSheet({ kind: 'entry', meal })} />
-          return <View key={meal.id}>
-            <ListRow title={meal.name} leading={<MealIcon name={meal.name} />} divider={false}
-              description={[meal.time, entries.some(({ kcal }) => kcal !== undefined) && `${logTotals(entries).kcal.toLocaleString()} kcal`].filter(Boolean).join(' · ') || undefined}
-              control={stackMealAction ? undefined : addFood} />
-            {stackMealAction && <View style={{ paddingHorizontal: t.space[4], paddingBottom: t.space[2] }}>{addFood}</View>}
-            {entries.length > 0 && <View style={{ paddingLeft: t.space[5], paddingBottom: t.space[2] }}>
-              {entryRows(entries, meal)}
-              <Button title="식사 세트로 저장" accessibilityLabel={`${meal.name} 식사 세트로 저장`} icon="add" variant="plain"
-                onPress={() => setSheet({ kind: 'preset', meal })} />
-            </View>}
-            {(index < meals.length - 1 || unassigned.length > 0) && <Divider />}
-          </View>
+          const note = [meal.time, entries.some(({ kcal }) => kcal !== undefined) && `${logTotals(entries).kcal.toLocaleString()} kcal`].filter(Boolean).join(' · ')
+          return <Pressable key={meal.id} accessibilityRole="button" accessibilityLabel={[`${meal.name} 음식 추가`, note].filter(Boolean).join(', ')}
+            onPress={() => setSheet({ kind: 'entry', meal })}
+            style={({ pressed }) => ({ flexGrow: 1, flexBasis: '45%', minHeight: t.size.mealTile, padding: t.space[4], gap: t.space[3], justifyContent: 'space-between',
+              borderRadius: t.radius.card, backgroundColor: pressed ? t.colors.fillNeutral : t.colors.bgCard })}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <MealIcon name={meal.name} />
+              <Icon name="add" size={t.type.title2} />
+            </View>
+            <View style={{ gap: t.space[0.5] }}>
+              <Text strong numberOfLines={1}>{meal.name}</Text>
+              {note ? <Text variant="footnote" tone="secondary" numeric numberOfLines={1}>{note}</Text> : null}
+            </View>
+          </Pressable>
         })}
-        {unassigned.length > 0 && <>
-          <ListRow title="기타 음식" leading={<MealIcon name="기타 음식" />} divider={false} />
-          <View style={{ paddingLeft: t.space[5], paddingBottom: t.space[2] }}>{entryRows(unassigned)}</View>
-        </>}
-        {meals.length === 0 && <ListRow title="식사 시간 추가" icon="add" divider={false} onPress={() => setSheet({ kind: 'meals' })} />}
-      </Panel>
+        {/* 끼니가 홀수면 마지막 타일도 반 칸(빈 자리) */}
+        {meals.length % 2 === 1 && <View style={{ flexGrow: 1, flexBasis: '45%' }} />}
+        {meals.length === 0 && <View style={{ flex: 1 }}><Button title="식사 시간 추가" icon="add" variant="secondary" onPress={() => setSheet({ kind: 'meals' })} /></View>}
+      </View>
+      {/* 적은 음식: 끼니마다 한 판(눌러 고치기) + 식사 세트로 저장 */}
+      {meals.map((meal) => {
+        const entries = log.filter((item) => item.mealId === meal.id)
+        return entries.length > 0 && <Panel key={meal.id} style={{ padding: 0, gap: 0 }}>
+          <ListRow title={meal.name} leading={<MealIcon name={meal.name} />} divider={false} />
+          <View style={{ paddingLeft: t.space[5], paddingBottom: t.space[2] }}>
+            {entryRows(entries, meal)}
+            <Button title="식사 세트로 저장" accessibilityLabel={`${meal.name} 식사 세트로 저장`} icon="add" variant="plain"
+              onPress={() => setSheet({ kind: 'preset', meal })} />
+          </View>
+        </Panel>
+      })}
+      {unassigned.length > 0 && <Panel style={{ padding: 0, gap: 0 }}>
+        <ListRow title="기타 음식" leading={<MealIcon name="기타 음식" />} divider={false} />
+        <View style={{ paddingLeft: t.space[5], paddingBottom: t.space[2] }}>{entryRows(unassigned)}</View>
+      </Panel>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: t.space[1] }}>
         <Button title="식사 시간 편집" icon="timer" variant="plain" onPress={() => setSheet({ kind: 'meals' })} />
         <Button title="내 음식 관리" icon="food" variant="plain" onPress={() => setSheet({ kind: 'foods' })} />

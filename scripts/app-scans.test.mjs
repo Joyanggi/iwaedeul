@@ -685,12 +685,22 @@ describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
     expect(src).toContain('const macros = macroGrams ? macroShares(macroGrams) : []')
     expect(read('src/ui/ProgressBar.tsx')).toContain('flex: cell.share ?? 1')
   })
-  it('식단 끼니 줄: 끼니 이름으로 고른 아이콘 원, small "음식 추가" — 빈 끼니 글("아직 안 먹었어요")은 뺐다(#162 3차 문구 덜어내기)', () => {
+  it('식단 끼니(인아웃 "먹었어요", #162 4차): 2칸씩 타일 — 끼니 아이콘 원 + ＋ + 이름 + 시각·kcal, 누르면 그 끼니 음식 추가. 적은 음식은 아래 끼니별 판 — 빈 끼니 글("아직 안 먹었어요")은 없다', () => {
     const src = read('src/diet/FoodLog.tsx')
+    expect(src).toContain("flexBasis: '45%', minHeight: t.size.mealTile")
+    expect(src).toContain('accessibilityLabel={[`${meal.name} 음식 추가`, note].filter(Boolean).join(\', \')}')
+    expect(src).toContain("onPress={() => setSheet({ kind: 'entry', meal })}")
     expect(src).toContain('leading={<MealIcon name={meal.name} />}')
     expect(src).toContain('<Icon name={mealIcon(name)} size={t.type.subhead} />')
-    expect(src).toMatch(/<Button size="small" title="음식 추가" accessibilityLabel=\{`\$\{meal\.name\} 음식 추가`\} icon="add"/)
     expect(src).not.toContain('아직 안 먹었어요')
+  })
+  it('식단 합계 카드(인아웃 "나의 하루", #162 4차): 빈 날도 0 kcal·탄단지 0 g, 목표가 있으면 "n kcal 더 먹을 수 있어요"/"n kcal 넘었어요", 마스코트가 옆에', () => {
+    const src = read('src/app/(tabs)/diet.tsx')
+    expect(src).toContain('const kcal = nothingLogged ? 0 : hasCalories ? summary.kcal : null')
+    expect(src).toContain('kcal 더 먹을 수 있어요`')
+    expect(src).toContain('kcal 넘었어요`')
+    expect(src).toContain('<Mascot size={t.size.tile.mascot} />')
+    expect(src).not.toContain('<EmptyState')
   })
   it('음식 고르기 시트는 공용·최근·직접 세 칸이다 — 사용자 등록 칸이 없다(B15 ③, ⓪b)', () => {
     const src = read('src/diet/FoodLog.tsx')
