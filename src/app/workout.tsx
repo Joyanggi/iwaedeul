@@ -119,7 +119,7 @@ function RestTimeSheet({ title, action, initial, close, onPick }: {
   const [seconds, setSeconds] = useState(initial)
   const presets = [60, 90, 120, 180, 300]
   const step = (delta: number) => setSeconds((value) => Math.min(3600, Math.max(10, value + delta)))
-  return <PageSheet compact title={title} close={close} footer={<Button size="large" title={action} onPress={() => { onPick(seconds); close() }} />}>
+  return <PageSheet compact title={title} close={close} footer={(dismiss) => <Button size="large" title={action} onPress={() => { onPick(seconds); dismiss() }} />}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
       <IconButton title="10초 줄이기" icon="remove" disabled={seconds <= 10} onPress={() => step(-10)} />
       <Text variant="largeTitle" strong numeric accessibilityLiveRegion="polite" style={{ flex: 1, textAlign: 'center' }}>{mmss(seconds)}</Text>

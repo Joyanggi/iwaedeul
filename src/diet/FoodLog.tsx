@@ -84,7 +84,10 @@ export function FoodLog({ day, meals, history, foods, presets, mutate, openMeal,
               borderRadius: t.radius.card, backgroundColor: pressed ? t.colors.fillNeutral : t.colors.bgCard })}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <MealIcon name={meal.name} />
-              <Icon name="add" size={t.type.title2} />
+              {/* ＋는 오늘 탭 식단 카드 ＋와 같은 파란 원(꾸밈 — 누르는 것은 타일 전체) */}
+              <View style={{ width: t.size.iconButtonSmall, height: t.size.iconButtonSmall, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.accent.soft }}>
+                <Icon name="add" size={t.type.subhead} color={t.colors.accent.text} />
+              </View>
             </View>
             <View style={{ gap: t.space[0.5] }}>
               <Text strong numberOfLines={1}>{meal.name}</Text>

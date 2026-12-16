@@ -56,8 +56,6 @@ export function upcomingMedals(list: readonly Achievement[]): Achievement[] {
   return [...best.values()].sort((a, b) => ratio(b) - ratio(a)).slice(0, 3)
 }
 
-/** 진열장 맨 위 주 연속 문장 — 2주 미만이면 없다("0주 연속"은 벌처럼 읽힌다). 숫자는 오늘 탭 불꽃 칩과 같은 weekStreak */
-export const streakText = (weeks: number) => weeks >= 2 ? `${weeks}주 연속 운동 중이에요` : null
 
 /** 묶음 안 대표 메달(지휘자 결정 B, 시안 compare-medals): 받은 가장 높은 단계, 받은 게 없으면 다음 단계(잠금) */
 export const representative = (a: Achievement): { tier: number; date: string | null } =>

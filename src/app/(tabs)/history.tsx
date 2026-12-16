@@ -14,7 +14,7 @@ import { isWeeklyRoutine, weekNumbers } from '../../core/weekly'
 import { isInverseKey } from '../../core/weightScale'
 import { dayParts, PART_LABEL } from '../../home/bodyRegions'
 import { removeRoutine, useRecords } from '../../state/store'
-import { Badge, Button, DateStrip, EmptyState, Icon, IconButton, Mascot, Screen, Section, Segmented, SwipeToDelete, Text, useTheme } from '../../ui'
+import { Badge, Button, DateStrip, EmptyState, Icon, Mascot, Screen, Section, Segmented, SwipeToDelete, Text, useTheme } from '../../ui'
 import type { IconName } from '../../ui/Icon'
 import { useSlideIn } from '../../ui/motion'
 import { Panel } from '../../ui/Panel'
@@ -182,11 +182,12 @@ export default function HistoryScreen() {
               } },
             ])}><TileCard icon="routine" title={r.name} label={[r.name, r.id === active?.id && '사용 중', shape, lastText].filter(Boolean).join(', ')}
             onPress={() => router.push({ pathname: '/routine', params: { id: r.id } })}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1.5] }}>
+            {/* 두 줄: 이름 / 칩 + 마지막 운동(사람 지적 2026-12-16) */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[1.5] }}>
               {r.id === active?.id && <Badge tone="accent" label="사용 중" />}
               <Badge label={shape} />
+              <Meta items={[['timer', lastText]]} />
             </View>
-            <Meta items={[['timer', lastText]]} />
           </TileCard></SwipeToDelete>
         })}
         <View style={{ alignSelf: 'center' }}>
@@ -218,7 +219,7 @@ export default function HistoryScreen() {
     {view === 0 && <Section><Panel>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
         <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1 }}>{calendarDayLabel(date)}</Text>
-        <IconButton title="선택한 날의 식단 기록" icon="food" onPress={() => router.navigate({ pathname: '/diet', params: { date } })} />
+        <Button size="small" variant="secondary" icon="food" title="식단" accessibilityLabel="선택한 날의 식단 기록" onPress={() => router.navigate({ pathname: '/diet', params: { date } })} />
       </View>
       {selectedParts.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1.5] }}>
         {selectedParts.map((part) => <Badge key={part} label={PART_LABEL[part]} />)}

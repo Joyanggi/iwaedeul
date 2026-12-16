@@ -105,7 +105,8 @@ export default function DietScreen() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
         <Text variant="footnote" tone="secondary" style={{ flex: 1 }}>하루 섭취 열량</Text>
         {/* 목표는 오늘만 잰다(아래 isToday) — 지난날엔 목표 줄도 고치는 자리도 없다 */}
-        {isToday && <Button size="small" variant="plain" icon="edit" title={goals.kcal || goals.proteinG ? '목표' : '목표 정하기'}
+        {/* 목표는 남은 열량·목표 막대를 여는 설정이라 면 있는 작은 버튼(오늘 탭 루틴 칩과 같은 모양, 사람 검토 2026-12-16) */}
+        {isToday && <Button size="small" variant="secondary" icon="edit" title={goals.kcal || goals.proteinG ? '목표' : '목표 정하기'}
           accessibilityLabel={goals.kcal || goals.proteinG ? '하루 목표 바꾸기' : '하루 목표 정하기'} onPress={() => setEditingGoals(true)} />}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
@@ -141,8 +142,7 @@ export default function DietScreen() {
         })}
       </View>
       {summary.logUnknown > 0 && <Text tone="secondary" variant="footnote">영양 정보 미입력 {summary.logUnknown}개</Text>}
-      {/* 빈 날은 다음 행동 하나 — 첫 끼니 음식 추가 시트(끼니 타일과 같은 곳) */}
-      {nothingLogged && meals[0] && <Button size="small" variant="plain" icon="add" title={`${meals[0].name}부터 하나 적어 볼까요?`} onPress={() => setAddMeal(meals[0])} />}
+      {/* '아침부터 하나 적어 볼까요?'는 뺐다 — 바로 아래 끼니 타일마다 ＋가 같은 일을 한다(사람 검토 2026-12-16) */}
     </Panel></Section>
     {isToday && editingGoals && <DietGoalsSheet goals={goals} close={() => setEditingGoals(false)}
       maintenance={maintenanceKcal(diet.days.map((d) => ({ date: d.date, kcal: summarizeDietDay(diet.plans.find((p) => p.id === d.planId) ?? PERSONAL_DIET_PLAN, d).kcal })), readBodyLog(tables.settings), date)} />}
