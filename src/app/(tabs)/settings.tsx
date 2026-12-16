@@ -10,21 +10,14 @@ import { supportsHabitReminders } from '../../platform/workoutDevice'
 import { stopRest } from '../../session/rest'
 import { WorkoutSettingsSheet } from '../../session/WorkoutSettingsSheet'
 import { HealthPanel } from '../../settings/HealthPanel'
+import { IconTile } from '../../settings/IconTile'
 import { HabitRemindersPanel } from '../../settings/HabitRemindersPanel'
 import { AccountDeletion, AccountPanel } from '../../settings/AccountPanel'
 import { saveSetting, useRecords } from '../../state/store'
-import { Button, Icon, ListRow, Mascot, PageSheet, Screen, Section, Segmented, Text, useTheme } from '../../ui'
+import { Button, ListRow, Mascot, PageSheet, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 import { FONT_LICENSE } from '../../ui/fontLicense'
 import type { IconName } from '../../ui/Icon'
 import { Panel } from '../../ui/Panel'
-
-/** 마이 항목 앞 둥근 네모 아이콘(애슬로직 마이 "문의하기·알림 설정" 칸, #162 4차) */
-function IconTile({ name }: { name: IconName }) {
-  const t = useTheme()
-  return <View style={{ width: t.space[9], height: t.space[9], borderRadius: t.radius.tile, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.bgRow }}>
-    <Icon name={name} size={t.type.body} color={t.colors.textSecondary} />
-  </View>
-}
 
 type Sheet = 'workout' | 'plates' | 'alerts' | 'license'
 

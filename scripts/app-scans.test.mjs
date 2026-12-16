@@ -1029,6 +1029,8 @@ describe('app-scans: 둥근 글꼴 (#152 RF)', () => {
     expect(at("entry('루틴 관리'")).toBeLessThan(at("entry('운동 설정'"))
     expect(at("entry('원판 설정'")).toBeLessThan(at('<Section title="앱 설정">'))
     expect(settings).toContain('leading={<IconTile name={icon} />}')
+    // #162 5차: 연동(Apple 건강) 줄도 같은 둥근 네모 아이콘
+    expect(readFileSync(new URL('src/settings/HealthPanel.tsx', ROOT), 'utf8')).toContain('leading={<IconTile name="health" />}')
     // 운동 설정은 운동 중 ⚙와 같은 시트, 알림 설정 안에 운동 휴식 종료 알림(애슬로직 알림 설정 첫 줄)
     expect(settings).toContain("{sheet === 'workout' && <WorkoutSettingsSheet close={close}")
     expect(settings).toMatch(/<PageSheet title="알림 설정" close=\{close\}>[\s\S]*운동 휴식 종료 알림[\s\S]*<HabitRemindersPanel \/>/)
