@@ -43,7 +43,7 @@ export function PageSheet({ title, close, children, footer, compact }: {
   }
   const foot = typeof footer === 'function' ? footer(dismiss) : footer
   const header = <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[4], paddingVertical: t.space[2] }}>
-    <IconButton title={`${title} 닫기`} icon="close" onPress={dismiss} />
+    <IconButton bare title={`${title} 닫기`} icon="close" onPress={dismiss} />
     <Text variant="title3" accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{title}</Text>
   </View>
   // 시트는 새 면이다 — 부른 자리(hero 카드 등)의 면 문맥을 끊는다

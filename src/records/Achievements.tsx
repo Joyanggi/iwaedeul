@@ -91,7 +91,7 @@ function Detail({ pick, close }: { pick: Chosen; close: () => void }) {
   const [tier, setTier] = useState(pick.tier)
   const got = a.earned.find((e) => e.tier === tier)
   const { name, detail } = medalLines(a, tier)
-  return <PageSheet title={name} close={close}>
+  return <PageSheet compact title={name} close={close}>
     <View style={{ alignItems: 'center', gap: t.space[2] }}>
       <Medal kind={a.kind} muscle={a.muscle} tier={tier} earned={got !== undefined} size={t.space[12] * 4} />
       {detail !== null && <Text tone="secondary" numeric style={{ textAlign: 'center' }}>{detail}</Text>}

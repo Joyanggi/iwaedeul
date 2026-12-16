@@ -77,7 +77,7 @@ export default function SettingsScreen() {
     {sheet === 'plates' && <PlateSettingsSheet setup={plateSetup} close={close}
       setBar={(kg) => set(PLATE_BAR_KEY, kg)} setPlates={(plates) => set(PLATE_KINDS_KEY, plates)} />}
     {/* 알림 설정(애슬로직 마이 › 알림 설정): 운동 휴식 종료 알림 + 기록 알림(운동 복귀·식단) */}
-    {sheet === 'alerts' && <PageSheet title="알림 설정" close={close}>
+    {sheet === 'alerts' && <PageSheet compact title="알림 설정" close={close}>
       <Section title="운동">
         <ListRow icon="bell" title="운동 휴식 종료 알림" divider={false} control={<Switch accessibilityLabel="운동 휴식 종료 알림"
           value={settingValue(settings, REST_ALERTS_KEY, true)} onValueChange={(v) => { set(REST_ALERTS_KEY, v); if (!v) cancelRestAlert() }} trackColor={{ true: t.colors.accent.fill }} />} />

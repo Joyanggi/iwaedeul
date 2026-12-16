@@ -26,7 +26,7 @@ export function WorkoutDayPicker({ routine, currentDayId, recommendedDayId, open
   const nowWeek = programDone ? weeks[0] : routine.days.find((d) => d.id === recommendedDayId)?.week ?? weeks[0]
   const others = weeks.filter((w) => w !== nowWeek)
 
-  return <PageSheet title="오늘 할 운동 선택" close={close}>
+  return <PageSheet compact title="오늘 할 운동 선택" close={close}>
     <Text tone="secondary">{routine.name}</Text>
     {isWeeklyRoutine(routine) ? <>
       <Section title={programDone ? `${nowWeek}주차` : `${nowWeek}주차 · 지금 차례`}>{rows(routine.days.filter((d) => d.week === nowWeek))}</Section>

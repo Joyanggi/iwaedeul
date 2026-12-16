@@ -373,7 +373,9 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
     expect(src).toMatch(/hitSlop=\{slop \|\| undefined\}/)
     expect(src).toMatch(/width: box, height: box, borderRadius: t\.radius\.pill/)
     expect(src).toMatch(/surface === 'hero' \? buttonLook\(t\.colors, 'secondary', \{ surface, disabled \}\)/)
-    expect(src).toMatch(/backgroundColor: hero\?\.face \?\? \(small \? t\.colors\.accent\.soft : t\.colors\.bgCard\)/)
+    expect(src).toMatch(/backgroundColor: bare \? undefined : hero\?\.face \?\? \(small \? t\.colors\.accent\.soft : t\.colors\.bgCard\)/)
+    // 시트 닫기 X는 면 없이(사람 지적 2026-12-16)
+    expect(read('src/ui/PageSheet.tsx')).toContain('<IconButton bare title={`${title} 닫기`} icon="close"')
   })
   it('Button small은 보이는 36에 누름 44(hitSlop), 반경은 알약', () => {
     const src = read('src/ui/Button.tsx')
@@ -1067,7 +1069,7 @@ describe('app-scans: 둥근 글꼴 (#152 RF)', () => {
     expect(readFileSync(new URL('src/settings/HealthPanel.tsx', ROOT), 'utf8')).toContain('leading={<IconTile name="health" />}')
     // 운동 설정은 운동 중 ⚙와 같은 시트, 알림 설정 안에 운동 휴식 종료 알림(애슬로직 알림 설정 첫 줄)
     expect(settings).toContain("{sheet === 'workout' && <WorkoutSettingsSheet close={close}")
-    expect(settings).toMatch(/<PageSheet title="알림 설정" close=\{close\}>[\s\S]*운동 휴식 종료 알림[\s\S]*<HabitRemindersPanel \/>/)
+    expect(settings).toMatch(/<PageSheet compact title="알림 설정" close=\{close\}>[\s\S]*운동 휴식 종료 알림[\s\S]*<HabitRemindersPanel \/>/)
   })
   it('설정 맨 아래 "앱 정보" › 글꼴 라이선스 줄이 전문(FONT_LICENSE)을 전체 높이 시트로 연다', () => {
     const settings = stripComments(readFileSync(new URL('src/app/(tabs)/settings.tsx', ROOT), 'utf8'))
@@ -1171,7 +1173,7 @@ describe('app-scans: 지난 기록 보기·편집 HV2 (#156)', () => {
   // #162 3차 문구 덜어내기: 줄 설명·시트 안내 문단은 뺐다 — 무엇이 옮겨지는지는 확인 창(되돌리기 어려운 동작의 경고)이 말한다
   it('기록의 Day 바꾸기(D1): 편집에서만 줄(이름 + 지금 Day 값) → 시트(같은 주차 + 짧은 운동일, 라디오) → 확인 창, 확인 창 문구 원문', () => {
     expect(body).toContain('{editing && !viewing && shownRoutine && <Section>\n      <ListRow title="기록의 Day 바꾸기" value={title}')
-    expect(body).toContain('{editing && !viewing && shownRoutine && remap && <PageSheet title="기록의 Day 바꾸기" close={() => setRemap(false)}>')
+    expect(body).toContain('{editing && !viewing && shownRoutine && remap && <PageSheet compact title="기록의 Day 바꾸기" close={() => setRemap(false)}>')
     expect(body).not.toMatch(/다른 Day 운동을 했다면/)
     expect(body).toContain('radio selected={candidate.id === workout.dayId}')
     expect(body).toContain('Alert.alert(`${candidate.name}(으)로 바꿀까요?`, `${candidate.name} 기록으로 옮기는 종목 ${plan.remapped.length}개 · 지금 기록에 그대로 두는 종목 ${plan.kept.length + plan.unchanged.length}개`')
