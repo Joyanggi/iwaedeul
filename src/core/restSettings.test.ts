@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampRest, readRepCounter, readRestOverrides, repPhaseAt, restSecondsFor, withRestOverride } from './restSettings'
+import { autoRecordsNow, clampRest, countedReps, readRepCounter, readRestOverrides, repPhaseAt, restSecondsFor, withRestOverride } from './restSettings'
 
 describe('휴식 타이머 설정', () => {
   it('직접 정한 값 → 권장 → 90초', () => {
@@ -35,10 +35,31 @@ describe('반복수 카운트', () => {
     expect(beats.map((phase) => phase.kind === 'rep' ? phase.beat : null)).toEqual([1, 1, 2, 3, 4, 4, 1])
   })
   it('저장 값은 범위 안으로, 없으면 기본', () => {
-    expect(readRepCounter(null)).toEqual({ perRepSec: 2.5, prepSec: 3, voice: true })
-    expect(readRepCounter({ perRepSec: 9, prepSec: -1 })).toEqual({ perRepSec: 6, prepSec: 0, voice: true })
+    expect(readRepCounter(null)).toEqual({ perRepSec: 2.5, prepSec: 3, voice: true, autoRecord: true, restAfterRecord: true })
+    expect(readRepCounter({ perRepSec: 9, prepSec: -1 })).toEqual({ perRepSec: 6, prepSec: 0, voice: true, autoRecord: true, restAfterRecord: true })
     // 목소리는 끈 것만 끈다(옛 저장 값엔 칸이 없다 → 켬)
     expect(readRepCounter({ perRepSec: 2, prepSec: 3, voice: false }).voice).toBe(false)
     expect(readRepCounter({ voice: 'no' }).voice).toBe(true)
+    // 자동 기록·기록하면 휴식도 끈 것만 끈다
+    expect(readRepCounter({ autoRecord: false, restAfterRecord: false })).toMatchObject({ autoRecord: false, restAfterRecord: false })
+    expect(readRepCounter({ autoRecord: 0, restAfterRecord: 'off' })).toMatchObject({ autoRecord: true, restAfterRecord: true })
+  })
+})
+
+describe('반복수 카운트 세트 기록(#162 5차 5절)', () => {
+  const setup = { perRepSec: 2, prepSec: 3 }
+  const at = (ms: number) => repPhaseAt(ms, 5, setup)
+  it('끝까지 센 회만 — 준비 중 0, 세는 중인 회는 빼고, 끝이면 설정한 회 전부', () => {
+    expect(countedReps(at(0), 5)).toBe(0)
+    expect(countedReps(at(3000), 5)).toBe(0) // 1회 시작(목소리 '하나') — 아직 0회
+    expect(countedReps(at(4999), 5)).toBe(0)
+    expect(countedReps(at(5000), 5)).toBe(1) // 2회 시작 = 1회 끝
+    expect(countedReps(at(11999), 5)).toBe(4)
+    expect(countedReps(at(13000), 5)).toBe(5)
+  })
+  it('자동 기록은 켜 있고 다 셌을 때만', () => {
+    expect(autoRecordsNow(at(13000), { autoRecord: true })).toBe(true)
+    expect(autoRecordsNow(at(12999), { autoRecord: true })).toBe(false)
+    expect(autoRecordsNow(at(13000), { autoRecord: false })).toBe(false)
   })
 })

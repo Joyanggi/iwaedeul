@@ -36,20 +36,26 @@ export function withRestOverride(overrides: RestOverrides, recordKey: string, se
   return seconds === null ? rest : { ...rest, [recordKey]: clampRest(seconds) }
 }
 
-/** 반복수 카운트(템포 가이드): 한 회 길이·준비 시간·목소리로 세기(끄면 틱·진동만, #162 5차 4절) — 기기 설정 */
-export type RepCounterSetup = { perRepSec: number; prepSec: number; voice: boolean }
-export const REP_COUNTER_DEFAULT: RepCounterSetup = { perRepSec: 2.5, prepSec: 3, voice: true }
+/**
+ * 반복수 카운트(템포 가이드): 한 회 길이·준비 시간·목소리로 세기(끄면 틱·진동만, #162 5차 4절) — 기기 설정.
+ * 5절: 끝나면 자동으로 기록(기본 켬 — 세는 동안 손이 바벨·덤벨에 있어 누르기 어렵고, 끝까지 셌으면 거의 다 채운 것이다. 틀렸으면 체크를 풀거나 횟수를 고치면 된다)·기록하면 휴식 시작(기본 켬)
+ */
+export type RepCounterSetup = { perRepSec: number; prepSec: number; voice: boolean; autoRecord: boolean; restAfterRecord: boolean }
+export const REP_COUNTER_DEFAULT: RepCounterSetup = { perRepSec: 2.5, prepSec: 3, voice: true, autoRecord: true, restAfterRecord: true }
 export const PER_REP_RANGE = { min: 1, max: 6, step: 0.5 } as const
 export const PREP_RANGE = { min: 0, max: 10, step: 1 } as const
 
 const inRange = (value: unknown, range: { min: number; max: number }, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.min(range.max, Math.max(range.min, value)) : fallback
 
+const flag = (value: unknown, fallback: boolean) => typeof value === 'boolean' ? value : fallback
+
 export function readRepCounter(value: unknown): RepCounterSetup {
   const raw = value && typeof value === 'object' ? value as Partial<RepCounterSetup> : {}
   return {
     perRepSec: inRange(raw.perRepSec, PER_REP_RANGE, REP_COUNTER_DEFAULT.perRepSec), prepSec: inRange(raw.prepSec, PREP_RANGE, REP_COUNTER_DEFAULT.prepSec),
-    voice: typeof raw.voice === 'boolean' ? raw.voice : REP_COUNTER_DEFAULT.voice,
+    voice: flag(raw.voice, REP_COUNTER_DEFAULT.voice), autoRecord: flag(raw.autoRecord, REP_COUNTER_DEFAULT.autoRecord),
+    restAfterRecord: flag(raw.restAfterRecord, REP_COUNTER_DEFAULT.restAfterRecord),
   }
 }
 
@@ -70,3 +76,9 @@ export function repPhaseAt(elapsedMs: number, reps: number, setup: Pick<RepCount
   const fraction = (inReps - index * perMs) / perMs
   return { kind: 'rep', count: index + 1, fraction, beat: Math.min(BEATS_PER_REP, Math.floor(fraction * BEATS_PER_REP) + 1) }
 }
+
+/** 지금까지 끝까지 센 회(#162 5차 5절 '세트 기록'): 준비 중 0, 세는 중이면 지금 회는 아직 안 끝나 빼고, 끝이면 전부 */
+export const countedReps = (phase: RepPhase, reps: number) => phase.kind === 'prep' ? 0 : phase.kind === 'rep' ? phase.count - 1 : reps
+
+/** 버튼 없이 바로 기록할 때: 자동 기록이 켜 있고 설정한 회를 다 셌다 */
+export const autoRecordsNow = (phase: RepPhase, setup: Pick<RepCounterSetup, 'autoRecord'>) => setup.autoRecord && phase.kind === 'done'

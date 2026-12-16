@@ -99,6 +99,16 @@ export function applyToggleDone(
   })
 }
 
+/**
+ * 반복수 카운트로 세트 기록(#162 5차 5절): 센 횟수로 반복수를 바꾸고 완료로 — 무게는 그대로.
+ * 완료는 세트 체크(applyToggleDone)를 그대로 타 수행 순서·시각도 같이 매긴다. 이미 완료면 횟수만 바꾼다(토글이 풀지 않게)
+ */
+export function applyCountedReps(session: Session, recordKey: RecordKey, index: number, reps: number, now: Date): Session {
+  const patched = applyPatchSet(session, recordKey, index, { reps })
+  const done = patched.entries.find((entry) => entry.recordKey === recordKey)?.sets[index]?.done
+  return done ? patched : applyToggleDone(patched, recordKey, index, now)
+}
+
 export function applyAddSet(
   session: Session,
   recordKey: RecordKey,

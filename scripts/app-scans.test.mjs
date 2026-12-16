@@ -619,7 +619,10 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     expect(panel).toContain("<ListRow icon=\"bell\" title=\"휴식 종료 알림\"")
     expect(panel).toContain('<ListRow title="권장 휴식 시간 자동"')
     expect(panel).toContain('title="휴식 시간 적용하기"')
-    expect(screen).toContain('if (restTimerOn) startRest(workout.id, owner, restSecondsFor(restOverrides, key, line?.restSec)')
+    // 반복수 카운트 [세트 기록]은 '기록하면 휴식 시작'을 끄면 쉬지 않는다(#162 5차 5절) — 휴식 타이머가 켜 있어야 하는 것은 같다
+    expect(screen).toContain('if (restTimerOn && counted?.rest !== false) startRest(workout.id, owner, restSecondsFor(restOverrides, key, line?.restSec)')
+    // [세트 기록]은 따로 만들지 않고 세트 체크(replaceSet)를 그대로 탄다 — 진동·다음 종목으로 넘기기·휴식이 체크와 같다
+    expect(screen).toContain('save: (reps, rest) => replaceSet(counterEntry, counter.index, { reps, rest }),')
     expect(read('src/session/rest.ts')).toContain('settingValue(currentRecords()?.settings ?? [], REST_ALERTS_KEY, true) && await scheduleRest(')
     // 아래 시트는 가림막만 서서히, 판은 아래에서 스르륵(compact 공통)
     expect(read('src/ui/PageSheet.tsx')).toContain('const slide = useSlideIn(height * 0.5)')
@@ -1181,7 +1184,9 @@ describe('app-scans: 자유 운동 FW2 (#155)', () => {
     expect(screen).not.toContain('{!editing && free && workout.entries.length > 0 && <Button title="종목 추가"')
     expect(screen).toContain('<Button icon="add" title="추가" accessibilityLabel="종목 추가" onPress={() => { setJumpOpen(true); setAddKind(0) }} />')
     expect(screen).toContain('<IconButton title="운동 설정" icon="settings" onPress={() => setSettingsOpen(true)} />')
-    expect(screen).toContain('<IconButton title="반복수 카운트" icon="tempo" onPress={() => setCounterOpen(true)} />')
+    // 열 때 첫 미완료 세트를 잡아 둔다(셀 동안 [N세트 기록], #162 5차 5절)
+    expect(screen).toContain('<IconButton title="반복수 카운트" icon="tempo" onPress={() => {')
+    expect(screen).toContain('setCounter(restEntry && index >= 0 ? { key: restEntry.recordKey, index } : null)')
   })
   it('addChoices가 키로 한 번만(자유 운동은 주차가 없어 모든 주차가 나온다), 자유 운동에는 "추가 종목" 칩 없음', () => {
     expect(screen).toMatch(/if \(addKeys\.has\(key\) \|\| workout\.entries\.some\(\(entry\) => entry\.recordKey === key\)\) return \[\]\n\s+addKeys\.add\(key\)/)

@@ -17,7 +17,7 @@ import { hasPain, lastPainChipText } from '../core/pain'
 import { buildPrefill } from '../core/prefill'
 import { progressionHintsOn } from '../core/progression'
 import { buildRoutineBundle, exerciseLabel, pickOpenSession, settingValue } from '../core/readModel'
-import { applyAddExercise, applyAddSet, applyCardio, applyEditSet, applyPain, applyPatchSet, applyRemoveSet, applySensoryNote, applySkipped, applySubstitute, applyToggleDone } from '../core/sessionOps'
+import { applyAddExercise, applyAddSet, applyCardio, applyEditSet, applyPain, applyPatchSet, applyRemoveSet, applySensoryNote, applySkipped, applySubstitute, applyToggleDone, applyCountedReps } from '../core/sessionOps'
 import { MODE_SCREEN_NAME, partialEntries, resolveSessionAdjust, returnRepsFor, returnWeightFor, sessionAdjustText, sessionReturnRirText, sessionSetPlan } from '../core/setPlan'
 import { zeroWeightHint } from '../core/setRowState'
 import { availableSubstituteKeys, previewSubstitutes, routineSubstitutes } from '../core/substitute'
@@ -154,7 +154,8 @@ export default function WorkoutScreen() {
   const [restKey, setRestKey] = useState<string | null>(null)
   // 아래 줄(애슬로직): ⚙ 운동 설정 · 반복수 카운트(템포 가이드)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [counterOpen, setCounterOpen] = useState(false)
+  // 반복수 카운트 시트 — 연 때의 첫 미완료 세트를 잡아 둔다(셀 동안 [N세트 기록]이 그 세트에, #162 5차 5절). undefined = 닫힘, null = 기록할 세트 없음
+  const [counter, setCounter] = useState<{ key: string; index: number } | null>()
   const [sharing, setSharing] = useState(false)
   // ⋯ 종목 시트를 연 종목(B5)
   const [sheetKey, setSheetKey] = useState<string | null>(null)
@@ -302,9 +303,11 @@ export default function WorkoutScreen() {
     } else setFocusIndex(visibleIndex)
   }
 
-  function replaceSet(entry: SessionEntry, index: number) {
+  /** 세트 체크. counted = 반복수 카운트의 [세트 기록](센 횟수로 바꾸고 완료, rest가 꺼지면 휴식을 시작하지 않는다 — #162 5차 5절) */
+  function replaceSet(entry: SessionEntry, index: number, counted?: { reps: number; rest: boolean }) {
     const key = entry.recordKey
-    const next = save((s) => s.entries.find((e) => e.recordKey === key)?.sets[index] ? applyToggleDone(s, key, index, new Date()) : s)
+    const next = save((s) => !s.entries.find((e) => e.recordKey === key)?.sets[index] ? s
+      : counted ? applyCountedReps(s, key, index, counted.reps, new Date()) : applyToggleDone(s, key, index, new Date()))
     if (!next || editing) return
     followCompletion(next)
     const owner = `${workout.id}:${key}:${index}`
@@ -318,7 +321,7 @@ export default function WorkoutScreen() {
       else tick()
       // 휴식 끝 알림에는 방금 끝낸 종목 대신 다음에 할 세트를 적는다(Fleek '다음 세트: …')
       // 휴식 타이머를 끈 기기는 쉬지 않는다(휴식 타이머 시트). 길이는 이 종목에 직접 정한 값 → 루틴 줄 권장
-      if (restTimerOn) startRest(workout.id, owner, restSecondsFor(restOverrides, key, line?.restSec), exerciseName(key), restProgress(updated), restNotice(next, catalog))
+      if (restTimerOn && counted?.rest !== false) startRest(workout.id, owner, restSecondsFor(restOverrides, key, line?.restSec), exerciseName(key), restProgress(updated), restNotice(next, catalog))
       else stopRest(workout.id, owner)
     } else stopRest(workout.id, owner)
   }
@@ -638,10 +641,15 @@ export default function WorkoutScreen() {
   // 아래 줄(애슬로직 운동 중): 왼쪽 ⚙ 운동 설정 · 반복수 카운트, 오른쪽 [+ 추가]. 휴식 중이면 그 위에 붙는다
   const bottomTools = workout.entries.length > 0 && <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space.screen, paddingVertical: t.space[2] }}>
     <IconButton title="운동 설정" icon="settings" onPress={() => setSettingsOpen(true)} />
-    <IconButton title="반복수 카운트" icon="tempo" onPress={() => setCounterOpen(true)} />
+    <IconButton title="반복수 카운트" icon="tempo" onPress={() => {
+      const index = restEntry ? restEntry.sets.findIndex((set) => !set.done) : -1
+      setCounter(restEntry && index >= 0 ? { key: restEntry.recordKey, index } : null)
+    }} />
     <View style={{ flex: 1 }} />
     <Button icon="add" title="추가" accessibilityLabel="종목 추가" onPress={() => { setJumpOpen(true); setAddKind(0) }} />
   </View>
+  const counterEntry = counter ? workout.entries.find((entry) => entry.recordKey === counter.key) : undefined
+  const counterSet = counter ? counterEntry?.sets[counter.index] : undefined
   const footer = editing ? null : <View>
     {bottomTools}
     {activeRest ? <RestDock key={activeRest.at} rest={activeRest} sets={totalDoneSets(workout)} volume={volume}
@@ -696,7 +704,11 @@ export default function WorkoutScreen() {
     {!editing && <FirstWorkoutTips session={workout} sessions={tables.sessions} doneLabel={workout.entries.slice(visibleIndex).map((entry) => entry.skipped ? null : doneButtonLabel(entry.sets)).find(Boolean) ?? null} />}
     {!editing && settingsOpen && <WorkoutSettingsSheet close={() => setSettingsOpen(false)} timerOff={() => stopRest(workout.id)} />}
     {/* 템포는 보고 있는 종목 것(직접 정한 값 → 추천, #162 5차) — 종목이 없으면 시트가 기기 설정 값을 쓴다 */}
-    {!editing && counterOpen && <RepCounterSheet initialReps={(restEntry && restEntry.sets.find((set) => !set.done)?.reps) || 10} close={() => setCounterOpen(false)}
+    {!editing && counter !== undefined && <RepCounterSheet initialReps={counterSet?.reps || 10} close={() => setCounter(undefined)}
+      record={counter && counterEntry && counterSet && !counterSet.done ? {
+        label: counterSet.warmup ? `워밍업 ${setOrdinal(counterEntry.sets, counter.index)}` : `${setOrdinal(counterEntry.sets, counter.index)}세트`,
+        save: (reps, rest) => replaceSet(counterEntry, counter.index, { reps, rest }),
+      } : null}
       tempo={restEntry ? {
         name: exerciseName(restEntry.recordKey),
         advice: recommendTempo(catalog.get(parseRecordKey(restEntry.recordKey).exerciseId), lineOfKey(restEntry.recordKey)),
