@@ -167,7 +167,7 @@ describe('VV8 웹과 같은 답 — 코어 함수를 같은 인자로 직접 부
     const summary = summarizeDietDay(plan, stored)
     expect(next?.id).toBe('shake')
     expect(nextUnloggedSlot(plan, stored, true)?.id).toBe('pre') // 훈련일 값이면 달라진다
-    expect(m.diet).toEqual({ kcal: summary.kcal, proteinG: summary.proteinG, carbsG: null, fatG: null, goalKcal: null, macros: null })
+    expect(m.diet).toEqual({ meals: expect.any(Array), kcal: summary.kcal, proteinG: summary.proteinG, carbsG: null, fatG: null, goalKcal: null, macros: null })
   })
   it('루틴은 있고 세션 0건 — progressions [], 증량 배너 없음', () => {
     const m = expectSameAsWeb(tables())
@@ -208,37 +208,39 @@ describe('VV8 카드 줄·식단 줄·제안 근거 — 글이 그대로 나온�
   })
   // v2.9 DS3: 식단 줄 → 오늘 식단 타일(kcal 큰 숫자·단백질·열량 목표). 값은 같은 summarizeDietDay 합계다
   it('식단 타일 — 기록이 없으면 모르는 값(null, 식단 탭처럼 대시), 열량 목표가 설정돼 있으면 같이', () => {
-    expect(model(tables({ sessions: week })).diet).toEqual({ kcal: null, proteinG: null, carbsG: null, fatG: null, goalKcal: null, macros: { carb: 0, protein: 0, fat: 0 } })
+    expect(model(tables({ sessions: week })).diet).toEqual({ meals: expect.any(Array), kcal: null, proteinG: null, carbsG: null, fatG: null, goalKcal: null, macros: { carb: 0, protein: 0, fat: 0 } })
     expect(model(tables({ settings: [{ key: 'dietGoals', value: { kcal: 2200, proteinG: 150 } }] })).diet.goalKcal).toBe(2200)
+    // 끼니 타일은 오늘 일정(기본: 아침·점심·간식·저녁) — 식단 탭이 같은 일정에서 id로 그 끼니 시트를 연다
+    expect(model(tables({})).diet.meals.map((meal) => meal.name)).toEqual(['아침', '점심', '간식', '저녁'])
   })
   it('식단 타일 — 해당 날짜에 쓴 기존 플랜의 열량·단백질 합계', () => {
     const plan = DIET_PLANS.find((p) => p.id === 'cut-1500-u')!
     const slots = Object.fromEntries(plan.slots.map((s) => [s.id, { checkedItemIds: s.items.map((i) => i.id) }]))
     const m = model(tables({ sessions: week, dietDays: [dietDay({ planId: 'cut-1500-u', slots: slots as never })] }))
     const kcal = plan.slots.flatMap((slot) => slot.items).reduce((sum, item) => sum + item.kcal, 0)
-    expect(m.diet).toEqual({ kcal, proteinG: 162, carbsG: null, fatG: null, goalKcal: null, macros: null })
+    expect(m.diet).toEqual({ meals: expect.any(Array), kcal, proteinG: 162, carbsG: null, fatG: null, goalKcal: null, macros: null })
   })
   it('식단 타일 — 다른 날짜의 기록은 오늘 타일에 쓰지 않는다', () => {
     const plan = DIET_PLANS.find((p) => p.id === 'cut-1500-u')!
     const slots = Object.fromEntries(plan.slots.map((s) => [s.id, { checkedItemIds: s.items.map((i) => i.id) }]))
     const m = model(tables({ sessions: week, dietDays: [dietDay({ date: '2026-11-26', planId: 'cut-1500-u', slots: slots as never })] }))
-    expect(m.diet).toEqual({ kcal: null, proteinG: null, carbsG: null, fatG: null, goalKcal: null, macros: { carb: 0, protein: 0, fat: 0 } })
+    expect(m.diet).toEqual({ meals: expect.any(Array), kcal: null, proteinG: null, carbsG: null, fatG: null, goalKcal: null, macros: { carb: 0, protein: 0, fat: 0 } })
   })
   it('식단 플랜 없이도 개인 식단을 열 수 있다', () => {
-    expect(model(tables({ dietPlans: [] })).diet).toEqual({ kcal: null, proteinG: null, carbsG: null, fatG: null, goalKcal: null, macros: { carb: 0, protein: 0, fat: 0 } })
+    expect(model(tables({ dietPlans: [] })).diet).toEqual({ meals: expect.any(Array), kcal: null, proteinG: null, carbsG: null, fatG: null, goalKcal: null, macros: { carb: 0, protein: 0, fat: 0 } })
   })
   it('식단 타일 — 영양값 없이 직접 기록한 음식만 있으면 0이 아니라 모르는 값, 값이 있는 칸만 숫자', () => {
     const entry = { id: 'a', time: '12:00', name: '김밥', qty: '1줄', count: 1 }
     const bare = model(tables({ sessions: week, dietDays: [dietDay({ planId: 'personal-meals', log: [entry] })] }))
-    expect(bare.diet).toEqual({ kcal: null, proteinG: null, carbsG: null, fatG: null, goalKcal: null, macros: { carb: 0, protein: 0, fat: 0 } })
+    expect(bare.diet).toEqual({ meals: expect.any(Array), kcal: null, proteinG: null, carbsG: null, fatG: null, goalKcal: null, macros: { carb: 0, protein: 0, fat: 0 } })
     const kcalOnly = model(tables({ sessions: week, dietDays: [dietDay({ planId: 'personal-meals', log: [entry, { ...entry, id: 'b', kcal: 300 }] })] }))
-    expect(kcalOnly.diet).toEqual({ kcal: 300, proteinG: null, carbsG: null, fatG: null, goalKcal: null, macros: { carb: 0, protein: 0, fat: 0 } })
+    expect(kcalOnly.diet).toEqual({ meals: expect.any(Array), kcal: 300, proteinG: null, carbsG: null, fatG: null, goalKcal: null, macros: { carb: 0, protein: 0, fat: 0 } })
   })
   // 지휘자 결정 4: ⑦이 먼저 머지돼 ④가 탄단지 막대를 붙인다 — 식단 탭(diet.tsx)과 같은 값·같은 숨김
   it('식단 타일 탄단지 — 직접 기록의 g(개수 곱)가 막대 값, 옛 식단표 끼니를 기록한 날은 막대 없음(null)', () => {
     const entry = { id: 'a', time: '12:00', name: '닭가슴살 덮밥', qty: '1그릇', count: 2, kcal: 400, proteinG: 30, carbsG: 50, fatG: 8 }
     const logged = model(tables({ sessions: week, dietDays: [dietDay({ planId: 'personal-meals', log: [entry] })] }))
-    expect(logged.diet).toEqual({ kcal: 800, proteinG: 60, carbsG: 100, fatG: 16, goalKcal: null, macros: { carb: 100, protein: 60, fat: 16 } })
+    expect(logged.diet).toEqual({ meals: expect.any(Array), kcal: 800, proteinG: 60, carbsG: 100, fatG: 16, goalKcal: null, macros: { carb: 100, protein: 60, fat: 16 } })
     const plan = DIET_PLANS.find((p) => p.id === 'cut-1500-u')!
     const slots = { [plan.slots[0].id]: { checkedItemIds: plan.slots[0].items.map((i) => i.id) } }
     const mixed = model(tables({ sessions: week, dietDays: [dietDay({ planId: 'cut-1500-u', slots: slots as never, log: [entry] })] }))

@@ -130,7 +130,7 @@ export function FoodLog({ day, meals, history, foods, presets, mutate, openMeal,
           { text: '삭제', style: 'destructive', onPress: () => { if (mutate((current) => applyRemoveLog(current, entry.id))) close() } },
         ])
       })} />}
-    {sheet?.kind === 'preset' && <PageSheet title="식사 세트 저장" close={close}>
+    {sheet?.kind === 'preset' && <PageSheet compact title="식사 세트 저장" close={close}>
       <SaveMeal name={sheet.meal.name} foods={log.filter((item) => item.mealId === sheet.meal.id)} close={close} />
     </PageSheet>}
     {sheet?.kind === 'meals' && <PageSheet title="식사 시간 편집" close={close}><MealEditor meals={meals} mutate={mutate} /></PageSheet>}

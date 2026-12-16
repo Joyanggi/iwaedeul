@@ -1,7 +1,5 @@
 import { MIN_TOUCH } from '../../ui/theme'
 import { readBodyLog } from '../../core/bodyLog'
-import { mealSchedule } from '../../core/dietMeals'
-import type { DietMeal } from '../../core/types'
 import { cloudAvailable, useCloudStatus } from '../../state/cloudSync'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -22,10 +20,11 @@ import { homeModel, type HomeBubble, type HomeModel } from '../../home/homeModel
 import { PART_LABEL } from '../../home/bodyRegions'
 import { dayPlanParts } from '../../home/dayPlanParts'
 import { MACRO_LABEL, macroShares, mealIcon } from '../../diet/mealLook'
+import { Sparkline } from '../../records/Charts'
 import { FirstRunStart } from '../../onboarding/GettingStarted'
 import { HelpButton } from '../../help/HelpButton'
 import { SyncNotice } from '../../home/SyncNotice'
-import { Badge, Banner, Bubble, Button, Flame, Icon, IconButton, PageSheet, Panel, ProgressBar, Screen, Section, Text, useTheme } from '../../ui'
+import { Badge, Banner, Bubble, Button, Flame, Icon, PageSheet, Panel, ProgressBar, Screen, Section, Text, useTheme } from '../../ui'
 import type { PartKey } from '../../ui/tones'
 import type { IconName } from '../../ui/Icon'
 import { WorkoutDayPicker } from '../../home/WorkoutDayPicker'
@@ -73,10 +72,9 @@ const DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일']
  * 오늘 화면(애슬로직 틀 — docs/ATHLOGIC-SPEC.md 2절 "오늘"): 말풍선 하나 → 오늘의 운동 카드 → 식단 카드(끼니 4타일) → 2열 타일(몸무게 · 이번 주).
  * 요일 점 카드·회복 타일·근육 지도·"왜 이 운동이에요?"·백업 줄은 뺐다(7절 "뺀 기능과 이유") — 근육 지도는 분석 탭으로
  */
-function Home({ m, parts, meals, weights, weighedToday, applyReturn, setApplyReturn, actions, stacked, openDiet, openRoutines, openHistory, openWeight }: {
+function Home({ m, parts, weights, weighedToday, applyReturn, setApplyReturn, actions, stacked, openDiet, openRoutines, openHistory, openWeight }: {
   m: HomeModel
   parts: PartKey[]
-  meals: string[]
   /** 최근 몸무게(오래된 것부터, 최대 7개) */
   weights: { date: string; kg: number }[]
   weighedToday: boolean
@@ -85,7 +83,8 @@ function Home({ m, parts, meals, weights, weighedToday, applyReturn, setApplyRet
   actions: ReactNode
   /** 좁은 폭 — 나란한 버튼·타일을 세로로 */
   stacked: boolean
-  openDiet: () => void
+  /** meal: 끼니 id — 그 끼니 음식 추가 시트를 바로 연다 */
+  openDiet: (meal?: string) => void
   openRoutines: () => void
   openHistory: () => void
   openWeight: () => void
@@ -102,7 +101,7 @@ function Home({ m, parts, meals, weights, weighedToday, applyReturn, setApplyRet
     strengthCount: week.strengthCount, target: week.target, streak: week.streak,
     kcal: diet.kcal, goalKcal: diet.goalKcal, weighedToday,
   }), COACH_SEED)
-  const coachPress = coach?.action && { diet: openDiet, weight: openWeight, history: openHistory }[coach.action]
+  const coachPress = coach?.action && { diet: () => openDiet(), weight: openWeight, history: openHistory }[coach.action]
   // 2열 타일(애슬로직 체중·수면): 아이콘 + 제목 줄, 아래 값
   const tile = (icon: IconName, title: string, value: string, label: string, onPress: () => void, extra?: ReactNode) => <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
     style={({ pressed }) => [stacked ? undefined : { flex: 1 }, { opacity: pressed ? 0.7 : 1 }]}>
@@ -127,19 +126,13 @@ function Home({ m, parts, meals, weights, weighedToday, applyReturn, setApplyRet
       <Text variant="caption" strong={d.isToday} tone={d.isToday ? 'accent' : 'secondary'}>{DAY_LABELS[index]}</Text>
     </View>)}
   </View>
-  // 몸무게 타일(사람 검토 2026-12-16): 옆 '이번 주' 타일 막대 높이만큼 빈 칸이 생겨 최근 기록 막대로 채운다. 마지막(지금 값)만 강조색
+  // 몸무게 타일(사람 검토 2026-12-16): 옆 '이번 주' 타일 막대 높이만큼 빈 칸을 최근 기록 선 그래프로 채운다(막대 → 선, 사람 결정 2026-12-16)
   const last = weights.at(-1)
   const weightKg = last?.kg ?? null
   const kgs = weights.map((w) => w.kg)
-  const low = Math.min(...kgs), high = Math.max(...kgs)
   const change = kgs.length > 1 ? Math.round((kgs[kgs.length - 1] - kgs[kgs.length - 2]) * 10) / 10 : null
-  const weightBars = last && <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ gap: t.space[1], marginTop: t.space[1] }}>
-    <View style={{ height: t.space[8], flexDirection: 'row', alignItems: 'flex-end', gap: t.space[1] }}>
-      {/* 이번 주 타일처럼 7칸 — 기록이 적으면 앞 칸은 낮은 빈 칸 */}
-      {[...Array<null>(7 - kgs.length).fill(null), ...kgs].map((kg, index) => <View key={index} style={{ flex: 1, borderRadius: t.radius.control,
-        height: kg === null ? t.space[1] : high > low ? t.space[2] + (kg - low) / (high - low) * t.space[6] : t.space[4],
-        backgroundColor: index === 6 ? t.colors.accent.fill : t.colors.bgSurface }} />)}
-    </View>
+  const weightLine = last && <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ gap: t.space[1], marginTop: t.space[1] }}>
+    <Sparkline values={kgs} height={t.space[8]} />
     <Text variant="caption" tone="secondary" numeric>{change === null ? `${monthDayLabel(last.date)} 기록` : change === 0 ? '지난번과 같아요' : `지난번보다 ${change > 0 ? '+' : ''}${change} kg`}</Text>
   </View>
   return (
@@ -171,12 +164,11 @@ function Home({ m, parts, meals, weights, weighedToday, applyReturn, setApplyRet
         </Panel>
       </Section>
 
-      {/* 식단 카드(애슬로직): 제목 줄 · "0 / 2224 kcal" · 끼니 타일 4개(85×101, 누르면 식단 탭) · 탄단지 막대(이왜들) */}
+      {/* 식단 카드(애슬로직): 제목 줄 · "0 / 2224 kcal" · 끼니 타일 4개(85×101, 누르면 그 끼니 음식 추가 시트 — 머리 + 버튼은 뺐다, 사람 결정 2026-12-16) · 탄단지 막대(이왜들) */}
       <Section><Panel>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
           <Icon name="food" color={t.colors.accent.text} />
           <Text variant="subhead" strong accessibilityRole="header" style={{ flex: 1 }}>식단</Text>
-          <IconButton small title="음식 기록" icon="add" onPress={openDiet} />
         </View>
         <Text variant="title1" numeric tone={diet.kcal === null ? 'secondary' : undefined} accessibilityLabel={diet.kcal === null ? '칼로리 미입력' : `${diet.kcal} kcal${diet.goalKcal ? `, 목표 ${diet.goalKcal} kcal` : ''}`}>
             {diet.kcal === null ? '–' : diet.kcal.toLocaleString()}<Text variant="footnote" tone="secondary"> {diet.goalKcal ? `/ ${diet.goalKcal.toLocaleString()} kcal` : 'kcal'}</Text>
@@ -194,7 +186,7 @@ function Home({ m, parts, meals, weights, weighedToday, applyReturn, setApplyRet
               </View>)}
           </View>
         <View style={{ flexDirection: 'row', gap: t.space[2] }}>
-          {meals.map((name) => <Pressable key={name} accessibilityRole="button" accessibilityLabel={`${name} 음식 추가`} onPress={openDiet}
+          {m.diet.meals.map(({ id, name }) => <Pressable key={id} accessibilityRole="button" accessibilityLabel={`${name} 음식 추가`} onPress={() => openDiet(id)}
             style={({ pressed }) => ({ flex: 1, minHeight: t.size.mealTile, borderRadius: t.radius.tile, padding: t.space[2], justifyContent: 'space-between',
               backgroundColor: pressed ? t.colors.fillNeutral : t.colors.bgSurface })}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -209,7 +201,7 @@ function Home({ m, parts, meals, weights, weighedToday, applyReturn, setApplyRet
       </Panel></Section>
 
       <View style={{ flexDirection: stacked ? 'column' : 'row', gap: t.space[3] }}>
-        {tile('weight', '몸무게', weightKg === null ? '–' : `${weightKg} kg`, weightKg === null ? '몸무게, 아직 기록 없음, 몸무게 기록 열기' : `몸무게 ${weightKg} 킬로그램${change ? `, 지난번보다 ${change > 0 ? '+' : ''}${change} 킬로그램` : ''}, 몸무게 기록 열기`, openWeight, weightBars)}
+        {tile('weight', '몸무게', weightKg === null ? '–' : `${weightKg} kg`, weightKg === null ? '몸무게, 아직 기록 없음, 몸무게 기록 열기' : `몸무게 ${weightKg} 킬로그램${change ? `, 지난번보다 ${change > 0 ? '+' : ''}${change} 킬로그램` : ''}, 몸무게 기록 열기`, openWeight, weightLine)}
         {tile('calendar', '이번 주', `${week.strengthCount} / ${week.target}번`,
           `이번 주 운동 ${week.strengthCount}번, 목표 ${week.target}번${weekVolume > 0 ? `, 들어 올린 무게 ${weekVolume.toLocaleString()}킬로그램` : ''}, 운동 기록 열기`, openHistory, dayBars)}
       </View>
@@ -318,7 +310,6 @@ export default function Index() {
   // 가볍게 시트 숫자 — `begin(true)`가 시작하는 Day(= 카드 Day)와 세션을 만들 때와 같은 세트 계산(R7·R9). 표시만 한다
   const lighter = heroDay && dayPlanSummary(heroDay, DELOAD_SET_PCT)
   const usual = heroDay && dayPlanSummary(heroDay, 0)
-  const meals = tables ? mealSchedule(undefined, settingValue<DietMeal[] | undefined>(tables.settings, 'dietMealSchedule', undefined)).map((meal) => meal.name) : []
   const bodyLog = tables ? readBodyLog(tables.settings) : []
   const lastWeight = bodyLog.at(-1)
   const streak = home?.week.streak ?? 0
@@ -337,8 +328,8 @@ export default function Index() {
           signIn={cloudAvailable && !signedIn ? () => router.navigate('/settings') : undefined} />
       ) : (
         <View style={{ gap: t.space[6] }}>
-          <Home m={model} parts={heroDay ? dayPlanParts(heroDay) : []} meals={meals} weights={bodyLog.slice(-7)} weighedToday={lastWeight?.date === today} stacked={stackedActions}
-            openDiet={() => router.navigate({ pathname: '/diet', params: { date: today } })} openHistory={() => router.navigate('/history')}
+          <Home m={model} parts={heroDay ? dayPlanParts(heroDay) : []} weights={bodyLog.slice(-7)} weighedToday={lastWeight?.date === today} stacked={stackedActions}
+            openDiet={(meal?: string) => router.navigate({ pathname: '/diet', params: meal ? { date: today, meal, at: String(Date.now()) } : { date: today } })} openHistory={() => router.navigate('/history')}
             openWeight={() => router.navigate({ pathname: '/analysis', params: { view: 'weight', at: String(Date.now()) } })}
             openRoutines={() => router.navigate('/history')} applyReturn={applyReturn} setApplyReturn={setApplyReturn}
             actions={<>

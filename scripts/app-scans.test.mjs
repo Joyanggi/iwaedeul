@@ -115,7 +115,8 @@ describe('app-scans: 계정 로그인 화면과 키보드', () => {
   const read = (file) => readFileSync(new URL(file, ROOT), 'utf8')
   it('계정 화면에 Google 로그인만 제공하고 이메일·비밀번호 폼을 제공하지 않는다', () => {
     const src = stripComments(read('src/settings/AccountPanel.tsx'))
-    expect(src).toMatch(/<Button title="Google로 로그인"[^\n]*authenticateWithGoogle\(\)/)
+    // 로그인 전에 민감정보 동의(개인정보 보호법 제23조)를 받고 나서 Google 로그인
+    expect(src).toMatch(/<Button title="Google로 로그인"[^\n]*Alert\.alert\('개인정보 수집·이용 동의', SIGN_IN_CONSENT[\s\S]*'만 14세 이상, 동의하고 로그인', onPress: \(\) => \{ void authenticateWithGoogle\(\) \}/)
     expect(src).not.toMatch(/<TextField|이메일로 로그인|재전송|비밀번호/)
   })
   it('Screen의 ScrollView는 키보드가 열려도 탭을 통과시킨다', () => {
@@ -301,11 +302,11 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(home).toContain('`${plan.exercises}가지 운동`, plan.sets > 0 && `${plan.sets}세트`, plan.minutes > 0 && `약 ${plan.minutes}분`')
     expect(home).not.toMatch(/Collapsible|Segmented|BannerCard|<Banner tone="accent"/)
   })
-  it('오늘의 운동 카드(애슬로직, 장식 원 없음): 카드 안 제목 줄(아이콘 + 이름) 오른쪽에 루틴 칩 끝 ›, Day 이름 title1, 식단 카드 + = 작은 원(IconButton small)', () => {
+  it('오늘의 운동 카드(애슬로직, 장식 원 없음): 카드 안 제목 줄(아이콘 + 이름) 오른쪽에 루틴 칩 끝 ›, Day 이름 title1, 식단 카드 머리에는 + 버튼이 없다(끼니 타일이 바로 추가, 사람 결정 2026-12-16)', () => {
     expect(home).not.toMatch(/heroDecor/)
     expect(home).toMatch(/'오늘의 운동'\}<\/Text>\s+<View style=\{\{ flexShrink: 1, maxWidth: '62%' \}\}>\s+<Button size="small" variant="secondary" chevron title=\{header\.routineName\}/)
     expect(home).toContain('<Text variant="title1" accessibilityRole="header">{card.dayName}</Text>')
-    expect(home).toContain('<IconButton small title="음식 기록" icon="add" onPress={openDiet} />')
+    expect(home).not.toContain('title="음식 기록"')
   })
   it('말풍선은 늘 한 장(애슬로직 코치 말풍선) — 복귀 선택이 있으면 그것, 아니면 첫째, 판정 알림이 없으면 오늘 상황 한 줄(켤 때 한 번 뽑은 COACH_SEED로 고름, 누르면 그 화면), 그것도 없으면 숨김. 복귀 선택은 동작 버튼 둘이고 고른 쪽이 선택 상태(R11)', () => {
     expect(home).toContain("const bubble = bubbles.find((b) => b.kind === 'return') ?? bubbles[0]")
@@ -321,7 +322,7 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(home).toContain("<Icon name={line.down ? 'down' : 'up'}")
   })
   it('오늘 화면 순서(애슬로직): 말풍선 → 오늘의 운동 → 식단 카드(끼니 타일) → 2열 타일(몸무게 · 이번 주). 백업 줄·요일 점 카드는 없다(설정·기록 탭에 있다)', () => {
-    expect(home).toMatch(/\{bubble \? <Bubble [\s\S]*\{card\.resuming \? '하던 운동 이어 하기'[\s\S]*\{meals\.map\([\s\S]*\{tile\('weight', '몸무게'[\s\S]*\{tile\('calendar', '이번 주'/)
+    expect(home).toMatch(/\{bubble \? <Bubble [\s\S]*\{card\.resuming \? '하던 운동 이어 하기'[\s\S]*\{m\.diet\.meals\.map\([\s\S]*\{tile\('weight', '몸무게'[\s\S]*\{tile\('calendar', '이번 주'/)
     expect(home).not.toMatch(/WeekDots|backup|openAccount/)
     expect(existsSync(new URL('src/home/WeekDots.tsx', ROOT))).toBe(false)
   })
@@ -331,9 +332,10 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(home).toContain('<Screen title="오늘" headerAction={<>')
     expect(home).not.toMatch(/subtitle=|weekdayKo/)
   })
-  it('식단 카드 끼니 타일: 끼니 이름마다 하나(mealSchedule 기본·설정), 높이 mealTile, + 원과 끼니 아이콘, 누르면 식단 탭 — "(추정)" 줄·회복 타일 없음', () => {
-    expect(home).toContain("mealSchedule(undefined, settingValue<DietMeal[] | undefined>(tables.settings, 'dietMealSchedule', undefined)).map((meal) => meal.name)")
-    expect(home).toContain('{meals.map((name) => <Pressable key={name} accessibilityRole="button" accessibilityLabel={`${name} 음식 추가`} onPress={openDiet}')
+  it('식단 카드 끼니 타일: 오늘 끼니마다 하나(그날 일정), 높이 mealTile, + 원과 끼니 아이콘, 누르면 그 끼니 음식 추가 시트(식단 탭) — "(추정)" 줄·회복 타일 없음', () => {
+    // 끼니는 오늘 그날 일정(homeModel diet.meals = mealSchedule(그날, 기본값)) — 식단 탭이 같은 일정에서 id로 찾는다(리뷰: 이름 바꾼 날 안 열림)
+    expect(home).toContain('{m.diet.meals.map(({ id, name }) => <Pressable key={id} accessibilityRole="button" accessibilityLabel={`${name} 음식 추가`} onPress={() => openDiet(id)}')
+    expect(home).toContain("params: meal ? { date: today, meal, at: String(Date.now()) } : { date: today }")
     expect(home).toContain('minHeight: t.size.mealTile')
     expect(home).toContain('<Icon name={mealIcon(name)} color={t.colors.textSecondary} />')
     expect(home).not.toMatch(/recoveryTile|>\(추정\)<\/Text>/)
@@ -970,7 +972,7 @@ describe('app-scans: 가볍게 시트 (#149 LS1)', () => {
   })
   it('compact 시트 본문은 최대 높이 안의 ScrollView라 글자 최대에서도 footer 버튼이 밀리지 않는다(23.6)', () => {
     const page = stripComments(readFileSync(new URL('src/ui/PageSheet.tsx', ROOT), 'utf8'))
-    expect(page).toMatch(/<ScrollView style=\{\{ maxHeight: height \* 0\.6, flexGrow: 0 \}\}[^>]*>\{children\}<\/ScrollView>\s*\{foot/)
+    expect(page).toMatch(/<ScrollView keyboardShouldPersistTaps="handled" style=\{\{ maxHeight: keyboard \? \(height - keyboard\) \* 0\.5 : height \* 0\.6, flexGrow: 0 \}\}[^>]*>\{children\}<\/ScrollView>\s*\{foot/)
   })
 })
 
@@ -1071,10 +1073,11 @@ describe('app-scans: 둥근 글꼴 (#152 RF)', () => {
     expect(settings).toContain("{sheet === 'workout' && <WorkoutSettingsSheet close={close}")
     expect(settings).toMatch(/<PageSheet compact title="알림 설정" close=\{close\}>[\s\S]*운동 휴식 종료 알림[\s\S]*<HabitRemindersPanel \/>/)
   })
-  it('설정 맨 아래 "앱 정보" › 글꼴 라이선스 줄이 전문(FONT_LICENSE)을 전체 높이 시트로 연다', () => {
+  it('설정 맨 아래 "앱 정보" › 이용약관·개인정보 처리방침·운영자 정보·글꼴 라이선스(마지막) — 전문은 전체 높이 시트', () => {
     const settings = stripComments(readFileSync(new URL('src/app/(tabs)/settings.tsx', ROOT), 'utf8'))
-    expect(settings).toMatch(/<AccountDeletion \/>\s*<Section title="앱 정보">\s*\{entry\('글꼴 라이선스', 'info', \(\) => setSheet\('license'\), false\)\}\s*<\/Section>/)
+    expect(settings).toMatch(/<AccountDeletion \/>\s*<Section title="앱 정보">\s*\{entry\('서비스 이용약관', 'info', \(\) => setSheet\('terms'\)\)\}\s*\{entry\('개인정보 처리방침', 'lock', \(\) => setSheet\('privacy'\)\)\}\s*\{entry\('운영자 정보', 'info', \(\) => setSheet\('operator'\)\)\}\s*\{entry\('글꼴 라이선스', 'info', \(\) => setSheet\('license'\), false\)\}\s*<\/Section>/)
     expect(settings).toContain("{sheet === 'license' && <PageSheet title=\"글꼴 라이선스\" close={close}><Text variant=\"footnote\" selectable>{FONT_LICENSE}</Text></PageSheet>}")
+    expect(settings).toContain("{sheet === 'privacy' && <PageSheet title=\"개인정보 처리방침\" close={close}><Text variant=\"footnote\" selectable>{PRIVACY}</Text></PageSheet>}")
   })
   it('뿌리 Stack 머리 제목은 B(600) — 머리를 켠 화면(루틴·플랜 찾기·운동 완료 등, 지휘자 결정)', () => {
     const root = stripComments(readFileSync(new URL('src/app/_layout.tsx', ROOT), 'utf8'))

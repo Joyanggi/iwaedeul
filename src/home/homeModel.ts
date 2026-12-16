@@ -1,5 +1,5 @@
 import type { BackupTables } from '../core/backup'
-import type { MuscleKey } from '../core/types'
+import type { DietMeal, MuscleKey } from '../core/types'
 import { muscleRecovery, type MuscleRecovery, type RecoveryStage } from '../core/recovery'
 import { bannerQueue, type BannerId } from '../core/bannerQueue'
 import {
@@ -13,7 +13,7 @@ import { homeCardState, returnChoiceReason } from '../core/dayChoice'
 import { dayGapNotice, dayLastDone, staleDaysLine } from '../core/dayGap'
 import { dietDayKnown, summarizeDietDay } from '../core/diet'
 import { DIET_GOALS_KEY, readDietGoals } from '../core/dietGoals'
-import { PERSONAL_DIET_PLAN } from '../core/dietMeals'
+import { mealSchedule, PERSONAL_DIET_PLAN } from '../core/dietMeals'
 import { completedEntryCardio } from '../core/cardio'
 import { FREE_DAY_ID, sessionDayName } from '../core/freeWorkout'
 import { completedSessions, doneSetsAll } from '../core/derive'
@@ -92,7 +92,8 @@ export interface HomeModel {
   /** 오늘 식단 타일: 먹은 열량·단백질과 열량 목표(없으면 null). 탄단지 막대는 PR ⑦ 머지 뒤(지휘자 결정 2026-12-14) */
   /** 모르는 값(기록 없음, 영양값 없는 직접 기록뿐)은 null — 식단 탭처럼 0 대신 대시로 보인다 */
   /** macros: 탄단지 막대 g(식단 탭과 같은 값) — 옛 식단표 끼니를 기록한 날은 탄수·지방을 몰라 null(막대 숨김) */
-  diet: { kcal: number | null; proteinG: number | null; carbsG: number | null; fatG: number | null; goalKcal: number | null; macros: { carb: number; protein: number; fat: number } | null }
+  /** meals: 오늘 끼니 일정(식단 탭과 같은 mealSchedule(그날, 기본값)) — 끼니 타일이 id로 그 끼니 추가 시트를 연다 */
+  diet: { kcal: number | null; proteinG: number | null; carbsG: number | null; fatG: number | null; goalKcal: number | null; macros: { carb: number; protein: number; fat: number } | null; meals: DietMeal[] }
   week: { dots: WeekDot[]; target: number; strengthCount: number; streak: number }
   /** 아직 덜 회복된 부위(덜 된 것부터). 다 회복됐으면 빈 배열 */
   recovery: MuscleRecovery[]
@@ -251,6 +252,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       fatG: known.fatG ?? null,
       goalKcal: readDietGoals(settingValue(settings, DIET_GOALS_KEY, null)).kcal,
       macros: known.macroGrams,
+      meals: mealSchedule(stored, settingValue<DietMeal[] | undefined>(settings, 'dietMealSchedule', undefined)),
     },
     week: { dots: weekDots(sessions, today, (key) => isInverseKey(catalog, key)), target: routine.weeklySessions ?? routine.days.length, strengthCount: strengthCountThisWeek(sessions, today), streak: weekStreak(sessions, today) },
     recovery,
