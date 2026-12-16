@@ -10,7 +10,7 @@ import { MUSCLE_SUGGESTIONS } from '../core/routineEdit'
 import { ROUTINE, completedSession } from '../core/testFixtures'
 import type { FoodLogEntry, RoutineTemplate, Session } from '../core/types'
 import { emptyDietDay } from '../core/dietOps'
-import { DAY_PAGE, analysisExercises, bestSetText, coveredColumns, dietFootprint, exerciseDays, exerciseTrend, goalChipBottom, otherRoutineInPeriod, partBalance, setCountText, setSummary, trendTitle, weekChange, weekKcal } from './analysisModel'
+import { DAY_PAGE, analysisExercises, bestSetText, coveredColumns, dietFootprint, exerciseDays, exerciseTrend, goalChipBottom, otherRoutineInPeriod, partBalance, setCountText, setSummary, trendTitle, weekChange, weekKcal, weightChange } from './analysisModel'
 
 const never = () => false
 const sum = (rows: { percent: number }[]) => rows.reduce((n, row) => n + row.percent, 0)
@@ -452,5 +452,15 @@ describe('#162 분석 화면 소스 — 애슬로직 틀(운동 → 식단 → �
     expect(screen).toContain('minHeight: t.size.analysisTile')
     expect(readFileSync('src/ui/tokens.ts', 'utf8')).toContain('analysisTile: 245')
     expect(screen).toContain("onPress={() => router.navigate('/diet')}")
+  })
+})
+
+describe('#162 weightChange — 오늘 › 몸무게 타일과 분석 › 몸무게 흐름이 같이 쓰는 변화 글자', () => {
+  it('기록 없음 null, 하나면 날짜, 같으면 "지난번과 같아요"(보이스오버도 말한다), 다르면 0.1 kg 반올림 부호', () => {
+    expect(weightChange([])).toBeNull()
+    expect(weightChange([{ date: '2026-12-15', kg: 72 }])).toMatchObject({ text: '12월 15일 기록', spoken: '' })
+    expect(weightChange([{ date: '2026-12-14', kg: 72 }, { date: '2026-12-15', kg: 72 }])).toMatchObject({ text: '지난번과 같아요', spoken: ', 지난번과 같아요' })
+    expect(weightChange([{ date: '2026-12-14', kg: 72 }, { date: '2026-12-15', kg: 72.34 }])).toMatchObject({ text: '지난번보다 +0.3 kg', spoken: ', 지난번보다 +0.3 킬로그램' })
+    expect(weightChange([{ date: '2026-12-14', kg: 72 }, { date: '2026-12-15', kg: 71.5 }])?.text).toBe('지난번보다 -0.5 kg')
   })
 })

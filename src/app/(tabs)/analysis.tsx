@@ -9,14 +9,14 @@ import { completedSessions, weeklyVolume } from '../../core/derive'
 import { DIET_GOALS_KEY, readDietGoals } from '../../core/dietGoals'
 import { sessionDayOf } from '../../core/freeWorkout'
 import { calendarDayLabel, todayLocal } from '../../core/dates'
-import { exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
+import { buildDietData, exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
 import { parseRecordKey } from '../../core/types'
 import { isInverseKey } from '../../core/weightScale'
 import { PART_LABEL } from '../../home/bodyRegions'
 import { MuscleMap } from '../../home/MuscleMap'
 import { muscleRecovery } from '../../core/recovery'
 import { Achievements } from '../../records/Achievements'
-import { DAY_PAGE, analysisExercises, bestSetText, dietFootprint, exerciseDays, exerciseTrend, otherRoutineInPeriod, partBalance, setCountText, trendTitle, weekChange, weekKcal } from '../../records/analysisModel'
+import { DAY_PAGE, analysisExercises, bestSetText, dietFootprint, exerciseDays, exerciseTrend, otherRoutineInPeriod, partBalance, setCountText, trendTitle, weekChange, weekKcal, weightChange } from '../../records/analysisModel'
 import { BodyWeight } from '../../records/BodyWeight'
 import { DayBars, Sparkline, TrendChart, WeekBars } from '../../records/Charts'
 import { ExerciseDays } from '../../records/ExerciseDays'
@@ -74,13 +74,14 @@ export default function AnalysisScreen() {
     <Text tone="secondary">{failed ? '기록을 열 수 없어요.' : '분석을 여는 중입니다.'}</Text>
   </Screen>
   const today = todayLocal()
-  const kcal = weekKcal(tables.dietDays, tables.dietPlans, today)
+  // 식단은 한 읽기 길(buildDietData — 옛 나눈 식단표의 훈련일 바로잡기)을 거친다. 식단 탭·오늘·메달과 같은 날을 같은 값으로 본다
+  const diet = buildDietData({ plans: tables.dietPlans, rawDays: tables.dietDays, settings: tables.settings, sessions: tables.sessions })
+  const kcal = weekKcal(diet.days, diet.plans, today)
   const known = kcal.filter((d) => d.kcal !== null)
   const averageKcal = known.length ? Math.round(known.reduce((sum, d) => sum + (d.kcal ?? 0), 0) / known.length) : null
   const goalKcal = readDietGoals(settingValue(tables.settings, DIET_GOALS_KEY, null)).kcal
   const weights = readBodyLog(tables.settings).slice(-7)
-  const last = weights.at(-1)
-  const change = weights.length > 1 ? Math.round((weights[weights.length - 1].kg - weights[weights.length - 2].kg) * 10) / 10 : null
+  const change = weightChange(weights)
 
   return <Screen title="분석">
     <GroupTitle>운동</GroupTitle>
@@ -89,24 +90,24 @@ export default function AnalysisScreen() {
     <GroupTitle>식단</GroupTitle>
     <View style={{ flexDirection: 'row', gap: t.space.gap }}>
       <Tile icon="food" title="영양 섭취량" value={averageKcal === null ? '–' : `${averageKcal.toLocaleString()} kcal`}
-        label={`영양 섭취량, ${averageKcal === null ? '이번 주 기록 없음' : `이번 주 하루 평균 ${averageKcal} kcal`}${goalKcal ? `, 목표 ${goalKcal} kcal` : ''}, 식단 열기`}
+        label={`영양 섭취량, ${averageKcal === null ? '이번 주 기록 없음' : `오늘 포함 이번 주 하루 평균 ${averageKcal} kcal`}${goalKcal ? `, 목표 ${goalKcal} kcal` : ''}, 식단 열기`}
         onPress={() => router.navigate('/diet')}>
-        <Text variant="caption" tone="secondary" numberOfLines={1}>{goalKcal ? `하루 평균 · 목표 ${goalKcal.toLocaleString()}` : '이번 주 하루 평균'}</Text>
+        <Text variant="caption" tone="secondary" numberOfLines={1}>{goalKcal ? `오늘 포함 하루 평균 · 목표 ${goalKcal.toLocaleString()}` : '오늘 포함 하루 평균'}</Text>
         <DayBars days={kcal.map((d) => ({ date: d.date, value: d.kcal, isToday: d.isToday }))} />
       </Tile>
-      <Tile icon="weight" title="몸무게 흐름" value={last ? `${last.kg} kg` : '–'}
-        label={last ? `몸무게 흐름, 최근 ${last.kg} 킬로그램${change ? `, 지난번보다 ${change > 0 ? '+' : ''}${change} 킬로그램` : ''}, 몸무게 기록 열기` : '몸무게 흐름, 아직 기록 없음, 몸무게 기록 열기'}
+      <Tile icon="weight" title="몸무게 흐름" value={change ? `${change.last.kg} kg` : '–'}
+        label={change ? `몸무게 흐름, 최근 ${change.last.kg} 킬로그램${change.spoken}, 몸무게 기록 열기` : '몸무게 흐름, 아직 기록 없음, 몸무게 기록 열기'}
         onPress={() => setSheet('weight')}>
-        {last ? <View style={{ gap: t.space[1] }}>
+        {change ? <View style={{ gap: t.space[1] }}>
           <Sparkline values={weights.map((w) => w.kg)} height={t.space[12]} />
-          <Text variant="caption" tone="secondary" numeric numberOfLines={1}>{change === null ? `${calendarDayLabel(last.date)} 기록` : change === 0 ? '지난번과 같아요' : `지난번보다 ${change > 0 ? '+' : ''}${change} kg`}</Text>
+          <Text variant="caption" tone="secondary" numeric numberOfLines={1}>{change.text}</Text>
         </View> : <Text variant="caption" tone="secondary">눌러서 기록해요</Text>}
       </Tile>
     </View>
 
     <GroupTitle>습관</GroupTitle>
     <Section><Panel><Footprint title="운동 발자취" did="운동한" grid={workoutFootprint(tables.sessions, today, FOOTPRINT_WEEKS)} streak={weekStreak(tables.sessions, today)} /></Panel></Section>
-    <Section><Panel><Footprint title="식단 발자취" did="식단을 기록한" grid={dietFootprint(tables.dietDays, tables.dietPlans, today, FOOTPRINT_WEEKS)} /></Panel></Section>
+    <Section><Panel><Footprint title="식단 발자취" did="식단을 기록한" grid={dietFootprint(diet.days, diet.plans, today, FOOTPRINT_WEEKS)} /></Panel></Section>
     {/* 메달·레벨은 애슬로직 마이 자리 — 이왜들은 분석 › 습관 아래 시트(7절 "유지한 것") */}
     <Section><ListRow title="메달" icon="trophy" divider={false} onPress={() => setSheet('medal')} /></Section>
 
@@ -190,8 +191,10 @@ function WorkoutAnalysis({ tables, today }: { tables: Tables; today: string }) {
     <MuscleMap recovery={muscleRecovery(sessions, routine, new Date()).filter((r) => r.stage !== 'recovered')} everWorked={completedSessions(sessions).length > 0} />
     <View style={{ flexDirection: 'row', gap: t.space.gap }}>
       <Tile icon="calendar" title="운동 횟수" value={`${now.count} / ${target}번`}
-        label={`이번 주 운동 ${now.count}번, 목표 ${target}번, 끝낸 세트 ${now.sets}세트, 한 주 요약 열기`} onPress={() => setSheet('week')}>
+        label={`${routine.name}, 이번 주 운동 ${now.count}번, 목표 ${target}번, 끝낸 세트 ${now.sets}세트, 한 주 요약 열기`} onPress={() => setSheet('week')}>
         <View style={{ gap: t.space[2], alignItems: 'flex-start' }}>
+          {/* 볼 루틴만 센다 — 오늘 › 이번 주(모든 근력 운동)와 숫자가 다를 수 있어 루틴 이름을 붙인다(리뷰) */}
+          <Text variant="caption" tone="secondary" numberOfLines={1}>{routine.name}</Text>
           {countChange && <Badge {...countChange} />}
           <Text variant="caption" tone="secondary" numeric>이번 주 끝낸 세트 {now.sets.toLocaleString()}</Text>
           {parts.length > 0 && <View style={{ flexDirection: 'row', gap: t.space[0.5], height: t.space[2], alignSelf: 'stretch', borderRadius: t.radius.pill, overflow: 'hidden' }}>

@@ -2,7 +2,7 @@
 import { allRecordKeys, exerciseHistory } from '../core/history'
 import { e1rmTrend, strengthRecordKeys, strengthTrend, type StrengthPoint } from '../core/analysis'
 import { footprintGrid } from '../core/consistency'
-import { weekDates } from '../core/dates'
+import { monthDayLabel, weekDates } from '../core/dates'
 import { isCompleted } from '../core/derive'
 import { dietDayKnown, dietDayRecorded, summarizeDietDay } from '../core/diet'
 import { PERSONAL_DIET_PLAN } from '../core/dietMeals'
@@ -156,4 +156,20 @@ export function weekKcal(days: readonly DietDay[], plans: readonly DietPlan[], t
 /** 식단 발자취(#162 분석 › 습관): 식단을 기록한 날(dietDayRecorded — 식단 메달과 같은 판정)을 운동 발자취와 같은 칸으로 */
 export function dietFootprint(days: readonly DietDay[], plans: readonly DietPlan[], today: string, weeks: number) {
   return footprintGrid(new Map(days.filter((day) => dietDayRecorded(day, plans)).map((day) => [day.date, 1])), today, weeks)
+}
+
+/**
+ * 최근 몸무게 두 기록의 변화(0.1 kg 반올림)와 그 글자 — 오늘 › 몸무게 타일과 분석 › 몸무게 흐름이 같이 쓴다(한 곳에서 판단).
+ * text는 화면 글, spoken은 보이스오버 라벨에 붙는 꼬리(변화 0도 말한다). 기록이 없으면 null
+ */
+export function weightChange(weights: readonly { date: string; kg: number }[]) {
+  const last = weights.at(-1)
+  if (!last) return null
+  const change = weights.length > 1 ? Math.round((last.kg - weights[weights.length - 2].kg) * 10) / 10 : null
+  const sign = change !== null && change > 0 ? '+' : ''
+  return {
+    last,
+    text: change === null ? `${monthDayLabel(last.date)} 기록` : change === 0 ? '지난번과 같아요' : `지난번보다 ${sign}${change} kg`,
+    spoken: change === null ? '' : change === 0 ? ', 지난번과 같아요' : `, 지난번보다 ${sign}${change} 킬로그램`,
+  }
 }

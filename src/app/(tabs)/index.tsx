@@ -9,7 +9,7 @@ import { pickedIdFor } from '../../core/dayChoice'
 import { canSaveWorkout, FREE_DAY_ID } from '../../core/freeWorkout'
 import { findDay } from '../../core/derive'
 import { dayTitle } from '../../core/weekly'
-import { monthDayLabel, todayLocal } from '../../core/dates'
+import { todayLocal } from '../../core/dates'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
 import { dayPlanSummary, DELOAD_SET_PCT, MODE_SCREEN_NAME } from '../../core/setPlan'
 import { stopRest } from '../../session/rest'
@@ -21,6 +21,7 @@ import { PART_LABEL } from '../../home/bodyRegions'
 import { dayPlanParts } from '../../home/dayPlanParts'
 import { MACRO_LABEL, macroShares, mealIcon } from '../../diet/mealLook'
 import { DayBars, Sparkline } from '../../records/Charts'
+import { weightChange } from '../../records/analysisModel'
 import { FirstRunStart } from '../../onboarding/GettingStarted'
 import { HelpButton } from '../../help/HelpButton'
 import { SyncNotice } from '../../home/SyncNotice'
@@ -118,10 +119,10 @@ function Home({ m, parts, weights, weighedToday, applyReturn, setApplyReturn, ac
   const last = weights.at(-1)
   const weightKg = last?.kg ?? null
   const kgs = weights.map((w) => w.kg)
-  const change = kgs.length > 1 ? Math.round((kgs[kgs.length - 1] - kgs[kgs.length - 2]) * 10) / 10 : null
+  const change = weightChange(weights)
   const weightLine = last && <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ gap: t.space[1], marginTop: t.space[1] }}>
     <Sparkline values={kgs} height={t.space[8]} />
-    <Text variant="caption" tone="secondary" numeric>{change === null ? `${monthDayLabel(last.date)} 기록` : change === 0 ? '지난번과 같아요' : `지난번보다 ${change > 0 ? '+' : ''}${change} kg`}</Text>
+    <Text variant="caption" tone="secondary" numeric>{change?.text}</Text>
   </View>
   return (
     <>
@@ -189,7 +190,7 @@ function Home({ m, parts, weights, weighedToday, applyReturn, setApplyReturn, ac
       </Panel></Section>
 
       <View style={{ flexDirection: stacked ? 'column' : 'row', gap: t.space[3] }}>
-        {tile('weight', '몸무게', weightKg === null ? '–' : `${weightKg} kg`, weightKg === null ? '몸무게, 아직 기록 없음, 몸무게 기록 열기' : `몸무게 ${weightKg} 킬로그램${change ? `, 지난번보다 ${change > 0 ? '+' : ''}${change} 킬로그램` : ''}, 몸무게 기록 열기`, openWeight, weightLine)}
+        {tile('weight', '몸무게', weightKg === null ? '–' : `${weightKg} kg`, weightKg === null ? '몸무게, 아직 기록 없음, 몸무게 기록 열기' : `몸무게 ${weightKg} 킬로그램${change?.spoken ?? ''}, 몸무게 기록 열기`, openWeight, weightLine)}
         {tile('calendar', '이번 주', `${week.strengthCount} / ${week.target}번`,
           `이번 주 운동 ${week.strengthCount}번, 목표 ${week.target}번${weekVolume > 0 ? `, 들어 올린 무게 ${weekVolume.toLocaleString()}킬로그램` : ''}, 운동 기록 열기`, openHistory, dayBars)}
       </View>
