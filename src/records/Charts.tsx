@@ -108,7 +108,7 @@ export function TrendChart({ points, unit }: { points: TrendPoint[]; unit: strin
   const [width, setWidth] = useState(0)
   const [picked, setPicked] = useState<number | null>(null)
   const shown = points.slice(-12)
-  if (!shown.length) return <Text tone="secondary">아직 기록이 없어요. 운동을 마치면 여기에 쌓여요.</Text>
+  if (!shown.length) return <Text tone="secondary">아직 기록이 없어요.</Text>
   const chosen = Math.min(picked ?? shown.length - 1, shown.length - 1)
   const first = shown[0]
   const last = shown[shown.length - 1]

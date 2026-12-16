@@ -17,7 +17,9 @@ export function goldenHome(routine: RoutineTemplate, exercises: Exercise[]): str
   }
   const home = homeModel({ tables, today: GOLDEN_TODAY, now: new Date(`${GOLDEN_TODAY}T12:00:00.000Z`), applyReturn: true, dismissed: {} })
   if (home.empty) throw new Error('empty')
-  return JSON.stringify({ card: home.card, week: home.week, scores: home.scores, queue: home.queue })
+  // #162 5차: 요일 볼륨(volume)은 골든 뒤에 더한 칸이라 빼고 비교한다 — 골든 파일은 고치지 않는다
+  const dots = home.week.dots.map(({ date, count, isToday, isFuture }) => ({ date, count, isToday, isFuture }))
+  return JSON.stringify({ card: home.card, week: { ...home.week, dots }, scores: home.scores, queue: home.queue })
 }
 
 const want = (golden as unknown as { home: Record<string, string> }).home

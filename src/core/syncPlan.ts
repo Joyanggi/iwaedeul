@@ -1,7 +1,7 @@
 import { SYNC_BOOKKEEPING_KEYS, type BackupTables } from './backup'
 import { HABIT_REMINDERS_KEY } from './habitReminders'
 import { isLegacyRoutine } from './legacyData'
-import { LEVEL_ART_KEY } from './level'
+import { REP_COUNTER_KEY, REST_ALERTS_KEY, REST_TIMER_KEY } from './restSettings'
 import { routineExerciseIds, usedKeys } from './routineEdit'
 import { isSecretSettingKey } from './secrets'
 import { BUNDLED_EXERCISES } from './seed'
@@ -30,10 +30,14 @@ const deviceSettingKeys = new Set([
   'themePreference',
   // v2.9 DS5 설정 › 화면 › 축하 연출 — 보기 취향이라 기기마다 다르다
   'celebrations',
-  // v2.9 DS10 설정 › 화면 › 레벨 그림 — 그림만 고르는 보기 취향(레벨 숫자는 기록에서 센다)
-  LEVEL_ART_KEY,
+  // v2.9 DS10 레벨 그림 — 고르기는 #162 4차에 지웠다(바벨 하나). 기기에 남은 옛 행이 올라가지 않게 이름은 둔다
+  'levelArt',
   'ignoreSilent',
   HABIT_REMINDERS_KEY,
+  // #162 4차 휴식 타이머 켜기·종료 알림·반복수 카운트 — 알림 권한·소리처럼 기기마다(종목별 휴식 시간 restOverrides는 옮겨 간다)
+  REST_TIMER_KEY,
+  REST_ALERTS_KEY,
+  REP_COUNTER_KEY,
   // 옛 기기 키(v2.7 전 짐박스 설치 표시) — 올라가지 않게 둔다. seededRoutineRevision과 같은 처리
   'gymboxInstalled',
 ])

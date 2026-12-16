@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import { Text } from './Text'
 import { sectionFace, type SectionTone } from './tones'
 import { SurfaceContext, useTheme } from './theme'
@@ -11,12 +11,13 @@ import { SurfaceContext, useTheme } from './theme'
 /**
  * trailing은 제목 줄 오른쪽 작은 글(분석 › 메달 묶음의 "받은 메달 n개").
  * card={false}면 제목만 같고 카드 면 없이 화면 바탕 위에 놓는다(메달 묶음 — 시안 compare-medals)
+ * grow면 부모 높이를 채운다 — 나란한 2열 타일(오늘 몸무게·이번 주)의 카드 높이를 맞춘다
  */
-export function Section({ title, children, tone = 'neutral', trailing, card = true }: { title?: string; children: ReactNode; tone?: SectionTone; trailing?: ReactNode; card?: boolean }) {
+export function Section({ title, children, tone = 'neutral', trailing, card = true, grow = false }: { title?: string; children: ReactNode; tone?: SectionTone; trailing?: ReactNode; card?: boolean; grow?: boolean }) {
   const t = useTheme()
   const hero = tone === 'hero'
   return (
-    <View style={{ gap: t.space[2] }}>
+    <View style={{ gap: t.space[2], flexGrow: grow ? 1 : 0 }}>
       {title && (
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: t.space[2], paddingHorizontal: t.space[1] }}>
           <Text variant="title3" accessibilityRole="header" style={{ flex: 1, letterSpacing: -0.2 }}>
@@ -25,8 +26,7 @@ export function Section({ title, children, tone = 'neutral', trailing, card = tr
           {trailing}
         </View>
       )}
-      {card ? <View style={{ backgroundColor: sectionFace(t.colors, tone), borderRadius: hero ? t.radius.hero : t.radius.card, overflow: 'hidden',
-        borderWidth: t.scheme === 'dark' && !hero ? StyleSheet.hairlineWidth : 0, borderColor: t.colors.cardEdge }}>
+      {card ? <View style={{ backgroundColor: sectionFace(t.colors, tone), borderRadius: hero ? t.radius.hero : t.radius.card, overflow: 'hidden', flexGrow: grow ? 1 : 0 }}>
         <SurfaceContext.Provider value={tone}>{children}</SurfaceContext.Provider>
       </View> : <SurfaceContext.Provider value="body">{children}</SurfaceContext.Provider>}
     </View>

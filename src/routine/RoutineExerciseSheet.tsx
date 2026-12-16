@@ -147,7 +147,6 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
                     onClear={() => setRir((previous) => ({ ...previous, [key]: undefined }))} />
                 </View>)}
               </View>
-              <Text variant="footnote" tone="secondary">비워 두면 여유 횟수 목표 없이 운동해요.</Text>
             </Panel>
           </Section>
           </>}

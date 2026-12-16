@@ -14,7 +14,8 @@ const config: ExpoConfig = {
   version: '2.1.0',
   orientation: 'portrait',
   platforms: ['ios', 'android'],
-  userInterfaceStyle: 'automatic',
+  // 다크만(사람 결정 2026-12-15, 애슬로직처럼) — 시스템 라이트여도 다크
+  userInterfaceStyle: 'dark',
   updates: { enabled: false }, // OTA는 범위 밖 — 켜져 있으면 knip이 expo-updates를 필수 의존성으로 본다
   icon: './assets/icon.png',
   ios: {
@@ -49,6 +50,8 @@ const config: ExpoConfig = {
     // 굵기 표는 src/ui/tokens.ts font.face 한 곳(안드로이드 xml 묶음은 쓰지 않는다 — 지휘자 결정)
     ['expo-font', { fonts: ['./assets/fonts/NanumSquareRoundOTFR.otf', './assets/fonts/NanumSquareRoundOTFB.otf', './assets/fonts/NanumSquareRoundOTFEB.otf'] }],
     './plugins/with-rest-widget.cjs',
+    // 개발 빌드의 떠 있는 도구 버튼(톱니)이 운동 화면 [마치기]를 가린다 — 끈다(흔들기·세 손가락으로 개발 메뉴는 그대로)
+    ['expo-dev-client', { ios: { toolsButton: false } }],
     ...(googleIosClientId ? [[
       '@react-native-google-signin/google-signin',
       { iosUrlScheme: googleIosClientId.split('.').reverse().join('.') },

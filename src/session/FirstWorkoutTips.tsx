@@ -22,7 +22,7 @@ export function FirstWorkoutTips({ session, sessions, doneLabel }: { session: Se
       <Bubble accessibilityLabel={`${tips[index]}, ${index + 1}번째 팁, 누르면 ${next === null ? '닫기' : '다음 팁'}`}
         onPress={() => { if (next === null) close(); else { stepOf.set(session.id, next); setIndex(next) } }}>
         <Text>{tips[index]}</Text>
-        <Text variant="footnote" tone="secondary" numeric>{index + 1}/{tips.length} · {next === null ? '누르면 닫혀요' : '누르면 다음'}</Text>
+        <Text variant="footnote" tone="secondary" numeric>{index + 1}/{tips.length}</Text>
       </Bubble>
     </View>
     <IconButton title="팁 모두 닫기" icon="close" onPress={close} />

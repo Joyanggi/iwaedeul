@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyAddSet, applyEditSet, applyRemoveSet, applySkipped, applyToggleDone } from './sessionOps'
+import { applyAddSet, applyCountedReps, applyEditSet, applyRemoveSet, applySkipped, applyToggleDone } from './sessionOps'
 import { buildSession } from './sessionFactory'
 import { ROUTINE } from './testFixtures'
 
@@ -133,5 +133,21 @@ describe('applyEditSet — 같은 값 세트 함께 바꾸기', () => {
   it('직접 입력은 처음 값 기준으로 한 번만 따라 바꾼다(중간 입력값과 우연히 같아도 끌려가지 않음)', () => {
     const s = seeded([{ weight: 100, reps: 5 }, { weight: 10, reps: 5 }])
     expect(sets(applyEditSet(s, INCLINE, 0, 'weight', 100, 105)).map((x) => x.weight)).toEqual([105, 10])
+  })
+})
+
+describe('applyCountedReps — 반복수 카운트로 세트 기록(#162 5차 5절)', () => {
+  const setOf = (s: ReturnType<typeof freshSession>, index: number) => s.entries.find((e) => e.recordKey === INCLINE)!.sets[index]
+  it('센 횟수로 바꾸고 완료로 — 무게는 그대로, 수행 순서는 세트 체크와 같이', () => {
+    const before = freshSession()
+    const s = applyCountedReps(before, INCLINE, 0, 7, at(0))
+    expect(setOf(s, 0)).toMatchObject({ weight: setOf(before, 0).weight, reps: 7, done: true, doneAt: at(0).toISOString() })
+    expect(s.entries.find((e) => e.recordKey === INCLINE)!.performedOrder).toBe(1)
+    expect(setOf(s, 1)).toEqual(setOf(before, 1))
+  })
+  it('이미 완료한 세트는 횟수만 바꾸고 체크를 풀지 않는다', () => {
+    const done = applyToggleDone(freshSession(), INCLINE, 0, at(0))
+    const s = applyCountedReps(done, INCLINE, 0, 4, at(5))
+    expect(setOf(s, 0)).toMatchObject({ reps: 4, done: true, doneAt: at(0).toISOString() })
   })
 })

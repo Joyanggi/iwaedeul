@@ -102,10 +102,8 @@ export default function PlansScreen() {
   // #150 PF1 B: 맨 위 말풍선이 질문 길(화면에 같은 길을 둘 두지 않는다), 플랜마다 그림 카드, 아래 질문 줄
   if (view === 'browse') return <Screen>
     {header}
-    <Bubble>
-      <Text strong>뭘 고를지 모르겠으면</Text>
-      <Text variant="subhead" tone="secondary">질문 {steps.length}개에 답하면 맞는 플랜을 골라 줘요.</Text>
-      <Button size="small" variant="secondary" title="질문에 답하기" onPress={ask} />
+    <Bubble accessibilityLabel={`질문 ${steps.length}개로 플랜 고르기`} onPress={ask}>
+      <Text variant="subhead" strong>질문 {steps.length}개로 플랜 고르기</Text>
     </Bubble>
     <Section title="기본 플랜" card={false}><View style={{ gap: t.space.gap }}>
       {PLAN_TEMPLATES.map((template) => <PlanCard key={template.id} template={template} plan={buildPlan(browseAnswers(template, answers), names, template.id)}
@@ -187,18 +185,18 @@ export default function PlansScreen() {
     </Panel>
   const toggle = (caution: PlanCaution) => set({ cautions: answers.cautions.includes(caution) ? answers.cautions.filter((c) => c !== caution) : [...answers.cautions, caution] })
   const question = {
-    goal: { title: '어떤 몸을 원하세요?', hint: '목표에 따라 반복 횟수와 쉬는 시간이 달라져요.', body: radio(PLAN_GOALS, answers.goal, (goal) => set({ goal })) },
-    level: { title: '웨이트 경험은요?', hint: '처음이면 세트를 적게, 쉬운 기구로 시작해요.', body: radio(PLAN_LEVELS, answers.level, (level) => set({ level })) },
-    days: { title: '일주일에 몇 번 할 수 있어요?', hint: '현실적으로 가능한 횟수로 골라 주세요.', body: <Panel>
+    goal: { title: '어떤 몸을 원하세요?', body: radio(PLAN_GOALS, answers.goal, (goal) => set({ goal })) },
+    level: { title: '웨이트 경험은요?', body: radio(PLAN_LEVELS, answers.level, (level) => set({ level })) },
+    days: { title: '일주일에 몇 번 할 수 있어요?', body: <Panel>
       <Segmented label="주 횟수" values={dayChoices.map((n) => `${n}회`)} selectedIndex={dayChoices.indexOf(answers.daysPerWeek)}
         onChange={(i) => set({ daysPerWeek: dayChoices[i] ?? answers.daysPerWeek })} />
     </Panel> },
-    minutes: { title: '한 번에 얼마나요?', hint: '시간을 넘으면 작은 동작부터 줄여요.', body: <Panel>
+    minutes: { title: '한 번에 얼마나요?', body: <Panel>
       <Segmented label="운동 시간" values={minuteChoices.map((m) => `${m}분`)} selectedIndex={minuteChoices.indexOf(answers.minutes)}
         onChange={(i) => set({ minutes: minuteChoices[i] ?? answers.minutes })} />
     </Panel> },
-    place: { title: '어디서 운동해요?', hint: '쓸 수 있는 기구에 맞춰 종목을 골라요.', body: radio(PLAN_PLACES, answers.place, (place) => set({ place })) },
-    cautions: { title: '조심할 곳이 있나요?', hint: '여러 개 골라도 돼요. 무리가 가는 종목을 바꾸거나 빼요.', body: <Panel style={{ padding: 0, gap: 0 }}>
+    place: { title: '어디서 운동해요?', body: radio(PLAN_PLACES, answers.place, (place) => set({ place })) },
+    cautions: { title: '조심할 곳이 있나요?', body: <Panel style={{ padding: 0, gap: 0 }}>
       {PLAN_CAUTIONS.map((c) => <ListRow key={c.id} checked={answers.cautions.includes(c.id)} title={c.title} onPress={() => toggle(c.id)} />)}
       <ListRow radio selected={answers.cautions.length === 0} title="없어요" divider={false} onPress={() => set({ cautions: [] })} />
     </Panel> },
@@ -212,7 +210,6 @@ export default function PlansScreen() {
     </View>
     <View style={{ gap: t.space[1] }}>
       <Text variant="title2" strong accessibilityRole="header">{question.title}</Text>
-      <Text tone="secondary">{question.hint}</Text>
     </View>
     {question.body}
     <Button title={step === steps.length - 1 ? '플랜 보기' : '다음'}

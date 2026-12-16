@@ -33,7 +33,7 @@ export function AccountPanel() {
     </>}
     {status.kind === 'ask' && <>
       <Banner tone="warning" title="이 계정에 이미 기록이 있습니다"
-        message={`계정에 운동 ${status.serverSessions}건, 이 기기에 운동 ${status.localSessions}건이 있습니다. 합치면 양쪽 기록이 남고, 같은 날짜의 식단처럼 양쪽에 있는 기록은 이 기기 것이 남습니다.`} />
+        message={`계정 운동 ${status.serverSessions}건 · 이 기기 운동 ${status.localSessions}건. 합치면 겹치는 기록은 이 기기 것이 남아요.`} />
       {status.message && <Text tone="error">{status.message}</Text>}
       <Button title="합치기" disabled={busy} onPress={() => { void resolveCloudJoin('merge') }} />
       <Button title="계정 기록 받기" variant="destructive" disabled={busy} onPress={() => confirm(
@@ -56,7 +56,7 @@ export function AccountPanel() {
       {status.deletes === undefined ? (
         <Button title="지금 동기화" disabled={busy || phase === 'offline'} onPress={() => { void syncNow() }} />
       ) : <>
-        <Banner tone="warning" title={`기기에 없는 기록 ${status.deletes}건`} message="계정에도 삭제를 적용하거나 계정의 기록을 이 기기로 받을 수 있습니다." />
+        <Banner tone="warning" title={`기기에 없는 기록 ${status.deletes}건`} />
         <Button title="계정 기록으로 되돌리기" variant="secondary" disabled={busy} onPress={() => confirm(
           '계정 기록으로 되돌릴까요?', '아직 올리지 않은 이 기기의 기록이 계정 기록으로 교체됩니다.',
           '계정 기록 받기', () => resolveCloudHold('download'),
@@ -67,7 +67,7 @@ export function AccountPanel() {
         )} />
       </>}
       <Button title="로그아웃" variant="secondary" disabled={busy} onPress={() => confirm(
-          '로그아웃할까요?', '운동과 식단 기록은 이 기기에 남습니다. 같은 계정으로 다시 로그인하면 동기화를 이어갑니다.',
+          '로그아웃할까요?', '기록은 이 기기에 남아요.',
           '로그아웃', () => signOutCloud(),
         )} />
     </>}
@@ -78,7 +78,7 @@ export function AccountDeletion() {
   const { status, busy, phase } = useCloudStatus()
   if (!cloudAvailable || status.kind !== 'active') return null
   return <Button title="계정 삭제" variant="destructive" disabled={busy || phase === 'offline'} onPress={() => confirm(
-    '계정을 삭제할까요?', '계정과 서버에 있는 기록을 영구 삭제합니다. 이 기기의 기록은 남습니다.',
+    '계정을 삭제할까요?', '서버 기록이 영구 삭제돼요. 이 기기 기록은 남아요.',
     '계정과 서버 기록 삭제', () => signOutCloud(true),
   )} />
 }

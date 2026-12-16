@@ -46,9 +46,8 @@ export function BodyWeight({ settings }: { settings: Settings }) {
       {latest ? <View style={{ gap: t.space[1] }}>
         <Text variant="largeTitle" strong numeric accessibilityLabel={`최근 몸무게 ${latest.kg} kg`}>{latest.kg.toLocaleString()} <Text tone="secondary">kg</Text></Text>
         <Text tone="secondary" numeric>{calendarDayLabel(latest.date)} · 흐름 {latest.trend} kg{change === undefined ? '' : ` · 4주 ${change > 0 ? '+' : ''}${change} kg`}</Text>
-      </View> : <Text tone="secondary">아침에 같은 조건(화장실 다녀온 뒤, 먹기 전)으로 재면 흐름이 잘 보여요.</Text>}
+      </View> : <Text tone="secondary">아직 기록이 없어요.</Text>}
       {trend.length >= 2 && <TrendChart points={trend.map((p) => ({ date: p.date, value: p.trend, detail: `측정 ${p.kg} kg` }))} unit="kg" />}
-      {trend.length >= 2 && <Text variant="footnote" tone="secondary">흐름은 하루하루 오르내리는 몸무게를 고르게 편 값이에요. 물과 식사로 하루 1kg쯤 바뀌는 건 흔해요.</Text>}
       <LabeledField numeric label={todays ? `오늘 몸무게 (kg) · 지금 ${todays.kg}` : '오늘 몸무게 (kg)'} value={draft} onChange={setDraft} maxLength={5}
         placeholder={typeof hint === 'number' ? `지난 기록 ${hint}` : '예: 72.4'} />
       <View style={{ flexDirection: 'row', gap: t.space[2] }}>
@@ -63,7 +62,6 @@ export function BodyWeight({ settings }: { settings: Settings }) {
           }} />
         </View>
       </View>
-      <Text variant="footnote" tone="secondary">기록한 몸무게는 보조 운동 무게를 셀 때도 써요.</Text>
     </Panel></Section>
     {log.length > 0 && <Section><Collapsible title={`지난 기록 ${log.length}개`}><Panel style={{ padding: 0, gap: 0 }}>
       {[...log].reverse().slice(0, 30).map((entry, index, shown) => <ListRow key={entry.date} title={calendarDayLabel(entry.date)} value={`${entry.kg} kg`}

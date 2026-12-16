@@ -1,6 +1,6 @@
 import { EXERCISE_STYLE } from '../session/exerciseStyle'
 
-export type HelpTopic = 'rir' | 'lighter' | 'return' | 'e1rm' | 'volume' | 'style'
+export type HelpTopic = 'rir' | 'lighter' | 'return' | 'e1rm' | 'volume' | 'style' | 'recovery'
 
 /**
  * ⓘ 시트 6개의 글(PLAN v2.9 16절 결정 3 — 제안 문장 그대로, 주력·감각·코어만 20절 H4 (가)).
@@ -30,6 +30,11 @@ export const HELP_TOPICS: Record<HelpTopic, { title: string; chips?: string[]; l
     title: '들어 올린 무게가 뭔가요?',
     chips: ['세트 × 횟수 × 무게'],
     lines: ['세트 × 횟수 × 무게를 모두 더한 값이에요.', '쉬어 가는 주에는 줄어도 괜찮아요. (볼륨)'],
+  },
+  // 근육 지도 아래 각주를 옮겼다(#162 3차 문구 덜어내기) — 회복은 추정이라는 것(UI-STANDARD 5-3)
+  recovery: {
+    title: '회복 단계가 뭔가요?',
+    lines: ['세트 수와 지난 시간으로 어림한 추정이에요.', '실제 회복은 사람마다 달라요.'],
   },
   // H4 (가): 칩 힌트(`EXERCISE_STYLE`)에서 문장을 만든다 — 둘이 다른 말을 할 수 없다(코어 힌트도 "몸통 운동", 지휘자 결정)
   style: {

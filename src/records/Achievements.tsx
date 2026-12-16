@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { achievementLabel, achievements, achievementTiers, MEDAL_GROUP, medalName, tierText, type Achievement, type MedalGroup } from '../core/achievements'
 import { calendarDayLabel, todayLocal } from '../core/dates'
-import { completedCount, LEVEL_ART_KEY, levelOf, readLevelArt, type LevelArtKind } from '../core/level'
-import { buildDietData, settingValue } from '../core/readModel'
+import { completedCount, levelOf } from '../core/level'
+import { buildDietData } from '../core/readModel'
 import { RETURN_GAP_DAYS } from '../core/suggestNextDay'
 import { isInverseKey } from '../core/weightScale'
 import type { useRecords } from '../state/store'
@@ -128,30 +128,28 @@ function Detail({ pick, close }: { pick: Chosen; close: () => void }) {
 }
 
 /**
- * 내 레벨 카드(PLAN v2.9 DS10, 시안 compare-medals): 고른 레벨 그림(기본 웨이트 스택) + 큰 숫자 + 다음 레벨까지 7칸 점. 저장 없이 마친 운동 수에서 센다.
+ * 내 레벨 카드(PLAN v2.9 DS10, 시안 compare-medals): 바벨 그림 + 큰 숫자 + 다음 레벨까지 7칸 점. 저장 없이 마친 운동 수에서 센다.
  * 글은 한 묶음으로 읽는다(보이스오버 "내 레벨 7, 운동 45번, 다음 레벨까지 운동 4번"), ⓘ는 따로 누른다
  */
-function MyLevel({ count, art }: { count: number; art: LevelArtKind }) {
+function MyLevel({ count }: { count: number }) {
   const t = useTheme()
   const [helpOpen, setHelp] = useState(false)
   const { level, inLevel } = levelOf(count)
-  const text = myLevelText(count, art)
-  const help = levelHelp(art)
+  const text = myLevelText(count)
+  const help = levelHelp()
   return <Section><Panel>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] }}>
       <Text variant="footnote" tone="secondary">내 레벨</Text>
       <Button size="small" variant="plain" icon="info" title={help.title} onPress={() => setHelp(true)} />
     </View>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[4] }}>
-      <LevelArt art={art} level={level} inLevel={inLevel} />
+      <LevelArt level={level} />
       <View accessible accessibilityLabel={text.label} style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
         <Text variant="display" strong numeric numberOfLines={1} adjustsFontSizeToFit>{text.title}</Text>
         <Text variant="footnote" tone="secondary" numeric>{text.detail}</Text>
         <Text variant="footnote" tone="secondary" numeric style={{ paddingTop: t.space[2] }}>{text.next}</Text>
         <LevelDots filled={inLevel} />
-        {text.remain
-          ? <Text variant="footnote" tone="secondary" numeric>{text.remain[0]}<Text variant="footnote" strong numeric>{text.remain[1]}</Text>{text.remain[2]}</Text>
-          : <Text variant="footnote" tone="secondary">{text.first}</Text>}
+        <Text variant="footnote" tone="secondary" numeric>{text.remain[0]}<Text variant="footnote" strong numeric>{text.remain[1]}</Text>{text.remain[2]}</Text>
       </View>
     </View>
     {helpOpen && <HelpSheet {...help} close={() => setHelp(false)} />}
@@ -175,10 +173,10 @@ export function Achievements({ tables }: { tables: Tables }) {
   const upcoming = upcomingMedals(list)
   const muscles = list.filter((a) => a.kind === 'muscle')
   return <>
-    <MyLevel count={completedCount(tables.sessions)} art={readLevelArt(settingValue(tables.settings, LEVEL_ART_KEY, null))} />
+    <MyLevel count={completedCount(tables.sessions)} />
     {streak && <Section><Panel style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
       <Flame size={t.type.title2} />
-      <Text style={{ flex: 1 }}><Text strong numeric>{streak}</Text><Text tone="secondary"> · 꾸준함이 쌓이고 있어요</Text></Text>
+      <Text strong numeric style={{ flex: 1 }}>{streak}</Text>
     </Panel></Section>}
     {upcoming.length > 0 && <Section title="곧 받을 메달"><Panel style={{ flexDirection: 'row', alignItems: 'flex-start', columnGap: 0 }}>
       {upcoming.map((a) => <Upcoming key={`${a.kind}${a.muscle ?? ''}`} a={a} open={setPick} />)}

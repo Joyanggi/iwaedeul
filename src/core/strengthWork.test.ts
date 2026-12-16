@@ -215,6 +215,17 @@ describe('주 카운터와 도트의 기준이 다르다', () => {
     const dotTotal = weekDots(onlyStrength, today).reduce((n, d) => n + d.count, 0)
     expect(dotTotal).toBe(strengthCountThisWeek(onlyStrength, today))
   })
+
+  it('주간 도트는 그 날 볼륨(무게×반복 합)을 같이 낸다 — 같은 날 두 세션은 더하고, exclude한 종목은 뺀다', () => {
+    const one = completedSession({ dayId: 'd1', date: '2026-08-03', fullReps: true, weight: 30 })
+    const two = completedSession({ dayId: 'd2', date: '2026-08-03', fullReps: true, weight: 20 })
+    const each = (s: Session) => s.entries.reduce((sum, e) => sum + e.sets.filter((set) => set.done).reduce((v, set) => v + set.weight * set.reps, 0), 0)
+    const dots = weekDots([one, two], today)
+    expect(each(one)).toBeGreaterThan(0)
+    expect(dots.find((d) => d.date === '2026-08-03')?.volume).toBe(each(one) + each(two))
+    expect(dots.filter((d) => d.date !== '2026-08-03').every((d) => d.volume === 0)).toBe(true)
+    expect(weekDots([one, two], today, () => true).every((d) => d.volume === 0)).toBe(true)
+  })
 })
 
 describe('#4 — 식단 훈련일 판정', () => {

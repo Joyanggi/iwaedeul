@@ -1,16 +1,18 @@
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { weeklyWorkload } from '../../core/analysis'
 import { muscleBars } from '../../core/dashboard'
 import { volumeAnalogy } from '../../core/consistency'
-import { weeklyVolume } from '../../core/derive'
+import { completedSessions, weeklyVolume } from '../../core/derive'
 import { sessionDayOf } from '../../core/freeWorkout'
 import { calendarDayLabel, todayLocal } from '../../core/dates'
 import { exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
 import { parseRecordKey } from '../../core/types'
 import { isInverseKey } from '../../core/weightScale'
 import { PART_LABEL } from '../../home/bodyRegions'
+import { MuscleMap } from '../../home/MuscleMap'
+import { muscleRecovery } from '../../core/recovery'
 import { Achievements } from '../../records/Achievements'
 import { DAY_PAGE, analysisExercises, bestSetText, exerciseDays, exerciseTrend, otherRoutineInPeriod, partBalance, setCountText, trendTitle, weekChange } from '../../records/analysisModel'
 import { BodyWeight } from '../../records/BodyWeight'
@@ -28,7 +30,14 @@ export default function AnalysisScreen() {
   const { tables, failed } = useRecords()
   const t = useTheme()
   const router = useRouter()
-  const [view, setView] = useState(0)
+  // 오늘 탭 몸무게 타일에서 오면 몸무게 보기로. 탭은 한 번 뜨면 남아 있어서, 누를 때마다 바뀌는 at으로 새로 온 것을 알아본다
+  const params = useLocalSearchParams<{ view?: string; at?: string }>()
+  const [view, setView] = useState(params.view === 'weight' ? 2 : 0)
+  const [arrived, setArrived] = useState(params.at)
+  if (params.at !== arrived) {
+    setArrived(params.at)
+    if (params.view === 'weight') setView(2)
+  }
   const [choosing, setChoosing] = useState<'routine' | 'exercise' | null>(null)
   const [help, setHelp] = useState<'week' | 'trend' | null>(null)
   const [exerciseQuery, setExerciseQuery] = useState('')
@@ -43,7 +52,7 @@ export default function AnalysisScreen() {
   if (tables && view === 3) return <Screen title="분석">{views}<Achievements tables={tables} /></Screen>
   if (!tables || !routine) return <Screen title="분석">
     {tables && views}
-    <Text tone="secondary">{failed ? '기록을 열 수 없어요.' : tables ? '루틴을 만들면 운동 추이를 볼 수 있어요.' : '분석을 여는 중입니다.'}</Text>
+    <Text tone="secondary">{failed ? '기록을 열 수 없어요.' : tables ? '루틴이 없어요.' : '분석을 여는 중입니다.'}</Text>
   </Screen>
   const today = todayLocal()
   const catalog = new Map(tables.exercises.map((exercise) => [exercise.id, exercise]))
@@ -121,9 +130,11 @@ export default function AnalysisScreen() {
           description={`이번 주 ${exposures}회`} divider={index < bars.length - 1} />)}
       </Panel></Collapsible></Section>}
       <Section><Panel><Footprint sessions={tables.sessions} today={today} /></Panel></Section>
+      {/* 근육 지도(회복 단계) — 오늘 탭에서 옮겨 왔다(#162 애슬로직 틀: 홈은 말풍선·오늘의 운동·식단·2열 타일만) */}
+      <MuscleMap recovery={muscleRecovery(sessions, routine, new Date()).filter((r) => r.stage !== 'recovered')} everWorked={completedSessions(sessions).length > 0} />
     </>
   } else if (!picked) {
-    body = <Section><Panel><Text tone="secondary">운동 세트를 완료하면 이곳에서 종목별 변화를 볼 수 있어요.</Text></Panel></Section>
+    body = <Section><Panel><Text tone="secondary">아직 기록이 없어요.</Text></Panel></Section>
   } else {
     const trend = picked.chart ? exerciseTrend(sessions, picked.recordKey) : undefined
     const points = trend?.points.slice(-12) ?? []

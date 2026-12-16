@@ -26,7 +26,7 @@ const ZOOM = 1.3
  * 칸은 모두 bgSurface: 몸 색이 카드(bgCard)에서 라이트 1.68로 3:1에 못 미쳐 투명 칸을 쓰지 않는다(PLAN v2.9 22.7 바탕 규칙).
  * 꾸밈 그림이라 보이스오버에서 빠진다 — 부위 이름은 옆 칩·글자가 말한다. tint를 주면 부위 층을 그 색으로(오늘 회복 타일 = 회복 단계 색, DS3)
  */
-export function PartIcon({ part, size = 40, tint }: { part: PartKey; size?: 40 | 52; tint?: string }) {
+export function PartIcon({ part, size = 40, tint }: { part: PartKey; size?: number; tint?: string }) {
   const t = useTheme()
   const tile = { width: size, height: size, borderRadius: t.radius.control, overflow: 'hidden' as const, backgroundColor: t.colors.bgSurface }
   if (part === 'cardio') return <View accessible={false} style={[tile, { alignItems: 'center', justifyContent: 'center' }]}><Icon name="cardio" size={size / 2} color={t.colors.recoveryTone.just.text} /></View>

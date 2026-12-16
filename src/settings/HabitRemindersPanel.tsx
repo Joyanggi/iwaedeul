@@ -55,24 +55,23 @@ export function HabitRemindersPanel() {
   }
   return <Section title="기록 알림">
     <Panel style={{ padding: 0, gap: 0 }}>
-      <ListRow icon="strength" title="운동 복귀 알림" description="운동 기록이 비어 있으면 한 번 알려드려요."
+      <ListRow icon="strength" title="운동 복귀 알림"
         control={<Switch accessibilityLabel="운동 복귀 알림" value={Boolean(preferences.workoutSince)}
           disabled={busy} onValueChange={(enabled) => { void change('workoutSince', enabled) }} trackColor={{ true: t.colors.accent.fill }} />} />
-      <ListRow icon="food" title="식단 기록 알림" description="오늘 식단을 기록하면 건너뛰어요." divider={false}
+      <ListRow icon="food" title="식단 기록 알림" divider={false}
         control={<Switch accessibilityLabel="식단 기록 알림" value={preferences.diet}
           disabled={busy} onValueChange={(enabled) => { void change('diet', enabled) }} trackColor={{ true: t.colors.accent.fill }} />} />
     </Panel>
-    {(preferences.workoutSince || preferences.diet) && <Panel>
-      {preferences.workoutSince && <>
-        <Text variant="footnote" tone="secondary" strong>쉰 날</Text>
-        <Segmented label="쉰 날" values={habitGaps.map((gap) => `${gap}일`)}
-          selectedIndex={habitGaps.findIndex((gap) => gap === preferences.gap)}
-          onChange={(index) => { if (habitGaps[index]) save({ ...preferences, gap: habitGaps[index] }) }} />
-        <ListRow title="운동 알림 시간" value={preferences.time} icon="timer" divider={preferences.diet}
-          onPress={() => { void chooseTime('time', '운동 알림 시간') }} />
-      </>}
-      {preferences.diet && <ListRow title="식단 알림 시간" value={preferences.dietTime} icon="timer" divider={false}
-        onPress={() => { void chooseTime('dietTime', '식단 알림 시간') }} />}
+    {/* 시간 줄은 판 밖에 — 판 여백과 줄 여백이 겹쳐 다른 항목보다 안으로 들어가지 않게 */}
+    {preferences.workoutSince && <Panel>
+      <Text variant="footnote" tone="secondary" strong>쉰 날</Text>
+      <Segmented label="쉰 날" values={habitGaps.map((gap) => `${gap}일`)}
+        selectedIndex={habitGaps.findIndex((gap) => gap === preferences.gap)}
+        onChange={(index) => { if (habitGaps[index]) save({ ...preferences, gap: habitGaps[index] }) }} />
     </Panel>}
+    {preferences.workoutSince && <ListRow title="운동 알림 시간" value={preferences.time} icon="timer" divider={preferences.diet}
+      onPress={() => { void chooseTime('time', '운동 알림 시간') }} />}
+    {preferences.diet && <ListRow title="식단 알림 시간" value={preferences.dietTime} icon="timer" divider={false}
+      onPress={() => { void chooseTime('dietTime', '식단 알림 시간') }} />}
   </Section>
 }

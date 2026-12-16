@@ -22,7 +22,7 @@ describe('dayPlanParts — hero 부위 칩 (PLAN v2.9 DS3)', () => {
     expect(dayPlanParts({ ...day('d2'), exercises: [ex('광배', 4, { secondaryMuscles: ['이두', '후면어깨'] })] })).toEqual(['back'])
   })
   it('같은 세트 수면 부위 색 순서(가슴·등·어깨·팔·하체·코어), 칩은 최대 3개 — PART_LABEL 키 순서 = 3.1 부위 색 순서', () => {
-    expect(Object.keys(PART_LABEL)).toEqual(Object.keys(colors.light.chartPart))
+    expect(Object.keys(PART_LABEL)).toEqual(Object.keys(colors.chartPart))
     const tie: RoutineDay = { ...day('d1'), exercises: [ex('코어', 3), ex('하체', 3), ex('팔', 3), ex('광배', 3)] }
     expect(dayPlanParts(tie)).toEqual(['back', 'arms', 'legs'])
   })

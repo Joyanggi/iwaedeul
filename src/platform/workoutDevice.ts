@@ -13,6 +13,9 @@ type DeviceModule = {
   endWorkoutActivity?(sessionId: string | null): Promise<void>
   playTone(frequency: number, seconds: number, volume: number, ignoreSilent: boolean): void
   stopTone(): void
+  speak?(text: string, volume: number, ignoreSilent: boolean): void
+  prepareSpeech?(ignoreSilent: boolean): void
+  stopSpeech?(): void
   pickReminderTime?(value: string, title: string): Promise<string | null>
   setAwake(awake: boolean): void
   celebrate?(): void
@@ -48,6 +51,18 @@ export const endWorkoutActivity = (sessionId?: string) => device?.endWorkoutActi
 
 export function tone(frequency: number, seconds: number, volume: number, ignoreSilent: boolean) {
   device?.playTone(frequency, seconds, volume, ignoreSilent)
+}
+
+/** 기기 목소리로 한 마디(반복수 카운트 숫자). 무음 모드는 tone과 같은 규칙 */
+export function speak(text: string, volume: number, ignoreSilent: boolean) {
+  device?.speak?.(text, volume, ignoreSilent)
+}
+/** 첫 말이 늦지 않게 목소리를 미리 불러 둔다(소리 없음) */
+export function prepareSpeech(ignoreSilent: boolean) {
+  device?.prepareSpeech?.(ignoreSilent)
+}
+export function stopSpeech() {
+  device?.stopSpeech?.()
 }
 
 export const pickReminderTime = (value: string, title: string) => device?.pickReminderTime?.(value, title) ?? Promise.resolve(null)

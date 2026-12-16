@@ -93,9 +93,6 @@ export function RoutineOrderSheet({ exercises, label, save, close }: {
         <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1 }}>종목 순서</Text>
         <Button title="완료" variant="plain" onPress={() => save(items)} disabled={marker !== null} />
       </View>
-      <Text variant="footnote" tone="secondary" style={{ paddingHorizontal: t.space[5], paddingBottom: t.space[3] }}>
-        오른쪽 손잡이를 잡고 끌어 순서를 바꾸세요.
-      </Text>
       <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(event) => { sizes.current.viewport = event.nativeEvent.layout.height }}>
         <ScrollView ref={scroll} scrollEnabled={marker === null} scrollEventThrottle={16} canCancelContentTouches={false} disableScrollViewPanResponder
           onScroll={(event) => { sizes.current.offset = Math.max(0, event.nativeEvent.contentOffset.y) }}

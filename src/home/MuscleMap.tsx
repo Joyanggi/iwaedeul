@@ -4,6 +4,7 @@ import { Panel, Section, Text, useTheme } from '../ui'
 import { RECOVERY_STAGE_LABEL, recoveryLevel, type MuscleRecovery, type RecoveryStage } from '../core/recovery'
 import { drawOrder, regionLevels, type Region } from './bodyRegions'
 import { MAP_ASPECT, muscleMap } from './muscleMapAssets'
+import { HelpButton } from '../help/HelpButton'
 
 function Figure({ back, skinWidth, level, colors, side = true }: {
   back: boolean
@@ -103,16 +104,16 @@ function RecoveryView({ recovery, everWorked }: { recovery: MuscleRecovery[]; ev
         {active.muscle} · {RECOVERY_STAGE_LABEL[active.stage]} · 세트 수와 지난 시간으로 어림했어요
       </Text>}
     </View> : <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>
-      {everWorked ? '모든 부위가 회복됐어요.' : '운동을 마치면 부위별 회복이 여기에 보여요.'}
+      {everWorked ? '모든 부위가 회복됐어요.' : '아직 기록이 없어요.'}
     </Text>}
     <StageLegend />
-    <Text variant="footnote" tone="secondary">세트 수와 지난 시간으로 어림한 추정이에요. 실제 회복은 사람마다 달라요.</Text>
   </>
 }
 
 /** 오늘 탭 근육 지도 — 회복 세 단계 하나(PLAN v2.9 22절 MM1: 보기 고르기와 볼륨 보기를 지우고, 주간 부위별 세트 목록은 분석으로 옮겼다) */
 export function MuscleMap({ recovery, everWorked }: { recovery: MuscleRecovery[]; everWorked: boolean }) {
-  return <Section title="근육 지도"><Panel>
+  // 추정이라는 각주는 제목 옆 ⓘ 시트로(문구 덜어내기, #162 3차 — UI-STANDARD 5-3)
+  return <Section title="근육 지도" trailing={<HelpButton topic="recovery" inline />}><Panel>
     <RecoveryView recovery={recovery} everWorked={everWorked} />
   </Panel></Section>
 }

@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type Ref } from 'react'
-import { Pressable, View, type StyleProp, type TextInputInstance, type TextStyle } from 'react-native'
+import { View, type StyleProp, type TextInputInstance, type TextStyle } from 'react-native'
 import { Button } from './Button'
-import { Icon, type IconName } from './Icon'
+import type { IconName } from './Icon'
 import { Text } from './Text'
 import { TextField } from './TextField'
-import { MIN_TOUCH, useTheme } from './theme'
-import { faceFor } from './tones'
-import { useBoldText } from './useBoldText'
+import { useTheme } from './theme'
 
 // 글자 수 상한: 짧은 이름·숫자는 한 줄에 보이게, 메모는 넉넉히. 필요한 곳만 maxLength로 좁힌다
 const LIMIT = { line: 60, multiline: 500, number: 7 }
@@ -32,7 +30,8 @@ export function LabeledField({ label, value, onChange, multiline, numeric, place
   )
 }
 
-export function NumberField({ label, value, onChange, onCommit, whole = false, blank = false, style, onClear, onStep, unit, note, inputRef, accessoryId }: {
+/** 숫자 글 칸(시스템 숫자 키보드, main 방식 — 사람 결정 2026-12-15). 세트 칸은 style로 애슬로직 칸 모양(40 r12)을 입힌다 */
+export function NumberField({ label, value, onChange, onCommit, whole = false, blank = false, style, onClear, note, inputRef, accessoryId }: {
   label: string
   value: number
   onChange: (value: number) => void
@@ -42,27 +41,21 @@ export function NumberField({ label, value, onChange, onCommit, whole = false, b
   blank?: boolean
   onClear?: () => void
   style?: StyleProp<TextStyle>
-  /** 주면 세트 숫자 칸(PLAN v2.9 3.4 결정 20): 높이 64·fillNeutral 면, 숫자 title1 둥근, 칸 안 양 끝 −/+ 기호(누름 44 × 64) */
-  onStep?: (dir: 1 | -1) => void
-  /** 숫자 아래 작은 단위(kg·회) — 세트 숫자 칸에서만 */
-  unit?: string
-  /** 칸 보이스오버 이름 끝에 붙이는 말(예: "미리 채운 값" — 색만으로 가르지 않는다). −/+ 이름에는 붙이지 않는다 */
+  /** 칸 보이스오버 이름 끝에 붙이는 말(예: "미리 채운 값" — 색만으로 가르지 않는다) */
   note?: string
   /** 다른 칸에서 이 칸으로 초점을 옮길 때(키보드 도구 줄 [다음 칸]) */
   inputRef?: Ref<TextInputInstance>
   /** 숫자 키보드 위 도구 줄(InputAccessoryView nativeID, iOS) */
   accessoryId?: string
 }) {
-  const t = useTheme()
-  const bold = useBoldText()
   const [draft, setDraft] = useState<string | null>(null)
   const [start, setStart] = useState<number | null>(null)
-  // 입력 중에 칸이 사라지면(세트 완료로 현재 세트 줄이 한 줄로 접힘) blur가 오지 않는다 — 그때도 입력을 한 번 마친다
+  // 입력 중에 칸이 사라지면(세트 완료로 줄이 바뀜) blur가 오지 않는다 — 그때도 입력을 한 번 마친다
   const unfinished = useRef<(() => void) | undefined>(undefined)
   useEffect(() => { unfinished.current = start !== null && start !== value && onCommit ? () => onCommit(start, value) : undefined })
   useEffect(() => () => unfinished.current?.(), [])
-  const field = <TextField ref={inputRef} inputAccessoryViewID={accessoryId} accessibilityLabel={[unit ? `${label}(${unit})` : label, note].filter(Boolean).join(', ')} value={draft ?? (blank ? '' : String(value))} placeholder={blank ? '–' : undefined} keyboardType={whole ? 'number-pad' : 'decimal-pad'} maxLength={whole ? 4 : LIMIT.number}
-    autoComplete="off" textContentType="none" selectTextOnFocus maxFontSizeMultiplier={onStep ? 1.4 : undefined}
+  return <TextField ref={inputRef} inputAccessoryViewID={accessoryId} accessibilityLabel={[label, note].filter(Boolean).join(', ')} value={draft ?? (blank ? '' : String(value))} placeholder={blank ? '–' : undefined} keyboardType={whole ? 'number-pad' : 'decimal-pad'} maxLength={whole ? 4 : LIMIT.number}
+    autoComplete="off" textContentType="none" selectTextOnFocus
     onFocus={() => setStart(value)}
     onBlur={() => { setDraft(null); if (start !== null && start !== value) onCommit?.(start, value); setStart(null) }} onChangeText={(text) => {
       const normalized = text.replace(',', '.')
@@ -71,25 +64,7 @@ export function NumberField({ label, value, onChange, onCommit, whole = false, b
       if (normalized === '') onClear?.()
       const n = Number(normalized)
       if (normalized !== '' && Number.isFinite(n)) onChange(n)
-    }} style={[{ minWidth: 55, textAlign: 'center' }, onStep && {
-      minWidth: 0, width: '100%', minHeight: 0, paddingHorizontal: 0, paddingVertical: 0, borderWidth: 0, backgroundColor: 'transparent',
-      fontSize: t.type.title1, fontFamily: faceFor(t.weight.bold, bold), fontVariant: ['tabular-nums'],
-    }, style]} />
-  if (!onStep) return field
-  const side = (dir: 1 | -1) => <Pressable accessibilityRole="button" accessibilityLabel={`${label} ${dir > 0 ? '올리기' : '줄이기'}`}
-    onPress={() => { setDraft(null); onStep(dir) }} style={({ pressed }) => ({ width: MIN_TOUCH, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center',
-      backgroundColor: pressed ? t.colors.overlayPressed : 'transparent' })}>
-    <Icon name={dir > 0 ? 'add' : 'remove'} size={t.size.stepGlyph.field} color={t.colors.textPrimary} />
-  </Pressable>
-  return <View style={{ flex: 1, minWidth: 0, minHeight: t.size.setField.height, flexDirection: 'row', alignItems: 'center', overflow: 'hidden',
-    borderRadius: t.size.setField.radius, backgroundColor: t.colors.fillNeutral }}>
-    {side(-1)}
-    <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
-      {field}
-      {unit && <Text variant="caption" tone="secondary">{unit}</Text>}
-    </View>
-    {side(1)}
-  </View>
+    }} style={[{ minWidth: 55, textAlign: 'center' }, style]} />
 }
 
 export function ButtonRow({ items, size }: { size?: 'small'; items: {
