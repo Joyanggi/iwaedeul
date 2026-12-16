@@ -224,9 +224,11 @@ describe('app-scans: 글자→그림 (v2.8 GR3)', () => {
   it('운동 화면에 ✓ 글자가 없다', () => {
     expect(read('src/app/workout.tsx')).not.toContain('✓')
   })
-  it('휴식은 더보기 안 timer 칩 "휴식 m:ss"(꺼지면 "휴식 꺼짐") — 누르면 휴식 타이머 시트', () => {
-    // #162 4차: 목표 글 줄의 "⏱ 쉬기 1:30"이 애슬로직 더보기 칩(휴식 타이머)으로 — 시계 아이콘은 그대로, 종목별로 바꾼 값을 보여 준다
-    expect(read('src/app/workout.tsx')).toContain("icon=\"timer\" title={restTimerOn ? `휴식 ${mmss(restSec)}` : '휴식 꺼짐'}")
+  it('휴식은 더보기 안 timer 칩 "휴식 타이머: 자동 / m:ss(직접) / 꺼짐" — 누르면 휴식 타이머 시트', () => {
+    // #162 4차: 목표 글 줄의 "⏱ 쉬기 1:30"이 애슬로직 더보기 칩(휴식 타이머)으로 — 시계 아이콘은 그대로.
+    // #162 5차: 칩은 설정만(애슬로직 '휴식 타이머: 자동') — 자동이면 시간을 쓰지 않아 아래 휴식 패널 시계와 겹쳐 보이지 않는다
+    expect(read('src/app/workout.tsx')).toContain("const restChip = !restTimerOn ? '꺼짐' : restOverrides[key] === undefined ? '자동' : mmss(restSec)")
+    expect(read('src/app/workout.tsx')).toContain('icon="timer" title={`휴식 타이머: ${restChip}`}')
     expect(read('src/app/workout.tsx')).toContain('onPress={() => setRestKey(key)}')
   })
   it('플랜 카드 세 칸 머리에 calendar·timer·strength 아이콘이 있다', () => {
@@ -727,7 +729,7 @@ describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
   it.each([
     // v2.9 DS3: 복귀 배너(title={MODE_SCREEN_NAME.return})는 말풍선이 됐다 — 제목은 homeModel이 MODE_SCREEN_NAME.return으로 만들고(homeModel.test), 화면은 동작 버튼 둘
     ['src/app/(tabs)/index.tsx', ["'하던 운동 이어 하기' : '오늘의 운동'", 'title="다른 Day"', '<Button title="가볍게 하기" icon="lighter"', 'title={MODE_SCREEN_NAME.deload}', "'평소대로 할게요'", "'가볍게 할게요'", "'몸무게'"]],
-    ['src/app/workout.tsx', ['MODE_SCREEN_NAME[workout.mode],', '세트 끝 · ${workSetCount}세트 중', '<Badge tone="accent" label={MODE_SCREEN_NAME[workout.mode]} />', "stat('끝낸 세트'", "stat('들어 올린 무게'", '휴식 ${mmss(restSec)}', '휴식 꺼짐', 'title="기록 분석"']],
+    ['src/app/workout.tsx', ['MODE_SCREEN_NAME[workout.mode],', '세트 끝 · ${workSetCount}세트 중', '<Badge tone="accent" label={MODE_SCREEN_NAME[workout.mode]} />', "stat('끝낸 세트'", "stat('들어 올린 무게'", '휴식 타이머: ${restChip}', "'꺼짐'", 'title="기록 분석"']],
     // #162 4차: 휴식 패널은 RestPanel.tsx로 옮겼다
     ['src/session/RestPanel.tsx', ['더 쉬는 중', '그만 쉬기', '휴식 종료 알림']],
     // v2.9 DS7: 운동별 지표 Segmented를 지워 추이 선은 '최대 무게(추정)' 하나(사람 결정 2026-12-14), '가장 잘한 세트'는 그 ⓘ 안으로 옮겼다

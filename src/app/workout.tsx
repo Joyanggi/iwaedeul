@@ -542,11 +542,13 @@ export default function WorkoutScreen() {
     // 더보기 펼침(애슬로직 더보기 칩 — #162 4차): 위는 누르는 칩(휴식 타이머·대체 / 워밍업·건너뛰기), 아래는 아이콘 한 줄씩 같은 모양의 안내
     // (목표 → 통증 다음 날 → 증량·감량 제안 → 복귀·주차 → 새 기록 → 원판 → 이번 메모)
     const restSec = restSecondsFor(restOverrides, key, line?.restSec)
+    const restChip = !restTimerOn ? '꺼짐' : restOverrides[key] === undefined ? '자동' : mmss(restSec)
     const goal = line && [line.openReps ? '횟수 자유' : `목표 ${line.repMin}~${line.repMax}회`, line.targetRir && targetRirText(line.targetRir)].filter(Boolean)
     const moreView = more && !viewing && <View style={{ gap: t.space[3], paddingTop: t.space[2] }}>
       {!editing && <View style={{ gap: t.space[2] }}>
         <View style={{ flexDirection: 'row', gap: t.space[2] }}>
-          <View style={{ flex: 1 }}><Button variant="secondary" icon="timer" title={restTimerOn ? `휴식 ${mmss(restSec)}` : '휴식 꺼짐'} accessibilityLabel={`휴식 타이머, ${restTimerOn ? mmss(restSec) : '꺼짐'}`} onPress={() => setRestKey(key)} /></View>
+          {/* 칩은 설정(자동·직접 정한 길이·꺼짐), 남은 시간은 아래 휴식 패널만 — 둘 다 m:ss면 같은 시계가 두 개로 보였다(애슬로직 '휴식 타이머: 자동', #162 5차) */}
+          <View style={{ flex: 1 }}><Button variant="secondary" icon="timer" title={`휴식 타이머: ${restChip}`} accessibilityLabel={`휴식 타이머, ${restChip === '자동' ? `자동 ${mmss(restSec)}` : restChip}`} onPress={() => setRestKey(key)} /></View>
           {replacements.length > 0 && <View style={{ flex: 1 }}><Button variant="secondary" icon="swap" title="대체" accessibilityLabel="대체 운동 선택" onPress={() => setSwapKey(key)} /></View>}
         </View>
         <View style={{ flexDirection: 'row', gap: t.space[2] }}>
