@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Alert, Switch, View } from 'react-native'
-import { completedCount, levelOf } from '../../core/level'
+import { completedCount } from '../../core/level'
 import { BAR_OPTIONS_KG, PLATE_BAR_KEY, PLATE_KINDS_KEY, PLATES_KG, readPlateSetup } from '../../core/plates'
 import { pickOpenSession, settingValue } from '../../core/readModel'
 import { REST_ALERTS_KEY } from '../../core/restSettings'
@@ -12,8 +12,9 @@ import { HealthPanel } from '../../settings/HealthPanel'
 import { IconTile } from '../../settings/IconTile'
 import { HabitRemindersPanel } from '../../settings/HabitRemindersPanel'
 import { AccountDeletion, AccountPanel } from '../../settings/AccountPanel'
+import { MyLevel } from '../../records/MyLevel'
 import { saveSetting, useRecords } from '../../state/store'
-import { Button, ListRow, Mascot, PageSheet, Screen, Section, Segmented, Text, useTheme } from '../../ui'
+import { Button, ListRow, PageSheet, Screen, Section, Segmented, Text, useTheme } from '../../ui'
 import { FONT_LICENSE } from '../../ui/fontLicense'
 import type { IconName } from '../../ui/Icon'
 import { Panel } from '../../ui/Panel'
@@ -46,17 +47,8 @@ export default function SettingsScreen() {
 
   {/* 탭 이름 "마이"(애슬로직 — 설정은 마이 안, 사람 결정 2026-12-15). 경로 /settings는 그대로 */}
   return <Screen title="마이">
-    {/* 머리 카드(애슬로직 프로필 카드): 우리는 이름이 없어 마스코트 + 레벨·운동 수 */}
-    <Section><View accessible accessibilityLabel={`레벨 ${levelOf(count).level}, 운동 ${count}번`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[4], padding: t.space[4] }}>
-      <View style={{ width: t.size.tile.icon + t.space[4], height: t.size.tile.icon + t.space[4], borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.bgRow }}>
-        <Mascot size={t.size.tile.icon} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
-        <Text variant="footnote" tone="secondary">오늘도 반가워요!</Text>
-        <Text variant="title3" strong numeric>{`레벨 ${levelOf(count).level} · 운동 ${count}번`}</Text>
-      </View>
-    </View></Section>
+    {/* 머리 카드(애슬로직 프로필 카드 자리): 내 레벨 — 분석 › 메달에서 옮겼다(사람 결정 2026-12-16) */}
+    <MyLevel count={count} />
     <AccountPanel />
     <Section title="운동">
       {entry('운동 설정', 'settings', () => setSheet('workout'))}

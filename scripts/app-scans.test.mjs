@@ -1048,10 +1048,10 @@ describe('app-scans: 둥근 글꼴 (#152 RF)', () => {
     const plist = readFileSync(new URL('native/rest-widget/WorkoutRest-Info.plist', ROOT), 'utf8')
     expect(plist).toMatch(/<key>UIAppFonts<\/key>\s*<array>\s*<string>NanumSquareRoundOTFR\.otf<\/string>\s*<string>NanumSquareRoundOTFB\.otf<\/string>\s*<\/array>/)
   })
-  it('마이(애슬로직 #162 4차): 머리 카드(마스코트 + 레벨·운동 수) → 운동 [운동 설정·원판 설정] → 앱 설정 [알림 설정·축하 연출], 줄 앞은 둥근 네모 아이콘', () => {
+  it('마이(애슬로직 #162 4차): 머리 카드(내 레벨 — 분석 › 메달에서 옮김) → 운동 [운동 설정·원판 설정] → 앱 설정 [알림 설정·축하 연출], 줄 앞은 둥근 네모 아이콘', () => {
     const settings = stripComments(readFileSync(new URL('src/app/(tabs)/settings.tsx', ROOT), 'utf8'))
     const at = (text) => { const i = settings.indexOf(text); expect(i, text).toBeGreaterThan(-1); return i }
-    expect(at('<Mascot size={t.size.tile.icon} />')).toBeLessThan(at('<Section title="운동">'))
+    expect(at('<MyLevel count={count} />')).toBeLessThan(at('<Section title="운동">'))
     // 루틴 관리 줄은 뺐다 — 루틴은 운동 탭(사람 결정 2026-12-16)
     expect(settings).not.toContain("entry('루틴 관리'")
     expect(at('<Section title="운동">')).toBeLessThan(at("entry('운동 설정'"))
