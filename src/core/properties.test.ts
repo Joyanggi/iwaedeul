@@ -9,6 +9,7 @@ import { achievements, achievementTiers, MEDAL_GROUP, medalMetal, newlyEarned, t
 import { isMilestone, weekStreak, workoutOrdinal } from './consistency'
 import { dietDayRecorded } from './diet'
 import { recoveryLevel, recoveryStage } from './recovery'
+import { retimedLeft } from './restSettings'
 import { BARBELL_KG, barbellPlates, completedCount, levelOf } from './level'
 import { addDays, daysBetween, parseDateStr, weekDates, weekStart } from './dates'
 import { STEP_PRESETS, snapDownToScale, stepBelow, stepDown, stepUp } from './weightScale'
@@ -784,5 +785,18 @@ describe('속성: 루틴 Day id는 자유 운동 id와 겹치지 않는다 (PLAN
   it('nextDayId는 어떤 taken에서도 free를 내지 않는다', () => {
     const id = fc.oneof(fc.string(), fc.constant(FREE_DAY_ID), fc.nat({ max: 60 }).map((n) => `d${n}`))
     fc.assert(fc.property(fc.array(id, { maxLength: 40 }), (taken) => nextDayId(new Set(taken)) !== FREE_DAY_ID))
+  })
+})
+
+describe('속성: 지금 휴식 길이 바꾸기 (#162 리뷰 고칠 것 1)', () => {
+  // 휴식 중 아무 때나(이미 쉰 시간 0~길이) 새 길이를 정해도: 1초 이상, 새 길이 이하, 쉰 시간이 그대로 이어진다
+  it('남은 초 = max(1, 새 길이 − 이미 쉰 시간)', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: 3600 }), fc.integer({ min: 0, max: 3600 }), fc.integer({ min: 1, max: 3600 }), (shown, rested, total) => {
+      const left = Math.max(1, shown - Math.min(rested, shown - 1))
+      const next = retimedLeft(left, shown, total)
+      expect(next).toBeGreaterThanOrEqual(1)
+      expect(next).toBeLessThanOrEqual(total)
+      if (total - (shown - left) >= 1) expect(total - next).toBe(shown - left)
+    }))
   })
 })

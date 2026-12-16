@@ -36,6 +36,10 @@ export function withRestOverride(overrides: RestOverrides, recordKey: string, se
   return seconds === null ? rest : { ...rest, [recordKey]: clampRest(seconds) }
 }
 
+/** 쉬는(또는 멈춘) 휴식의 길이를 total로 바꾼 뒤 남은 초 — 이미 쉰 시간(전체 길이 − 남은 초)은 빼고, 적어도 1초. shown: 지금 휴식의 전체 길이(없던 옛 휴식이면 남은 초) */
+export const retimedLeft = (left: number, shown: number | undefined, total: number) =>
+  Math.max(1, total - Math.max(0, (shown ?? left) - left))
+
 /**
  * 반복수 카운트(템포 가이드): 한 회 길이·준비 시간·목소리로 세기(끄면 틱·진동만, #162 5차 4절) — 기기 설정.
  * 5절: 끝나면 자동으로 기록(기본 켬 — 세는 동안 손이 바벨·덤벨에 있어 누르기 어렵고, 끝까지 셌으면 거의 다 채운 것이다. 틀렸으면 체크를 풀거나 횟수를 고치면 된다)·기록하면 휴식 시작(기본 켬)

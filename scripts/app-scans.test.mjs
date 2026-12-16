@@ -271,7 +271,8 @@ describe('app-scans: 근육 지도 (v2.8 GR2)', () => {
   })
   it('근육 지도는 분석 탭 한 주 요약 맨 아래(#162 — 오늘 탭은 말풍선·오늘의 운동·식단·2열 타일만), 오늘 탭에 옛 "근육 회복" 섹션이 없다', () => {
     expect(stripComments(home)).not.toMatch(/근육 회복|MuscleMap/)
-    expect(readFileSync(new URL('src/app/(tabs)/analysis.tsx', ROOT), 'utf8')).toContain("<MuscleMap recovery={muscleRecovery(sessions, routine, new Date()).filter((r) => r.stage !== 'recovered')} everWorked={sessions.length > 0} />")
+    // 빈 문구는 완료한 운동만 센다 — 진행 중 세션만 있으면 "아직 기록이 없어요"(#162 리뷰 고칠 것 2)
+    expect(readFileSync(new URL('src/app/(tabs)/analysis.tsx', ROOT), 'utf8')).toContain("<MuscleMap recovery={muscleRecovery(sessions, routine, new Date()).filter((r) => r.stage !== 'recovered')} everWorked={completedSessions(sessions).length > 0} />")
   })
   it('#141 MM2: PartIcon·MuscleMap이 shade·light를 쓰지 않고, 지도는 glow·부위 미니 그림은 regions를 쓴다', () => {
     const icon = readFileSync(new URL('src/ui/PartIcon.tsx', ROOT), 'utf8')
@@ -634,6 +635,15 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     expect(read('src/app/(tabs)/settings.tsx')).toContain("onValueChange={(v) => { set(REST_ALERTS_KEY, v); if (!v) cancelRestAlert() }}")
     // 아래 시트는 가림막만 서서히, 판은 아래에서 스르륵(compact 공통)
     expect(read('src/ui/PageSheet.tsx')).toContain('const slide = useSlideIn(height * 0.5)')
+  })
+  it('직접 시작한 휴식의 시간을 누르면 "지금 휴식 길이" — 지금 휴식만 바꾸고 보고 있는 종목 설정(restOverrides)을 남기지 않는다(#162 리뷰 고칠 것 1, 사람 결정 (가))', () => {
+    // 세트 휴식이면 그 종목 시트, 아니면 보고 있는 종목으로 넘기지 않는다(옛 `?? restEntry?.recordKey`)
+    expect(screen).toContain('openSettings={() => { const key = restKeyOf(workout.id, activeRest); if (key) setRestKey(key); else setRestNowOpen(true) }} />')
+    expect(screen).toContain('<RestSettingsSheet name="지금 휴식 길이" recommended={null} override={activeRest.seconds}')
+    expect(screen).toContain('apply={(seconds) => { if (seconds !== null) retimeRest(workout.id, activeRest.id, seconds) }}')
+    expect(read('src/session/RestPanel.tsx')).toContain('{recommended !== null && <ListRow title="권장 휴식 시간 자동"')
+    // 멈춘 휴식도 멈춘 채 남은 초와 길이를 같이 고친다(retimedLeft — core 테스트)
+    expect(read('src/session/rest.ts')).toContain('if (rest.paused !== undefined) saveSetting(setting, { ...rest, paused: next, seconds: total })')
   })
   it('여유 횟수는 지금 할 세트 아래 "힘이 n회 더 남았어요 ⓘ − +" 줄(main 방식, 목표 RIR이 있는 종목만) — 줄에는 번호 원 위 작은 배지, 직접 입력 칸이 없다', () => {
     // 운동 중에는 지금 할 세트만, 끝난 기록 고치기(edit)에서는 모든 세트(main의 edit 모드와 같다)

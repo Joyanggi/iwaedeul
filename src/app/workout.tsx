@@ -152,6 +152,8 @@ export default function WorkoutScreen() {
   const [restOpen, setRestOpen] = useState(false)
   // 휴식 타이머 시트를 연 종목(휴식 패널 숫자·더보기 휴식 칩)
   const [restKey, setRestKey] = useState<string | null>(null)
+  // 직접 시작한 휴식의 시간을 누르면 '지금 휴식 길이' 시트 — 종목 설정(restOverrides)을 건드리지 않는다(사람 결정 2026-12-16 (가))
+  const [restNowOpen, setRestNowOpen] = useState(false)
   // 아래 줄(애슬로직): ⚙ 운동 설정 · 반복수 카운트(템포 가이드)
   const [settingsOpen, setSettingsOpen] = useState(false)
   // 반복수 카운트 시트 — 연 때의 첫 미완료 세트를 잡아 둔다(셀 동안 [N세트 기록]이 그 세트에, #162 5차 5절). undefined = 닫힘, null = 기록할 세트 없음
@@ -653,7 +655,7 @@ export default function WorkoutScreen() {
   const footer = editing ? null : <View>
     {bottomTools}
     {activeRest ? <RestDock key={activeRest.at} rest={activeRest} sets={totalDoneSets(workout)} volume={volume}
-      openSettings={() => setRestKey(restKeyOf(workout.id, activeRest) ?? restEntry?.recordKey ?? null)} /> : <SafeAreaView edges={['bottom']} />}
+      openSettings={() => { const key = restKeyOf(workout.id, activeRest); if (key) setRestKey(key); else setRestNowOpen(true) }} /> : <SafeAreaView edges={['bottom']} />}
   </View>
   return <Screen scrollReset={scrollReset} footer={footer}>
     <Stack.Screen options={{
@@ -717,6 +719,8 @@ export default function WorkoutScreen() {
       } : null} />}
     {!editing && restKey && <RestSettingsSheet name={exerciseName(restKey)} recommended={lineOfKey(restKey)?.restSec ?? 90} override={restOverrides[restKey]}
       close={() => setRestKey(null)} apply={(seconds) => applyRest(restKey, seconds)} timerOff={() => stopRest(workout.id)} />}
+    {!editing && restNowOpen && activeRest && <RestSettingsSheet name="지금 휴식 길이" recommended={null} override={activeRest.seconds}
+      close={() => setRestNowOpen(false)} apply={(seconds) => { if (seconds !== null) retimeRest(workout.id, activeRest.id, seconds) }} timerOff={() => stopRest(workout.id)} />}
     {!editing && restOpen && <RestTimeSheet title="휴식 직접 시작" action="휴식 시작" initial={90} close={() => setRestOpen(false)}
       onPick={(seconds) => startRest(workout.id, `${workout.id}:manual`, seconds, restEntry ? exerciseName(restEntry.recordKey) : '운동 휴식', restProgress(restEntry), restNotice(workout, catalog))} />}
     {!editing && finishing && <PageSheet title="운동 마치기" close={() => setFinishing(false)}

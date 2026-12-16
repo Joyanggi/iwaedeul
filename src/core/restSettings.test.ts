@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { autoRecordsNow, clampRest, countedReps, readRepCounter, readRestOverrides, repPhaseAt, restSecondsFor, withRestOverride } from './restSettings'
+import { autoRecordsNow, clampRest, countedReps, readRepCounter, readRestOverrides, repPhaseAt, restSecondsFor, retimedLeft, withRestOverride } from './restSettings'
 
 describe('휴식 타이머 설정', () => {
   it('직접 정한 값 → 권장 → 90초', () => {
@@ -15,6 +15,21 @@ describe('휴식 타이머 설정', () => {
   it('자동으로 돌리면 지우고 직접이면 바꾼다', () => {
     expect(withRestOverride({ a: 60, b: 30 }, 'a', null)).toEqual({ b: 30 })
     expect(withRestOverride({ b: 30 }, 'a', 122)).toEqual({ b: 30, a: 120 })
+  })
+})
+
+describe('지금 휴식 길이 바꾸기(#162 리뷰 고칠 것 1 — 직접 시작·멈춘 휴식도)', () => {
+  it('90초 휴식에서 30초 쉬고(60초 남음) 2:30으로 바꾸면 120초 남는다', () => {
+    expect(retimedLeft(60, 90, 150)).toBe(120)
+  })
+  it('멈춘 휴식도 같은 셈 — 남은 초(paused)와 전체 길이로', () => {
+    expect(retimedLeft(45, 90, 60)).toBe(15)
+  })
+  it('이미 쉰 시간보다 짧게 줄이면 1초 남는다(바로 끝)', () => {
+    expect(retimedLeft(10, 90, 60)).toBe(1)
+  })
+  it('전체 길이가 없는 옛 휴식은 쉰 시간이 0으로 본다', () => {
+    expect(retimedLeft(40, undefined, 120)).toBe(120)
   })
 })
 

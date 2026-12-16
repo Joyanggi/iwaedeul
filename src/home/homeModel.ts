@@ -96,8 +96,6 @@ export interface HomeModel {
   week: { dots: WeekDot[]; target: number; strengthCount: number; streak: number }
   /** 아직 덜 회복된 부위(덜 된 것부터). 다 회복됐으면 빈 배열 */
   recovery: MuscleRecovery[]
-  /** 완료한 운동이 하나라도 있는가 — 회복 보기의 빈 문구를 가른다 */
-  everWorked: boolean
   /** 회복 타일 문장(DS3 ⑥): 덜 회복된 첫 부위와 단계. %·남은 시간은 쓰지 않는다(⓪d) */
   recoveryTile: { text: string; muscle?: MuscleKey; stage?: RecoveryStage }
   scores: { dayId: string; name: string; penalized: boolean; detail: string; scoreText: string }[]
@@ -256,7 +254,6 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
     },
     week: { dots: weekDots(sessions, today, (key) => isInverseKey(catalog, key)), target: routine.weeklySessions ?? routine.days.length, strengthCount: strengthCountThisWeek(sessions, today), streak: weekStreak(sessions, today) },
     recovery,
-    everWorked: done.length > 0,
     recoveryTile: tired ? {
       muscle: tired.muscle, stage: tired.stage,
       text: `${tired.muscle}${hasFinalConsonant(tired.muscle) === true ? '은' : '는'} ${tired.stage === 'just' ? '방금 운동했어요' : '아직 회복 중이에요'}${recovery.length > 1 ? ` 외 ${recovery.length - 1}곳` : ''}`,

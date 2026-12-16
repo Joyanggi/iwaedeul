@@ -81,13 +81,14 @@ function Stat({ icon, text }: { icon: 'done' | 'strength'; text: string }) {
 
 /**
  * 휴식 타이머 시트(애슬로직): 아래에서 올라온다. ① 휴식 타이머(끄면 세트를 끝내도 쉬지 않는다 — 애슬로직의 빨간 타이머 아이콘)
- * ② 휴식 종료 알림 ③ 이 종목 휴식 시간 — 권장(루틴 줄) 자동 또는 직접(5초 단위). [휴식 시간 적용하기]는 직접 정한 값을 남긴다
+ * ② 휴식 종료 알림 ③ 이 종목 휴식 시간 — 권장(루틴 줄) 자동 또는 직접(5초 단위). [휴식 시간 적용하기]는 직접 정한 값을 남긴다.
+ * recommended가 null이면 ③은 '지금 휴식 길이'(직접 시작한 휴식 — 사람 결정 2026-12-16 (가)): 자동 줄이 없고 종목 설정을 건드리지 않는다
  */
 /** 시트(bgCard) 안 판은 한 단 어둡게 + 테두리(애슬로직 시트 안 카드) — 휴식 타이머·반복수 카운트 시트가 같이 쓴다 */
 export const sheetInner = (t: Theme) => ({ backgroundColor: t.colors.bgRow, borderRadius: t.radius.card, borderWidth: 1, borderColor: t.colors.border })
 
 export function RestSettingsSheet({ name, recommended, override, close, apply, timerOff }: {
-  name: string; recommended: number; override: number | undefined; close: () => void
+  name: string; recommended: number | null; override: number | undefined; close: () => void
   /** null = 권장(자동) */
   apply: (seconds: number | null) => void
   timerOff: () => void
@@ -97,9 +98,9 @@ export function RestSettingsSheet({ name, recommended, override, close, apply, t
   const settings = tables?.settings ?? []
   const timerOn = settingValue(settings, REST_TIMER_KEY, true)
   const alertsOn = settingValue(settings, REST_ALERTS_KEY, true)
-  const [auto, setAuto] = useState(override === undefined)
-  const [seconds, setSeconds] = useState(override ?? recommended)
-  const shown = auto ? recommended : seconds
+  const [auto, setAuto] = useState(recommended !== null && override === undefined)
+  const [seconds, setSeconds] = useState(override ?? recommended ?? 90)
+  const shown = auto && recommended !== null ? recommended : seconds
   const presets = [60, 90, 120, 180]
   // 시트(bgCard) 안 판은 한 단 어둡게 + 테두리(애슬로직 시트 안 카드)
   const inner = sheetInner(t)
@@ -114,7 +115,7 @@ export function RestSettingsSheet({ name, recommended, override, close, apply, t
         <ListRow icon="bell" title="휴식 종료 알림" divider={false} control={switchOf('휴식 종료 알림', alertsOn, (next) => { save(REST_ALERTS_KEY, next); if (!next) cancelRestAlert() }, !timerOn)} />
       </Panel>
       {timerOn && <Panel style={inner}>
-        <ListRow title="권장 휴식 시간 자동" divider={false} control={switchOf('권장 휴식 시간 자동', auto, setAuto)} />
+        {recommended !== null && <ListRow title="권장 휴식 시간 자동" divider={false} control={switchOf('권장 휴식 시간 자동', auto, setAuto)} />}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
           <Text variant="subhead" tone="secondary" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>{name}</Text>
           <IconButton title={`${REST_STEP_SEC}초 줄이기`} icon="remove" disabled={auto || seconds <= REST_MIN_SEC} onPress={() => step(-REST_STEP_SEC)} />

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AppState } from 'react-native'
 import { buildRoutineBundle, pickOpenSession, settingValue } from '../core/readModel'
-import { REST_ALERTS_KEY } from '../core/restSettings'
+import { REST_ALERTS_KEY, retimedLeft } from '../core/restSettings'
 import { cancelRest, endWorkoutActivity, restHaptic, scheduleRest, showWorkoutActivity, tone, type RestProgress } from '../platform/workoutDevice'
 import { currentRecords, saveSetting, useRecords } from '../state/store'
 import { describeNextSet } from './nextSet'
@@ -68,14 +68,15 @@ export function cancelRestAlert() {
   queue(async () => { cancelRest(rest.id) })
 }
 
-/** 쉬는 중인 휴식의 길이를 total로 바꾼다 — 이미 쉰 시간은 빼고 센다(휴식 타이머 시트 [적용하기]). 멈췄거나 끝난 휴식은 그대로 */
+/** 쉬는 중인 휴식의 길이를 total로 바꾼다 — 이미 쉰 시간은 빼고 센다(휴식 타이머 시트 [적용하기]). 멈춘 휴식은 멈춘 채 남은 초와 길이를 같이 고친다. 끝난 휴식은 그대로 */
 export function retimeRest(sessionId: string, owner: string, total: number) {
   const rest = restFor(currentRecords()?.settings ?? [])
-  if (!rest || rest.sessionId !== sessionId || rest.id !== owner || rest.paused !== undefined) return
-  const left = Math.ceil((rest.at - Date.now()) / 1000)
+  if (!rest || rest.sessionId !== sessionId || rest.id !== owner) return
+  const left = rest.paused ?? Math.ceil((rest.at - Date.now()) / 1000)
   if (left <= 0) return
-  const elapsed = Math.max(0, (rest.seconds ?? left) - left)
-  startRest(sessionId, owner, Math.max(1, total - elapsed), rest.label, rest.progress, undefined, total)
+  const next = retimedLeft(left, rest.seconds, total)
+  if (rest.paused !== undefined) saveSetting(setting, { ...rest, paused: next, seconds: total })
+  else startRest(sessionId, owner, next, rest.label, rest.progress, undefined, total)
 }
 
 /** 일시정지(#162 4차): 남은 초를 들고 알림을 거둔다. 끝난 휴식·이미 멈춘 휴식은 그대로 */

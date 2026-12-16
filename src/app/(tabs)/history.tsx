@@ -199,7 +199,7 @@ export default function HistoryScreen() {
         <Mascot size={t.size.tile.mascot} />
       </Pressable>
     </Section>
-    <Section title="운동 기록" trailing={<View style={{ width: 150, alignSelf: 'center' }}>
+    <Section title="운동 기록" trailing={<View style={{ width: t.size.segmentedInline, alignSelf: 'center' }}>
       <Segmented label="운동 기록 보기" values={['캘린더', '리스트']} selectedIndex={view} onChange={setView} />
     </View>}>
       <DateStrip label={monthLabel(month)} previousLabel="이전 달" nextLabel="다음 달" resetLabel="이번 달"

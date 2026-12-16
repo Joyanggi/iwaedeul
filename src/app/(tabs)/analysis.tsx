@@ -4,7 +4,7 @@ import { View } from 'react-native'
 import { weeklyWorkload } from '../../core/analysis'
 import { muscleBars } from '../../core/dashboard'
 import { volumeAnalogy } from '../../core/consistency'
-import { weeklyVolume } from '../../core/derive'
+import { completedSessions, weeklyVolume } from '../../core/derive'
 import { sessionDayOf } from '../../core/freeWorkout'
 import { calendarDayLabel, todayLocal } from '../../core/dates'
 import { exerciseLabel, pickActiveRoutine, settingValue } from '../../core/readModel'
@@ -131,7 +131,7 @@ export default function AnalysisScreen() {
       </Panel></Collapsible></Section>}
       <Section><Panel><Footprint sessions={tables.sessions} today={today} /></Panel></Section>
       {/* 근육 지도(회복 단계) — 오늘 탭에서 옮겨 왔다(#162 애슬로직 틀: 홈은 말풍선·오늘의 운동·식단·2열 타일만) */}
-      <MuscleMap recovery={muscleRecovery(sessions, routine, new Date()).filter((r) => r.stage !== 'recovered')} everWorked={sessions.length > 0} />
+      <MuscleMap recovery={muscleRecovery(sessions, routine, new Date()).filter((r) => r.stage !== 'recovered')} everWorked={completedSessions(sessions).length > 0} />
     </>
   } else if (!picked) {
     body = <Section><Panel><Text tone="secondary">아직 기록이 없어요.</Text></Panel></Section>
