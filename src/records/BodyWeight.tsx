@@ -47,7 +47,8 @@ export function BodyWeight({ settings }: { settings: Settings }) {
         <Text variant="largeTitle" strong numeric accessibilityLabel={`최근 몸무게 ${latest.kg} kg`}>{latest.kg.toLocaleString()} <Text tone="secondary">kg</Text></Text>
         <Text tone="secondary" numeric>{calendarDayLabel(latest.date)} · 흐름 {latest.trend} kg{change === undefined ? '' : ` · 4주 ${change > 0 ? '+' : ''}${change} kg`}</Text>
       </View> : <Text tone="secondary">아직 기록이 없어요.</Text>}
-      {trend.length >= 2 && <TrendChart points={trend.map((p) => ({ date: p.date, value: p.trend, detail: `측정 ${p.kg} kg` }))} unit="kg" />}
+      {/* 오늘 › 몸무게 타일과 같은 선(잰 값) — 흐름 값은 위 글자와 점 설명으로(사람 결정 2026-12-16) */}
+      {trend.length >= 2 && <TrendChart points={trend.map((p) => ({ date: p.date, value: p.kg, detail: `흐름 ${p.trend} kg` }))} unit="kg" />}
       <LabeledField numeric label={todays ? `오늘 몸무게 (kg) · 지금 ${todays.kg}` : '오늘 몸무게 (kg)'} value={draft} onChange={setDraft} maxLength={5}
         placeholder={typeof hint === 'number' ? `지난 기록 ${hint}` : '예: 72.4'} />
       <View style={{ flexDirection: 'row', gap: t.space[2] }}>

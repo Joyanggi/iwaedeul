@@ -32,3 +32,32 @@ export function dietGoalProgress(eaten: number, goal: number, field: keyof DietG
     : `목표보다 ${(-left).toLocaleString()} ${unit} 더`
   return { ratio: goal > 0 ? eaten / goal : 0, text, over: field === 'kcal' && left < 0 }
 }
+
+/** 목표 계산기 입력(목표 정하기 시트 아래). 주 운동 횟수 단계는 활동 계수로, 목표는 열량 가감·단백질 g/kg으로 바꾼다 */
+export const ACTIVITY_LEVELS = [
+  { label: '주 0~2회', factor: 1.375 },
+  { label: '주 3~4회', factor: 1.55 },
+  { label: '주 5회 이상', factor: 1.725 },
+] as const
+export const BODY_GOALS = [
+  { label: '감량', kcal: -500, proteinPerKg: 2.0 },
+  { label: '유지', kcal: 0, proteinPerKg: 1.6 },
+  { label: '증량', kcal: 300, proteinPerKg: 1.8 },
+] as const
+export type GoalCalcInput = { male: boolean; age: number; heightCm: number; weightKg: number; activity: number; goal: number }
+
+/**
+ * 하루 열량·단백질 추천(Mifflin-St Jeor 기초대사량 × 활동 계수 ± 목표). 결과는 목표 칸이 받는 범위 안으로 맞춘다.
+ * 몸 값이 말이 안 되면(키 100~250, 몸무게 30~300, 나이 14~100 밖) 없음
+ */
+export function suggestDietGoals({ male, age, heightCm, weightKg, activity, goal }: GoalCalcInput): { kcal: number; proteinG: number; maintenance: number } | null {
+  if (!(heightCm >= 100 && heightCm <= 250 && weightKg >= 30 && weightKg <= 300 && age >= 14 && age <= 100)) return null
+  const level = ACTIVITY_LEVELS[activity], target = BODY_GOALS[goal]
+  if (!level || !target) return null
+  const bmr = 10 * weightKg + 6.25 * heightCm - 5 * age + (male ? 5 : -161)
+  const maintenance = Math.round(bmr * level.factor / 10) * 10
+  const clamp = (value: number, [min, max]: readonly [number, number]) => Math.min(max, Math.max(min, value))
+  // 감량도 기초대사량 아래로는 내리지 않는다
+  const kcal = clamp(Math.round(Math.max(maintenance + target.kcal, bmr) / 10) * 10, limits.kcal)
+  return { kcal, proteinG: clamp(Math.round(weightKg * target.proteinPerKg), limits.proteinG), maintenance }
+}

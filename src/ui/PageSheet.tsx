@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Animated, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { Animated, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { IconButton } from './IconButton'
 import { Divider } from './Divider'
@@ -10,7 +10,7 @@ import { SHEET_IN, SHEET_OUT } from './motion'
 import { motion } from './tokens'
 
 /**
- * compact: 화면 아래에서 내용 높이만큼만 올라온다(입력란 없는 짧은 선택용).
+ * compact: 화면 아래에서 내용 높이만큼만 올라온다(짧은 선택·입력란 한두 개 — 키보드가 뜨면 판이 그 위로 밀려 올라간다).
  * footer를 함수로 주면 닫기 동작(dismiss — 판이 내려간 뒤 close)을 받는다. 그냥 close를 부르면 애니메이션 없이 닫힌다
  */
 export function PageSheet({ title, close, children, footer, compact }: {
@@ -56,15 +56,15 @@ export function PageSheet({ title, close, children, footer, compact }: {
     <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.scrim, opacity: shade }]}>
       <Pressable accessibilityLabel={`${title} 닫기`} onPress={dismiss} style={{ flex: 1 }} />
     </Animated.View>
-    <View pointerEvents="box-none" style={{ flex: 1, justifyContent: 'flex-end' }}>
+    <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={{ flex: 1, justifyContent: 'flex-end' }}>
     <Animated.View onLayout={(e) => open(e.nativeEvent.layout.height)} style={{ transform: [{ translateY: offset }] }}><SafeAreaView edges={['bottom', 'left', 'right']} accessibilityViewIsModal
       style={{ backgroundColor: t.colors.bgCard, borderTopLeftRadius: t.radius.card, borderTopRightRadius: t.radius.card }}>
       {header}
       {/* 글자 최대·긴 본문에서도 footer 버튼이 화면 밖으로 밀리지 않게 본문만 최대 높이 안에서 스크롤한다(PLAN v2.9 23.6) */}
-      <ScrollView style={{ maxHeight: height * 0.6, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: t.space[5], paddingBottom: t.space[4], gap: t.space[4] }}>{children}</ScrollView>
+      <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: height * 0.6, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: t.space[5], paddingBottom: t.space[4], gap: t.space[4] }}>{children}</ScrollView>
       {foot && <View style={{ gap: t.space[2], paddingHorizontal: t.space[5], paddingBottom: t.space[2] }}>{foot}</View>}
     </SafeAreaView></Animated.View>
-    </View>
+    </KeyboardAvoidingView>
   </View></SurfaceContext.Provider></Modal>
   return <Modal visible animationType={reduced ? 'none' : 'slide'} presentationStyle="pageSheet" onRequestClose={close}><SurfaceContext.Provider value="body">
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.colors.bgBody }} accessibilityViewIsModal>

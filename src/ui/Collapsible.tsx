@@ -18,19 +18,21 @@ export function Collapsible({ title, children, defaultOpen = false, action, desc
     } else turn.setValue(open ? 0 : 1)
     setOpen(!open)
   }
-  const pressStyle = ({ pressed }: { pressed: boolean }) => ({ backgroundColor: pressed ? t.colors.overlayPressed : 'transparent' })
+  // 제목 칸과 화살표 칸이 따로 번쩍이면 다른 버튼처럼 보인다 — 어느 쪽을 눌러도 줄 전체가 같이 번쩍인다(#162)
+  const [pressed, setPressed] = useState(false)
+  const press = { onPress: toggle, onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) }
   return (
     <View>
       {/* 제목 · (대체 운동 같은) 동작 · 펼치기 화살표 순서. 화살표 칸도 같은 펼치기라 보이스오버에는 제목 하나로 읽힌다 */}
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={toggle}
-          style={(state) => [{ flex: 1, minHeight: MIN_TOUCH, justifyContent: 'center', gap: t.space[1], paddingLeft: t.space[4], paddingRight: t.space[2], paddingVertical: t.space[2] }, pressStyle(state)]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: pressed ? t.colors.overlayPressed : 'transparent' }}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} {...press}
+          style={{ flex: 1, minHeight: MIN_TOUCH, justifyContent: 'center', gap: t.space[1], paddingLeft: t.space[4], paddingRight: t.space[2], paddingVertical: t.space[2] }}>
           <Text strong style={{ minWidth: 0 }}>{title}</Text>
           {description}
         </Pressable>
         {action}
-        <Pressable accessible={false} importantForAccessibility="no" onPress={toggle}
-          style={(state) => [{ minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' }, pressStyle(state)]}>
+        <Pressable accessible={false} importantForAccessibility="no" {...press}
+          style={{ minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' }}>
           <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }] }}>
             <Chevron direction="down" />
           </Animated.View>

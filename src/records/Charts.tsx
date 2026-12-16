@@ -185,3 +185,38 @@ export function RankedBars({ rows, unit = '회' }: { rows: { id: string; label: 
     </View>)}
   </View>
 }
+
+/**
+ * 작은 선 그래프(오늘 › 몸무게 타일, 분석 › 몸무게 — #162 사람 결정 2026-12-16: 막대 대신 선). 축·글자 없이 모양만, 마지막 점만 강조.
+ * 값이 slots보다 적으면 오른쪽에 붙여 그린다(이번 주 막대 7칸과 같은 자리). 보이스오버에는 가린다 — 값은 옆 글자가 말한다
+ */
+export function Sparkline({ values, slots = 7, height }: { values: number[]; slots?: number; height: number }) {
+  const t = useTheme()
+  const [width, setWidth] = useState(0)
+  const shown = values.slice(-slots)
+  const low = Math.min(...shown), high = Math.max(...shown)
+  const dot = 8
+  const step = slots > 1 ? (width - dot) / (slots - 1) : 0
+  const nodes = shown.map((value, i) => ({
+    x: dot / 2 + (slots - shown.length + i) * step,
+    // 모두 같은 값이면 가운데 한 줄
+    y: dot / 2 + (high > low ? (high - value) / (high - low) : 0.5) * (height - dot),
+  }))
+  return <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none"
+    onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={{ height }}>
+    {width > 0 && <>
+      {nodes.slice(1).map(({ x, y }, i) => {
+        const prev = nodes[i]
+        const length = Math.hypot(x - prev.x, y - prev.y)
+        return <View key={i} style={{ position: 'absolute', left: (prev.x + x - length) / 2, top: (prev.y + y) / 2 - 1, width: length, height: 2,
+          backgroundColor: t.colors.accent.fill, transform: [{ rotate: `${Math.atan2(y - prev.y, x - prev.x)}rad` }] }} />
+      })}
+      {nodes.map(({ x, y }, i) => {
+        const last = i === nodes.length - 1
+        const size = last ? dot : dot / 2
+        return <View key={i} style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: size / 2,
+          backgroundColor: last ? t.colors.accent.fill : t.colors.textSecondary }} />
+      })}
+    </>}
+  </View>
+}

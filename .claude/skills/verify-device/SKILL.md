@@ -76,16 +76,17 @@ Apple이 개발용 프로비저닝을 API로 내주지 않는다(`git show archi
 
 ```bash
 # npm ci 뒤에는 cd ios && pod install을 먼저 (빠지면 낡은 sqlite 모듈 캐시 — docs/ENV-CONSTRAINTS.md 5). --no-install은 pod만 생략, 앱은 여전히 기기에 설치된다
-npx expo run:ios --device <UDID>     # 개발 클라이언트를 로컬 빌드 → 연결된 아이폰에 설치
-npx expo start --dev-client          # 이후 JS 변경은 다시 굽지 않고 Metro가 넘긴다
+npx expo run:ios --device <UDID> --configuration Release   # JS를 앱에 넣어 로컬 빌드 → 연결된 아이폰에 설치
 ```
+
+**기기에는 Release로 설치한다**(사람 결정 2026-12-16). 사람이 개발자이면서 베타테스터로 헬스장에서 맥북 없이 이 앱을 쓴다.
+개발 클라이언트(Debug)는 Metro가 꺼져 있으면 열리지 않으므로 기기에 깔지 않는다. 폰의 앱이 Metro에 접속하지 않는 것은 정상이다.
 
 서명 팀은 Personal Team이다. 번들 ID는 `com.joyanggi.iwaedeul`(`archive/v2-era`의 PLAN v2.0 17절) — **바꾸지 않는다**
 (바꾸면 다른 앱이 되어 기기 데이터와 끊기고, 무료 계정 App ID 한도를 먹는다).
 
-**네이티브 빌드는 셋일 때만** 다시 한다(약한 맥북이라 자주 굽지 않는다):
-① expo 모듈 추가·제거 ② 권한·아이콘·스플래시 같은 네이티브 설정 변경 ③ 7일 만료로 재서명.
-그 외에는 이미 설치된 개발 클라이언트 위에서 Metro로 돌린다.
+Release라 **JS만 바꿔도 기기에서 보려면 다시 빌드**한다(수 분). 약한 맥북이라 고칠 것을 모아 한 번에 빌드하고,
+빌드 전에 `npm run check -- --fast`로 거를 수 있는 것을 먼저 거른다.
 
 무료 계정 제약 (앱과 에이전트가 같이 받는다):
 
