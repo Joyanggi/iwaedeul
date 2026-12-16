@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { IconButton } from './IconButton'
@@ -6,7 +6,7 @@ import { Divider } from './Divider'
 import { Text } from './Text'
 import { SurfaceContext, useTheme } from './theme'
 import { useReduceMotion } from './useReduceMotion'
-import { EASE_OUT } from './motion'
+import { SHEET_IN, SHEET_OUT } from './motion'
 import { motion } from './tokens'
 
 /**
@@ -19,21 +19,26 @@ export function PageSheet({ title, close, children, footer, compact }: {
   const t = useTheme()
   const reduced = useReduceMotion()
   const { height } = useWindowDimensions()
-  // compact: 가림막은 서서히, 판은 아래에서 올라오고 닫을 때 다시 아래로 내려간다(애슬로직 시트, 사람 결정 2026-12-16)
+  // compact: 가림막은 서서히, 판은 제 높이만큼 아래에서 올라오고 닫을 때 다시 제 높이만큼 내려간다(애슬로직 시트, 사람 결정 2026-12-16).
+  // 화면 높이만큼 움직이면 보이는 구간이 앞의 몇십 ms에 끝나 '사라지듯' 닫혔다 — 그래서 판 높이를 재고 나서 시작한다
   const [offset] = useState(() => new Animated.Value(reduced ? 0 : height))
   const [shade] = useState(() => new Animated.Value(reduced ? 1 : 0))
-  useEffect(() => {
-    if (!compact || reduced) return
+  const [sheetHeight, setSheetHeight] = useState(0)
+  const open = (h: number) => {
+    setSheetHeight(h)
+    // 내용이 바뀌어 높이만 달라진 것(원판 켜기 등) — 닫힐 거리만 고친다
+    if (sheetHeight > 0 || reduced) return
+    offset.setValue(h)
     Animated.parallel([
-      Animated.timing(offset, { toValue: 0, duration: motion.slide.duration, easing: EASE_OUT, useNativeDriver: true }),
-      Animated.timing(shade, { toValue: 1, duration: motion.slide.duration, useNativeDriver: true }),
+      Animated.timing(offset, { toValue: 0, duration: motion.sheet.open, easing: SHEET_IN, useNativeDriver: true }),
+      Animated.timing(shade, { toValue: 1, duration: motion.sheet.open, useNativeDriver: true }),
     ]).start()
-  }, [compact, reduced, offset, shade])
+  }
   const dismiss = () => {
     if (!compact || reduced) { close(); return }
     Animated.parallel([
-      Animated.timing(offset, { toValue: height, duration: motion.slide.duration, easing: EASE_OUT, useNativeDriver: true }),
-      Animated.timing(shade, { toValue: 0, duration: motion.slide.duration, useNativeDriver: true }),
+      Animated.timing(offset, { toValue: sheetHeight || height, duration: motion.sheet.close, easing: SHEET_OUT, useNativeDriver: true }),
+      Animated.timing(shade, { toValue: 0, duration: motion.sheet.close, useNativeDriver: true }),
     ]).start(() => close())
   }
   const foot = typeof footer === 'function' ? footer(dismiss) : footer
@@ -48,7 +53,7 @@ export function PageSheet({ title, close, children, footer, compact }: {
       <Pressable accessibilityLabel={`${title} 닫기`} onPress={dismiss} style={{ flex: 1 }} />
     </Animated.View>
     <View pointerEvents="box-none" style={{ flex: 1, justifyContent: 'flex-end' }}>
-    <Animated.View style={{ transform: [{ translateY: offset }] }}><SafeAreaView edges={['bottom', 'left', 'right']} accessibilityViewIsModal
+    <Animated.View onLayout={(e) => open(e.nativeEvent.layout.height)} style={{ transform: [{ translateY: offset }] }}><SafeAreaView edges={['bottom', 'left', 'right']} accessibilityViewIsModal
       style={{ backgroundColor: t.colors.bgCard, borderTopLeftRadius: t.radius.card, borderTopRightRadius: t.radius.card }}>
       {header}
       {/* 글자 최대·긴 본문에서도 footer 버튼이 화면 밖으로 밀리지 않게 본문만 최대 높이 안에서 스크롤한다(PLAN v2.9 23.6) */}

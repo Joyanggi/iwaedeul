@@ -630,8 +630,13 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     expect(panel).toContain("(next) => { save(REST_ALERTS_KEY, next); if (!next) cancelRestAlert() }")
     expect(read('src/session/WorkoutSettingsSheet.tsx')).toContain("(next) => { set(REST_ALERTS_KEY, next); if (!next) cancelRestAlert() }")
     expect(read('src/app/(tabs)/settings.tsx')).toContain("onValueChange={(v) => { set(REST_ALERTS_KEY, v); if (!v) cancelRestAlert() }}")
-    // 아래 시트는 가림막만 서서히, 판은 아래에서 올라오고 닫을 때 내려간다(compact 공통, 사람 결정 2026-12-16)
-    expect(read('src/ui/PageSheet.tsx')).toContain('Animated.timing(offset, { toValue: height, duration: motion.slide.duration')
+    // 아래 시트는 가림막만 서서히, 판은 제 높이만큼 아래에서 올라오고 닫을 때 제 높이만큼 내려간다(compact 공통, 사람 결정 2026-12-16)
+    const sheet = read('src/ui/PageSheet.tsx')
+    expect(sheet).toContain('onLayout={(e) => open(e.nativeEvent.layout.height)}')
+    expect(sheet).toContain('Animated.timing(offset, { toValue: 0, duration: motion.sheet.open, easing: SHEET_IN')
+    expect(sheet).toContain('Animated.timing(offset, { toValue: sheetHeight || height, duration: motion.sheet.close, easing: SHEET_OUT')
+    // 동작 줄이기 값은 앱을 켤 때 읽어 둔다 — 훅 첫 값 true 때문에 막 열린 시트가 움직이지 않았다
+    expect(read('src/ui/useReduceMotion.ts')).toContain('useState(() => known ?? true)')
   })
   it('직접 시작한 휴식의 시간을 누르면 "지금 휴식 길이" — 지금 휴식만 바꾸고 보고 있는 종목 설정(restOverrides)을 남기지 않는다(#162 리뷰 고칠 것 1, 사람 결정 (가))', () => {
     // 세트 휴식이면 그 종목 시트, 아니면 보고 있는 종목으로 넘기지 않는다(옛 `?? restEntry?.recordKey`)
