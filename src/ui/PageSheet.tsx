@@ -34,12 +34,16 @@ export function PageSheet({ title, close, children, footer, compact }: {
       Animated.timing(shade, { toValue: 1, duration: motion.sheet.open, useNativeDriver: true }),
     ]).start()
   }
+  // 내려가는 동안(300ms) 다시 누르면 [적용]이 두 번 돌고 close도 두 번 불렸다(리뷰) — 첫 번만 받고 입력을 막는다
+  const [closing, setClosing] = useState(false)
   const dismiss = () => {
+    if (closing) return
     if (!compact || reduced) { close(); return }
+    setClosing(true)
     Animated.parallel([
       Animated.timing(offset, { toValue: sheetHeight || height, duration: motion.sheet.close, easing: SHEET_OUT, useNativeDriver: true }),
       Animated.timing(shade, { toValue: 0, duration: motion.sheet.close, useNativeDriver: true }),
-    ]).start(() => close())
+    ]).start(({ finished }) => { if (finished) close() })
   }
   const foot = typeof footer === 'function' ? footer(dismiss) : footer
   const header = <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[4], paddingVertical: t.space[2] }}>
@@ -48,7 +52,7 @@ export function PageSheet({ title, close, children, footer, compact }: {
   </View>
   // 시트는 새 면이다 — 부른 자리(hero 카드 등)의 면 문맥을 끊는다
   // 가림막은 화면 전체(판 뒤까지) — 판 위에서 끝나면 둥근 모서리 뒤로 어둡지 않은 화면이 비쳐 보였다(사람 지적 2026-12-16)
-  if (compact) return <Modal visible transparent animationType="none" onRequestClose={dismiss}><SurfaceContext.Provider value="neutral">
+  if (compact) return <Modal visible transparent animationType="none" onRequestClose={dismiss}><SurfaceContext.Provider value="neutral"><View pointerEvents={closing ? 'none' : 'auto'} style={{ flex: 1 }}>
     <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.scrim, opacity: shade }]}>
       <Pressable accessibilityLabel={`${title} 닫기`} onPress={dismiss} style={{ flex: 1 }} />
     </Animated.View>
@@ -61,7 +65,7 @@ export function PageSheet({ title, close, children, footer, compact }: {
       {foot && <View style={{ gap: t.space[2], paddingHorizontal: t.space[5], paddingBottom: t.space[2] }}>{foot}</View>}
     </SafeAreaView></Animated.View>
     </View>
-  </SurfaceContext.Provider></Modal>
+  </View></SurfaceContext.Provider></Modal>
   return <Modal visible animationType={reduced ? 'none' : 'slide'} presentationStyle="pageSheet" onRequestClose={close}><SurfaceContext.Provider value="body">
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.colors.bgBody }} accessibilityViewIsModal>
       {header}

@@ -140,8 +140,10 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
       <ChipRow>
         {shownDays.map((day) => {
           const [namePrefix, nameDetail] = day.name.split(' — ', 2)
-          // 칩은 한 줄: 이름의 뒷부분("Day 1 — 상체"의 상체). 주차형은 주차가 위 칩 줄에 있으니 이름 그대로
-          const label = day.week === undefined ? nameDetail || namePrefix : day.name
+          // 칩은 한 줄: 이름의 뒷부분("Day 1 — 상체"의 상체). 주차형은 주차가 위 칩 줄에 있으니 이름 그대로.
+          // 뒷부분이 다른 날과 겹치면(Day 1·3 — 상체) 어느 날인지 몰라 이름 전체(리뷰)
+          const repeated = shownDays.some((other) => other !== day && other.name.split(' — ', 2)[1] === nameDetail)
+          const label = day.week === undefined && !repeated ? nameDetail || namePrefix : day.name
           return <ChoiceChip key={day.id} label={label || '이름 없음'} accessibilityLabel={day.name || '이름 없는 운동일'}
             selected={day.id === selectedDay} onPress={() => selectDay(day.id)} />
         })}

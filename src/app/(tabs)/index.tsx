@@ -97,7 +97,7 @@ function Home({ m, parts, meals, weights, weighedToday, applyReturn, setApplyRet
   // 판정 알림이 없으면 오늘 상황 한 줄(켤 때마다 다른 말), 그것도 없으면 숨긴다(사람 결정 2026-12-16)
   const bubble = bubbles.find((b) => b.kind === 'return') ?? bubbles[0]
   const coach = pickCoachLine(coachLines({
-    dayName: card.resuming || card.programDone ? undefined : card.dayName,
+    dayName: card.resuming || card.programDone || card.dayId === FREE_DAY_ID ? undefined : card.dayName,
     trainedToday: week.dots.some((d) => d.isToday && d.count > 0),
     strengthCount: week.strengthCount, target: week.target, streak: week.streak,
     kcal: diet.kcal, goalKcal: diet.goalKcal, weighedToday,
