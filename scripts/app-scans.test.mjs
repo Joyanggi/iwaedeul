@@ -347,10 +347,12 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
   it('2열 타일: 몸무게(마지막 bodyLog, 누르면 분석 › 몸무게)와 이번 주(근력 n / 목표번, 누르면 기록) — 제목 subhead + 값 title2', () => {
     expect(home).toContain('const lastWeight = tables ? readBodyLog(tables.settings).at(-1) : undefined')
     expect(home).toContain('const weightKg = lastWeight?.kg ?? null')
-    expect(home).toContain("openWeight={() => router.navigate({ pathname: '/analysis', params: { view: 'weight' } })}")
+    // 분석 탭이 이미 떠 있어도 몸무게로 — 누를 때마다 at이 바뀐다(#162 마무리 리뷰)
+    expect(home).toContain("openWeight={() => router.navigate({ pathname: '/analysis', params: { view: 'weight', at: String(Date.now()) } })}")
     expect(home).toContain("{tile('calendar', '이번 주', `${week.strengthCount} / ${week.target}번`")
     expect(home).toContain('<Text variant="title2" strong numeric>{value}</Text>')
     expect(read('src/app/(tabs)/analysis.tsx')).toContain("useState(params.view === 'weight' ? 2 : 0)")
+    expect(read('src/app/(tabs)/analysis.tsx')).toMatch(/if \(params\.at !== arrived\) \{\n\s+setArrived\(params\.at\)\n\s+if \(params\.view === 'weight'\) setView\(2\)/)
   })
   it('오늘 식단 타일: 식단 탭과 같은 탄단지 막대(열량 비율 칸)와 같은 값의 글자(점 + 이름 + g) — 이름은 한 곳(MACRO_LABEL)', () => {
     expect(home).toContain('const macros = diet.macros ? macroShares(diet.macros) : []')
@@ -571,7 +573,8 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     expect(set).toContain('onCommit={follow && ((from, to) => follow(field, from, to))}')
   })
   it('세트 줄은 모두 같은 모양(row), 끝난 기록 보기만 view — 전체 보기·접기가 없다(#162 하나씩 보기만)', () => {
-    expect(screen).toContain("mode={viewing ? 'view' : 'row'}")
+    // 끝난 기록 고치기는 edit(모양은 row와 같고 모든 세트에 RIR 줄 — #162 마무리 리뷰: 편집에서 RIR을 못 고치던 것)
+    expect(screen).toContain("mode={viewing ? 'view' : editing ? 'edit' : 'row'}")
     expect(screen).not.toMatch(/Collapsible key=|const focused = /)
   })
   it('원판 줄(B8)은 더보기 안 안내 한 줄(지금 할 세트 기준), 0kg 경고는 그 세트 아래 warning, 새 기록은 streak 트로피 줄', () => {
@@ -624,11 +627,17 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     // [세트 기록]은 따로 만들지 않고 세트 체크(replaceSet)를 그대로 탄다 — 진동·다음 종목으로 넘기기·휴식이 체크와 같다
     expect(screen).toContain('save: (reps, rest) => replaceSet(counterEntry, counter.index, { reps, rest }),')
     expect(read('src/session/rest.ts')).toContain('settingValue(currentRecords()?.settings ?? [], REST_ALERTS_KEY, true) && await scheduleRest(')
+    // #162 마무리 리뷰: 예약이 끝나기 전에 멈추면 옛 rest로 덮어 다시 흐르지 않게 · 알림을 끄면 지금 휴식 알림도 거둔다(끄는 세 곳 모두)
+    expect(read('src/session/rest.ts')).toContain('return now?.id === owner && now.at === rest.at && now.paused === undefined')
+    expect(panel).toContain("(next) => { save(REST_ALERTS_KEY, next); if (!next) cancelRestAlert() }")
+    expect(read('src/session/WorkoutSettingsSheet.tsx')).toContain("(next) => { set(REST_ALERTS_KEY, next); if (!next) cancelRestAlert() }")
+    expect(read('src/app/(tabs)/settings.tsx')).toContain("onValueChange={(v) => { set(REST_ALERTS_KEY, v); if (!v) cancelRestAlert() }}")
     // 아래 시트는 가림막만 서서히, 판은 아래에서 스르륵(compact 공통)
     expect(read('src/ui/PageSheet.tsx')).toContain('const slide = useSlideIn(height * 0.5)')
   })
   it('여유 횟수는 지금 할 세트 아래 "힘이 n회 더 남았어요 ⓘ − +" 줄(main 방식, 목표 RIR이 있는 종목만) — 줄에는 번호 원 위 작은 배지, 직접 입력 칸이 없다', () => {
-    expect(set).toContain('const rirRow = rir && keyboard && !set.warmup && !done && <View')
+    // 운동 중에는 지금 할 세트만, 끝난 기록 고치기(edit)에서는 모든 세트(main의 edit 모드와 같다)
+    expect(set).toContain("const rirRow = rir && !set.warmup && (mode === 'edit' || (keyboard && !done)) && <View")
     expect(set).toContain("힘이 <Text variant=\"subhead\" strong numeric>{set.rir === undefined ? '– ' : set.rir}회</Text> 더 남았어요")
     expect(set).toContain('onPress={() => patch({ rir: Math.min(10, Math.max(0, (set.rir ?? 0) + dir)) })}')
     expect(screen).toContain("rir={line?.targetRir !== undefined && line.group !== 'core'}")
@@ -1077,11 +1086,12 @@ describe('app-scans: 지난 기록 보기·편집 HV1 (#156)', () => {
     expect(screen).toContain('const stopEdit = () => { setEdit(false); setRemap(false) }')
   })
   it('끝난 기록 보기는 SetInputs mode \'view\' — 보기에서는 밀어 지우기도 없다', () => {
-    expect(screen).toContain("mode={viewing ? 'view' : 'row'}")
+    // 끝난 기록 고치기는 edit(모양은 row와 같고 모든 세트에 RIR 줄 — #162 마무리 리뷰: 편집에서 RIR을 못 고치던 것)
+    expect(screen).toContain("mode={viewing ? 'view' : editing ? 'edit' : 'row'}")
     expect(screen).toContain('remove={viewing || entry.sets.length <= 1 ? undefined : () => removeAt(i)}')
   })
   it('보기 세트 줄: 끝낸 세트는 누를 수 없는 ✓(Icon done, accent), 안 한 세트는 흐린 값, 보이스오버는 줄 하나("…, 끝냄"·"…, 안 함")', () => {
-    expect(set).toContain("mode: 'row' | 'view'")
+    expect(set).toContain("mode: 'row' | 'edit' | 'view'")
     expect(set).toContain('{done && <Icon name="done" color={t.colors.accent.text} />}')
     expect(set).toContain('const dim = faint(field) || (view && !done)')
     expect(set).toContain("done ? '끝냄' : '안 함'].filter(Boolean).join(', ') : undefined")

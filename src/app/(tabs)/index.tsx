@@ -315,7 +315,7 @@ export default function Index() {
         <View style={{ gap: t.space[6] }}>
           <Home m={model} parts={heroDay ? dayPlanParts(heroDay) : []} meals={meals} weightKg={weightKg} weighedToday={lastWeight?.date === today} stacked={stackedActions}
             openDiet={() => router.navigate({ pathname: '/diet', params: { date: today } })} openHistory={() => router.navigate('/history')}
-            openWeight={() => router.navigate({ pathname: '/analysis', params: { view: 'weight' } })}
+            openWeight={() => router.navigate({ pathname: '/analysis', params: { view: 'weight', at: String(Date.now()) } })}
             openRoutines={() => router.push('/routines')} applyReturn={applyReturn} setApplyReturn={setApplyReturn}
             actions={<>
               {model.card.programDone

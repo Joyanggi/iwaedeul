@@ -30,9 +30,14 @@ export default function AnalysisScreen() {
   const { tables, failed } = useRecords()
   const t = useTheme()
   const router = useRouter()
-  // 오늘 탭 몸무게 타일에서 오면 몸무게 보기로. shortcut: 탭이 이미 떠 있으면 첫 값만 쓰여 바뀌지 않는다, 불편이 보이면 params를 key로 다시 그린다
-  const params = useLocalSearchParams<{ view?: string }>()
+  // 오늘 탭 몸무게 타일에서 오면 몸무게 보기로. 탭은 한 번 뜨면 남아 있어서, 누를 때마다 바뀌는 at으로 새로 온 것을 알아본다
+  const params = useLocalSearchParams<{ view?: string; at?: string }>()
   const [view, setView] = useState(params.view === 'weight' ? 2 : 0)
+  const [arrived, setArrived] = useState(params.at)
+  if (params.at !== arrived) {
+    setArrived(params.at)
+    if (params.view === 'weight') setView(2)
+  }
   const [choosing, setChoosing] = useState<'routine' | 'exercise' | null>(null)
   const [help, setHelp] = useState<'week' | 'trend' | null>(null)
   const [exerciseQuery, setExerciseQuery] = useState('')

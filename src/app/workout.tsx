@@ -585,7 +585,7 @@ export default function WorkoutScreen() {
             s.entries.find((item) => item.recordKey === key)?.sets.length === entry.sets.length ? applyEditSet(s, key, i, field, from, to) : s)
           // 세트에 고유 id가 없어 개수가 바뀌면 다시 그린다 — 밀어 둔 칸이 옆 세트로 옮겨 가지 않게
           return <View key={`${i}/${entry.sets.length}`} style={{ gap: t.space[1] }}>
-            <SetInputs set={set} label={`${set.warmup ? '워밍업' : '세트'} ${ordinal}`} ordinal={ordinal} mode={viewing ? 'view' : 'row'}
+            <SetInputs set={set} label={`${set.warmup ? '워밍업' : '세트'} ${ordinal}`} ordinal={ordinal} mode={viewing ? 'view' : editing ? 'edit' : 'row'}
               patch={patch} follow={follow} toggle={() => replaceSet(entry, i)} touched={touchedOf(marks, key, i)}
               keyboard={i === nextSet ? { rest: activeRest } : undefined} rir={line?.targetRir !== undefined && line.group !== 'core'}
               remove={viewing || entry.sets.length <= 1 ? undefined : () => removeAt(i)} />

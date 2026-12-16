@@ -36,14 +36,15 @@ function KeyboardTools({ id, rest, next, done, doneLabel }: { id: string; rest: 
  * 세트 줄(애슬로직 실측 — docs/ATHLOGIC-SPEC.md 2절 "운동 중"): 줄 52(화면 바탕 위면 옅은 알약 bgRow) · 번호 원 36 · 무게 칸 40 알약 + kg · 횟수 칸 + 회 · ✓ 원 44(안 끝냄 = 회색 채움).
  * 칸은 시스템 숫자 키보드 글 칸(main 방식, 사람 결정 2026-12-15) — 운동 중 세트는 키보드 위 도구 줄(남은 휴식·다음 칸·세트 완료)을 붙인다.
  * 끝낸 줄은 파란 면(accent.soft) + 파란 번호 원 + 파란 숫자. 손대지 않은 미리 채운 값은 흐리게(textSecondary) — 보이스오버는 "미리 채운 값"을 이름에 붙인다.
- * RIR은 번호 원 오른쪽 위 작은 주황 배지. 지금 할 세트(keyboard)에는 아래 "힘이 n회 더 남았어요 ⓘ − +" 줄(main 방식). view = 끝난 기록 읽기(칸 없이 줄 하나로 읽는다)
+ * RIR은 번호 원 오른쪽 위 작은 주황 배지. 지금 할 세트(keyboard)와 끝난 기록 고치기(edit)의 세트에는 아래 "힘이 n회 더 남았어요 ⓘ − +" 줄(main 방식). view = 끝난 기록 읽기(칸 없이 줄 하나로 읽는다)
  */
 export function SetInputs({ set, label, ordinal, mode, patch, follow, toggle, remove, touched, keyboard, rir }: {
   set: SetRecord
   /** 보이스오버 이름 — "세트 3"·"워밍업 1" */
   label: string
   ordinal: number
-  mode: 'row' | 'view'
+  /** row = 운동 중 · edit = 끝난 기록 고치기(row와 같고 모든 세트에 RIR 줄) · view = 읽기 */
+  mode: 'row' | 'edit' | 'view'
   patch: (patch: Partial<SetRecord>) => void
   /** 무게·반복수를 from→to로 고칠 때 뒤에 남은 같은 값 세트도 함께(운동 중에만) */
   follow?: (field: Field, from: number, to: number) => void
@@ -108,7 +109,7 @@ export function SetInputs({ set, label, ordinal, mode, patch, follow, toggle, re
       backgroundColor: pressed ? t.colors.overlayPressed : 'transparent' })}>
     <Icon name={dir > 0 ? 'add' : 'remove'} size={t.size.stepGlyph.small} color={t.colors.textPrimary} />
   </Pressable>
-  const rirRow = rir && keyboard && !set.warmup && !done && <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1], paddingHorizontal: t.space[2] }}>
+  const rirRow = rir && !set.warmup && (mode === 'edit' || (keyboard && !done)) && <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1], paddingHorizontal: t.space[2] }}>
     <Text variant="subhead" tone="secondary" style={{ flexShrink: 1 }}>
       힘이 <Text variant="subhead" strong numeric>{set.rir === undefined ? '– ' : set.rir}회</Text> 더 남았어요
     </Text>

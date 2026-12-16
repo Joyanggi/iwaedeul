@@ -50,13 +50,22 @@ export function startRest(sessionId: string, owner: string, seconds: number, lab
   queue(async () => {
     if (before) cancelRest(before.id)
     const live = () => restFor(currentRecords()?.settings ?? [])
-    const same = () => live()?.id === owner && live()?.at === rest.at
+    // 그새 멈췄으면(일시정지는 id·at을 그대로 둔다) 다른 휴식으로 본다 — 멈춘 상태를 옛 rest로 덮어 다시 흐르게 하지 않는다
+    const same = () => { const now = live(); return now?.id === owner && now.at === rest.at && now.paused === undefined }
     if (!same()) return
     // 종료 알림을 끈 기기는 알림을 예약하지 않는다(소리·진동은 앱 안에서 그대로)
     const success = settingValue(currentRecords()?.settings ?? [], REST_ALERTS_KEY, true) && await scheduleRest(owner, rest.at, notice ?? label).catch(() => false)
     if (same()) saveSetting(setting, { ...rest, alerts: success ? 'on' : 'off' })
     else if (success) cancelRest(owner)
   })
+}
+
+/** 휴식 종료 알림을 끄면 지금 휴식에 예약한 알림도 바로 거둔다(설정은 부르는 쪽이 저장한다) */
+export function cancelRestAlert() {
+  const rest = restFor(currentRecords()?.settings ?? [])
+  if (!rest) return
+  if (rest.alerts === 'on') saveSetting(setting, { ...rest, alerts: 'off' })
+  queue(async () => { cancelRest(rest.id) })
 }
 
 /** 쉬는 중인 휴식의 길이를 total로 바꾼다 — 이미 쉰 시간은 빼고 센다(휴식 타이머 시트 [적용하기]). 멈췄거나 끝난 휴식은 그대로 */

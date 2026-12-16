@@ -7,7 +7,7 @@ import { pickOpenSession, settingValue } from '../../core/readModel'
 import { REST_ALERTS_KEY } from '../../core/restSettings'
 import { readReturnPreference, RETURN_PROFILE_KEY, RETURN_RECOMMENDATIONS_KEY, returnProfiles } from '../../core/returnPreference'
 import { supportsHabitReminders } from '../../platform/workoutDevice'
-import { stopRest } from '../../session/rest'
+import { cancelRestAlert, stopRest } from '../../session/rest'
 import { WorkoutSettingsSheet } from '../../session/WorkoutSettingsSheet'
 import { HealthPanel } from '../../settings/HealthPanel'
 import { IconTile } from '../../settings/IconTile'
@@ -109,7 +109,7 @@ export default function SettingsScreen() {
     {sheet === 'alerts' && <PageSheet title="알림 설정" close={close}>
       <Section title="운동">
         <ListRow icon="bell" title="운동 휴식 종료 알림" divider={false} control={<Switch accessibilityLabel="운동 휴식 종료 알림"
-          value={settingValue(settings, REST_ALERTS_KEY, true)} onValueChange={(v) => set(REST_ALERTS_KEY, v)} trackColor={{ true: t.colors.accent.fill }} />} />
+          value={settingValue(settings, REST_ALERTS_KEY, true)} onValueChange={(v) => { set(REST_ALERTS_KEY, v); if (!v) cancelRestAlert() }} trackColor={{ true: t.colors.accent.fill }} />} />
       </Section>
       <HabitRemindersPanel />
     </PageSheet>}

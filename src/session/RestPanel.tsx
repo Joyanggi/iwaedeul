@@ -8,7 +8,7 @@ import { saveSetting, useRecords } from '../state/store'
 import { Button, Icon, IconButton, ListRow, PageSheet, Segmented, Text, useTheme } from '../ui'
 import { Panel } from '../ui/Panel'
 import { SurfaceContext, type Theme } from '../ui/theme'
-import { pauseRest, resumeRest, startRest, stopRest, useRestClock, type RestState } from './rest'
+import { cancelRestAlert, pauseRest, resumeRest, startRest, stopRest, useRestClock, type RestState } from './rest'
 import { restRingValue } from './restClock'
 
 function save(key: string, value: unknown) {
@@ -111,7 +111,7 @@ export function RestSettingsSheet({ name, recommended, override, close, apply, t
     <SurfaceContext.Provider value="body">
       <Panel style={{ ...inner, padding: 0, gap: 0 }}>
         <ListRow icon="timer" title="휴식 타이머" control={switchOf('휴식 타이머', timerOn, (next) => { save(REST_TIMER_KEY, next); if (!next) timerOff() })} />
-        <ListRow icon="bell" title="휴식 종료 알림" divider={false} control={switchOf('휴식 종료 알림', alertsOn, (next) => save(REST_ALERTS_KEY, next), !timerOn)} />
+        <ListRow icon="bell" title="휴식 종료 알림" divider={false} control={switchOf('휴식 종료 알림', alertsOn, (next) => { save(REST_ALERTS_KEY, next); if (!next) cancelRestAlert() }, !timerOn)} />
       </Panel>
       {timerOn && <Panel style={inner}>
         <ListRow title="권장 휴식 시간 자동" divider={false} control={switchOf('권장 휴식 시간 자동', auto, setAuto)} />

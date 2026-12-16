@@ -7,7 +7,7 @@ import { ListRow, PageSheet, Segmented, Text, useTheme } from '../ui'
 import type { IconName } from '../ui/Icon'
 import { Panel } from '../ui/Panel'
 import { SurfaceContext } from '../ui/theme'
-import { SOUND_VOLUMES } from './rest'
+import { cancelRestAlert, SOUND_VOLUMES } from './rest'
 
 /**
  * 운동 설정(애슬로직 운동 중 왼쪽 아래 ⚙): 운동하다가 바꾸는 것만 — 휴식 타이머·종료 알림·증량·감량 제안·소리.
@@ -27,7 +27,7 @@ export function WorkoutSettingsSheet({ close, timerOff }: { close: () => void; t
     <SurfaceContext.Provider value="body">
       <Panel style={{ ...inner, padding: 0, gap: 0 }}>
         {row('timer', '휴식 타이머', timerOn, (next) => { set(REST_TIMER_KEY, next); if (!next) timerOff() })}
-        {row('bell', '휴식 종료 알림', settingValue(settings, REST_ALERTS_KEY, true), (next) => set(REST_ALERTS_KEY, next), true, !timerOn)}
+        {row('bell', '휴식 종료 알림', settingValue(settings, REST_ALERTS_KEY, true), (next) => { set(REST_ALERTS_KEY, next); if (!next) cancelRestAlert() }, true, !timerOn)}
         {row('up', '증량·감량 제안', progressionHintsOn(settings), (next) => set(PROGRESSION_HINTS_KEY, next))}
         {row('bell', '무음 모드에서도 소리 재생', settingValue(settings, 'ignoreSilent', false), (next) => set('ignoreSilent', next), false)}
       </Panel>
