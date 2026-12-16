@@ -19,7 +19,8 @@ export function Section({ title, children, tone = 'neutral', trailing, card = tr
   return (
     <View style={{ gap: t.space[2], flexGrow: grow ? 1 : 0 }}>
       {title && (
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: t.space[2], paddingHorizontal: t.space[1] }}>
+        // 가운데 정렬: baseline이면 글자 아닌 trailing(세그먼트·ⓘ)이 줄 높이에서 빠져 아래 카드와 겹친다(운동 기록 [캘린더|리스트], 실기기 2026-12-16)
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[1] }}>
           <Text variant="title3" accessibilityRole="header" style={{ flex: 1, letterSpacing: -0.2 }}>
             {title}
           </Text>
