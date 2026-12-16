@@ -638,8 +638,9 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
   })
   it('직접 시작한 휴식의 시간을 누르면 "지금 휴식 길이" — 지금 휴식만 바꾸고 보고 있는 종목 설정(restOverrides)을 남기지 않는다(#162 리뷰 고칠 것 1, 사람 결정 (가))', () => {
     // 세트 휴식이면 그 종목 시트, 아니면 보고 있는 종목으로 넘기지 않는다(옛 `?? restEntry?.recordKey`)
-    expect(screen).toContain('openSettings={() => { const key = restKeyOf(workout.id, activeRest); if (key) setRestKey(key); else setRestNowOpen(true) }} />')
-    expect(screen).toContain('<RestSettingsSheet name="지금 휴식 길이" recommended={null} override={activeRest.seconds}')
+    expect(screen).toContain('openSettings={() => { const key = restKeyOf(workout.id, activeRest); if (key) setRestKey(key); else setRestNowOpen(activeRest.at) }} />')
+    // 연 휴식(at)일 때만 — 시트 안에서 휴식 타이머를 끄거나 휴식이 끝난 뒤 다음 휴식에서 저절로 열리지 않는다(재리뷰 4)
+    expect(screen).toContain('{!editing && activeRest && restNowOpen === activeRest.at && <RestSettingsSheet name="지금 휴식 길이" recommended={null} override={activeRest.seconds}')
     expect(screen).toContain('apply={(seconds) => { if (seconds !== null) retimeRest(workout.id, activeRest.id, seconds) }}')
     expect(read('src/session/RestPanel.tsx')).toContain('{recommended !== null && <ListRow title="권장 휴식 시간 자동"')
     // 멈춘 휴식도 멈춘 채 남은 초와 길이를 같이 고친다(retimedLeft — core 테스트)
