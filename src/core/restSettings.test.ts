@@ -23,12 +23,16 @@ describe('반복수 카운트', () => {
   it('준비 3·2·1 → 회마다 세고 → 끝', () => {
     expect(repPhaseAt(0, 2, setup)).toEqual({ kind: 'prep', left: 3 })
     expect(repPhaseAt(2500, 2, setup)).toEqual({ kind: 'prep', left: 1 })
-    expect(repPhaseAt(3000, 2, setup)).toEqual({ kind: 'rep', count: 1, fraction: 0 })
-    expect(repPhaseAt(6000, 2, setup)).toEqual({ kind: 'rep', count: 2, fraction: 0.5 })
+    expect(repPhaseAt(3000, 2, setup)).toEqual({ kind: 'rep', count: 1, fraction: 0, beat: 1 })
+    expect(repPhaseAt(6000, 2, setup)).toEqual({ kind: 'rep', count: 2, fraction: 0.5, beat: 3 })
     expect(repPhaseAt(7000, 2, setup)).toEqual({ kind: 'done' })
   })
   it('준비 0초면 바로 1회', () => {
-    expect(repPhaseAt(0, 1, { perRepSec: 1, prepSec: 0 })).toEqual({ kind: 'rep', count: 1, fraction: 0 })
+    expect(repPhaseAt(0, 1, { perRepSec: 1, prepSec: 0 })).toEqual({ kind: 'rep', count: 1, fraction: 0, beat: 1 })
+  })
+  it('박자 점은 한 회를 넷으로 나눠 한 칸씩 찬다(2초 템포면 0.5초마다), 회가 바뀌면 다시 1', () => {
+    const beats = [0, 499, 500, 1000, 1500, 1999, 2000].map((ms) => repPhaseAt(ms, 2, { perRepSec: 2, prepSec: 0 }))
+    expect(beats.map((phase) => phase.kind === 'rep' ? phase.beat : null)).toEqual([1, 1, 2, 3, 4, 4, 1])
   })
   it('저장 값은 범위 안으로, 없으면 기본', () => {
     expect(readRepCounter(null)).toEqual({ perRepSec: 2.5, prepSec: 3 })

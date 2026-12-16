@@ -1,55 +1,122 @@
-import { useEffect, useRef, useState } from 'react'
-import { Alert, View } from 'react-native'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Alert, Switch, View } from 'react-native'
 import { settingValue } from '../core/readModel'
-import { PER_REP_RANGE, PREP_RANGE, readRepCounter, REP_COUNTER_KEY, repPhaseAt, type RepCounterSetup, type RepPhase } from '../core/restSettings'
+import { BEATS_PER_REP, PER_REP_RANGE, PREP_RANGE, readRepCounter, REP_COUNTER_KEY, repPhaseAt, type RepCounterSetup, type RepPhase } from '../core/restSettings'
+import { tempoText, type TempoAdvice } from '../core/tempo'
 import { tick, tone } from '../platform/workoutDevice'
 import { saveSetting, useRecords } from '../state/store'
-import { Button, IconButton, PageSheet, Text, useTheme } from '../ui'
+import { Button, IconButton, ListRow, PageSheet, Text, useTheme } from '../ui'
+import { Panel } from '../ui/Panel'
+import { SurfaceContext } from '../ui/theme'
 import { soundOptions } from './rest'
+import { sheetInner } from './RestPanel'
 
 const REPS = { min: 1, max: 50 }
 const clamp = (value: number, range: { min: number; max: number }) => Math.min(range.max, Math.max(range.min, value))
 
+/** 이 종목의 템포: 추천(core recommendTempo)과 직접 정한 값. apply(null) = 권장(자동)으로 */
+export type TempoChoice = { name: string; advice: TempoAdvice; override: number | undefined; apply: (sec: number | null) => void }
+
+// 소리(애슬로직 반복수 카운트를 보고 우리 것으로 — 소리 파일 없이 기기 음): 준비는 낮게, 회의 첫 박은 높게 + 진동, 나머지 박은 짧고 작게, 끝은 길게
+const PREP_HZ = 520
+const sound = (kind: 'prep' | 'beat1' | 'beat' | 'done') => {
+  const { volume, ignoresSilent } = soundOptions()
+  if (kind === 'prep') tone(PREP_HZ, 0.08, volume, ignoresSilent)
+  else if (kind === 'beat1') tone(880, 0.1, volume, ignoresSilent)
+  else if (kind === 'beat') tone(660, 0.05, volume * 0.6, ignoresSilent)
+  else tone(1046, 0.35, volume, ignoresSilent)
+}
+
+/** 템포를 바꾸면 점 4개가 그 빠르기로 두 회만큼 찬다(애슬로직 — 바꾼 템포를 눈·귀로 미리 본다). 0 = 쉬는 중 */
+const PREVIEW_REPS = 2
+function usePreviewBeat(startedAt: number, perRepSec: number): number {
+  const [now, setNow] = useState(startedAt)
+  const end = startedAt + PREVIEW_REPS * perRepSec * 1000
+  useEffect(() => {
+    if (!startedAt) return
+    const id = setInterval(() => { const at = Date.now(); setNow(at); if (at >= end) clearInterval(id) }, 50)
+    return () => clearInterval(id)
+  }, [startedAt, end])
+  const phase = startedAt && now < end ? repPhaseAt(Math.max(0, now - startedAt), PREVIEW_REPS, { perRepSec, prepSec: 0 }) : null
+  const beat = phase?.kind === 'rep' ? phase.beat : 0
+  // 박이 바뀐 순간에만 소리 — 같은 박 번호라도 미리 보기를 새로 시작했거나 다음 회면 다시 낸다
+  const key = phase?.kind === 'rep' ? `${startedAt}:${phase.count}:${beat}` : ''
+  useEffect(() => { if (key) sound(key.endsWith(':1') ? 'beat1' : 'beat') }, [key])
+  return beat
+}
+
 /**
  * 반복수 카운트(템포 가이드 — 애슬로직 운동 중 왼쪽 아래). v2.9 ⓪(#124)에서 "완성도가 낮아" 지운 것을 #162 4차에 작게 다시 넣었다:
- * 회 수·한 회 길이·준비 시간을 정하고 [시작]하면 준비 3·2·1 뒤 회마다 소리·가벼운 진동과 큰 숫자로 센다. 기록은 바꾸지 않는다(세기만)
+ * 회 수·한 회 길이·준비 시간을 정하고 [시작]하면 준비 3·2·1 뒤 회마다 소리·가벼운 진동과 큰 숫자로 센다. 기록은 바꾸지 않는다(세기만).
+ * #162 5차: 템포 옆 점 4개(한 회를 넷으로 나눈 박자, 애슬로직), 종목마다 권장 템포 자동(휴식 자동 추천과 같은 스위치), 준비 시간을 바꾸면 준비 소리를 한 번 들려준다
  */
-export function RepCounterSheet({ initialReps, close }: { initialReps: number; close: () => void }) {
+export function RepCounterSheet({ initialReps, tempo, close }: { initialReps: number; tempo: TempoChoice | null; close: () => void }) {
   const t = useTheme()
   const { tables } = useRecords()
   const setup = readRepCounter(settingValue(tables?.settings ?? [], REP_COUNTER_KEY, null))
   const [reps, setReps] = useState(clamp(initialReps, REPS))
   const [running, setRunning] = useState(false)
+  const [previewAt, setPreviewAt] = useState(0)
+  // 종목이 있으면 종목별(직접 정한 값 → 추천), 없으면(종목 없이 연 때) 기기 설정 값
+  const auto = tempo !== null && tempo.override === undefined
+  const perRepSec = tempo ? tempo.override ?? tempo.advice.perRepSec : setup.perRepSec
+  const beat = usePreviewBeat(previewAt, perRepSec)
   const change = (next: RepCounterSetup) => { try { saveSetting(REP_COUNTER_KEY, next) } catch { Alert.alert('설정을 저장하지 못했습니다.') } }
-  if (running) return <Counting reps={reps} setup={setup} close={close} again={() => setRunning(false)} />
+  const setTempo = (next: number | null) => {
+    if (tempo) tempo.apply(next)
+    else if (next !== null) change({ ...setup, perRepSec: next })
+    setPreviewAt(Date.now())
+  }
+  const setPrep = (next: number) => { change({ ...setup, prepSec: next }); if (next > 0) sound('prep') }
+  if (running) return <Counting reps={reps} setup={{ perRepSec, prepSec: setup.prepSec }} close={close} again={() => setRunning(false)} />
   return <PageSheet compact title="반복수 카운트" close={close} footer={<Button size="large" icon="play" title="시작" onPress={() => setRunning(true)} />}>
-    <Stepper label="반복수" value={`${reps}회`} big caption={`총 약 ${Math.round(reps * setup.perRepSec + setup.prepSec)}초`}
+    <Stepper label="반복수" value={`${reps}회`} big caption={`총 약 ${Math.round(reps * perRepSec + setup.prepSec)}초`}
       minus={reps > REPS.min ? () => setReps(reps - 1) : undefined} plus={reps < REPS.max ? () => setReps(reps + 1) : undefined} />
-    <View style={{ gap: t.space[3] }}>
-      <Stepper label="템포" value={`1회 ${setup.perRepSec}초`}
-        minus={setup.perRepSec > PER_REP_RANGE.min ? () => change({ ...setup, perRepSec: setup.perRepSec - PER_REP_RANGE.step }) : undefined}
-        plus={setup.perRepSec < PER_REP_RANGE.max ? () => change({ ...setup, perRepSec: setup.perRepSec + PER_REP_RANGE.step }) : undefined} />
-      <Stepper label="준비 시간" value={`${setup.prepSec}초`}
-        minus={setup.prepSec > PREP_RANGE.min ? () => change({ ...setup, prepSec: setup.prepSec - PREP_RANGE.step }) : undefined}
-        plus={setup.prepSec < PREP_RANGE.max ? () => change({ ...setup, prepSec: setup.prepSec + PREP_RANGE.step }) : undefined} />
-    </View>
+    <SurfaceContext.Provider value="body">
+      <Panel style={sheetInner(t)}>
+        {tempo && <ListRow title="권장 템포 자동" divider={false} control={<Switch accessibilityLabel="권장 템포 자동" value={auto}
+          onValueChange={(on) => setTempo(on ? null : tempo.advice.perRepSec)} trackColor={{ true: t.colors.accent.fill }} />} />}
+        <Stepper label="템포" value={`1회 ${perRepSec}초`} muted={auto} extra={<BeatDots filled={beat} />}
+          minus={!auto && perRepSec > PER_REP_RANGE.min ? () => setTempo(perRepSec - PER_REP_RANGE.step) : undefined}
+          plus={!auto && perRepSec < PER_REP_RANGE.max ? () => setTempo(perRepSec + PER_REP_RANGE.step) : undefined} />
+        {tempo && auto && <Text variant="footnote" tone="secondary">{`${tempo.name} · ${tempoText(tempo.advice.phases)}(내리기-멈춤-올리기-멈춤) — ${tempo.advice.reason}`}</Text>}
+        <Stepper label="준비 시간" value={`${setup.prepSec}초`}
+          minus={setup.prepSec > PREP_RANGE.min ? () => setPrep(setup.prepSec - PREP_RANGE.step) : undefined}
+          plus={setup.prepSec < PREP_RANGE.max ? () => setPrep(setup.prepSec + PREP_RANGE.step) : undefined} />
+      </Panel>
+    </SurfaceContext.Provider>
   </PageSheet>
 }
 
-function Stepper({ label, value, caption, big, minus, plus }: { label: string; value: string; caption?: string; big?: boolean; minus?: () => void; plus?: () => void }) {
+/** 박자 점 4개 — 찬 칸이 지금 박자. 꾸밈이라 보이스오버에서 빠진다(템포 값 글자가 같은 것을 말한다) */
+function BeatDots({ filled, large }: { filled: number; large?: boolean }) {
+  const t = useTheme()
+  const size = large ? t.space[3] : t.space[1.5]
+  return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', gap: large ? t.space[2] : t.space[1] }}>
+    {Array.from({ length: BEATS_PER_REP }, (_, index) => <View key={index}
+      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: index < filled ? t.colors.accent.fill : t.colors.fillNeutral }} />)}
+  </View>
+}
+
+function Stepper({ label, value, caption, big, muted, extra, minus, plus }: {
+  label: string; value: string; caption?: string; big?: boolean; muted?: boolean; extra?: ReactNode; minus?: () => void; plus?: () => void
+}) {
   const t = useTheme()
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
-    {!big && <Text variant="subhead" strong style={{ flex: 1 }}>{label}</Text>}
+    {!big && <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
+      <Text variant="subhead" strong>{label}</Text>
+      {extra}
+    </View>}
     <IconButton title={`${label} 줄이기`} icon="remove" disabled={!minus} onPress={() => minus?.()} />
     <View style={big ? { flex: 1, alignItems: 'center' } : { minWidth: t.size.restTime, alignItems: 'center' }}>
-      <Text variant={big ? 'largeTitle' : 'body'} strong numeric accessibilityLabel={`${label} ${value}`} accessibilityLiveRegion="polite">{value}</Text>
+      <Text variant={big ? 'largeTitle' : 'body'} strong numeric tone={muted ? 'secondary' : 'primary'} accessibilityLabel={`${label} ${value}${muted ? ', 권장 자동' : ''}`} accessibilityLiveRegion="polite">{value}</Text>
       {caption && <Text variant="caption" tone="secondary" numeric>{caption}</Text>}
     </View>
     <IconButton title={`${label} 늘리기`} icon="add" disabled={!plus} onPress={() => plus?.()} />
   </View>
 }
 
-const phaseKey = (phase: RepPhase) => phase.kind === 'prep' ? `p${phase.left}` : phase.kind === 'rep' ? `r${phase.count}` : 'done'
+const phaseKey = (phase: RepPhase) => phase.kind === 'prep' ? `p${phase.left}` : phase.kind === 'rep' ? `r${phase.count}b${phase.beat}` : 'done'
 
 function Counting({ reps, setup, close, again }: { reps: number; setup: RepCounterSetup; close: () => void; again: () => void }) {
   const t = useTheme()
@@ -65,16 +132,16 @@ function Counting({ reps, setup, close, again }: { reps: number; setup: RepCount
     const id = setInterval(() => setNow(Date.now()), 100)
     return () => clearInterval(id)
   }, [paused, phase.kind])
-  // 단계가 바뀐 순간에만 소리: 준비는 낮게, 회는 높게, 끝은 길게
+  // 단계·박자가 바뀐 순간에만 소리: 준비는 낮게, 회의 첫 박은 높게 + 진동, 나머지 박은 작게, 끝은 길게
   const last = useRef('')
+  const beat = phase.kind === 'rep' ? phase.beat : 0
   useEffect(() => {
     if (last.current === key) return
     last.current = key
-    const { volume, ignoresSilent } = soundOptions()
-    if (phase.kind === 'prep') tone(520, 0.08, volume, ignoresSilent)
-    else if (phase.kind === 'rep') { tone(880, 0.1, volume, ignoresSilent); tick() }
-    else tone(1046, 0.35, volume, ignoresSilent)
-  }, [key, phase.kind])
+    if (phase.kind === 'prep') sound('prep')
+    else if (phase.kind === 'rep') { sound(beat === 1 ? 'beat1' : 'beat'); if (beat === 1) tick() }
+    else sound('done')
+  }, [key, phase.kind, beat])
   const toggle = () => {
     const at = Date.now()
     setRun(paused ? { banked: run.banked, since: at, paused: false } : { banked: run.banked + at - run.since, since: at, paused: true })
@@ -96,9 +163,8 @@ function Counting({ reps, setup, close, again }: { reps: number; setup: RepCount
       style={{ alignItems: 'center', gap: t.space[2], paddingVertical: t.space[4] }}>
       <Text strong numeric tone={phase.kind === 'prep' ? 'secondary' : done ? 'accent' : 'primary'} style={{ fontSize: t.size.repCount, lineHeight: t.size.repCount * 1.15 }}>{big}</Text>
       <Text variant="subhead" tone="secondary">{caption}</Text>
-      <View style={{ alignSelf: 'stretch', height: t.space[1], borderRadius: t.radius.pill, backgroundColor: t.colors.fillNeutral, overflow: 'hidden' }}>
-        <View style={{ width: `${phase.kind === 'rep' ? phase.fraction * 100 : done ? 100 : 0}%`, height: '100%', backgroundColor: t.colors.accent.fill }} />
-      </View>
+      {/* 막대 대신 박자 점 4개(설정 화면 템포 옆 점과 같은 뜻) — 끝나면 다 찬다 */}
+      <BeatDots large filled={done ? BEATS_PER_REP : beat} />
     </View>
   </PageSheet>
 }

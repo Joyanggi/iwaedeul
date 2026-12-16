@@ -39,6 +39,7 @@ import { RestDock, RestSettingsSheet } from '../session/RestPanel'
 import { RepCounterSheet } from '../session/RepCounter'
 import { WorkoutSettingsSheet } from '../session/WorkoutSettingsSheet'
 import { readRestOverrides, REST_OVERRIDES_KEY, REST_TIMER_KEY, restSecondsFor, withRestOverride } from '../core/restSettings'
+import { readTempoOverrides, recommendTempo, TEMPO_OVERRIDES_KEY, withTempoOverride } from '../core/tempo'
 import { restNotice } from '../session/nextSet'
 import { EXERCISE_STYLE, hasMixedStyles } from '../session/exerciseStyle'
 import { SetInputs } from '../session/SetInputs'
@@ -209,6 +210,7 @@ export default function WorkoutScreen() {
   const activeRest = !editing && rest?.sessionId === workout.id ? rest : null
   const restTimerOn = settingValue(tables.settings, REST_TIMER_KEY, true)
   const restOverrides = readRestOverrides(settingValue(tables.settings, REST_OVERRIDES_KEY, null))
+  const tempoOverrides = readTempoOverrides(settingValue(tables.settings, TEMPO_OVERRIDES_KEY, null))
   const adjust = shownRoutine ? resolveSessionAdjust(workout, shownRoutine, tables.sessions) : null
   const adjustment = shownRoutine && adjust ? sessionAdjustText(workout, sessionSetPlan(workout, shownRoutine, adjust), adjust) : undefined
   const scheduledWork = workout.entries.filter((entry) => !entry.skipped)
@@ -691,7 +693,14 @@ export default function WorkoutScreen() {
     {/* 진행 막대·"n세트 끝 · n세트 중" 줄은 머리 가운데 종목 대시로 옮겼다(애슬로직). 가볍게 하는 날·오랜만이라 가볍게만 칩 하나 */}
     {!editing && <FirstWorkoutTips session={workout} sessions={tables.sessions} doneLabel={workout.entries.slice(visibleIndex).map((entry) => entry.skipped ? null : doneButtonLabel(entry.sets)).find(Boolean) ?? null} />}
     {!editing && settingsOpen && <WorkoutSettingsSheet close={() => setSettingsOpen(false)} timerOff={() => stopRest(workout.id)} />}
-    {!editing && counterOpen && <RepCounterSheet initialReps={(restEntry && restEntry.sets.find((set) => !set.done)?.reps) || 10} close={() => setCounterOpen(false)} />}
+    {/* 템포는 보고 있는 종목 것(직접 정한 값 → 추천, #162 5차) — 종목이 없으면 시트가 기기 설정 값을 쓴다 */}
+    {!editing && counterOpen && <RepCounterSheet initialReps={(restEntry && restEntry.sets.find((set) => !set.done)?.reps) || 10} close={() => setCounterOpen(false)}
+      tempo={restEntry ? {
+        name: exerciseName(restEntry.recordKey),
+        advice: recommendTempo(catalog.get(parseRecordKey(restEntry.recordKey).exerciseId), lineOfKey(restEntry.recordKey)),
+        override: tempoOverrides[restEntry.recordKey],
+        apply: (sec) => { try { saveSetting(TEMPO_OVERRIDES_KEY, withTempoOverride(tempoOverrides, restEntry.recordKey, sec)) } catch { Alert.alert('설정을 저장하지 못했습니다.') } },
+      } : null} />}
     {!editing && restKey && <RestSettingsSheet name={exerciseName(restKey)} recommended={lineOfKey(restKey)?.restSec ?? 90} override={restOverrides[restKey]}
       close={() => setRestKey(null)} apply={(seconds) => applyRest(restKey, seconds)} timerOff={() => stopRest(workout.id)} />}
     {!editing && restOpen && <RestTimeSheet title="휴식 직접 시작" action="휴식 시작" initial={90} close={() => setRestOpen(false)}

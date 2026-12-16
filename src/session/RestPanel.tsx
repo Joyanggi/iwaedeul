@@ -7,7 +7,7 @@ import { clampRest, REST_ALERTS_KEY, REST_STEP_SEC, REST_MAX_SEC, REST_MIN_SEC, 
 import { saveSetting, useRecords } from '../state/store'
 import { Button, Icon, IconButton, ListRow, PageSheet, Segmented, Text, useTheme } from '../ui'
 import { Panel } from '../ui/Panel'
-import { SurfaceContext } from '../ui/theme'
+import { SurfaceContext, type Theme } from '../ui/theme'
 import { pauseRest, resumeRest, startRest, stopRest, useRestClock, type RestState } from './rest'
 import { restRingValue } from './restClock'
 
@@ -83,6 +83,9 @@ function Stat({ icon, text }: { icon: 'done' | 'strength'; text: string }) {
  * 휴식 타이머 시트(애슬로직): 아래에서 올라온다. ① 휴식 타이머(끄면 세트를 끝내도 쉬지 않는다 — 애슬로직의 빨간 타이머 아이콘)
  * ② 휴식 종료 알림 ③ 이 종목 휴식 시간 — 권장(루틴 줄) 자동 또는 직접(5초 단위). [휴식 시간 적용하기]는 직접 정한 값을 남긴다
  */
+/** 시트(bgCard) 안 판은 한 단 어둡게 + 테두리(애슬로직 시트 안 카드) — 휴식 타이머·반복수 카운트 시트가 같이 쓴다 */
+export const sheetInner = (t: Theme) => ({ backgroundColor: t.colors.bgRow, borderRadius: t.radius.card, borderWidth: 1, borderColor: t.colors.border })
+
 export function RestSettingsSheet({ name, recommended, override, close, apply, timerOff }: {
   name: string; recommended: number; override: number | undefined; close: () => void
   /** null = 권장(자동) */
@@ -99,7 +102,7 @@ export function RestSettingsSheet({ name, recommended, override, close, apply, t
   const shown = auto ? recommended : seconds
   const presets = [60, 90, 120, 180]
   // 시트(bgCard) 안 판은 한 단 어둡게 + 테두리(애슬로직 시트 안 카드)
-  const inner = { backgroundColor: t.colors.bgRow, borderRadius: t.radius.card, borderWidth: 1, borderColor: t.colors.border }
+  const inner = sheetInner(t)
   const step = (delta: number) => setSeconds((value) => clampRest(value + delta))
   const switchOf = (label: string, value: boolean, change: (next: boolean) => void, disabled?: boolean) =>
     <Switch accessibilityLabel={label} value={value} disabled={disabled} onValueChange={change} trackColor={{ true: t.colors.accent.fill }} />

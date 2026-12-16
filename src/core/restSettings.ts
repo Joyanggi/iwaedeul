@@ -52,9 +52,10 @@ export function readRepCounter(value: unknown): RepCounterSetup {
 
 /**
  * 반복수 카운트 시계: 시작부터 흐른 ms → 지금 단계.
- * prep: 남은 준비 초(3·2·1) · rep: 지금 세는 회(1부터)와 그 회 안 진행(0~1) · done
+ * prep: 남은 준비 초(3·2·1) · rep: 지금 세는 회(1부터)와 그 회 안 진행(0~1), 박자(1~4 — 한 회를 넷으로 똑같이 나눈 칸, 애슬로직 템포 점 4개) · done
  */
-export type RepPhase = { kind: 'prep'; left: number } | { kind: 'rep'; count: number; fraction: number } | { kind: 'done' }
+export const BEATS_PER_REP = 4
+export type RepPhase = { kind: 'prep'; left: number } | { kind: 'rep'; count: number; fraction: number; beat: number } | { kind: 'done' }
 
 export function repPhaseAt(elapsedMs: number, reps: number, setup: RepCounterSetup): RepPhase {
   const prepMs = setup.prepSec * 1000
@@ -63,5 +64,6 @@ export function repPhaseAt(elapsedMs: number, reps: number, setup: RepCounterSet
   const inReps = elapsedMs - prepMs
   const index = Math.floor(inReps / perMs)
   if (index >= reps) return { kind: 'done' }
-  return { kind: 'rep', count: index + 1, fraction: (inReps - index * perMs) / perMs }
+  const fraction = (inReps - index * perMs) / perMs
+  return { kind: 'rep', count: index + 1, fraction, beat: Math.min(BEATS_PER_REP, Math.floor(fraction * BEATS_PER_REP) + 1) }
 }
