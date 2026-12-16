@@ -307,11 +307,12 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(home).toContain('<Text variant="title1" accessibilityRole="header">{card.dayName}</Text>')
     expect(home).toContain('<IconButton small title="음식 기록" icon="add" onPress={openDiet} />')
   })
-  it('말풍선은 늘 한 장(애슬로직 코치 말풍선) — 복귀 선택이 있으면 그것, 아니면 첫째, 알릴 것이 없으면 오늘 안 한 기록 권하기(누르면 그 화면). 복귀 선택은 동작 버튼 둘이고 고른 쪽이 선택 상태(R11)', () => {
+  it('말풍선은 늘 한 장(애슬로직 코치 말풍선) — 복귀 선택이 있으면 그것, 아니면 첫째, 판정 알림이 없으면 오늘 상황 한 줄(켤 때 한 번 뽑은 COACH_SEED로 고름, 누르면 그 화면), 그것도 없으면 숨김. 복귀 선택은 동작 버튼 둘이고 고른 쪽이 선택 상태(R11)', () => {
     expect(home).toContain("const bubble = bubbles.find((b) => b.kind === 'return') ?? bubbles[0]")
     expect(home).toContain('{bubble ? <Bubble key={bubble.kind}>')
-    expect(home).toContain(': <Bubble key="nudge" accessibilityLabel={nudge.text} onPress={nudge.onPress}>')
-    expect(home).toMatch(/const nudge = diet\.kcal === null \? \{ text: '[^']+', onPress: openDiet \}\s+: !weighedToday \? \{ text: '[^']+', onPress: openWeight \}\s+: \{ text: '[^']+', onPress: openHistory \}/)
+    expect(home).toContain(': coach && <Bubble key="coach" accessibilityLabel={coach.text} onPress={coachPress || undefined}>')
+    expect(home).toContain('const COACH_SEED = Math.random()')
+    expect(home).not.toMatch(/const nudge/)
     expect(home).not.toMatch(/다른 알림/)
     expect(home).toContain("variant={choice.on ? 'primary' : 'secondary'} selected={choice.on} onPress={() => setApplyReturn(choice.value)}")
   })

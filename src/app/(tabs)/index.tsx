@@ -17,6 +17,7 @@ import { dayPlanSummary, DELOAD_SET_PCT, MODE_SCREEN_NAME } from '../../core/set
 import { stopRest } from '../../session/rest'
 import { startWorkout } from '../../session/startWorkout'
 import { currentRecords, finishSession, removeSession, saveRoutine, startFresh, useRecords } from '../../state/store'
+import { coachLines, pickCoachLine } from '../../home/coachLine'
 import { homeModel, type HomeBubble, type HomeModel } from '../../home/homeModel'
 import { PART_LABEL } from '../../home/bodyRegions'
 import { dayPlanParts } from '../../home/dayPlanParts'
@@ -62,6 +63,9 @@ function BubbleBody({ bubble, applyReturn, setApplyReturn, stacked }: {
   </>
 }
 
+/** 앱을 켤 때 한 번 — 말풍선 후보 중 무엇을 말할지 */
+const COACH_SEED = Math.random()
+
 /** weekDots 순서(월~일) — 요일 막대 아래 글자 */
 const DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일']
 
@@ -89,12 +93,16 @@ function Home({ m, parts, meals, weights, weighedToday, applyReturn, setApplyRet
   const t = useTheme()
   const { header, card, plan, bubbles, diet, week } = m
   const macros = diet.macros ? macroShares(diet.macros) : []
-  // 말풍선은 늘 한 장(애슬로직 코치 말풍선) — 복귀 선택은 답을 받아야 하니 있으면 그것을 먼저.
-  // 알릴 것이 없으면 오늘 아직 안 한 기록 하나를 권한다(식단 → 몸무게 → 이번 주 기록)
+  // 말풍선은 한 장(애슬로직 코치 말풍선) — 복귀 선택은 답을 받아야 하니 있으면 그것을 먼저.
+  // 판정 알림이 없으면 오늘 상황 한 줄(켤 때마다 다른 말), 그것도 없으면 숨긴다(사람 결정 2026-12-16)
   const bubble = bubbles.find((b) => b.kind === 'return') ?? bubbles[0]
-  const nudge = diet.kcal === null ? { text: '오늘 먹은 걸 기록해 볼까요?', onPress: openDiet }
-    : !weighedToday ? { text: '오늘 몸무게를 기록해 볼까요?', onPress: openWeight }
-    : { text: '이번 주 운동 기록을 볼까요?', onPress: openHistory }
+  const coach = pickCoachLine(coachLines({
+    dayName: card.resuming || card.programDone ? undefined : card.dayName,
+    trainedToday: week.dots.some((d) => d.isToday && d.count > 0),
+    strengthCount: week.strengthCount, target: week.target, streak: week.streak,
+    kcal: diet.kcal, goalKcal: diet.goalKcal, weighedToday,
+  }), COACH_SEED)
+  const coachPress = coach?.action && { diet: openDiet, weight: openWeight, history: openHistory }[coach.action]
   // 2열 타일(애슬로직 체중·수면): 아이콘 + 제목 줄, 아래 값
   const tile = (icon: IconName, title: string, value: string, label: string, onPress: () => void, extra?: ReactNode) => <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
     style={({ pressed }) => [stacked ? undefined : { flex: 1 }, { opacity: pressed ? 0.7 : 1 }]}>
@@ -138,8 +146,8 @@ function Home({ m, parts, meals, weights, weighedToday, applyReturn, setApplyRet
     <>
       {bubble ? <Bubble key={bubble.kind}>
         <BubbleBody bubble={bubble} applyReturn={applyReturn} setApplyReturn={setApplyReturn} stacked={stacked} />
-      </Bubble> : <Bubble key="nudge" accessibilityLabel={nudge.text} onPress={nudge.onPress}>
-        <Text variant="subhead" strong>{nudge.text}</Text>
+      </Bubble> : coach && <Bubble key="coach" accessibilityLabel={coach.text} onPress={coachPress || undefined}>
+        <Text variant="subhead" strong>{coach.text}</Text>
       </Bubble>}
 
       {/* 오늘의 운동 카드(애슬로직): 카드 안 제목 줄(아이콘 + 이름 + 루틴 칩 ›) → Day 이름·부위 칩·계획 줄·버튼. 식단 카드와 같은 틀. 파란 hero 카드는 뺐다(#162 사람 결정 2026-12-15) */}
