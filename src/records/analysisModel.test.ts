@@ -448,6 +448,13 @@ describe('#162 분석 화면 소스 — 애슬로직 틀(운동 → 식단 → �
     expect(screen).toContain('<PageSheet title="몸무게" close={() => setSheet(null)}><BodyWeight settings={tables.settings} /></PageSheet>')
     expect(screen).toContain('<PageSheet title="메달" close={() => setSheet(null)}><Achievements tables={tables} /></PageSheet>')
   })
+  it('운동 횟수 카드는 오늘 › 이번 주 타일과 같은 값(strengthCountThisWeek / 지금 루틴 목표) — 볼 루틴 이름을 붙이지 않는다(사람 결정 2026-12-16)', () => {
+    expect(screen).toContain('const strengthCount = strengthCountThisWeek(tables.sessions, today)')
+    expect(screen).toContain('const weekTarget = active.weeklySessions ?? active.days.length')
+    expect(screen).toContain('<Tile icon="calendar" title="운동 횟수" value={`${strengthCount} / ${weekTarget}번`}')
+    expect(screen).toContain('label={`이번 주 운동 ${strengthCount}번, 목표 ${weekTarget}번, 한 주 요약 열기`}')
+    expect(readFileSync('src/home/homeModel.ts', 'utf8')).toContain('strengthCount: strengthCountThisWeek(sessions, today)')
+  })
   it('2열 카드는 애슬로직 높이(size.analysisTile 245), 영양 섭취량은 식단 탭으로', () => {
     expect(screen).toContain('minHeight: t.size.analysisTile')
     expect(readFileSync('src/ui/tokens.ts', 'utf8')).toContain('analysisTile: 245')

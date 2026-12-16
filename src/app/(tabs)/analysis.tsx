@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { weeklyWorkload } from '../../core/analysis'
 import { readBodyLog } from '../../core/bodyLog'
-import { muscleBars, weekDots } from '../../core/dashboard'
+import { muscleBars, strengthCountThisWeek, weekDots } from '../../core/dashboard'
 import { volumeAnalogy, weekStreak, workoutFootprint } from '../../core/consistency'
 import { completedSessions, weeklyVolume } from '../../core/derive'
 import { DIET_GOALS_KEY, readDietGoals } from '../../core/dietGoals'
@@ -116,7 +116,7 @@ export default function AnalysisScreen() {
   </Screen>
 }
 
-/** 운동 절: 볼 루틴의 기록만 센다(#145). 근육 회복 → 2열(운동 횟수 · 들어 올린 무게, 누르면 한 주 요약 시트) → 근력 향상도(볼 운동 추이, 날짜별 기록 시트) */
+/** 운동 절: 운동 횟수 카드는 오늘 탭과 같은 값, 나머지는 볼 루틴의 기록만 센다(#145). 근육 회복 → 2열(운동 횟수 · 들어 올린 무게, 누르면 한 주 요약 시트) → 근력 향상도(볼 운동 추이, 날짜별 기록 시트) */
 function WorkoutAnalysis({ tables, today }: { tables: Tables; today: string }) {
   const t = useTheme()
   const router = useRouter()
@@ -141,6 +141,9 @@ function WorkoutAnalysis({ tables, today }: { tables: Tables; today: string }) {
   const picked = exercises.find((item) => item.recordKey === pickedKey) ?? exercises.find((item) => item.chart) ?? exercises[0]
   const pick = (key: string | null) => { setPickedKey(key); setDayPages(1) }
 
+  const active = pickActiveRoutine(tables.routines, settingValue<string | null>(tables.settings, 'activeRoutineId', null)) ?? routine
+  const strengthCount = strengthCountThisWeek(tables.sessions, today)
+  const weekTarget = active.weeklySessions ?? active.days.length
   // 주 목표는 오늘 탭 이번 주 카드·완료 화면과 같은 값(homeModel `week.target`) — 옛 분석은 디로드 판정 값(deloadMinSessionsPerWeek)을 썼다
   const target = routine.weeklySessions ?? routine.days.length
   const weekly = weeklyWorkload(sessions, today, PERIODS[period], target, isInverse)
@@ -190,18 +193,10 @@ function WorkoutAnalysis({ tables, today }: { tables: Tables; today: string }) {
     {/* 근육 지도(회복 단계) — 오늘 탭에서 옮겨 온 분석 탭 첫 카드(ATHLOGIC-SPEC 7절: 애슬로직 근육 자극도 자리) */}
     <MuscleMap recovery={muscleRecovery(sessions, routine, new Date()).filter((r) => r.stage !== 'recovered')} everWorked={completedSessions(sessions).length > 0} />
     <View style={{ flexDirection: 'row', gap: t.space.gap }}>
-      <Tile icon="calendar" title="운동 횟수" value={`${now.count} / ${target}번`}
-        label={`${routine.name}, 이번 주 운동 ${now.count}번, 목표 ${target}번, 끝낸 세트 ${now.sets}세트, 한 주 요약 열기`} onPress={() => setSheet('week')}>
-        <View style={{ gap: t.space[2], alignItems: 'flex-start' }}>
-          {/* 볼 루틴만 센다 — 오늘 › 이번 주(모든 근력 운동)와 숫자가 다를 수 있어 루틴 이름을 붙인다(리뷰) */}
-          <Text variant="caption" tone="secondary" numberOfLines={1}>{routine.name}</Text>
-          {countChange && <Badge {...countChange} />}
-          <Text variant="caption" tone="secondary" numeric>이번 주 끝낸 세트 {now.sets.toLocaleString()}</Text>
-          {parts.length > 0 && <View style={{ flexDirection: 'row', gap: t.space[0.5], height: t.space[2], alignSelf: 'stretch', borderRadius: t.radius.pill, overflow: 'hidden' }}>
-            {parts.map(({ part, percent }) => <View key={part} style={{ flex: percent, backgroundColor: t.colors.chartPart[part].fill }} />)}
-          </View>}
-          {parts.length > 0 && <Text variant="caption" tone="secondary" numberOfLines={1}>{PART_LABEL[parts[0].part]} {parts[0].percent}%로 가장 많이</Text>}
-        </View>
+      {/* 오늘 › 이번 주 타일과 같은 값(homeModel week.strengthCount / week.target — 루틴 상관없이 근력 운동만, 목표는 지금 루틴, 사람 결정 2026-12-16). 막대는 이번 주 운동한 날 */}
+      <Tile icon="calendar" title="운동 횟수" value={`${strengthCount} / ${weekTarget}번`}
+        label={`이번 주 운동 ${strengthCount}번, 목표 ${weekTarget}번, 한 주 요약 열기`} onPress={() => setSheet('week')}>
+        <DayBars days={weekDots(tables.sessions, today).map((d) => ({ date: d.date, value: d.count, isToday: d.isToday }))} />
       </Tile>
       <Tile icon="strength" title="들어 올린 무게" value={`${volume.toLocaleString()} kg`}
         label={`이번 주 들어 올린 무게 ${volume} 킬로그램${analogy ? `, ${analogy}` : ''}, 한 주 요약 열기`} onPress={() => setSheet('week')}>
