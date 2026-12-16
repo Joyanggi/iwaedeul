@@ -36,9 +36,9 @@ export function withRestOverride(overrides: RestOverrides, recordKey: string, se
   return seconds === null ? rest : { ...rest, [recordKey]: clampRest(seconds) }
 }
 
-/** 반복수 카운트(템포 가이드): 한 회 길이·준비 시간 — 기기 설정 */
-export type RepCounterSetup = { perRepSec: number; prepSec: number }
-export const REP_COUNTER_DEFAULT: RepCounterSetup = { perRepSec: 2.5, prepSec: 3 }
+/** 반복수 카운트(템포 가이드): 한 회 길이·준비 시간·목소리로 세기(끄면 틱·진동만, #162 5차 4절) — 기기 설정 */
+export type RepCounterSetup = { perRepSec: number; prepSec: number; voice: boolean }
+export const REP_COUNTER_DEFAULT: RepCounterSetup = { perRepSec: 2.5, prepSec: 3, voice: true }
 export const PER_REP_RANGE = { min: 1, max: 6, step: 0.5 } as const
 export const PREP_RANGE = { min: 0, max: 10, step: 1 } as const
 
@@ -47,7 +47,10 @@ const inRange = (value: unknown, range: { min: number; max: number }, fallback: 
 
 export function readRepCounter(value: unknown): RepCounterSetup {
   const raw = value && typeof value === 'object' ? value as Partial<RepCounterSetup> : {}
-  return { perRepSec: inRange(raw.perRepSec, PER_REP_RANGE, REP_COUNTER_DEFAULT.perRepSec), prepSec: inRange(raw.prepSec, PREP_RANGE, REP_COUNTER_DEFAULT.prepSec) }
+  return {
+    perRepSec: inRange(raw.perRepSec, PER_REP_RANGE, REP_COUNTER_DEFAULT.perRepSec), prepSec: inRange(raw.prepSec, PREP_RANGE, REP_COUNTER_DEFAULT.prepSec),
+    voice: typeof raw.voice === 'boolean' ? raw.voice : REP_COUNTER_DEFAULT.voice,
+  }
 }
 
 /**
@@ -57,7 +60,7 @@ export function readRepCounter(value: unknown): RepCounterSetup {
 export const BEATS_PER_REP = 4
 export type RepPhase = { kind: 'prep'; left: number } | { kind: 'rep'; count: number; fraction: number; beat: number } | { kind: 'done' }
 
-export function repPhaseAt(elapsedMs: number, reps: number, setup: RepCounterSetup): RepPhase {
+export function repPhaseAt(elapsedMs: number, reps: number, setup: Pick<RepCounterSetup, 'perRepSec' | 'prepSec'>): RepPhase {
   const prepMs = setup.prepSec * 1000
   if (elapsedMs < prepMs) return { kind: 'prep', left: Math.ceil((prepMs - elapsedMs) / 1000) }
   const perMs = setup.perRepSec * 1000

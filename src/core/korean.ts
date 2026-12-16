@@ -44,3 +44,15 @@ export function directionParticle(word: string): '으로' | '로' {
   // ㄹ 받침(종성 번호 8)은 "로" — "서울로"
   return (word.trim().slice(-1).charCodeAt(0) - HANGUL_START) % JONGSEONG_COUNT === 8 ? '로' : '으로'
 }
+
+const ONES = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉']
+const TENS = ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔']
+
+/**
+ * 고유어 수사(반복수 카운트 목소리, #162 5차 4절): 1 하나 · 11 열하나 · 20 스물 · 99 아흔아홉.
+ * 셀 때 말하는 꼴이라 "한·두·세·네·스무"(단위 앞 꼴)가 아니라 "하나·둘·셋·넷·스물"이다. 1~99 밖·정수 아님은 아라비아 숫자 그대로
+ */
+export function nativeNumber(n: number): string {
+  if (!Number.isInteger(n) || n < 1 || n > 99) return String(n)
+  return TENS[Math.floor(n / 10)] + ONES[n % 10]
+}

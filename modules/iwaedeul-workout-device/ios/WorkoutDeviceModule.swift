@@ -8,6 +8,8 @@ import UserNotifications
 
 public final class WorkoutDeviceModule: Module {
   private var player: AVAudioPlayer?
+  // 반복수 카운트 목소리(#162 5차 4절). usesApplicationAudioSession 기본값(true)이라 틱과 같은 세션 — 무음 모드 동작이 같다
+  private lazy var synthesizer = AVSpeechSynthesizer()
   private var timePickerOpen = false
   private var picker: JsonPicker?
   private let healthStore = HKHealthStore()
@@ -190,6 +192,18 @@ public final class WorkoutDeviceModule: Module {
       DispatchQueue.main.async { self.stopTone() }
     }
 
+    Function("speak") { (text: String, volume: Double, ignoreSilent: Bool) in
+      DispatchQueue.main.async { self.speak(text, volume: volume, ignoreSilent: ignoreSilent) }
+    }
+
+    Function("prepareSpeech") { (ignoreSilent: Bool) in
+      DispatchQueue.main.async { self.speak("하나", volume: 0, ignoreSilent: ignoreSilent) }
+    }
+
+    Function("stopSpeech") {
+      DispatchQueue.main.async { self.synthesizer.stopSpeaking(at: .immediate) }
+    }
+
     Function("setAwake") { (awake: Bool) in
       DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = awake }
     }
@@ -275,13 +289,34 @@ public final class WorkoutDeviceModule: Module {
     }
   }
 
+  /** 무음 모드를 따르면 ambient, 무시하면 playback — 둘 다 다른 앱 소리(음악)와 섞인다 */
+  private func activateAudio(ignoreSilent: Bool) throws {
+    let audio = AVAudioSession.sharedInstance()
+    let category: AVAudioSession.Category = ignoreSilent ? .playback : .ambient
+    try audio.setCategory(category, options: ignoreSilent ? [.mixWithOthers] : [])
+    try audio.setActive(true)
+  }
+
+  /**
+   * 한 마디 읽기(ko-KR 기기 목소리). 앞 말이 아직이면 끊고 새 말 — 빠른 템포에서 숫자가 밀리지 않게.
+   * 말 앞뒤 쉼은 0, 빠르기는 기본의 1.15배(스물여덟도 1초 템포 안에 끝나게). volume 0은 첫 말 지연을 없애려 목소리를 미리 불러 두는 것
+   */
+  private func speak(_ text: String, volume: Double, ignoreSilent: Bool) {
+    guard !text.isEmpty, (try? activateAudio(ignoreSilent: ignoreSilent)) != nil else { return }
+    if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
+    let utterance = AVSpeechUtterance(string: text)
+    utterance.voice = AVSpeechSynthesisVoice(language: "ko-KR")
+    utterance.volume = Float(min(max(0, volume), 1))
+    utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * 1.15)
+    utterance.preUtteranceDelay = 0
+    utterance.postUtteranceDelay = 0
+    synthesizer.speak(utterance)
+  }
+
   private func playTone(frequency: Double, seconds: Double, volume: Double, ignoreSilent: Bool) {
     guard frequency.isFinite, seconds.isFinite, frequency > 0, seconds > 0 else { return }
     do {
-      let audio = AVAudioSession.sharedInstance()
-      let category: AVAudioSession.Category = ignoreSilent ? .playback : .ambient
-      try audio.setCategory(category, options: ignoreSilent ? [.mixWithOthers] : [])
-      try audio.setActive(true)
+      try activateAudio(ignoreSilent: ignoreSilent)
       let data = wave(frequency: frequency, seconds: min(seconds, 4))
       player = try AVAudioPlayer(data: data)
       player?.volume = Float(min(max(0, volume), 1))

@@ -35,7 +35,10 @@ describe('반복수 카운트', () => {
     expect(beats.map((phase) => phase.kind === 'rep' ? phase.beat : null)).toEqual([1, 1, 2, 3, 4, 4, 1])
   })
   it('저장 값은 범위 안으로, 없으면 기본', () => {
-    expect(readRepCounter(null)).toEqual({ perRepSec: 2.5, prepSec: 3 })
-    expect(readRepCounter({ perRepSec: 9, prepSec: -1 })).toEqual({ perRepSec: 6, prepSec: 0 })
+    expect(readRepCounter(null)).toEqual({ perRepSec: 2.5, prepSec: 3, voice: true })
+    expect(readRepCounter({ perRepSec: 9, prepSec: -1 })).toEqual({ perRepSec: 6, prepSec: 0, voice: true })
+    // 목소리는 끈 것만 끈다(옛 저장 값엔 칸이 없다 → 켬)
+    expect(readRepCounter({ perRepSec: 2, prepSec: 3, voice: false }).voice).toBe(false)
+    expect(readRepCounter({ voice: 'no' }).voice).toBe(true)
   })
 })

@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Alert, Switch, View } from 'react-native'
 import { settingValue } from '../core/readModel'
 import { BEATS_PER_REP, PER_REP_RANGE, PREP_RANGE, readRepCounter, REP_COUNTER_KEY, repPhaseAt, type RepCounterSetup, type RepPhase } from '../core/restSettings'
+import { nativeNumber } from '../core/korean'
 import { tempoText, type TempoAdvice } from '../core/tempo'
-import { tick, tone } from '../platform/workoutDevice'
+import { prepareSpeech, speak, stopSpeech, tick, tone } from '../platform/workoutDevice'
 import { saveSetting, useRecords } from '../state/store'
 import { Button, IconButton, ListRow, PageSheet, Text, useTheme } from '../ui'
 import { Panel } from '../ui/Panel'
@@ -17,7 +18,7 @@ const clamp = (value: number, range: { min: number; max: number }) => Math.min(r
 /** 이 종목의 템포: 추천(core recommendTempo)과 직접 정한 값. apply(null) = 권장(자동)으로 */
 export type TempoChoice = { name: string; advice: TempoAdvice; override: number | undefined; apply: (sec: number | null) => void }
 
-// 소리(애슬로직 반복수 카운트를 보고 우리 것으로 — 소리 파일 없이 기기 음): 준비는 낮게, 회의 첫 박은 높게 + 진동, 나머지 박은 짧고 작게, 끝은 길게
+// 소리(애슬로직 반복수 카운트를 보고 우리 것으로 — 소리 파일 없이 기기 음): 준비는 낮게, 회의 첫 박은 높게 + 진동(+ 목소리 숫자), 나머지 박은 짧고 작게, 끝은 길게
 const PREP_HZ = 520
 const sound = (kind: 'prep' | 'beat1' | 'beat' | 'done') => {
   const { volume, ignoresSilent } = soundOptions()
@@ -48,7 +49,8 @@ function usePreviewBeat(startedAt: number, perRepSec: number): number {
 /**
  * 반복수 카운트(템포 가이드 — 애슬로직 운동 중 왼쪽 아래). v2.9 ⓪(#124)에서 "완성도가 낮아" 지운 것을 #162 4차에 작게 다시 넣었다:
  * 회 수·한 회 길이·준비 시간을 정하고 [시작]하면 준비 3·2·1 뒤 회마다 소리·가벼운 진동과 큰 숫자로 센다. 기록은 바꾸지 않는다(세기만).
- * #162 5차: 템포 옆 점 4개(한 회를 넷으로 나눈 박자, 애슬로직), 종목마다 권장 템포 자동(휴식 자동 추천과 같은 스위치), 준비 시간을 바꾸면 준비 소리를 한 번 들려준다
+ * #162 5차: 템포 옆 점 4개(한 회를 넷으로 나눈 박자, 애슬로직), 종목마다 권장 템포 자동(휴식 자동 추천과 같은 스위치), 준비 시간을 바꾸면 준비 소리를 한 번 들려준다.
+ * 4절: 회마다 틱 뒤에 기기 목소리로 "하나, 둘, 셋…"(애슬로직). 녹음 파일 대신 iOS 음성 합성 — 배포 라이선스 걱정이 없다. 끄면 틱·진동만
  */
 export function RepCounterSheet({ initialReps, tempo, close }: { initialReps: number; tempo: TempoChoice | null; close: () => void }) {
   const t = useTheme()
@@ -61,6 +63,8 @@ export function RepCounterSheet({ initialReps, tempo, close }: { initialReps: nu
   const auto = tempo !== null && tempo.override === undefined
   const perRepSec = tempo ? tempo.override ?? tempo.advice.perRepSec : setup.perRepSec
   const beat = usePreviewBeat(previewAt, perRepSec)
+  // 첫 숫자가 늦지 않게 시트를 열 때 목소리를 미리 불러 둔다(소리 없음)
+  useEffect(() => { if (setup.voice) prepareSpeech(soundOptions().ignoresSilent) }, [setup.voice])
   const change = (next: RepCounterSetup) => { try { saveSetting(REP_COUNTER_KEY, next) } catch { Alert.alert('설정을 저장하지 못했습니다.') } }
   const setTempo = (next: number | null) => {
     if (tempo) tempo.apply(next)
@@ -68,7 +72,7 @@ export function RepCounterSheet({ initialReps, tempo, close }: { initialReps: nu
     setPreviewAt(Date.now())
   }
   const setPrep = (next: number) => { change({ ...setup, prepSec: next }); if (next > 0) sound('prep') }
-  if (running) return <Counting reps={reps} setup={{ perRepSec, prepSec: setup.prepSec }} close={close} again={() => setRunning(false)} />
+  if (running) return <Counting reps={reps} setup={{ ...setup, perRepSec }} close={close} again={() => setRunning(false)} />
   return <PageSheet compact title="반복수 카운트" close={close} footer={<Button size="large" icon="play" title="시작" onPress={() => setRunning(true)} />}>
     <Stepper label="반복수" value={`${reps}회`} big caption={`총 약 ${Math.round(reps * perRepSec + setup.prepSec)}초`}
       minus={reps > REPS.min ? () => setReps(reps - 1) : undefined} plus={reps < REPS.max ? () => setReps(reps + 1) : undefined} />
@@ -83,6 +87,8 @@ export function RepCounterSheet({ initialReps, tempo, close }: { initialReps: nu
         <Stepper label="준비 시간" value={`${setup.prepSec}초`}
           minus={setup.prepSec > PREP_RANGE.min ? () => setPrep(setup.prepSec - PREP_RANGE.step) : undefined}
           plus={setup.prepSec < PREP_RANGE.max ? () => setPrep(setup.prepSec + PREP_RANGE.step) : undefined} />
+        <ListRow title="목소리로 세기" divider={false} control={<Switch accessibilityLabel="목소리로 세기" value={setup.voice}
+          onValueChange={(voice) => change({ ...setup, voice })} trackColor={{ true: t.colors.accent.fill }} />} />
       </Panel>
     </SurfaceContext.Provider>
   </PageSheet>
@@ -139,9 +145,17 @@ function Counting({ reps, setup, close, again }: { reps: number; setup: RepCount
     if (last.current === key) return
     last.current = key
     if (phase.kind === 'prep') sound('prep')
-    else if (phase.kind === 'rep') { sound(beat === 1 ? 'beat1' : 'beat'); if (beat === 1) tick() }
-    else sound('done')
-  }, [key, phase.kind, beat])
+    else if (phase.kind === 'rep') {
+      sound(beat === 1 ? 'beat1' : 'beat')
+      if (beat === 1) {
+        tick()
+        // 틱 바로 뒤 숫자 — 합성은 시트를 열 때 미리 불러 둬서 박자를 밀지 않는다
+        if (setup.voice) { const { volume, ignoresSilent } = soundOptions(); speak(nativeNumber(phase.count), volume, ignoresSilent) }
+      }
+    } else sound('done')
+  }, [key, phase, beat, setup.voice])
+  // 그만·닫기면 읽던 숫자도 바로 멈춘다
+  useEffect(() => stopSpeech, [])
   const toggle = () => {
     const at = Date.now()
     setRun(paused ? { banked: run.banked, since: at, paused: false } : { banked: run.banked + at - run.since, since: at, paused: true })
