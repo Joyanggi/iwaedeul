@@ -112,9 +112,10 @@ export function FoodLog({ day, meals, history, foods, presets, mutate, openMeal,
         <ListRow title="기타 음식" leading={<MealIcon name="기타 음식" />} divider={false} />
         <View style={{ paddingLeft: t.space[5], paddingBottom: t.space[2] }}>{entryRows(unassigned)}</View>
       </Panel>}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: t.space[1] }}>
-        <Button title="식사 시간 편집" icon="timer" variant="plain" onPress={() => setSheet({ kind: 'meals' })} />
-        <Button title="내 음식 관리" icon="food" variant="plain" onPress={() => setSheet({ kind: 'foods' })} />
+      {/* 글자 버튼이 바탕에 떠 보여 보조 버튼 둘로(사람 결정 2026-12-16) */}
+      <View style={{ flexDirection: 'row', gap: t.space[2] }}>
+        <View style={{ flex: 1 }}><Button title="식사 시간 편집" icon="timer" variant="secondary" onPress={() => setSheet({ kind: 'meals' })} /></View>
+        <View style={{ flex: 1 }}><Button title="내 음식 관리" icon="food" variant="secondary" onPress={() => setSheet({ kind: 'foods' })} /></View>
       </View>
     </Section>
     {sheet?.kind === 'entry' && <EntryForm entry={sheet.entry} meal={sheet.meal}

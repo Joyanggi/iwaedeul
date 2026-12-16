@@ -7,9 +7,9 @@ const date = '2026-12-04'
 const breakfast = { id: 'breakfast', name: '아침', time: '08:00' }
 const evening = { id: 'snack', name: ' 야식 ', time: '23:10' }
 
-it('아침·점심·저녁을 시작점으로 제공하고 날짜별 구성은 이후 기본값 편집으로 바뀌지 않는다', () => {
+it('아침·점심·간식·저녁을 시작점으로 제공하고 날짜별 구성은 이후 기본값 편집으로 바뀌지 않는다', () => {
   const defaults = mealSchedule(undefined, undefined)
-  expect(defaults.map(({ name }) => name)).toEqual(['아침', '점심', '저녁'])
+  expect(defaults.map(({ name }) => name)).toEqual(['아침', '점심', '간식', '저녁'])
   const day = { ...emptyDietDay(date, PERSONAL_DIET_PLAN.id, false), meals: defaults }
   const changed = mealsWithChange(defaults, evening)!
   expect(mealSchedule(undefined, changed).at(-1)).toEqual({ ...evening, name: '야식' })
