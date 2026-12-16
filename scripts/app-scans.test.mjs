@@ -996,6 +996,13 @@ describe('app-scans: 둥근 글꼴 (#152 RF)', () => {
     expect(tabs).toContain('const label = faceFor(weight.semibold, useBoldText())')
     expect(tabs).toContain("labelStyle={{ default: { color: colors.textSecondary, fontFamily: label, fontSize: size.tabLabel }, selected: { color: colors.textAccent, fontFamily: label, fontSize: size.tabLabel } }}")
   })
+  it("'운동 중' 막대가 떠 있을 때만 탭 화면 맨 아래를 그만큼 더 띄운다(마지막 카드가 막대에 가리지 않게, #162 5차)", () => {
+    const tabs = stripComments(readFileSync(new URL('src/app/(tabs)/_layout.tsx', ROOT), 'utf8'))
+    expect(tabs).toContain('<BottomInsetContext.Provider value={open ? size.accessoryInset : 0}>')
+    expect(tabs).toContain('{open && <NativeTabs.BottomAccessory>')
+    const screen = stripComments(readFileSync(new URL('src/ui/Screen.tsx', ROOT), 'utf8'))
+    expect(screen).toContain('paddingBottom: t.space[8] + bottomInset')
+  })
   it('Segmented는 fontStyle R·activeFontStyle B만 넘긴다(색·크기는 라이브러리 기본)', () => {
     const seg = stripComments(readFileSync(new URL('src/ui/Segmented.tsx', ROOT), 'utf8'))
     expect(seg).toContain("fontStyle={{ fontFamily: faceFor(t.weight.normal, bold) }} activeFontStyle={{ fontFamily: faceFor(t.weight.semibold, bold) }}")

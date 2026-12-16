@@ -163,6 +163,8 @@ export const size = {
   restTime: 96,
   /** 반복수 카운트의 큰 숫자 */
   repCount: 96,
+  /** 탭 막대 위 '운동 중' 막대(iOS 탭 아래 액세서리 48 + 위아래 틈)만큼 탭 화면 맨 아래를 더 띄운다 — 마지막 카드가 막대에 가리지 않게(#162 5차) */
+  accessoryInset: 64,
 } as const
 
 /** 움직임(PLAN v2.9 3.5). 곡선 EASE_OUT은 react-native가 필요해 motion.ts에 있다 */

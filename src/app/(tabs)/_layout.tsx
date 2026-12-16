@@ -2,7 +2,7 @@ import { NativeTabs } from 'expo-router/native-tabs'
 import { pickOpenSession } from '../../core/readModel'
 import { WorkoutAccessory } from '../../session/WorkoutAccessory'
 import { useRecords } from '../../state/store'
-import { faceFor, useBoldText, useTheme } from '../../ui'
+import { BottomInsetContext, faceFor, useBoldText, useTheme } from '../../ui'
 
 const { Trigger } = NativeTabs
 
@@ -13,6 +13,7 @@ export default function TabsLayout() {
   const { tables } = useRecords()
   const open = tables ? pickOpenSession(tables.sessions) : undefined
   return (
+    <BottomInsetContext.Provider value={open ? size.accessoryInset : 0}>
     <NativeTabs
       tintColor={colors.textAccent}
       iconColor={{ default: colors.textSecondary, selected: colors.textAccent }}
@@ -42,5 +43,6 @@ export default function TabsLayout() {
         <Trigger.Icon sf={{ default: 'person', selected: 'person.fill' }} md="person" />
       </Trigger>
     </NativeTabs>
+    </BottomInsetContext.Provider>
   )
 }
