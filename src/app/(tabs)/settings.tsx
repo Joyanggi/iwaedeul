@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Alert, Switch, View } from 'react-native'
 import { completedCount, levelOf } from '../../core/level'
@@ -22,7 +21,6 @@ import { Panel } from '../../ui/Panel'
 type Sheet = 'workout' | 'plates' | 'alerts' | 'license'
 
 export default function SettingsScreen() {
-  const router = useRouter()
   const t = useTheme()
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const { tables } = useRecords()
@@ -61,7 +59,6 @@ export default function SettingsScreen() {
     </View></Section>
     <AccountPanel />
     <Section title="운동">
-      {entry('루틴 관리', 'routine', () => router.push('/routines'))}
       {entry('운동 설정', 'settings', () => setSheet('workout'))}
       {entry('원판 설정', 'weight', () => setSheet('plates'))}
       {toggle('오랜만이라 가볍게 추천', returnPreference.enabled, (v) => set(RETURN_RECOMMENDATIONS_KEY, v), returnPreference.enabled, 'comeback')}

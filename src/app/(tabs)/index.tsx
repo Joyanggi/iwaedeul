@@ -280,7 +280,7 @@ export default function Index() {
   }
 
   // 종목 카탈로그만 넣고 이동한다. 루틴을 만들지 않고 돌아오면 다시 첫 실행 카드다(PLAN v2.7 PD5)
-  function setup(next: '/plans' | '/routine-editor' | '/routine-import') {
+  function setup(next: '/plans' | '/routine-editor') {
     try {
       startFresh()
       router.push(next)
@@ -309,14 +309,14 @@ export default function Index() {
       </Pressable>}
     </>}>
       {failed ? <Banner tone="warning" title="기록을 열 수 없습니다." message="앱을 종료한 뒤 다시 열어 주세요." /> : model === null ? <ActivityIndicator /> : model.empty ? (
-        <FirstRunStart findPlan={() => setup('/plans')} createRoutine={() => setup('/routine-editor')} importText={() => setup('/routine-import')}
+        <FirstRunStart findPlan={() => setup('/plans')} createRoutine={() => setup('/routine-editor')}
           signIn={cloudAvailable && !signedIn ? () => router.navigate('/settings') : undefined} />
       ) : (
         <View style={{ gap: t.space[6] }}>
           <Home m={model} parts={heroDay ? dayPlanParts(heroDay) : []} meals={meals} weightKg={weightKg} weighedToday={lastWeight?.date === today} stacked={stackedActions}
             openDiet={() => router.navigate({ pathname: '/diet', params: { date: today } })} openHistory={() => router.navigate('/history')}
             openWeight={() => router.navigate({ pathname: '/analysis', params: { view: 'weight', at: String(Date.now()) } })}
-            openRoutines={() => router.push('/routines')} applyReturn={applyReturn} setApplyReturn={setApplyReturn}
+            openRoutines={() => router.navigate('/history')} applyReturn={applyReturn} setApplyReturn={setApplyReturn}
             actions={<>
               {model.card.programDone
                 ? <Button size="large" title="다시 시작" accessibilityLabel={`다시 시작, ${routine ? dayTitle(routine.days[0]) : ''}부터`} icon="repeat" onPress={restart} />

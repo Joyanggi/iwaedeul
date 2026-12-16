@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Alert, Pressable, ScrollView, View } from 'react-native'
+import { Alert, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { Stack } from 'expo-router'
 import type { BackupTables } from '../core/backup'
 import { exerciseCatalogName } from '../core/exerciseSearch'
@@ -10,10 +11,10 @@ import { validateRoutine } from '../core/validateRoutine'
 import { addDayToWeek, dropLastWeek, firstDayOfWeek, isWeeklyRoutine, weekNumbers } from '../core/weekly'
 import { newId } from '../platform/id'
 import { currentRecords, saveRoutine } from '../state/store'
-import { Button, Divider, IconButton, LabeledField, ListRow, Panel, Screen, Section, Segmented, Text, useTheme } from '../ui'
-import { MIN_TOUCH } from '../ui/theme'
+import { Button, Divider, IconButton, LabeledField, Panel, Screen, Section, Segmented, Text, useTheme } from '../ui'
 import { RoutineOrderSheet } from './RoutineOrderSheet'
 import { RoutineExerciseSheet } from './RoutineExerciseSheet'
+import { ChipRow, ChoiceChip, ExerciseCard } from './RoutineParts'
 
 type Props = { saved?: RoutineTemplate; tables: BackupTables; close: () => void; disabled: boolean }
 
@@ -115,58 +116,37 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
     }
   }
 
-  return <Screen>
+  // 저장은 아래 고정 파란 버튼(애슬로직 1차 버튼 자리, 사람 결정 2026-12-16)
+  return <Screen footer={<SafeAreaView edges={['bottom', 'left', 'right']} style={{ paddingHorizontal: t.space.screen, paddingVertical: t.space[2], backgroundColor: t.colors.bgBody }}>
+    <Button size="large" title="저장" accessibilityLabel="루틴 저장 및 적용" onPress={commit} disabled={disabled} />
+  </SafeAreaView>}>
     <Stack.Screen options={{
       headerShown: true, title: saved ? '루틴 편집' : '새 루틴',
       headerStyle: { backgroundColor: t.colors.bgBody },
       headerTintColor: t.colors.textPrimary,
-      headerRight: () => <Button title="저장" accessibilityLabel="루틴 저장 및 적용" variant="plain" onPress={commit} disabled={disabled} />,
     }} />
     <LabeledField label="루틴 이름" maxLength={30} value={draft.name} onChange={(name) => setDraft((previous) => ({ ...previous, name }))} />
     {!saved && draft.days.length === 0 && <Segmented label="루틴 형태" values={['일반', '주차형']} selectedIndex={weeklyChoice ? 1 : 0}
       onChange={(index) => setWeeklyChoice(index === 1)} />}
     {weekly && weeks.length > 0 && <View style={{ gap: t.space[2] }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text strong accessibilityRole="header">주차</Text>
-        <IconButton title="주차 추가" accessibilityLabel="주차 추가 — 마지막 주차 복사" icon="add" onPress={addWeek} />
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: t.space[2] }}>
-        {weeks.map((n) => {
-          const selected = n === week
-          return <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={`${n}주차`}
-            onPress={() => selectDay(firstDayOfWeek(draft, n)?.id ?? selectedDay)} style={({ pressed }) => ({
-              minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, paddingHorizontal: t.space[3], alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.element,
-              backgroundColor: pressed ? t.colors.overlayPressed : selected ? t.colors.accentMuted : t.colors.fillNeutral,
-            })}>
-            <Text strong variant="footnote" tone={selected ? 'accent' : 'primary'} numeric>{n}주차</Text>
-          </Pressable>
-        })}
-      </ScrollView>
+      <Text strong accessibilityRole="header">주차</Text>
+      <ChipRow>
+        {weeks.map((n) => <ChoiceChip key={n} label={`${n}주차`} selected={n === week} onPress={() => selectDay(firstDayOfWeek(draft, n)?.id ?? selectedDay)} />)}
+        <ChoiceChip icon="add" label="주차" accessibilityLabel="주차 추가 — 마지막 주차 복사" onPress={addWeek} />
+      </ChipRow>
     </View>}
     <View style={{ gap: t.space[2] }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text strong accessibilityRole="header">운동일</Text>
-        <IconButton title="운동일 추가" icon="add" onPress={addDay} />
-      </View>
-      {shownDays.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: t.space[2] }}>
+      <Text strong accessibilityRole="header">운동일</Text>
+      <ChipRow>
         {shownDays.map((day) => {
-          const selected = day.id === selectedDay
           const [namePrefix, nameDetail] = day.name.split(' — ', 2)
-          // 칩 윗줄: 이름의 앞부분. 주차형은 주차가 위 줄에 있으니 이름만 보인다
-          const prefix = day.week === undefined ? (nameDetail ? namePrefix : undefined) : undefined
-          const detail = day.week === undefined ? nameDetail || namePrefix : day.name
-          return <Pressable key={day.id} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={day.name || '이름 없는 운동일'}
-            onPress={() => selectDay(day.id)} style={({ pressed }) => ({
-              width: t.space[12] * 2, minHeight: MIN_TOUCH, paddingHorizontal: t.space[2], paddingVertical: t.space[2],
-              alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.element, gap: t.space[0.5],
-              backgroundColor: pressed ? t.colors.overlayPressed : selected ? t.colors.accentMuted : t.colors.fillNeutral,
-            })}>
-            {prefix && <Text variant="caption1" tone={selected ? 'accent' : 'secondary'} numberOfLines={1}>{prefix}</Text>}
-            <Text strong variant="footnote" tone={selected ? 'accent' : 'primary'} numberOfLines={2}>{detail || '이름 없음'}</Text>
-          </Pressable>
+          // 칩은 한 줄: 이름의 뒷부분("Day 1 — 상체"의 상체). 주차형은 주차가 위 칩 줄에 있으니 이름 그대로
+          const label = day.week === undefined ? nameDetail || namePrefix : day.name
+          return <ChoiceChip key={day.id} label={label || '이름 없음'} accessibilityLabel={day.name || '이름 없는 운동일'}
+            selected={day.id === selectedDay} onPress={() => selectDay(day.id)} />
         })}
-      </ScrollView>}
+        <ChoiceChip icon="add" label="운동일" accessibilityLabel="운동일 추가" onPress={addDay} />
+      </ChipRow>
       {!current && <Text tone="secondary">운동일을 추가해 루틴을 구성하세요.</Text>}
     </View>
     {current && <>
@@ -194,7 +174,7 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
           </>}
         </Panel>
       </Section>
-      <View style={{ gap: t.space[2] }}>
+      <View style={{ gap: t.space[3] }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] }}>
           <View style={{ flex: 1, gap: t.space[1] }}>
             <Text strong accessibilityRole="header">운동 종목</Text>
@@ -203,19 +183,15 @@ export function RoutineEditor({ saved, tables, close, disabled }: Props) {
             </Text>}
           </View>
           {current.exercises.length > 1 && <IconButton title="종목 순서 변경" icon="grip" onPress={() => setOrdering(true)} />}
-          <Button title="종목 추가" variant="plain" icon="add" onPress={() => setSheet('add')} />
         </View>
-        <Section>
-          {current.exercises.map((line, index) => {
-            const exercise = catalog.get(line.exerciseId)
-            const alternatives = routineSubstitutes(line, exercise).filter((option) => catalog.has(option.exerciseId)).length
-            const prescription = line.cardio ? `목표 ${line.cardio.minutes}분` : line.muscle.trim() ? `${line.sets}세트 · ${line.repMin}–${line.repMax}회` : '주 부위 선택 필요'
-            return <ListRow key={line.exerciseId} title={exerciseName(line)}
-              description={alternatives ? `${prescription} · 대체 ${alternatives}개` : prescription}
-              divider={index < current.exercises.length - 1} onPress={() => setSheet(line)} />
-          })}
-          {current.exercises.length === 0 && <Panel><Text tone="secondary">이날 할 운동을 추가하세요.</Text></Panel>}
-        </Section>
+        {current.exercises.map((line) => {
+          const exercise = catalog.get(line.exerciseId)
+          const alternatives = routineSubstitutes(line, exercise).filter((option) => catalog.has(option.exerciseId)).length
+          const extra = !line.cardio && !line.muscle.trim() ? ['주 부위 선택 필요'] : alternatives ? [`대체 ${alternatives}개`] : []
+          return <ExerciseCard key={line.exerciseId} line={line} name={exerciseName(line)} extra={extra} onPress={() => setSheet(line)} />
+        })}
+        {current.exercises.length === 0 && <Text tone="secondary">이날 할 운동을 추가하세요.</Text>}
+        <Button title="종목 추가" variant="secondary" icon="add" onPress={() => setSheet('add')} />
       </View>
     </>}
     {current && ordering && <RoutineOrderSheet exercises={current.exercises} label={exerciseName}

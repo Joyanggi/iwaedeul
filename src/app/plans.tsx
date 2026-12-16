@@ -13,7 +13,7 @@ import { validateRoutine } from '../core/validateRoutine'
 import { DayBodyPair } from '../home/MuscleMap'
 import { PlanFaq } from '../onboarding/PlanFaq'
 import { currentRecords, saveRoutine, useRecords } from '../state/store'
-import { Badge, Bubble, Button, Chevron, Icon, ListRow, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
+import { Button, Chevron, Icon, ListRow, Mascot, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
 import type { IconName } from '../ui/Icon'
 
 type Step = 'goal' | 'level' | 'days' | 'minutes' | 'place' | 'cautions'
@@ -28,34 +28,27 @@ const reasonIcon: Record<PlanReason['kind'], IconName> = { plan: 'calendar', not
 const muscles = (day: PlanResult['days'][number]) => day.lines.map((line) => line.muscle)
 
 /**
- * 플랜 카드(#150 PF1 B): 이름 + 한 줄(`short`) + Day 그림 띠 + 칩 셋(장소 · n가지 날 · 약 N분). 보이스오버는 카드 한 덩어리.
- * `plan`은 누르면 쓰는 답(`browseAnswers`)으로 만든 플랜이라 칩 "약 N분"이 결과 화면의 시간 칸과 같다(PF4 칩 버그).
- * 7절의 "주 3번"과 "처음이라면 좋아요"는 뺐다: 빈도는 템플릿의 성질이 아니라 사용자의 답이라 모든 카드에 같은 값이 붙고, 난이도는 자료가 없다.
+ * 플랜 카드(애슬로직 프로그램 목록, #162): 몸 그림 칸(모든 날의 부위를 한 쌍에) + 이름 + 정보 한 줄(장소 · n가지 날 · 약 N분) + ›. 보이스오버는 카드 한 덩어리.
+ * `plan`은 누르면 쓰는 답(`browseAnswers`)으로 만든 플랜이라 "약 N분"이 결과 화면의 시간 칸과 같다(PF4 칩 버그).
+ * "주 3번"과 "처음이라면 좋아요"는 뺐다: 빈도는 템플릿의 성질이 아니라 사용자의 답이라 모든 카드에 같은 값이 붙고, 난이도는 자료가 없다.
  */
 function PlanCard({ template, plan, onPress }: { template: (typeof PLAN_TEMPLATES)[number]; plan: PlanResult; onPress: () => void }) {
   const t = useTheme()
   const place = placeChip[template.place]
   const chips: [IconName, string][] = [[place.icon, place.label], ['calendar', `${template.days.length}가지 날`], ['timer', `약 ${plan.minutes}분`]]
   const label = [template.name, template.short, ...plan.days.map((day) => `${day.name}: ${day.subtitle}`), ...chips.map(([, text]) => text)].join(', ')
-  return <Section><Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-    style={({ pressed }) => pressed && { backgroundColor: t.colors.fillNeutral }}>
-    <Panel>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
-        <View style={{ flex: 1, gap: t.space[0.5] }}>
-          <Text variant="title3">{template.name}</Text>
-          <Text variant="subhead" tone="secondary">{template.short}</Text>
-        </View>
-        <Chevron />
-      </View>
-      {/* Day 4개(상체·하체 분할)는 375pt 폭에 한 줄로 들어가게 틈을 줄인다 */}
-      <View style={{ flexDirection: 'row', gap: t.space[plan.days.length > 3 ? 1 : 3] }}>
-        {plan.days.map((day) => <DayBodyPair key={day.name} muscles={muscles(day)} height={70} label={day.name} />)}
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1.5] }}>
-        {chips.map(([icon, text]) => <Badge key={text} icon={icon} label={text} />)}
-      </View>
-    </Panel>
-  </Pressable></Section>
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+    style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: t.space[3], padding: t.space[3], borderRadius: t.radius.card,
+      backgroundColor: pressed ? t.colors.fillNeutral : t.colors.bgCard })}>
+    <View style={{ padding: t.space[2], borderRadius: t.radius.tile, backgroundColor: t.colors.bgSurface }}>
+      <DayBodyPair muscles={plan.days.flatMap(muscles)} height={56} />
+    </View>
+    <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
+      <Text variant="body" strong numberOfLines={2}>{template.name}</Text>
+      <Text variant="footnote" tone="secondary" numeric>{chips.map(([, text]) => text).join(' · ')}</Text>
+    </View>
+    <Chevron />
+  </Pressable>
 }
 
 function repText(repMin: number, repMax: number) {
@@ -71,7 +64,7 @@ export default function PlansScreen() {
   const { start: opening } = useLocalSearchParams<{ start?: string }>()
   const [view, setView] = useState<'ask' | 'result' | 'browse'>(opening === 'browse' ? 'browse' : 'ask')
   const [forced, setForced] = useState<PlanTemplateId | undefined>()
-  const header = <Stack.Screen options={{ headerShown: true, title: '플랜 찾기', headerStyle: { backgroundColor: t.colors.bgBody }, headerTintColor: t.colors.textPrimary }} />
+  const header = <Stack.Screen options={{ headerShown: true, title: view === 'browse' ? '프로그램' : '플랜 찾기', headerStyle: { backgroundColor: t.colors.bgBody }, headerTintColor: t.colors.textPrimary }} />
   if (!tables) return <Screen>{header}<Text>플랜을 여는 중입니다.</Text></Screen>
 
   const names = (id: string) => tables.exercises.find((e) => e.id === id)?.name ?? id
@@ -99,13 +92,17 @@ export default function PlansScreen() {
 
   const ask = () => { setForced(undefined); setStep(0); setView('ask') }
 
-  // #150 PF1 B: 맨 위 말풍선이 질문 길(화면에 같은 길을 둘 두지 않는다), 플랜마다 그림 카드, 아래 질문 줄
+  // 애슬로직 프로그램 둘러보기(#162): 맨 위 크게 맞춤 만들기(질문 길 — 화면에 같은 길을 둘 두지 않는다), 아래 플랜 목록 카드, 질문 줄
   if (view === 'browse') return <Screen>
     {header}
-    <Bubble accessibilityLabel={`질문 ${steps.length}개로 플랜 고르기`} onPress={ask}>
-      <Text variant="subhead" strong>질문 {steps.length}개로 플랜 고르기</Text>
-    </Bubble>
-    <Section title="기본 플랜" card={false}><View style={{ gap: t.space.gap }}>
+    <View style={{ gap: t.space[4], padding: t.space[4], borderRadius: t.radius.hero, backgroundColor: t.colors.bgCard }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
+        <Mascot size={t.size.tile.icon} />
+        <Text variant="title2" strong accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>나에게 맞는 플랜 만들기</Text>
+      </View>
+      <Button size="large" title={`질문 ${steps.length}개로 시작하기`} onPress={ask} />
+    </View>
+    <Section title="기본 플랜" card={false}><View style={{ gap: t.space[3] }}>
       {PLAN_TEMPLATES.map((template) => <PlanCard key={template.id} template={template} plan={buildPlan(browseAnswers(template, answers), names, template.id)}
         onPress={() => {
           setForced(template.id)

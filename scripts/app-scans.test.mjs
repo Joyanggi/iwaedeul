@@ -149,19 +149,14 @@ describe('app-scans: 루틴 카드 (v2.8 GR1)', () => {
     expect(src).toMatch(/enabled && Math\.abs\(g\.dx\) > 12 && Math\.abs\(g\.dx\) > Math\.abs\(g\.dy\) \* 1\.5/)
     expect(src).toMatch(/accessibilityLabel=\{label\}/)
   })
-  it('루틴 카드는 제목 Collapsible + SwipeToDelete(top 정렬, 지울 수 있을 때만)이고 옛 휴지통 줄·"운동일 미리보기"가 없다', () => {
-    const src = read('src/app/routines.tsx')
-    expect(src).toMatch(/<SwipeToDelete [^>]*iconAlign="top"[^>]*enabled=\{deletable\.has\(r\.id\)\}[^>]*label=\{`\$\{r\.name\} 삭제`\}/)
-    expect(src).toMatch(/<Collapsible title=\{r\.name\}\s+description=/)
-    expect(src).not.toMatch(/운동일 미리보기|variant="plain"/)
-    expect(src).toContain('운동일이 없어요.')
-    expect(src).toContain(" · 기록 있음")
-    // #162 3차 문구 덜어내기: 밀어서 삭제 안내 문단은 뺐다(삭제는 어디서나 SwipeToDelete — UI-STANDARD 2절). 진행 중 막힘 경고만
-    expect(src).not.toContain('오른쪽으로 밀어 삭제할 수 있어요')
-    expect(src).toContain('{blocked && <Text tone="warning" variant="footnote">진행 중인 운동을 마치거나 버리면 루틴을 바꿀 수 있어요.</Text>}')
-  })
-  it('루틴 화면은 화면 어디서나 뒤로 가기를 끈다(카드 밀기와 겹침)', () => {
-    expect(read('src/app/routines.tsx')).toMatch(/fullScreenGestureEnabled: false/)
+  it('운동 탭 내 루틴 카드는 SwipeToDelete(지울 수 있을 때만)로 지우고, 누르면 루틴 상세로 간다 — 옛 루틴 관리 화면은 없다(사람 결정 2026-12-16)', () => {
+    const src = read('src/app/(tabs)/history.tsx')
+    expect(src).toMatch(/<SwipeToDelete key=\{r\.id\} enabled=\{deletable\.has\(r\.id\)\} label=\{`\$\{r\.name\} 삭제`\}/)
+    expect(src).toContain("router.push({ pathname: '/routine', params: { id: r.id } })")
+    expect(existsSync(new URL('src/app/routines.tsx', ROOT))).toBe(false)
+    const detail = read('src/app/routine.tsx')
+    expect(detail).toContain('{blocked && <Text tone="warning" variant="footnote">진행 중인 운동을 마치거나 버리면 루틴을 바꿀 수 있어요.</Text>}')
+    expect(detail).toContain('운동일이 없어요.')
   })
   it('Collapsible은 description을 제목과 같은 누름 영역 안에 그린다', () => {
     expect(read('src/ui/Collapsible.tsx')).toMatch(/<Text strong style=\{\{ minWidth: 0 \}\}>\{title\}<\/Text>\s+\{description\}\s+<\/Pressable>/)
@@ -745,9 +740,8 @@ describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
   it('화면 글자에 옛 말(본세트·디로드·복귀 조정·운동량·볼륨·추정 1RM·n종목·직전·체중·업적 …)이 없다 (주석·src/core·테스트 제외)', () => {
     expect(screens.flatMap((f) => stripComments(f.text).split('\n').filter((l) => OLD.test(l)).map((l) => `${f.path}: ${l.trim()}`))).toEqual([])
   })
-  it('RIR은 텍스트로 가져오기의 예시 문법(사람이 붙여 넣는 글)에만 남는다 — 화면 말은 여유 횟수·힘 n회 남기기', () => {
-    expect(screens.filter((f) => /RIR/.test(stripComments(f.text))).map((f) => f.path)).toEqual(['src/app/routine-import.tsx'])
-    expect(read('src/app/routine-import.tsx')).not.toMatch(/`RIR \$/)
+  it('화면 글자에 RIR이 없다 — 화면 말은 여유 횟수·힘 n회 남기기', () => {
+    expect(screens.filter((f) => /RIR/.test(stripComments(f.text))).map((f) => f.path)).toEqual([])
   })
   it.each([
     // v2.9 DS3: 복귀 배너(title={MODE_SCREEN_NAME.return})는 말풍선이 됐다 — 제목은 homeModel이 MODE_SCREEN_NAME.return으로 만들고(homeModel.test), 화면은 동작 버튼 둘
@@ -1054,11 +1048,13 @@ describe('app-scans: 둥근 글꼴 (#152 RF)', () => {
     const plist = readFileSync(new URL('native/rest-widget/WorkoutRest-Info.plist', ROOT), 'utf8')
     expect(plist).toMatch(/<key>UIAppFonts<\/key>\s*<array>\s*<string>NanumSquareRoundOTFR\.otf<\/string>\s*<string>NanumSquareRoundOTFB\.otf<\/string>\s*<\/array>/)
   })
-  it('마이(애슬로직 #162 4차): 머리 카드(마스코트 + 레벨·운동 수) → 운동 [루틴 관리·운동 설정·원판 설정] → 앱 설정 [알림 설정·축하 연출], 줄 앞은 둥근 네모 아이콘', () => {
+  it('마이(애슬로직 #162 4차): 머리 카드(마스코트 + 레벨·운동 수) → 운동 [운동 설정·원판 설정] → 앱 설정 [알림 설정·축하 연출], 줄 앞은 둥근 네모 아이콘', () => {
     const settings = stripComments(readFileSync(new URL('src/app/(tabs)/settings.tsx', ROOT), 'utf8'))
     const at = (text) => { const i = settings.indexOf(text); expect(i, text).toBeGreaterThan(-1); return i }
     expect(at('<Mascot size={t.size.tile.icon} />')).toBeLessThan(at('<Section title="운동">'))
-    expect(at("entry('루틴 관리'")).toBeLessThan(at("entry('운동 설정'"))
+    // 루틴 관리 줄은 뺐다 — 루틴은 운동 탭(사람 결정 2026-12-16)
+    expect(settings).not.toContain("entry('루틴 관리'")
+    expect(at('<Section title="운동">')).toBeLessThan(at("entry('운동 설정'"))
     expect(at("entry('원판 설정'")).toBeLessThan(at('<Section title="앱 설정">'))
     expect(settings).toContain('leading={<IconTile name={icon} />}')
     // #162 5차: 연동(Apple 건강) 줄도 같은 둥근 네모 아이콘

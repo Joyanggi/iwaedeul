@@ -22,7 +22,6 @@ import { weekShiftWeight } from './prefill'
 import { judgeProgression, progressionVerdicts, verdictText, type PastRecord } from './progression'
 import { appendWeekCopy, finalizeRoutine, nextDayId, resolveMuscleTargets, takenDayIds, usedKeys } from './routineEdit'
 import { FREE_DAY_ID } from './freeWorkout'
-import { parseRoutineText } from './routineText'
 import { estimateDayMinutes, warmupSets } from './plans'
 import { nextWeeklyDay, RETURN_GAP_DAYS, suggestNextDay } from './suggestNextDay'
 import { completedSession, DIET_PLANS, ROUTINE } from './testFixtures'
@@ -343,34 +342,6 @@ describe('속성: 주차형 (WK1)', () => {
     }))
   })
 
-  it('(P4) parseRoutineText는 어떤 문자열에서도 던지지 않고 problems/program을 돌려준다', () => {
-    fc.assert(fc.property(fc.string({ maxLength: 400 }), (text) => {
-      const r = parseRoutineText(text)
-      expect(Array.isArray(r.problems)).toBe(true)
-      expect(Array.isArray(r.program.days)).toBe(true)
-    }))
-    const pieces = ['## W1 D1', '## 상체', '> 메모', '벤치 | 3 | 8 | RIR 2', '| |', '#', '레그 | 3x10', '##', '\n']
-    fc.assert(fc.property(fc.array(fc.constantFrom(...pieces), { maxLength: 40 }), (parts) => {
-      parseRoutineText(parts.join('\n'))
-    }))
-  })
-
-  it('(P5) 빈 줄·앞뒤 공백·| 둘레 공백을 더해도 오류 없는 글의 결과(줄 번호 뺀)가 같다', () => {
-    const base = ['# 프로그램', '## W1 D1 상체', '벤치 프레스 | 3 | 8 | RIR 3', '> 천천히', '덤벨 로우 | 3x10 | 90초', '## W1 D2 하체', '레그 프레스 | 3 | 10-12 | RPE 8', '## W2 D1 상체', '벤치 프레스 | 4 | 6 | RIR 2']
-    const strip = (r: ReturnType<typeof parseRoutineText>) => JSON.stringify(r, (k, v) => (k === 'line' ? undefined : v))
-    const expected = strip(parseRoutineText(base.join('\n')))
-    expect(parseRoutineText(base.join('\n')).problems).toEqual([])
-    fc.assert(fc.property(
-      fc.array(fc.tuple(fc.nat({ max: 3 }), fc.constantFrom('', ' ', '\t', '  ')), { minLength: base.length, maxLength: base.length }),
-      (pads) => {
-        const text = base.map((line, i) => {
-          const [blank, pad] = pads[i]
-          return '\n'.repeat(blank) + pad + line.split('|').join(` ${pad}|${pad} `) + pad
-        }).join('\n')
-        expect(strip(parseRoutineText(text))).toBe(expected)
-      },
-    ))
-  })
   it('(P7) 아무 e1RM·기구에서 목표 반복+RIR이 커지면 제안 무게가 커지지 않는다(반올림 뒤에도)', () => {
     const scale = fc.oneof(step.map((st) => ({ step: st })), ladder.map((l) => ({ step: 2.5, ladder: l })))
     fc.assert(fc.property(fc.integer({ min: 40, max: 4000 }).map((n) => n / 4), scale, fc.integer({ min: 1, max: 12 }), fc.integer({ min: 1, max: 12 }), (e1, sc, a, b) => {
