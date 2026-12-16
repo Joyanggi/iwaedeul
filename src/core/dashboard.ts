@@ -1,7 +1,7 @@
-import type { MuscleKey, RoutineTemplate, Session } from './types'
+import type { MuscleKey, RecordKey, RoutineTemplate, Session } from './types'
 import { recordDayIdOf } from './types'
 import { weekDates, weekStart, weekStartsBetween } from './dates'
-import { completedSessions, strengthSessions, weeklyVolume } from './derive'
+import { completedSessions, strengthSessions, totalVolume, weeklyVolume } from './derive'
 import { resolveMuscleTargets } from './routineEdit'
 
 /**
@@ -59,19 +59,26 @@ export interface WeekDot {
   date: string
   /** 그 날 완료된 세션 수 (같은 날 두 세션 허용 — §4) */
   count: number
+  /** 그 날 들어 올린 무게 Σ(무게×반복) — 오늘 탭 '이번 주' 타일의 요일 막대(#162 5차, 짐워크 이번주 볼륨) */
+  volume: number
   isToday: boolean
   isFuture: boolean
 }
 
-/** 이번 주 월~일 도트 (§5.1) */
-export function weekDots(sessions: Session[], today: string): WeekDot[] {
+/** 이번 주 월~일 도트 (§5.1). `exclude`는 totalVolume과 같다 — 어시스티드 종목을 볼륨에서 뺀다 */
+export function weekDots(sessions: Session[], today: string, exclude?: (recordKey: RecordKey) => boolean): WeekDot[] {
   const done = completedSessions(sessions)
   const byDate = new Map<string, number>()
-  for (const s of done) byDate.set(s.date, (byDate.get(s.date) ?? 0) + 1)
+  const volume = new Map<string, number>()
+  for (const s of done) {
+    byDate.set(s.date, (byDate.get(s.date) ?? 0) + 1)
+    volume.set(s.date, (volume.get(s.date) ?? 0) + totalVolume(s, exclude))
+  }
 
   return weekDates(today).map((date) => ({
     date,
     count: byDate.get(date) ?? 0,
+    volume: volume.get(date) ?? 0,
     isToday: date === today,
     isFuture: date > today,
   }))

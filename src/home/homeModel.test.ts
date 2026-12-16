@@ -18,7 +18,7 @@ import { BUNDLED_EXERCISES } from '../core/seed'
 import { suggestNextDay } from '../core/suggestNextDay'
 import { ROUTINE, DIET_PLANS, completedSession, maturedHistory } from '../core/testFixtures'
 import type { DietDay, Session, SettingRow } from '../core/types'
-import { buildScaleMap } from '../core/weightScale'
+import { buildScaleMap, isInverseKey } from '../core/weightScale'
 import { homeModel, type HomeModel } from './homeModel'
 
 const TODAY = '2026-11-27' // 금요일
@@ -82,7 +82,7 @@ function webAnswer(t: BackupTables, applyReturn: boolean, dismissed: Record<stri
     reason: card.reason,
     gapNotice: card.resuming ? undefined : dayGapNotice({ sessions, routine, day: displayed, today: TODAY, returnSuggested: Boolean(suggestion.returnStep) }),
     staleLine: card.resuming ? undefined : staleDaysLine(lastDone, sessions, TODAY, displayed),
-    dots: weekDots(sessions, TODAY),
+    dots: weekDots(sessions, TODAY, (key) => isInverseKey(catalog, key)),
     strengthWeek: strengthCountThisWeek(sessions, TODAY),
     queue: bannerQueue(
       {

@@ -62,6 +62,9 @@ function BubbleBody({ bubble, applyReturn, setApplyReturn, stacked }: {
   </>
 }
 
+/** weekDots 순서(월~일) — 요일 막대 아래 글자 */
+const DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일']
+
 /**
  * 오늘 화면(애슬로직 틀 — docs/ATHLOGIC-SPEC.md 2절 "오늘"): 말풍선 하나 → 오늘의 운동 카드 → 식단 카드(끼니 4타일) → 2열 타일(몸무게 · 이번 주).
  * 요일 점 카드·회복 타일·근육 지도·"왜 이 운동이에요?"·백업 줄은 뺐다(7절 "뺀 기능과 이유") — 근육 지도는 분석 탭으로
@@ -92,16 +95,29 @@ function Home({ m, parts, meals, weightKg, weighedToday, applyReturn, setApplyRe
     : !weighedToday ? { text: '오늘 몸무게를 기록해 볼까요?', onPress: openWeight }
     : { text: '이번 주 운동 기록을 볼까요?', onPress: openHistory }
   // 2열 타일(애슬로직 체중·수면): 아이콘 + 제목 줄, 아래 값
-  const tile = (icon: IconName, title: string, value: string, label: string, onPress: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+  const tile = (icon: IconName, title: string, value: string, label: string, onPress: () => void, extra?: ReactNode) => <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
     style={({ pressed }) => [stacked ? undefined : { flex: 1 }, { opacity: pressed ? 0.7 : 1 }]}>
-    <Section><Panel style={{ gap: t.space[1] }}>
+    <Section grow={!stacked}><Panel style={{ gap: t.space[1] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
         <Icon name={icon} color={t.colors.accent.text} />
         <Text variant="subhead" strong>{title}</Text>
       </View>
       <Text variant="title2" strong numeric>{value}</Text>
+      {extra}
     </Panel></Section>
   </Pressable>
+  // 요일 막대(짐워크 '이번주 볼륨', #162 5차): 월~일 그 날 들어 올린 무게. 운동한 날은 강조색, 빈 날은 낮은 빈 칸. 무게 합은 타일 라벨이 말한다
+  const maxVolume = Math.max(1, ...week.dots.map((d) => d.volume))
+  const weekVolume = Math.round(week.dots.reduce((sum, d) => sum + d.volume, 0))
+  const dayBars = <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', gap: t.space[1], marginTop: t.space[1] }}>
+    {week.dots.map((d, index) => <View key={d.date} style={{ flex: 1, alignItems: 'center', gap: t.space[1] }}>
+      <View style={{ height: t.space[8], width: '100%', justifyContent: 'flex-end' }}>
+        <View style={{ height: d.volume > 0 ? Math.max(t.space[1.5], d.volume / maxVolume * t.space[8]) : t.space[1], borderRadius: t.radius.control,
+          backgroundColor: d.volume > 0 ? t.colors.accent.fill : t.colors.bgSurface }} />
+      </View>
+      <Text variant="caption" strong={d.isToday} tone={d.isToday ? 'accent' : 'secondary'}>{DAY_LABELS[index]}</Text>
+    </View>)}
+  </View>
   return (
     <>
       {bubble ? <Bubble key={bubble.kind}>
@@ -170,7 +186,8 @@ function Home({ m, parts, meals, weightKg, weighedToday, applyReturn, setApplyRe
 
       <View style={{ flexDirection: stacked ? 'column' : 'row', gap: t.space[3] }}>
         {tile('weight', '몸무게', weightKg === null ? '–' : `${weightKg} kg`, weightKg === null ? '몸무게, 아직 기록 없음, 몸무게 기록 열기' : `몸무게 ${weightKg} 킬로그램, 몸무게 기록 열기`, openWeight)}
-        {tile('calendar', '이번 주', `${week.strengthCount} / ${week.target}번`, `이번 주 운동 ${week.strengthCount}번, 목표 ${week.target}번, 운동 기록 열기`, openHistory)}
+        {tile('calendar', '이번 주', `${week.strengthCount} / ${week.target}번`,
+          `이번 주 운동 ${week.strengthCount}번, 목표 ${week.target}번${weekVolume > 0 ? `, 들어 올린 무게 ${weekVolume.toLocaleString()}킬로그램` : ''}, 운동 기록 열기`, openHistory, dayBars)}
       </View>
     </>
   )

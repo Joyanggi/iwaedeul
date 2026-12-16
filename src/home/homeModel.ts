@@ -25,7 +25,7 @@ import { dayPlanSummary, MODE_SCREEN_NAME, modeAdjustFor, returnStepText } from 
 import { suggestNextDay } from '../core/suggestNextDay'
 import { dayTitle, isWeeklyRoutine } from '../core/weekly'
 import { weekStreak } from '../core/consistency'
-import { buildScaleMap, formatProgression } from '../core/weightScale'
+import { buildScaleMap, formatProgression, isInverseKey } from '../core/weightScale'
 
 // 홈에서 보여주는 Day와 운동 시작 버튼이 같은 선택을 사용한다.
 export interface HomeInput {
@@ -254,7 +254,7 @@ export function homeModel(input: HomeInput): HomeModel | { empty: true } {
       goalKcal: readDietGoals(settingValue(settings, DIET_GOALS_KEY, null)).kcal,
       macros: known.macroGrams,
     },
-    week: { dots: weekDots(sessions, today), target: routine.weeklySessions ?? routine.days.length, strengthCount: strengthCountThisWeek(sessions, today), streak: weekStreak(sessions, today) },
+    week: { dots: weekDots(sessions, today, (key) => isInverseKey(catalog, key)), target: routine.weeklySessions ?? routine.days.length, strengthCount: strengthCountThisWeek(sessions, today), streak: weekStreak(sessions, today) },
     recovery,
     everWorked: done.length > 0,
     recoveryTile: tired ? {
