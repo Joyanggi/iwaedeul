@@ -91,7 +91,7 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
   return <Modal visible animationType={reduced ? 'none' : 'slide'} presentationStyle="pageSheet" onRequestClose={exit}>
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.colors.bgBody }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[4], paddingVertical: t.space[2] }}>
-        <IconButton title={pickingAlternative ? '종목 설정으로 돌아가기' : '닫기'} icon="close" onPress={exit} />
+        <IconButton bare title={pickingAlternative ? '종목 설정으로 돌아가기' : '닫기'} icon="close" onPress={exit} />
         <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{title}</Text>
         {!isPicking && <Button title={original ? '완료' : '추가'} variant="plain" onPress={commit} />}
       </View>

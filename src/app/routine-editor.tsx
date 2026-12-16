@@ -16,6 +16,6 @@ export default function RoutineEditorScreen() {
   return <RoutineEditor key={id ?? 'new'} saved={saved} tables={tables}
     disabled={Boolean(pickOpenSession(tables.sessions))} close={() => {
       if (router.canGoBack()) router.back()
-      else router.replace('/routines')
+      else router.replace('/history')
     }} />
 }

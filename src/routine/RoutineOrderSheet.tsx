@@ -89,7 +89,7 @@ export function RoutineOrderSheet({ exercises, label, save, close }: {
   return <Modal visible presentationStyle="fullScreen" animationType="slide" onRequestClose={close}>
     <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bgBody }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], padding: t.space[4] }}>
-        <IconButton title="순서 변경 취소" icon="close" onPress={close} />
+        <IconButton bare title="순서 변경 취소" icon="close" onPress={close} />
         <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1 }}>종목 순서</Text>
         <Button title="완료" variant="plain" onPress={() => save(items)} disabled={marker !== null} />
       </View>

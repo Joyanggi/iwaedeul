@@ -119,7 +119,7 @@ function RestTimeSheet({ title, action, initial, close, onPick }: {
   const [seconds, setSeconds] = useState(initial)
   const presets = [60, 90, 120, 180, 300]
   const step = (delta: number) => setSeconds((value) => Math.min(3600, Math.max(10, value + delta)))
-  return <PageSheet compact title={title} close={close} footer={<Button size="large" title={action} onPress={() => { onPick(seconds); close() }} />}>
+  return <PageSheet compact title={title} close={close} footer={(dismiss) => <Button size="large" title={action} onPress={() => { onPick(seconds); dismiss() }} />}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
       <IconButton title="10초 줄이기" icon="remove" disabled={seconds <= 10} onPress={() => step(-10)} />
       <Text variant="largeTitle" strong numeric accessibilityLiveRegion="polite" style={{ flex: 1, textAlign: 'center' }}>{mmss(seconds)}</Text>
@@ -343,7 +343,7 @@ export default function WorkoutScreen() {
 
   function swapSheet(key: string, originKey: string, replacements: string[], select: (replacementKey: string) => void) {
     if (swapKey !== key) return null
-    return <PageSheet title="대체 운동 선택" close={() => setSwapKey(null)}>
+    return <PageSheet compact title="대체 운동 선택" close={() => setSwapKey(null)}>
       <Panel style={{ padding: 0, gap: 0 }}>
         {replacements.map((candidate, index) => <ListRow key={candidate} title={exerciseName(candidate)}
           description={candidate === originKey ? '원래 운동' : catalog.get(parseRecordKey(candidate).exerciseId)?.catalog?.equipment}
@@ -825,7 +825,7 @@ export default function WorkoutScreen() {
       <ListRow title="기록의 Day 바꾸기" value={title}
         divider={false} onPress={() => setRemap(true)} />
     </Section>}
-    {editing && !viewing && shownRoutine && remap && <PageSheet title="기록의 Day 바꾸기" close={() => setRemap(false)}>
+    {editing && !viewing && shownRoutine && remap && <PageSheet compact title="기록의 Day 바꾸기" close={() => setRemap(false)}>
       <Section>
         {dayChoices.map((candidate, index) => <ListRow key={candidate.id} title={candidate.name} description={candidate.subtitle}
           radio selected={candidate.id === workout.dayId} divider={index < dayChoices.length - 1} onPress={() => {

@@ -11,10 +11,9 @@ const src = (path: string) => stripComments(SOURCES['/' + path] ?? '')
 const appFiles = Object.keys(SOURCES).filter((path) => !/\.test\.tsx?$/.test(path) && !/Fixtures\.ts$/.test(path))
 
 describe('PD4 새 루틴의 규칙은 DEFAULT_ROUTINE_RULES다', () => {
-  it('플랜 만들기·텍스트 가져오기·편집의 새 루틴이 DEFAULT_ROUTINE_RULES로 blankRoutine·planToRoutine을 만든다', () => {
+  it('플랜 만들기·편집의 새 루틴이 DEFAULT_ROUTINE_RULES로 blankRoutine·planToRoutine을 만든다', () => {
     expect(src('src/app/plans.tsx')).toMatch(/blankRoutine\(id, now, DEFAULT_ROUTINE_RULES\)/)
     expect(src('src/app/plans.tsx')).toMatch(/planToRoutine\(plan, id, now, taken, DEFAULT_ROUTINE_RULES\)/)
-    expect(src('src/app/routine-import.tsx')).toMatch(/blankRoutine\(id, now, DEFAULT_ROUTINE_RULES\)/)
     expect(src('src/routine/RoutineEditor.tsx')).toMatch(/blankRoutine\(id, now, DEFAULT_ROUTINE_RULES\)/)
   })
 
@@ -31,20 +30,20 @@ describe('PD4 새 루틴의 규칙은 DEFAULT_ROUTINE_RULES다', () => {
 
 describe('PD5 첫 실행 카드', () => {
   // v2.9 ⑨(DS9 7절): 버튼 셋이 마스코트 + "기록만 해도 반은 했어요" + 카드 셋(그림 + 한 줄)이 됐다. 첫 카드가 주 버튼 면, 로그인은 글자 버튼
-  it('카드는 플랜 찾기(primary)·직접 만들기·붙여 넣기 셋이고 기본 루틴 버튼이 없다', () => {
+  it('카드는 플랜 찾기(primary)·직접 만들기 둘이고(텍스트로 가져오기는 사람 결정 2026-12-16로 삭제) 기본 루틴 버튼이 없다', () => {
     const card = src('src/onboarding/GettingStarted.tsx')
     expect(card).toContain('기록만 해도 반은 했어요')
     expect(card).toMatch(/<StartCard primary icon="target" title="처음이에요 — 나에게 맞는 플랜 찾기" onPress=\{findPlan\} \/>/)
     expect(card).toMatch(/<StartCard icon="routine" title="내 루틴 있어요 — 직접 만들기" onPress=\{createRoutine\} \/>/)
-    expect(card).toMatch(/<StartCard icon="paste" title="글로 적어 둔 게 있어요 — 붙여 넣기" onPress=\{importText\} \/>/)
+    expect(card).not.toMatch(/붙여 넣기|importText/)
     expect(card).toMatch(/<Button title="기존 계정으로 로그인" variant="plain"/)
     expect(card.match(/<StartCard primary/g)).toHaveLength(1)
     expect(card).not.toMatch(/기본 루틴으로 시작|루틴 골라서 시작/)
   })
 
-  it('세 카드 모두 startFresh(종목 카탈로그만) 뒤 /plans·/routine-editor·/routine-import로 간다', () => {
+  it('두 카드 모두 startFresh(종목 카탈로그만) 뒤 /plans·/routine-editor로 간다', () => {
     const today = src('src/app/(tabs)/index.tsx')
-    expect(today).toMatch(/findPlan=\{\(\) => setup\('\/plans'\)\} createRoutine=\{\(\) => setup\('\/routine-editor'\)\} importText=\{\(\) => setup\('\/routine-import'\)\}/)
+    expect(today).toMatch(/findPlan=\{\(\) => setup\('\/plans'\)\} createRoutine=\{\(\) => setup\('\/routine-editor'\)\}/)
     expect(today).toMatch(/startFresh\(\)\s+router\.push\(next\)/)
   })
 })

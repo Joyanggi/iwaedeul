@@ -84,7 +84,10 @@ export function FoodLog({ day, meals, history, foods, presets, mutate, openMeal,
               borderRadius: t.radius.card, backgroundColor: pressed ? t.colors.fillNeutral : t.colors.bgCard })}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <MealIcon name={meal.name} />
-              <Icon name="add" size={t.type.title2} />
+              {/* ＋는 오늘 탭 식단 카드 ＋와 같은 파란 원(꾸밈 — 누르는 것은 타일 전체) */}
+              <View style={{ width: t.size.iconButtonSmall, height: t.size.iconButtonSmall, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.accent.soft }}>
+                <Icon name="add" size={t.type.subhead} color={t.colors.accent.text} />
+              </View>
             </View>
             <View style={{ gap: t.space[0.5] }}>
               <Text strong numberOfLines={1}>{meal.name}</Text>
@@ -112,9 +115,10 @@ export function FoodLog({ day, meals, history, foods, presets, mutate, openMeal,
         <ListRow title="기타 음식" leading={<MealIcon name="기타 음식" />} divider={false} />
         <View style={{ paddingLeft: t.space[5], paddingBottom: t.space[2] }}>{entryRows(unassigned)}</View>
       </Panel>}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: t.space[1] }}>
-        <Button title="식사 시간 편집" icon="timer" variant="plain" onPress={() => setSheet({ kind: 'meals' })} />
-        <Button title="내 음식 관리" icon="food" variant="plain" onPress={() => setSheet({ kind: 'foods' })} />
+      {/* 글자 버튼이 바탕에 떠 보여 보조 버튼 둘로(사람 결정 2026-12-16) */}
+      <View style={{ flexDirection: 'row', gap: t.space[2] }}>
+        <View style={{ flex: 1 }}><Button title="식사 시간 편집" icon="timer" variant="secondary" onPress={() => setSheet({ kind: 'meals' })} /></View>
+        <View style={{ flex: 1 }}><Button title="내 음식 관리" icon="food" variant="secondary" onPress={() => setSheet({ kind: 'foods' })} /></View>
       </View>
     </Section>
     {sheet?.kind === 'entry' && <EntryForm entry={sheet.entry} meal={sheet.meal}

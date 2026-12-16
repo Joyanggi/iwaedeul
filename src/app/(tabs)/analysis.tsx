@@ -180,7 +180,7 @@ export default function AnalysisScreen() {
     {view === 1 && routineRow}
     {body}
     {help === 'week' && <HelpSheet {...HELP_TOPICS.volume} close={() => setHelp(null)} lines={[HELP_TOPICS.volume.lines[0], '워밍업 세트는 넣지 않아요.', HELP_TOPICS.volume.lines[1]]} />}
-    {choosing && <PageSheet title={choosing === 'routine' ? '루틴 선택' : '운동 종목 선택'} close={() => setChoosing(null)}>
+    {choosing && <PageSheet compact={choosing === 'routine'} title={choosing === 'routine' ? '루틴 선택' : '운동 종목 선택'} close={() => setChoosing(null)}>
       {choosing === 'exercise' && <TextField accessibilityLabel="볼 운동 검색" placeholder="운동 이름 검색"
         value={exerciseQuery} onChangeText={setExerciseQuery} autoCorrect={false} clearButtonMode="while-editing" />}
       <Section>

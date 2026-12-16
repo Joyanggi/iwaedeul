@@ -9,6 +9,8 @@ const CLOCK_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/
 const DEFAULT_MEALS: DietMeal[] = [
   { id: 'breakfast', name: '아침', time: '08:00' },
   { id: 'lunch', name: '점심', time: '12:30' },
+  // 간식(사람 결정 2026-12-16) — 애슬로직 끼니 타일 넷. 기본값이라 식사 시간을 저장한 사람·날에는 붙지 않는다
+  { id: 'snack', name: '간식', time: '15:30' },
   { id: 'dinner', name: '저녁', time: '19:00' },
 ]
 

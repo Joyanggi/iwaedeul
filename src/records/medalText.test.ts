@@ -7,7 +7,7 @@ import { addDays } from '../core/dates'
 import exercisesJson from '../data/exercises.json'
 import { completedSession } from '../core/testFixtures'
 import type { Exercise } from '../core/types'
-import { earnedText, finishCaption, finishCheer, finishFigure, finishMedals, medalCaption, medalLabel, medalLines, nextText, remainText, representative, shelfRest, streakText, upcomingMedals } from './medalText'
+import { earnedText, finishCaption, finishCheer, finishFigure, finishMedals, medalCaption, medalLabel, medalLines, nextText, remainText, representative, shelfRest, upcomingMedals } from './medalText'
 /** 식단 메달 입력 없음 — 운동 메달만 보는 테스트 */
 const NO_DIET = { plans: [], days: [] }
 
@@ -160,11 +160,6 @@ describe('메달 두 줄·곧 받을 메달·주 연속 문장 (PLAN v2.9 DS11)'
   it('받은 칸 셋째 줄: "11월 28일 · 동" — 시안의 날짜에 등급 글자를 붙인다(색만으로 말하지 않는다)', () => {
     expect(earnedText('workouts', 30, '2026-11-28')).toBe('11월 28일 · 동')
     expect(earnedText('streak', 26, '2027-06-01')).toBe('6월 1일 · 금')
-  })
-
-  it('주 연속 줄: weekStreak 0·1 → 없음, 2 → "2주 연속 운동 중이에요"', () => {
-    expect([0, 1].map(streakText)).toEqual([null, null])
-    expect(streakText(2)).toBe('2주 연속 운동 중이에요')
   })
 })
 

@@ -10,8 +10,10 @@ import { useSurface, useTheme } from './theme'
  * small이면 카드 제목 줄의 작은 원(보이는 28, 누름 44 hitSlop): accent.soft 면 + accent.text 기호(오늘 식단 +, 시안 #145).
  * title은 보이스오버가 읽는 이름이다(글자로 보이지 않는다).
  */
-export function IconButton({ title, icon, onPress, disabled, accessibilityLabel, small }: {
+export function IconButton({ title, icon, onPress, disabled, accessibilityLabel, small, bare }: {
   title: string; icon: IconName; onPress: () => void; disabled?: boolean; accessibilityLabel?: string; small?: boolean
+  /** 면 없이 기호만 — 시트 닫기(X). 바탕 위에서 흰 원이 떠 보였다(사람 지적 2026-12-16) */
+  bare?: boolean
 }) {
   const t = useTheme()
   const surface = useSurface()
@@ -25,7 +27,7 @@ export function IconButton({ title, icon, onPress, disabled, accessibilityLabel,
       <Pressable onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title}
         accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={slop || undefined}
         style={{ width: box, height: box, borderRadius: t.radius.pill, overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
-          backgroundColor: hero?.face ?? (small ? t.colors.accent.soft : t.colors.bgCard) }}>
+          backgroundColor: bare ? undefined : hero?.face ?? (small ? t.colors.accent.soft : t.colors.bgCard) }}>
         {({ pressed }) => <>
           {pressed ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.overlayPressed }]} /> : null}
           <Icon name={icon} color={ink} size={small ? t.type.subhead : undefined} />

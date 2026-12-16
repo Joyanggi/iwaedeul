@@ -11,7 +11,7 @@ import { useTheme } from './theme'
  */
 export function HelpSheet({ title, chips, lines, close }: { title: string; chips?: string[]; lines: string[]; close: () => void }) {
   const t = useTheme()
-  return <PageSheet compact title={title} close={close} footer={<Button size="large" variant="secondary" title="닫기" onPress={close} />}>
+  return <PageSheet compact title={title} close={close} footer={(dismiss) => <Button size="large" variant="secondary" title="닫기" onPress={dismiss} />}>
     {chips?.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[2] }}>
       {chips.map((chip) => <Badge key={chip} label={chip} tone="accent" />)}
     </View> : null}

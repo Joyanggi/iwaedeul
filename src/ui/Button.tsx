@@ -52,7 +52,7 @@ export function Button({ title, onPress, variant = 'primary', size = 'medium', d
           {pressed ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.overlayPressed }]} /> : null}
           {icon && <Icon name={icon} color={ink} size={small ? t.type.subhead : undefined} />}
           {leading}
-          <Text variant={small ? 'subhead' : 'body'} strong style={[{ color: ink, textAlign: 'center', flexShrink: 1 }, bold && { fontWeight: t.weight.bold }]}>{title}</Text>
+          <Text variant={small ? 'subhead' : 'body'} strong numberOfLines={small ? 1 : undefined} style={[{ color: ink, textAlign: 'center', flexShrink: 1 }, bold && { fontWeight: t.weight.bold }]}>{title}</Text>
           {chevron && <Icon name="next" color={ink} size={t.type.caption} />}
         </>
       )}

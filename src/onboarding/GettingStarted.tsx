@@ -17,11 +17,10 @@ function StartCard({ icon, title, onPress, primary }: { icon: IconName; title: s
   </Pressable>
 }
 
-// 기본 루틴이 없다(PLAN v2.7 PD5) — 루틴은 플랜으로 만들거나, 직접 만들거나, 텍스트로 가져온다
-export function FirstRunStart({ findPlan, createRoutine, importText, signIn }: {
+// 기본 루틴이 없다(PLAN v2.7 PD5) — 루틴은 플랜으로 만들거나, 직접 만든다
+export function FirstRunStart({ findPlan, createRoutine, signIn }: {
   findPlan: () => void
   createRoutine: () => void
-  importText: () => void
   signIn?: () => void
 }) {
   const t = useTheme()
@@ -32,7 +31,6 @@ export function FirstRunStart({ findPlan, createRoutine, importText, signIn }: {
     </View>
     <StartCard primary icon="target" title="처음이에요 — 나에게 맞는 플랜 찾기" onPress={findPlan} />
     <StartCard icon="routine" title="내 루틴 있어요 — 직접 만들기" onPress={createRoutine} />
-    <StartCard icon="paste" title="글로 적어 둔 게 있어요 — 붙여 넣기" onPress={importText} />
     {signIn && <Button title="기존 계정으로 로그인" variant="plain" onPress={signIn} />}
   </View>
 }

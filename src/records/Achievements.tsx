@@ -2,16 +2,13 @@ import { useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { achievementLabel, achievements, achievementTiers, MEDAL_GROUP, medalName, tierText, type Achievement, type MedalGroup } from '../core/achievements'
 import { calendarDayLabel, todayLocal } from '../core/dates'
-import { completedCount, levelOf } from '../core/level'
 import { buildDietData } from '../core/readModel'
 import { RETURN_GAP_DAYS } from '../core/suggestNextDay'
 import { isInverseKey } from '../core/weightScale'
 import type { useRecords } from '../state/store'
-import { Button, Collapsible, Flame, HelpSheet, PageSheet, Panel, ProgressBar, Section, Text, useTheme } from '../ui'
-import { LevelArt, LevelDots } from './LevelArt'
-import { levelHelp, myLevelText } from './levelText'
+import { Collapsible, PageSheet, Panel, ProgressBar, Section, Text, useTheme } from '../ui'
 import { Medal, ribbonColor } from './Medal'
-import { earnedText, medalCaption, medalLabel, medalLines, metalName, nextText, remainText, representative, shelfRest, streakText, upcomingMedals } from './medalText'
+import { earnedText, medalCaption, medalLabel, medalLines, metalName, nextText, remainText, representative, shelfRest, upcomingMedals } from './medalText'
 
 type Tables = NonNullable<ReturnType<typeof useRecords>['tables']>
 
@@ -94,7 +91,7 @@ function Detail({ pick, close }: { pick: Chosen; close: () => void }) {
   const [tier, setTier] = useState(pick.tier)
   const got = a.earned.find((e) => e.tier === tier)
   const { name, detail } = medalLines(a, tier)
-  return <PageSheet title={name} close={close}>
+  return <PageSheet compact title={name} close={close}>
     <View style={{ alignItems: 'center', gap: t.space[2] }}>
       <Medal kind={a.kind} muscle={a.muscle} tier={tier} earned={got !== undefined} size={t.space[12] * 4} />
       {detail !== null && <Text tone="secondary" numeric style={{ textAlign: 'center' }}>{detail}</Text>}
@@ -128,37 +125,8 @@ function Detail({ pick, close }: { pick: Chosen; close: () => void }) {
 }
 
 /**
- * 내 레벨 카드(PLAN v2.9 DS10, 시안 compare-medals): 바벨 그림 + 큰 숫자 + 다음 레벨까지 7칸 점. 저장 없이 마친 운동 수에서 센다.
- * 글은 한 묶음으로 읽는다(보이스오버 "내 레벨 7, 운동 45번, 다음 레벨까지 운동 4번"), ⓘ는 따로 누른다
- */
-function MyLevel({ count }: { count: number }) {
-  const t = useTheme()
-  const [helpOpen, setHelp] = useState(false)
-  const { level, inLevel } = levelOf(count)
-  const text = myLevelText(count)
-  const help = levelHelp()
-  return <Section><Panel>
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space[2] }}>
-      <Text variant="footnote" tone="secondary">내 레벨</Text>
-      <Button size="small" variant="plain" icon="info" title={help.title} onPress={() => setHelp(true)} />
-    </View>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[4] }}>
-      <LevelArt level={level} />
-      <View accessible accessibilityLabel={text.label} style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
-        <Text variant="display" strong numeric numberOfLines={1} adjustsFontSizeToFit>{text.title}</Text>
-        <Text variant="footnote" tone="secondary" numeric>{text.detail}</Text>
-        <Text variant="footnote" tone="secondary" numeric style={{ paddingTop: t.space[2] }}>{text.next}</Text>
-        <LevelDots filled={inLevel} />
-        <Text variant="footnote" tone="secondary" numeric>{text.remain[0]}<Text variant="footnote" strong numeric>{text.remain[1]}</Text>{text.remain[2]}</Text>
-      </View>
-    </View>
-    {helpOpen && <HelpSheet {...help} close={() => setHelp(false)} />}
-  </Panel></Section>
-}
-
-/**
  * 분석 탭 '메달' 진열장 — 모든 루틴의 기록으로 센다(지운 루틴 기록 포함, PLAN v2.8 GR4).
- * 맨 위 주 연속 문장 → 곧 받을 메달 3칸 → 묶음 넷(꾸준함·힘·몸·식단, PLAN v2.9 DS11). 내 레벨 카드(DS10)는 맨 위에 붙는다
+ * 맨 위 곧 받을 메달(주 연속 문장은 뺐다 — 메달이 아니다, 사람 결정 2026-12-16) 3칸 → 묶음 넷(꾸준함·힘·몸·식단, PLAN v2.9 DS11). 내 레벨 카드(DS10)는 마이 머리로 옮겼다(사람 결정 2026-12-16)
  */
 export function Achievements({ tables }: { tables: Tables }) {
   const t = useTheme()
@@ -169,15 +137,9 @@ export function Achievements({ tables }: { tables: Tables }) {
     const diet = buildDietData({ plans: tables.dietPlans, rawDays: tables.dietDays, settings: tables.settings, sessions: tables.sessions })
     return achievements(tables.sessions, catalog, todayLocal(), (key) => isInverseKey(catalog, key), { plans: diet.plans, days: diet.days })
   }, [tables.sessions, tables.exercises, tables.dietPlans, tables.dietDays, tables.settings])
-  const streak = streakText(list.find((a) => a.kind === 'streak')?.value ?? 0)
   const upcoming = upcomingMedals(list)
   const muscles = list.filter((a) => a.kind === 'muscle')
   return <>
-    <MyLevel count={completedCount(tables.sessions)} />
-    {streak && <Section><Panel style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
-      <Flame size={t.type.title2} />
-      <Text strong numeric style={{ flex: 1 }}>{streak}</Text>
-    </Panel></Section>}
     {upcoming.length > 0 && <Section title="곧 받을 메달"><Panel style={{ flexDirection: 'row', alignItems: 'flex-start', columnGap: 0 }}>
       {upcoming.map((a) => <Upcoming key={`${a.kind}${a.muscle ?? ''}`} a={a} open={setPick} />)}
     </Panel></Section>}

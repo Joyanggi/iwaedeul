@@ -149,19 +149,14 @@ describe('app-scans: 루틴 카드 (v2.8 GR1)', () => {
     expect(src).toMatch(/enabled && Math\.abs\(g\.dx\) > 12 && Math\.abs\(g\.dx\) > Math\.abs\(g\.dy\) \* 1\.5/)
     expect(src).toMatch(/accessibilityLabel=\{label\}/)
   })
-  it('루틴 카드는 제목 Collapsible + SwipeToDelete(top 정렬, 지울 수 있을 때만)이고 옛 휴지통 줄·"운동일 미리보기"가 없다', () => {
-    const src = read('src/app/routines.tsx')
-    expect(src).toMatch(/<SwipeToDelete [^>]*iconAlign="top"[^>]*enabled=\{deletable\.has\(r\.id\)\}[^>]*label=\{`\$\{r\.name\} 삭제`\}/)
-    expect(src).toMatch(/<Collapsible title=\{r\.name\}\s+description=/)
-    expect(src).not.toMatch(/운동일 미리보기|variant="plain"/)
-    expect(src).toContain('운동일이 없어요.')
-    expect(src).toContain(" · 기록 있음")
-    // #162 3차 문구 덜어내기: 밀어서 삭제 안내 문단은 뺐다(삭제는 어디서나 SwipeToDelete — UI-STANDARD 2절). 진행 중 막힘 경고만
-    expect(src).not.toContain('오른쪽으로 밀어 삭제할 수 있어요')
-    expect(src).toContain('{blocked && <Text tone="warning" variant="footnote">진행 중인 운동을 마치거나 버리면 루틴을 바꿀 수 있어요.</Text>}')
-  })
-  it('루틴 화면은 화면 어디서나 뒤로 가기를 끈다(카드 밀기와 겹침)', () => {
-    expect(read('src/app/routines.tsx')).toMatch(/fullScreenGestureEnabled: false/)
+  it('운동 탭 내 루틴 카드는 SwipeToDelete(지울 수 있을 때만)로 지우고, 누르면 루틴 상세로 간다 — 옛 루틴 관리 화면은 없다(사람 결정 2026-12-16)', () => {
+    const src = read('src/app/(tabs)/history.tsx')
+    expect(src).toMatch(/<SwipeToDelete key=\{r\.id\} enabled=\{deletable\.has\(r\.id\)\} label=\{`\$\{r\.name\} 삭제`\}/)
+    expect(src).toContain("router.push({ pathname: '/routine', params: { id: r.id } })")
+    expect(existsSync(new URL('src/app/routines.tsx', ROOT))).toBe(false)
+    const detail = read('src/app/routine.tsx')
+    expect(detail).toContain('{blocked && <Text tone="warning" variant="footnote">진행 중인 운동을 마치거나 버리면 루틴을 바꿀 수 있어요.</Text>}')
+    expect(detail).toContain('운동일이 없어요.')
   })
   it('Collapsible은 description을 제목과 같은 누름 영역 안에 그린다', () => {
     expect(read('src/ui/Collapsible.tsx')).toMatch(/<Text strong style=\{\{ minWidth: 0 \}\}>\{title\}<\/Text>\s+\{description\}\s+<\/Pressable>/)
@@ -312,11 +307,12 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(home).toContain('<Text variant="title1" accessibilityRole="header">{card.dayName}</Text>')
     expect(home).toContain('<IconButton small title="음식 기록" icon="add" onPress={openDiet} />')
   })
-  it('말풍선은 늘 한 장(애슬로직 코치 말풍선) — 복귀 선택이 있으면 그것, 아니면 첫째, 알릴 것이 없으면 오늘 안 한 기록 권하기(누르면 그 화면). 복귀 선택은 동작 버튼 둘이고 고른 쪽이 선택 상태(R11)', () => {
+  it('말풍선은 늘 한 장(애슬로직 코치 말풍선) — 복귀 선택이 있으면 그것, 아니면 첫째, 판정 알림이 없으면 오늘 상황 한 줄(켤 때 한 번 뽑은 COACH_SEED로 고름, 누르면 그 화면), 그것도 없으면 숨김. 복귀 선택은 동작 버튼 둘이고 고른 쪽이 선택 상태(R11)', () => {
     expect(home).toContain("const bubble = bubbles.find((b) => b.kind === 'return') ?? bubbles[0]")
     expect(home).toContain('{bubble ? <Bubble key={bubble.kind}>')
-    expect(home).toContain(': <Bubble key="nudge" accessibilityLabel={nudge.text} onPress={nudge.onPress}>')
-    expect(home).toMatch(/const nudge = diet\.kcal === null \? \{ text: '[^']+', onPress: openDiet \}\s+: !weighedToday \? \{ text: '[^']+', onPress: openWeight \}\s+: \{ text: '[^']+', onPress: openHistory \}/)
+    expect(home).toContain(': coach && <Bubble key="coach" accessibilityLabel={coach.text} onPress={coachPress || undefined}>')
+    expect(home).toContain('const COACH_SEED = Math.random()')
+    expect(home).not.toMatch(/const nudge/)
     expect(home).not.toMatch(/다른 알림/)
     expect(home).toContain("variant={choice.on ? 'primary' : 'secondary'} selected={choice.on} onPress={() => setApplyReturn(choice.value)}")
   })
@@ -346,8 +342,9 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(home).not.toMatch(/왜 이 운동이에요|openWhy|model\.scores/)
   })
   it('2열 타일: 몸무게(마지막 bodyLog, 누르면 분석 › 몸무게)와 이번 주(근력 n / 목표번, 누르면 기록) — 제목 subhead + 값 title2', () => {
-    expect(home).toContain('const lastWeight = tables ? readBodyLog(tables.settings).at(-1) : undefined')
-    expect(home).toContain('const weightKg = lastWeight?.kg ?? null')
+    // 최근 7개를 넘기고 타일은 마지막 값 + 막대(빈 칸 채우기, 사람 검토 2026-12-16)
+    expect(home).toContain('weights={bodyLog.slice(-7)}')
+    expect(home).toContain('const weightKg = last?.kg ?? null')
     // 분석 탭이 이미 떠 있어도 몸무게로 — 누를 때마다 at이 바뀐다(#162 마무리 리뷰)
     expect(home).toContain("openWeight={() => router.navigate({ pathname: '/analysis', params: { view: 'weight', at: String(Date.now()) } })}")
     expect(home).toContain("{tile('calendar', '이번 주', `${week.strengthCount} / ${week.target}번`")
@@ -376,7 +373,9 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
     expect(src).toMatch(/hitSlop=\{slop \|\| undefined\}/)
     expect(src).toMatch(/width: box, height: box, borderRadius: t\.radius\.pill/)
     expect(src).toMatch(/surface === 'hero' \? buttonLook\(t\.colors, 'secondary', \{ surface, disabled \}\)/)
-    expect(src).toMatch(/backgroundColor: hero\?\.face \?\? \(small \? t\.colors\.accent\.soft : t\.colors\.bgCard\)/)
+    expect(src).toMatch(/backgroundColor: bare \? undefined : hero\?\.face \?\? \(small \? t\.colors\.accent\.soft : t\.colors\.bgCard\)/)
+    // 시트 닫기 X는 면 없이(사람 지적 2026-12-16)
+    expect(read('src/ui/PageSheet.tsx')).toContain('<IconButton bare title={`${title} 닫기`} icon="close"')
   })
   it('Button small은 보이는 36에 누름 44(hitSlop), 반경은 알약', () => {
     const src = read('src/ui/Button.tsx')
@@ -434,7 +433,7 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
   })
   it('HelpSheet: PageSheet 위 제목·공식 칩·문장·닫기(large)', () => {
     const src = read('src/ui/HelpSheet.tsx')
-    expect(src).toMatch(/<PageSheet compact title=\{title\} close=\{close\} footer=\{<Button size="large" variant="secondary" title="닫기" onPress=\{close\} \/>\}>/)
+    expect(src).toMatch(/<PageSheet compact title=\{title\} close=\{close\} footer=\{\(dismiss\) => <Button size="large" variant="secondary" title="닫기" onPress=\{dismiss\} \/>\}>/)
     expect(src).toMatch(/<Badge key=\{chip\} label=\{chip\} tone="accent" \/>/)
   })
   it('부품은 옛 색·반경 이름(textAccent·accentMuted·muted·onMuted·error·inner·element·container·page·caption1·2)을 쓰지 않는다', () => {
@@ -633,8 +632,13 @@ describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
     expect(panel).toContain("(next) => { save(REST_ALERTS_KEY, next); if (!next) cancelRestAlert() }")
     expect(read('src/session/WorkoutSettingsSheet.tsx')).toContain("(next) => { set(REST_ALERTS_KEY, next); if (!next) cancelRestAlert() }")
     expect(read('src/app/(tabs)/settings.tsx')).toContain("onValueChange={(v) => { set(REST_ALERTS_KEY, v); if (!v) cancelRestAlert() }}")
-    // 아래 시트는 가림막만 서서히, 판은 아래에서 스르륵(compact 공통)
-    expect(read('src/ui/PageSheet.tsx')).toContain('const slide = useSlideIn(height * 0.5)')
+    // 아래 시트는 가림막만 서서히, 판은 제 높이만큼 아래에서 올라오고 닫을 때 제 높이만큼 내려간다(compact 공통, 사람 결정 2026-12-16)
+    const sheet = read('src/ui/PageSheet.tsx')
+    expect(sheet).toContain('onLayout={(e) => open(e.nativeEvent.layout.height)}')
+    expect(sheet).toContain('Animated.timing(offset, { toValue: 0, duration: motion.sheet.open, easing: SHEET_IN')
+    expect(sheet).toContain('Animated.timing(offset, { toValue: sheetHeight || height, duration: motion.sheet.close, easing: SHEET_OUT')
+    // 동작 줄이기 값은 앱을 켤 때 읽어 둔다 — 훅 첫 값 true 때문에 막 열린 시트가 움직이지 않았다
+    expect(read('src/ui/useReduceMotion.ts')).toContain('useState(() => known ?? true)')
   })
   it('직접 시작한 휴식의 시간을 누르면 "지금 휴식 길이" — 지금 휴식만 바꾸고 보고 있는 종목 설정(restOverrides)을 남기지 않는다(#162 리뷰 고칠 것 1, 사람 결정 (가))', () => {
     // 세트 휴식이면 그 종목 시트, 아니면 보고 있는 종목으로 넘기지 않는다(옛 `?? restEntry?.recordKey`)
@@ -694,9 +698,9 @@ describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
     expect(at('<Collapsible title="이전 식단 기록">')).toBeLessThan(at('<Collapsible title="메모 및 기록 관리">'))
     expect(src).toMatch(/<Button title="이날 식단 기록 삭제" variant="destructive" onPress=\{\(\) => Alert\.alert\('식단 기록을 삭제할까요\?'/)
   })
-  it('식단: 하루 목표는 합계 카드의 "목표"(없으면 "목표 정하기") small 글자 버튼 → 시트, 오늘만(B15 ①)', () => {
+  it('식단: 하루 목표는 합계 카드의 "목표"(없으면 "목표 정하기") small 보조 버튼 → 시트, 오늘만(B15 ①)', () => {
     const src = read('src/app/(tabs)/diet.tsx')
-    expect(src).toMatch(/\{isToday && <Button size="small" variant="plain" icon="edit" title=\{goals\.kcal \|\| goals\.proteinG \? '목표' : '목표 정하기'\}/)
+    expect(src).toMatch(/\{isToday && <Button size="small" variant="secondary" icon="edit" title=\{goals\.kcal \|\| goals\.proteinG \? '목표' : '목표 정하기'\}/)
     expect(src).toContain('{isToday && editingGoals && <DietGoalsSheet ')
     expect(src).toMatch(/return <PageSheet title=\{goals\.kcal \|\| goals\.proteinG \? '하루 목표 바꾸기' : '하루 목표 정하기'\}/)
     expect(src).toContain('footer={<Button size="large" title="목표 저장"')
@@ -745,9 +749,8 @@ describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
   it('화면 글자에 옛 말(본세트·디로드·복귀 조정·운동량·볼륨·추정 1RM·n종목·직전·체중·업적 …)이 없다 (주석·src/core·테스트 제외)', () => {
     expect(screens.flatMap((f) => stripComments(f.text).split('\n').filter((l) => OLD.test(l)).map((l) => `${f.path}: ${l.trim()}`))).toEqual([])
   })
-  it('RIR은 텍스트로 가져오기의 예시 문법(사람이 붙여 넣는 글)에만 남는다 — 화면 말은 여유 횟수·힘 n회 남기기', () => {
-    expect(screens.filter((f) => /RIR/.test(stripComments(f.text))).map((f) => f.path)).toEqual(['src/app/routine-import.tsx'])
-    expect(read('src/app/routine-import.tsx')).not.toMatch(/`RIR \$/)
+  it('화면 글자에 RIR이 없다 — 화면 말은 여유 횟수·힘 n회 남기기', () => {
+    expect(screens.filter((f) => /RIR/.test(stripComments(f.text))).map((f) => f.path)).toEqual([])
   })
   it.each([
     // v2.9 DS3: 복귀 배너(title={MODE_SCREEN_NAME.return})는 말풍선이 됐다 — 제목은 homeModel이 MODE_SCREEN_NAME.return으로 만들고(homeModel.test), 화면은 동작 버튼 둘
@@ -759,7 +762,7 @@ describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
     ['src/app/(tabs)/analysis.tsx', ["['한 주 요약', '운동별', '몸무게', '메달']", 'title={helpTitle}', 'HELP_TOPICS.e1rm.title', '가장 잘한 세트가 ${bestSetText(latest)}', 'title="볼 루틴"', 'title="볼 운동"']],
     // #162 3차: 설정 항목 아래 설명 줄("끄면 …")은 뺐다 — 항목은 이름 한 줄
     // #162 4차: 증량·감량 제안은 마이 › 운동 설정 시트(운동 중 ⚙와 같은 WorkoutSettingsSheet)로
-    ['src/app/(tabs)/settings.tsx', ["entry('운동 설정'", "'오랜만이라 가볍게 추천'", "entry('알림 설정'"]],
+    ['src/app/(tabs)/settings.tsx', ["entry('운동 설정'", "'2주 이상 쉬면 가볍게 추천'", "entry('알림 설정'"]],
     ['src/session/WorkoutSettingsSheet.tsx', ["'증량·감량 제안'"]],
     ['src/diet/FoodLog.tsx', ["day.date === todayLocal() ? '오늘 먹은 것' : '먹은 것'"]],
     ['src/settings/HabitRemindersPanel.tsx', ['<Segmented label="쉰 날"']],
@@ -820,7 +823,7 @@ describe('app-scans: 도움말 (v2.9 DS9)', () => {
   })
   it('#150 PF1·PF2: 플랜 그림은 DayBodyPair이고 색은 강조 한 색 recovery[2] — 부위 색 chartPart 없음(22.7 MM4)', () => {
     const plans = read('src/app/plans.tsx')
-    expect(plans.match(/<DayBodyPair /g)).toHaveLength(2)
+    expect(plans.match(/<DayBodyPair /g)).toHaveLength(1)
     const map = read('src/home/MuscleMap.tsx')
     expect(map).toContain('const colors = [t.colors.recovery[2], t.colors.recovery[2], t.colors.recovery[2]]')
     expect(plans + map).not.toContain('chartPart')
@@ -836,10 +839,9 @@ describe('app-scans: 도움말 (v2.9 DS9)', () => {
     const src = read('src/session/FinishReport.tsx')
     expect(src).not.toMatch(/다음 운동은 오늘 탭에 있어요|기록을 고치려면|subline/)
   })
-  it('빈 상태는 다음 행동 하나(버튼)를 권한다 — 식단은 첫 끼니 음식 추가, 기록은 오늘 탭으로', () => {
+  it('빈 상태는 다음 행동 하나(버튼)를 권한다 — 식단은 끼니 타일 ＋(합계 카드의 "아침부터 하나…"는 겹쳐서 뺐다), 기록은 오늘 탭으로', () => {
     const diet = read('src/app/(tabs)/diet.tsx')
-    expect(diet).toContain('`${meals[0].name}부터 하나 적어 볼까요?`')
-    expect(diet).toContain('onPress={() => setAddMeal(meals[0])}')
+    expect(diet).not.toContain('부터 하나 적어 볼까요?')
     expect(read('src/diet/FoodLog.tsx')).toContain("openMeal ? { kind: 'entry', meal: openMeal } : null")
     expect(read('src/app/(tabs)/history.tsx')).toContain("router.navigate('/')")
   })
@@ -968,7 +970,7 @@ describe('app-scans: 가볍게 시트 (#149 LS1)', () => {
   })
   it('compact 시트 본문은 최대 높이 안의 ScrollView라 글자 최대에서도 footer 버튼이 밀리지 않는다(23.6)', () => {
     const page = stripComments(readFileSync(new URL('src/ui/PageSheet.tsx', ROOT), 'utf8'))
-    expect(page).toMatch(/<ScrollView style=\{\{ maxHeight: height \* 0\.6, flexGrow: 0 \}\}[^>]*>\{children\}<\/ScrollView>\s*\{footer/)
+    expect(page).toMatch(/<ScrollView style=\{\{ maxHeight: height \* 0\.6, flexGrow: 0 \}\}[^>]*>\{children\}<\/ScrollView>\s*\{foot/)
   })
 })
 
@@ -1054,18 +1056,20 @@ describe('app-scans: 둥근 글꼴 (#152 RF)', () => {
     const plist = readFileSync(new URL('native/rest-widget/WorkoutRest-Info.plist', ROOT), 'utf8')
     expect(plist).toMatch(/<key>UIAppFonts<\/key>\s*<array>\s*<string>NanumSquareRoundOTFR\.otf<\/string>\s*<string>NanumSquareRoundOTFB\.otf<\/string>\s*<\/array>/)
   })
-  it('마이(애슬로직 #162 4차): 머리 카드(마스코트 + 레벨·운동 수) → 운동 [루틴 관리·운동 설정·원판 설정] → 앱 설정 [알림 설정·축하 연출], 줄 앞은 둥근 네모 아이콘', () => {
+  it('마이(애슬로직 #162 4차): 머리 카드(내 레벨 — 분석 › 메달에서 옮김) → 운동 [운동 설정·원판 설정] → 앱 설정 [알림 설정·축하 연출], 줄 앞은 둥근 네모 아이콘', () => {
     const settings = stripComments(readFileSync(new URL('src/app/(tabs)/settings.tsx', ROOT), 'utf8'))
     const at = (text) => { const i = settings.indexOf(text); expect(i, text).toBeGreaterThan(-1); return i }
-    expect(at('<Mascot size={t.size.tile.icon} />')).toBeLessThan(at('<Section title="운동">'))
-    expect(at("entry('루틴 관리'")).toBeLessThan(at("entry('운동 설정'"))
+    expect(at('<MyLevel count={count} />')).toBeLessThan(at('<Section title="운동">'))
+    // 루틴 관리 줄은 뺐다 — 루틴은 운동 탭(사람 결정 2026-12-16)
+    expect(settings).not.toContain("entry('루틴 관리'")
+    expect(at('<Section title="운동">')).toBeLessThan(at("entry('운동 설정'"))
     expect(at("entry('원판 설정'")).toBeLessThan(at('<Section title="앱 설정">'))
     expect(settings).toContain('leading={<IconTile name={icon} />}')
     // #162 5차: 연동(Apple 건강) 줄도 같은 둥근 네모 아이콘
     expect(readFileSync(new URL('src/settings/HealthPanel.tsx', ROOT), 'utf8')).toContain('leading={<IconTile name="health" />}')
     // 운동 설정은 운동 중 ⚙와 같은 시트, 알림 설정 안에 운동 휴식 종료 알림(애슬로직 알림 설정 첫 줄)
     expect(settings).toContain("{sheet === 'workout' && <WorkoutSettingsSheet close={close}")
-    expect(settings).toMatch(/<PageSheet title="알림 설정" close=\{close\}>[\s\S]*운동 휴식 종료 알림[\s\S]*<HabitRemindersPanel \/>/)
+    expect(settings).toMatch(/<PageSheet compact title="알림 설정" close=\{close\}>[\s\S]*운동 휴식 종료 알림[\s\S]*<HabitRemindersPanel \/>/)
   })
   it('설정 맨 아래 "앱 정보" › 글꼴 라이선스 줄이 전문(FONT_LICENSE)을 전체 높이 시트로 연다', () => {
     const settings = stripComments(readFileSync(new URL('src/app/(tabs)/settings.tsx', ROOT), 'utf8'))
@@ -1169,7 +1173,7 @@ describe('app-scans: 지난 기록 보기·편집 HV2 (#156)', () => {
   // #162 3차 문구 덜어내기: 줄 설명·시트 안내 문단은 뺐다 — 무엇이 옮겨지는지는 확인 창(되돌리기 어려운 동작의 경고)이 말한다
   it('기록의 Day 바꾸기(D1): 편집에서만 줄(이름 + 지금 Day 값) → 시트(같은 주차 + 짧은 운동일, 라디오) → 확인 창, 확인 창 문구 원문', () => {
     expect(body).toContain('{editing && !viewing && shownRoutine && <Section>\n      <ListRow title="기록의 Day 바꾸기" value={title}')
-    expect(body).toContain('{editing && !viewing && shownRoutine && remap && <PageSheet title="기록의 Day 바꾸기" close={() => setRemap(false)}>')
+    expect(body).toContain('{editing && !viewing && shownRoutine && remap && <PageSheet compact title="기록의 Day 바꾸기" close={() => setRemap(false)}>')
     expect(body).not.toMatch(/다른 Day 운동을 했다면/)
     expect(body).toContain('radio selected={candidate.id === workout.dayId}')
     expect(body).toContain('Alert.alert(`${candidate.name}(으)로 바꿀까요?`, `${candidate.name} 기록으로 옮기는 종목 ${plan.remapped.length}개 · 지금 기록에 그대로 두는 종목 ${plan.kept.length + plan.unchanged.length}개`')

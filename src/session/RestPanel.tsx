@@ -108,7 +108,7 @@ export function RestSettingsSheet({ name, recommended, override, close, apply, t
   const switchOf = (label: string, value: boolean, change: (next: boolean) => void, disabled?: boolean) =>
     <Switch accessibilityLabel={label} value={value} disabled={disabled} onValueChange={change} trackColor={{ true: t.colors.accent.fill }} />
   return <PageSheet compact title="휴식 타이머" close={close}
-    footer={timerOn ? <Button size="large" title="휴식 시간 적용하기" onPress={() => { apply(auto ? null : seconds); close() }} /> : undefined}>
+    footer={timerOn ? (dismiss) => <Button size="large" title="휴식 시간 적용하기" onPress={() => { apply(auto ? null : seconds); dismiss() }} /> : undefined}>
     <SurfaceContext.Provider value="body">
       <Panel style={{ ...inner, padding: 0, gap: 0 }}>
         <ListRow icon="timer" title="휴식 타이머" control={switchOf('휴식 타이머', timerOn, (next) => { save(REST_TIMER_KEY, next); if (!next) timerOff() })} />

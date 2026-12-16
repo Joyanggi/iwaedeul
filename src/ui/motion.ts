@@ -5,6 +5,10 @@ import { useReduceMotion } from './useReduceMotion'
 
 /** 화면 요소용 강한 ease-out. ease-in은 쓰지 않는다(누른 순간이 늦게 보인다) */
 export const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)
+/** 시트가 올라올 때 — iOS 시트처럼 부드럽게 감속. EASE_OUT은 처음 몇십 ms에 거의 다 움직여 올라오는 게 안 보였다 */
+export const SHEET_IN = Easing.bezier(0.32, 0.72, 0, 1)
+/** 시트가 나갈 때만 가속(화면 밖으로 떨어지는 것) — 이미 누른 뒤라 늦어 보이지 않는다 */
+export const SHEET_OUT = Easing.bezier(0.4, 0, 0.9, 0.6)
 
 /**
  * 누르는 순간 0.97로 줄었다가 떼면 돌아온다. 손가락이 닿은 즉시 반응해야 눌렀다고 느낀다.

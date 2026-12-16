@@ -175,6 +175,8 @@ export const motion = {
   quick: { duration: 200 },
   /** 아래 시트가 올라오고 캘린더가 내려오는 길이(애슬로직 "스르륵", #162 4차) */
   slide: { duration: 280 },
+  /** 아래 시트(compact): 열림은 길게 감속, 닫힘은 짧게 가속 — 판 높이만큼만 움직인다(사람 지적 2026-12-16 "사라지듯 닫힘") */
+  sheet: { open: 420, close: 300 },
   settle: { duration: 400, friction: 6, tension: 80 },
   celebrate: { maxDuration: 1600 },
 } as const

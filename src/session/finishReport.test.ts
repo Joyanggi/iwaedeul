@@ -116,11 +116,12 @@ describe('DS10 완료 화면 내 레벨', () => {
   })
 })
 
-describe('DS10 분석 › 메달 내 레벨 카드', () => {
-  const shelf = read('src/records/Achievements.tsx')
+describe('DS10 내 레벨 카드 (마이 머리 — 분석 › 메달에서 옮김, 사람 결정 2026-12-16)', () => {
+  const shelf = read('src/records/MyLevel.tsx')
   const art = read('src/records/LevelArt.tsx')
-  it('진열장 맨 위에 마친 운동 수로 센 카드(바벨 그림), ⓘ "어떻게 오르나요?"는 글자 버튼 → HelpSheet', () => {
-    expect(shelf).toMatch(/return <>\s*<MyLevel count=\{completedCount\(tables\.sessions\)\} \/>/)
+  it('마이 맨 위에 마친 운동 수로 센 카드(바벨 그림), 메달 진열장에는 없다. ⓘ "어떻게 오르나요?"는 글자 버튼 → HelpSheet', () => {
+    expect(read('src/app/(tabs)/settings.tsx')).toMatch(/const count = completedCount\(tables\.sessions\)[\s\S]*<Screen title="마이">[^<]*<MyLevel count=\{count\} \/>/)
+    expect(read('src/records/Achievements.tsx')).not.toContain('MyLevel')
     expect(shelf).toMatch(/const text = myLevelText\(count\)\s*const help = levelHelp\(\)/)
     expect(shelf).toMatch(/<LevelArt level=\{level\} \/>/)
     expect(shelf).toMatch(/<Button size="small" variant="plain" icon="info" title=\{help\.title\}/)

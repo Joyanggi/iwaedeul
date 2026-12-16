@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router'
 import { useState, type ReactNode } from 'react'
-import { Animated, Pressable, View } from 'react-native'
+import { Alert, Animated, Pressable, View } from 'react-native'
 import { cardioText, completedCardio } from '../../core/cardio'
 import { addMonths, calendarDayLabel, daysBetween, formatClock, isSameMonth, monthDayLabel, monthLabel, todayLocal } from '../../core/dates'
 import { lastDoneText } from '../../core/dayGap'
@@ -8,13 +8,13 @@ import { dietMonthStats } from '../../core/diet'
 import { completedSessions, doneSets, hasStrengthWork, totalDoneSets, totalVolume } from '../../core/derive'
 import { sessionDayName } from '../../core/freeWorkout'
 import { calendarCells, summarize } from '../../core/history'
-import { buildDietData, pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
+import { buildDietData, deletableRoutineIds, pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
 import type { Session } from '../../core/types'
 import { isWeeklyRoutine, weekNumbers } from '../../core/weekly'
 import { isInverseKey } from '../../core/weightScale'
 import { dayParts, PART_LABEL } from '../../home/bodyRegions'
-import { useRecords } from '../../state/store'
-import { Badge, Button, DateStrip, EmptyState, Icon, IconButton, Mascot, Screen, Section, Segmented, Text, useTheme } from '../../ui'
+import { removeRoutine, useRecords } from '../../state/store'
+import { Badge, Button, DateStrip, EmptyState, Icon, Mascot, Screen, Section, Segmented, SwipeToDelete, Text, useTheme } from '../../ui'
 import type { IconName } from '../../ui/Icon'
 import { useSlideIn } from '../../ui/motion'
 import { Panel } from '../../ui/Panel'
@@ -75,6 +75,7 @@ export default function HistoryScreen() {
   const myRoutines = active ? [active, ...tables.routines.filter((r) => r.id !== active.id)] : tables.routines
   // 진행 중인 운동이 있으면 루틴을 만들거나 바꾸지 않는다(루틴 화면과 같은 규칙)
   const blocked = Boolean(pickOpenSession(sessions))
+  const deletable = deletableRoutineIds(tables.routines, sessions, active?.id)
   const catalog = new Map(tables.exercises.map((e) => [e.id, e]))
   const routines = new Map(tables.routines.map((r) => [r.id, r]))
   const diet = buildDietData({ plans: tables.dietPlans, rawDays: tables.dietDays, settings: tables.settings, sessions })
@@ -172,14 +173,22 @@ export default function HistoryScreen() {
           const last = done.find((s) => s.routineId === r.id && s.date <= today)
           const lastText = lastDoneText(last ? daysBetween(last.date, today) : null)
           const shape = isWeeklyRoutine(r) ? `${weekNumbers(r).length}주 · 주 ${r.weeklySessions ?? r.days.length}일` : `운동일 ${r.days.length}개`
-          return <TileCard key={r.id} icon="routine" title={r.name} label={[r.name, r.id === active?.id && '사용 중', shape, lastText].filter(Boolean).join(', ')}
-            onPress={() => router.push('/routines')}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1.5] }}>
+          // 누르면 그 루틴의 상세(옛 루틴 관리 화면 삭제, 사람 결정 2026-12-16). 삭제는 목록 항목 삭제 규칙대로 밀기(UI-STANDARD 2절)
+          return <SwipeToDelete key={r.id} enabled={deletable.has(r.id)} label={`${r.name} 삭제`}
+            onDelete={() => Alert.alert('루틴을 삭제할까요?', r.name, [
+              { text: '취소', style: 'cancel' },
+              { text: '삭제', style: 'destructive', onPress: () => {
+                try { removeRoutine(r.id) } catch (e) { Alert.alert('루틴을 삭제하지 못했습니다.', e instanceof Error ? e.message : undefined) }
+              } },
+            ])}><TileCard icon="routine" title={r.name} label={[r.name, r.id === active?.id && '사용 중', shape, lastText].filter(Boolean).join(', ')}
+            onPress={() => router.push({ pathname: '/routine', params: { id: r.id } })}>
+            {/* 두 줄: 이름 / 칩 + 마지막 운동(사람 지적 2026-12-16) */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space[1.5] }}>
               {r.id === active?.id && <Badge tone="accent" label="사용 중" />}
               <Badge label={shape} />
+              <Meta items={[['timer', lastText]]} />
             </View>
-            <Meta items={[['timer', lastText]]} />
-          </TileCard>
+          </TileCard></SwipeToDelete>
         })}
         <View style={{ alignSelf: 'center' }}>
           <Button variant="secondary" icon="add" title="루틴 직접 만들기" disabled={blocked} onPress={() => router.push('/routine-editor')} />
@@ -199,7 +208,7 @@ export default function HistoryScreen() {
         <Mascot size={t.size.tile.mascot} />
       </Pressable>
     </Section>
-    <Section title="운동 기록" trailing={<View style={{ width: t.size.segmentedInline, alignSelf: 'center' }}>
+    <Section title="운동 기록" trailing={<View style={{ width: t.size.segmentedInline }}>
       <Segmented label="운동 기록 보기" values={['캘린더', '리스트']} selectedIndex={view} onChange={setView} />
     </View>}>
       <DateStrip label={monthLabel(month)} previousLabel="이전 달" nextLabel="다음 달" resetLabel="이번 달"
@@ -210,7 +219,7 @@ export default function HistoryScreen() {
     {view === 0 && <Section><Panel>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
         <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1 }}>{calendarDayLabel(date)}</Text>
-        <IconButton title="선택한 날의 식단 기록" icon="food" onPress={() => router.navigate({ pathname: '/diet', params: { date } })} />
+        <Button size="small" variant="secondary" icon="food" title="식단" accessibilityLabel="선택한 날의 식단 기록" onPress={() => router.navigate({ pathname: '/diet', params: { date } })} />
       </View>
       {selectedParts.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[1.5] }}>
         {selectedParts.map((part) => <Badge key={part} label={PART_LABEL[part]} />)}
