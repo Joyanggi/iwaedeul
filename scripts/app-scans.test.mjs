@@ -814,7 +814,7 @@ describe('app-scans: 도움말 (v2.9 DS9)', () => {
   })
   it('#150 PF1·PF2: 플랜 그림은 DayBodyPair이고 색은 강조 한 색 recovery[2] — 부위 색 chartPart 없음(22.7 MM4)', () => {
     const plans = read('src/app/plans.tsx')
-    expect(plans.match(/<DayBodyPair /g)).toHaveLength(2)
+    expect(plans.match(/<DayBodyPair /g)).toHaveLength(1)
     const map = read('src/home/MuscleMap.tsx')
     expect(map).toContain('const colors = [t.colors.recovery[2], t.colors.recovery[2], t.colors.recovery[2]]')
     expect(plans + map).not.toContain('chartPart')

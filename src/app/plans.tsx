@@ -28,7 +28,7 @@ const reasonIcon: Record<PlanReason['kind'], IconName> = { plan: 'calendar', not
 const muscles = (day: PlanResult['days'][number]) => day.lines.map((line) => line.muscle)
 
 /**
- * 플랜 카드(애슬로직 프로그램 목록, #162): 몸 그림 칸(모든 날의 부위를 한 쌍에) + 이름 + 정보 한 줄(장소 · n가지 날 · 약 N분) + ›. 보이스오버는 카드 한 덩어리.
+ * 플랜 카드(애슬로직 프로그램 목록, #162): 장소 아이콘 칸 + 이름 + 정보 한 줄(장소 · n가지 날 · 약 N분) + ›. 보이스오버는 카드 한 덩어리.
  * `plan`은 누르면 쓰는 답(`browseAnswers`)으로 만든 플랜이라 "약 N분"이 결과 화면의 시간 칸과 같다(PF4 칩 버그).
  * "주 3번"과 "처음이라면 좋아요"는 뺐다: 빈도는 템플릿의 성질이 아니라 사용자의 답이라 모든 카드에 같은 값이 붙고, 난이도는 자료가 없다.
  */
@@ -40,8 +40,9 @@ function PlanCard({ template, plan, onPress }: { template: (typeof PLAN_TEMPLATE
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
     style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: t.space[3], padding: t.space[3], borderRadius: t.radius.card,
       backgroundColor: pressed ? t.colors.fillNeutral : t.colors.bgCard })}>
-    <View style={{ padding: t.space[2], borderRadius: t.radius.tile, backgroundColor: t.colors.bgSurface }}>
-      <DayBodyPair muscles={plan.days.flatMap(muscles)} height={56} />
+    {/* 몸 그림은 날을 다 합치면 어느 플랜이나 온몸이 칠해져 카드가 구별되지 않는다(실기기 2026-12-16) — 장소 아이콘. 부위 그림은 결과 화면 날마다 */}
+    <View style={{ width: t.size.tile.icon, height: t.size.tile.icon, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.bgRow }}>
+      <Icon name={place.icon} size={t.type.title3} color={t.colors.textSecondary} />
     </View>
     <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
       <Text variant="body" strong numberOfLines={2}>{template.name}</Text>
