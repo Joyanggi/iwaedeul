@@ -12,8 +12,9 @@ const Control = SegmentedControl as unknown as ComponentType<SegmentedControlPro
 export function Segmented({ label, values, selectedIndex, onChange }: { label?: string; values: string[]; selectedIndex: number; onChange: (index: number) => void }) {
   const t = useTheme()
   const bold = useBoldText()
-  const { fontScale, width } = useWindowDimensions()
-  if (fontScale > 1.25 || (width < 355 && values.length > 3)) {
+  const { width } = useWindowDimensions()
+  // 글자 크기는 고정이라(UI-STANDARD 4절) 좁은 폭만 본다
+  if (width < 355 && values.length > 3) {
     return <View accessibilityRole="radiogroup" accessibilityLabel={label}
       style={{ borderRadius: t.radius.control, overflow: 'hidden', backgroundColor: t.colors.fillNeutral }}>
       {values.map((value, index) => <ListRow key={`${value}-${index}`} title={value} radio selected={index === selectedIndex}

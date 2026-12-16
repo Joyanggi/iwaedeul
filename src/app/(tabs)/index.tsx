@@ -78,7 +78,7 @@ function Home({ m, parts, meals, weightKg, weighedToday, applyReturn, setApplyRe
   applyReturn: boolean
   setApplyReturn: (v: boolean) => void
   actions: ReactNode
-  /** 좁은 폭·큰 글자 — 나란한 버튼·타일을 세로로 */
+  /** 좁은 폭 — 나란한 버튼·타일을 세로로 */
   stacked: boolean
   openDiet: () => void
   openRoutines: () => void
@@ -199,8 +199,9 @@ export default function Index() {
   const { tables, failed } = useRecords()
   const { status: cloud } = useCloudStatus()
   const [applyReturn, setApplyReturn] = useState(true)
-  const { width, fontScale } = useWindowDimensions()
-  const stackedActions = width < 355 || fontScale > 1.25
+  const { width } = useWindowDimensions()
+  // 글자 크기는 고정이라(UI-STANDARD 4절) 좁은 폭만 본다
+  const stackedActions = width < 355
   const [picked, setPicked] = useState<{ routineId: string; dayId: string } | null>(null)
   const [sheet, setSheet] = useState<'day' | 'deload' | null>(null)
   // 닫는 배너(백업 줄)가 오늘 화면에서 빠져 닫은 것이 없다 — homeModel 입력 모양만 지킨다
