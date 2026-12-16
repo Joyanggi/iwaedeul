@@ -16,8 +16,8 @@ const SIDE_THICK = [11, 10, 9, 8, 6, 5, 4]
 const BAR_THICK: Record<number, number> = { 20: 8, 15: 6, 10: 4 }
 const BAR_SPAN: Record<number, number> = { 20: 1, 15: 0.88, 10: 0.72 }
 const PREVIEW_HEIGHT = 96
-const COLLAR = 6
-const SLEEVE = 70
+const PREVIEW_COLLAR = 6
+const PREVIEW_SLEEVE = 70
 
 /** 원판 설정(사람 결정 2026-12-16): 아래 시트 · 봉 그림 셋 · 원판 앞모습 일곱(색 = 있음, 회색 = 없음) · 맨 아래 고른 봉에 고른 원판이 꽂힌 바벨 */
 export function PlateSettingsSheet({ setup, setBar, setPlates, close }: {
@@ -77,7 +77,7 @@ function BarbellPreview({ bar, plates }: { bar: number; plates: number[] }) {
   const span = width * BAR_SPAN[bar]
   const left = (width - span) / 2
   const thick = BAR_THICK[bar]
-  const sleeve = Math.min(SLEEVE, span / 3)
+  const sleeve = Math.min(PREVIEW_SLEEVE, span / 3)
   const kinds = plates.map((kg) => PLATES_KG.indexOf(kg))
   // 멈춤쇠에서 바깥으로 쌓는 자리 — 봉 끝을 넘으면 판을 얇게 줄인다
   const total = kinds.reduce((sum, k) => sum + SIDE_THICK[k] + 1, 0)
@@ -85,14 +85,14 @@ function BarbellPreview({ bar, plates }: { bar: number; plates: number[] }) {
   const slots = kinds.map((k, i) => ({ kind: k, w: SIDE_THICK[k] * squeeze,
     from: kinds.slice(0, i).reduce((sum, before) => sum + (SIDE_THICK[before] + 1) * squeeze, 0) }))
   const innerLeft = left + sleeve
-  const innerRight = left + span - sleeve - COLLAR
+  const innerRight = left + span - sleeve - PREVIEW_COLLAR
   return <View accessible accessibilityLabel={`봉 ${bar} kg에 원판 ${plates.join(', ')} kg`} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
     style={{ height: PREVIEW_HEIGHT, borderRadius: t.radius.tile, backgroundColor: t.colors.bgSurface, overflow: 'hidden' }}>
     {width > 0 && <>
       <View style={{ position: 'absolute', left, width: span, top: (PREVIEW_HEIGHT - thick) / 2, height: thick, borderRadius: thick / 2, backgroundColor: t.colors.levelBarbell.bar }} />
-      {[innerLeft, innerRight].map((x) => <View key={x} style={{ position: 'absolute', left: x, top: (PREVIEW_HEIGHT - 22) / 2, width: COLLAR, height: 22, borderRadius: 2, backgroundColor: t.colors.levelBarbell.bar }} />)}
+      {[innerLeft, innerRight].map((x) => <View key={x} style={{ position: 'absolute', left: x, top: (PREVIEW_HEIGHT - 22) / 2, width: PREVIEW_COLLAR, height: 22, borderRadius: 2, backgroundColor: t.colors.levelBarbell.bar }} />)}
       {slots.map((slot) => [false, true].map((right) => <SidePlate key={`${PLATES_KG[slot.kind]}${right}`} kind={slot.kind} width={slot.w}
-        x={right ? innerRight + COLLAR + slot.from : innerLeft - slot.from - slot.w} enterFrom={right ? width : -width} />))}
+        x={right ? innerRight + PREVIEW_COLLAR + slot.from : innerLeft - slot.from - slot.w} enterFrom={right ? width : -width} />))}
     </>}
   </View>
 }
