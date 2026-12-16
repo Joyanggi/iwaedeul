@@ -26,7 +26,10 @@ export default function RoutineScreen() {
   const blocked = Boolean(tables && pickOpenSession(tables.sessions))
   const header = <Stack.Screen options={{ headerShown: true, title: '', headerStyle: { backgroundColor: t.colors.bgBody }, headerTintColor: t.colors.textPrimary, headerShadowVisible: false,
     headerRight: routine ? () => <IconButton title={`${routine.name} 편집`} icon="edit" disabled={blocked}
-      onPress={() => router.push({ pathname: '/routine-editor', params: { id: routine.id } })} /> : undefined }} />
+      onPress={() => router.push({ pathname: '/routine-editor', params: { id: routine.id } })} /> : undefined,
+    // iOS 26: 시스템 유리 버튼 하나로(우리 IconButton 면이 유리 안에 겹쳐 보인다 — workout.tsx와 같은 방식, headerRight는 안드로이드용)
+    unstable_headerRightItems: routine ? () => [{ type: 'button' as const, label: `${routine.name} 편집`, icon: { type: 'sfSymbol' as const, name: 'pencil' as const }, disabled: blocked,
+      onPress: () => router.push({ pathname: '/routine-editor', params: { id: routine.id } }) }] : undefined }} />
   if (!tables || !routine) return <Screen>{header}<Text>{tables ? '루틴을 찾을 수 없습니다.' : '루틴을 여는 중입니다.'}</Text></Screen>
 
   const active = pickActiveRoutine(tables.routines, settingValue<string | null>(tables.settings, 'activeRoutineId', null))
