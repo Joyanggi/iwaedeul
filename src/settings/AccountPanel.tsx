@@ -24,7 +24,7 @@ export function AccountPanel() {
       <Button title="Google로 로그인" variant="secondary" disabled={busy} onPress={() => Alert.alert('개인정보 수집·이용 동의', SIGN_IN_CONSENT, [
           { text: '동의 안 함', style: 'cancel' },
           // 몸무게·식단은 민감정보일 수 있어 로그인 전에 따로 묻는다(개인정보 보호법 제23조)
-          { text: '동의하고 로그인', onPress: () => { void authenticateWithGoogle() } },
+          { text: '만 14세 이상, 동의하고 로그인', onPress: () => { void authenticateWithGoogle() } },
         ])}
         leading={<Image source={googleMark} accessible={false} style={{ width: t.space[5], height: t.space[5] }} />} />
       {busy && <ActivityIndicator color={t.colors.accent.fill} accessibilityLabel="로그인 확인 중" />}

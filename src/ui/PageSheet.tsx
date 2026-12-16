@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react'
-import { Animated, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Animated, Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { IconButton } from './IconButton'
 import { Divider } from './Divider'
@@ -24,6 +24,14 @@ export function PageSheet({ title, close, children, footer, compact }: {
   const [offset] = useState(() => new Animated.Value(reduced ? 0 : height))
   const [shade] = useState(() => new Animated.Value(reduced ? 1 : 0))
   const [sheetHeight, setSheetHeight] = useState(0)
+  // 키보드가 뜨면 판이 그만큼 올라간다 — 본문 최대 높이도 남은 높이에서 잡아야 작은 화면에서 머리(✕)가 위로 밀려 나가지 않는다(리뷰)
+  const [keyboard, setKeyboard] = useState(0)
+  useEffect(() => {
+    if (!compact) return
+    const show = Keyboard.addListener('keyboardWillShow', (e) => setKeyboard(e.endCoordinates.height))
+    const hide = Keyboard.addListener('keyboardWillHide', () => setKeyboard(0))
+    return () => { show.remove(); hide.remove() }
+  }, [compact])
   const open = (h: number) => {
     setSheetHeight(h)
     // 내용이 바뀌어 높이만 달라진 것(원판 켜기 등) — 닫힐 거리만 고친다
@@ -61,7 +69,7 @@ export function PageSheet({ title, close, children, footer, compact }: {
       style={{ backgroundColor: t.colors.bgCard, borderTopLeftRadius: t.radius.card, borderTopRightRadius: t.radius.card }}>
       {header}
       {/* 글자 최대·긴 본문에서도 footer 버튼이 화면 밖으로 밀리지 않게 본문만 최대 높이 안에서 스크롤한다(PLAN v2.9 23.6) */}
-      <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: height * 0.6, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: t.space[5], paddingBottom: t.space[4], gap: t.space[4] }}>{children}</ScrollView>
+      <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: keyboard ? (height - keyboard) * 0.5 : height * 0.6, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: t.space[5], paddingBottom: t.space[4], gap: t.space[4] }}>{children}</ScrollView>
       {foot && <View style={{ gap: t.space[2], paddingHorizontal: t.space[5], paddingBottom: t.space[2] }}>{foot}</View>}
     </SafeAreaView></Animated.View>
     </KeyboardAvoidingView>

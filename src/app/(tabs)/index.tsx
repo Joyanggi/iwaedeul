@@ -1,7 +1,5 @@
 import { MIN_TOUCH } from '../../ui/theme'
 import { readBodyLog } from '../../core/bodyLog'
-import { mealSchedule } from '../../core/dietMeals'
-import type { DietMeal } from '../../core/types'
 import { cloudAvailable, useCloudStatus } from '../../state/cloudSync'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -74,10 +72,9 @@ const DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일']
  * 오늘 화면(애슬로직 틀 — docs/ATHLOGIC-SPEC.md 2절 "오늘"): 말풍선 하나 → 오늘의 운동 카드 → 식단 카드(끼니 4타일) → 2열 타일(몸무게 · 이번 주).
  * 요일 점 카드·회복 타일·근육 지도·"왜 이 운동이에요?"·백업 줄은 뺐다(7절 "뺀 기능과 이유") — 근육 지도는 분석 탭으로
  */
-function Home({ m, parts, meals, weights, weighedToday, applyReturn, setApplyReturn, actions, stacked, openDiet, openRoutines, openHistory, openWeight }: {
+function Home({ m, parts, weights, weighedToday, applyReturn, setApplyReturn, actions, stacked, openDiet, openRoutines, openHistory, openWeight }: {
   m: HomeModel
   parts: PartKey[]
-  meals: string[]
   /** 최근 몸무게(오래된 것부터, 최대 7개) */
   weights: { date: string; kg: number }[]
   weighedToday: boolean
@@ -86,6 +83,7 @@ function Home({ m, parts, meals, weights, weighedToday, applyReturn, setApplyRet
   actions: ReactNode
   /** 좁은 폭 — 나란한 버튼·타일을 세로로 */
   stacked: boolean
+  /** meal: 끼니 id — 그 끼니 음식 추가 시트를 바로 연다 */
   openDiet: (meal?: string) => void
   openRoutines: () => void
   openHistory: () => void
@@ -188,7 +186,7 @@ function Home({ m, parts, meals, weights, weighedToday, applyReturn, setApplyRet
               </View>)}
           </View>
         <View style={{ flexDirection: 'row', gap: t.space[2] }}>
-          {meals.map((name) => <Pressable key={name} accessibilityRole="button" accessibilityLabel={`${name} 음식 추가`} onPress={() => openDiet(name)}
+          {m.diet.meals.map(({ id, name }) => <Pressable key={id} accessibilityRole="button" accessibilityLabel={`${name} 음식 추가`} onPress={() => openDiet(id)}
             style={({ pressed }) => ({ flex: 1, minHeight: t.size.mealTile, borderRadius: t.radius.tile, padding: t.space[2], justifyContent: 'space-between',
               backgroundColor: pressed ? t.colors.fillNeutral : t.colors.bgSurface })}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -312,7 +310,6 @@ export default function Index() {
   // 가볍게 시트 숫자 — `begin(true)`가 시작하는 Day(= 카드 Day)와 세션을 만들 때와 같은 세트 계산(R7·R9). 표시만 한다
   const lighter = heroDay && dayPlanSummary(heroDay, DELOAD_SET_PCT)
   const usual = heroDay && dayPlanSummary(heroDay, 0)
-  const meals = tables ? mealSchedule(undefined, settingValue<DietMeal[] | undefined>(tables.settings, 'dietMealSchedule', undefined)).map((meal) => meal.name) : []
   const bodyLog = tables ? readBodyLog(tables.settings) : []
   const lastWeight = bodyLog.at(-1)
   const streak = home?.week.streak ?? 0
@@ -331,7 +328,7 @@ export default function Index() {
           signIn={cloudAvailable && !signedIn ? () => router.navigate('/settings') : undefined} />
       ) : (
         <View style={{ gap: t.space[6] }}>
-          <Home m={model} parts={heroDay ? dayPlanParts(heroDay) : []} meals={meals} weights={bodyLog.slice(-7)} weighedToday={lastWeight?.date === today} stacked={stackedActions}
+          <Home m={model} parts={heroDay ? dayPlanParts(heroDay) : []} weights={bodyLog.slice(-7)} weighedToday={lastWeight?.date === today} stacked={stackedActions}
             openDiet={(meal?: string) => router.navigate({ pathname: '/diet', params: meal ? { date: today, meal, at: String(Date.now()) } : { date: today } })} openHistory={() => router.navigate('/history')}
             openWeight={() => router.navigate({ pathname: '/analysis', params: { view: 'weight', at: String(Date.now()) } })}
             openRoutines={() => router.navigate('/history')} applyReturn={applyReturn} setApplyReturn={setApplyReturn}

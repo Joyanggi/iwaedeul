@@ -116,7 +116,7 @@ describe('app-scans: 계정 로그인 화면과 키보드', () => {
   it('계정 화면에 Google 로그인만 제공하고 이메일·비밀번호 폼을 제공하지 않는다', () => {
     const src = stripComments(read('src/settings/AccountPanel.tsx'))
     // 로그인 전에 민감정보 동의(개인정보 보호법 제23조)를 받고 나서 Google 로그인
-    expect(src).toMatch(/<Button title="Google로 로그인"[^\n]*Alert\.alert\('개인정보 수집·이용 동의', SIGN_IN_CONSENT[\s\S]*'동의하고 로그인', onPress: \(\) => \{ void authenticateWithGoogle\(\) \}/)
+    expect(src).toMatch(/<Button title="Google로 로그인"[^\n]*Alert\.alert\('개인정보 수집·이용 동의', SIGN_IN_CONSENT[\s\S]*'만 14세 이상, 동의하고 로그인', onPress: \(\) => \{ void authenticateWithGoogle\(\) \}/)
     expect(src).not.toMatch(/<TextField|이메일로 로그인|재전송|비밀번호/)
   })
   it('Screen의 ScrollView는 키보드가 열려도 탭을 통과시킨다', () => {
@@ -322,7 +322,7 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(home).toContain("<Icon name={line.down ? 'down' : 'up'}")
   })
   it('오늘 화면 순서(애슬로직): 말풍선 → 오늘의 운동 → 식단 카드(끼니 타일) → 2열 타일(몸무게 · 이번 주). 백업 줄·요일 점 카드는 없다(설정·기록 탭에 있다)', () => {
-    expect(home).toMatch(/\{bubble \? <Bubble [\s\S]*\{card\.resuming \? '하던 운동 이어 하기'[\s\S]*\{meals\.map\([\s\S]*\{tile\('weight', '몸무게'[\s\S]*\{tile\('calendar', '이번 주'/)
+    expect(home).toMatch(/\{bubble \? <Bubble [\s\S]*\{card\.resuming \? '하던 운동 이어 하기'[\s\S]*\{m\.diet\.meals\.map\([\s\S]*\{tile\('weight', '몸무게'[\s\S]*\{tile\('calendar', '이번 주'/)
     expect(home).not.toMatch(/WeekDots|backup|openAccount/)
     expect(existsSync(new URL('src/home/WeekDots.tsx', ROOT))).toBe(false)
   })
@@ -332,9 +332,9 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(home).toContain('<Screen title="오늘" headerAction={<>')
     expect(home).not.toMatch(/subtitle=|weekdayKo/)
   })
-  it('식단 카드 끼니 타일: 끼니 이름마다 하나(mealSchedule 기본·설정), 높이 mealTile, + 원과 끼니 아이콘, 누르면 그 끼니 음식 추가 시트(식단 탭) — "(추정)" 줄·회복 타일 없음', () => {
-    expect(home).toContain("mealSchedule(undefined, settingValue<DietMeal[] | undefined>(tables.settings, 'dietMealSchedule', undefined)).map((meal) => meal.name)")
-    expect(home).toContain('{meals.map((name) => <Pressable key={name} accessibilityRole="button" accessibilityLabel={`${name} 음식 추가`} onPress={() => openDiet(name)}')
+  it('식단 카드 끼니 타일: 오늘 끼니마다 하나(그날 일정), 높이 mealTile, + 원과 끼니 아이콘, 누르면 그 끼니 음식 추가 시트(식단 탭) — "(추정)" 줄·회복 타일 없음', () => {
+    // 끼니는 오늘 그날 일정(homeModel diet.meals = mealSchedule(그날, 기본값)) — 식단 탭이 같은 일정에서 id로 찾는다(리뷰: 이름 바꾼 날 안 열림)
+    expect(home).toContain('{m.diet.meals.map(({ id, name }) => <Pressable key={id} accessibilityRole="button" accessibilityLabel={`${name} 음식 추가`} onPress={() => openDiet(id)}')
     expect(home).toContain("params: meal ? { date: today, meal, at: String(Date.now()) } : { date: today }")
     expect(home).toContain('minHeight: t.size.mealTile')
     expect(home).toContain('<Icon name={mealIcon(name)} color={t.colors.textSecondary} />')
@@ -972,7 +972,7 @@ describe('app-scans: 가볍게 시트 (#149 LS1)', () => {
   })
   it('compact 시트 본문은 최대 높이 안의 ScrollView라 글자 최대에서도 footer 버튼이 밀리지 않는다(23.6)', () => {
     const page = stripComments(readFileSync(new URL('src/ui/PageSheet.tsx', ROOT), 'utf8'))
-    expect(page).toMatch(/<ScrollView keyboardShouldPersistTaps="handled" style=\{\{ maxHeight: height \* 0\.6, flexGrow: 0 \}\}[^>]*>\{children\}<\/ScrollView>\s*\{foot/)
+    expect(page).toMatch(/<ScrollView keyboardShouldPersistTaps="handled" style=\{\{ maxHeight: keyboard \? \(height - keyboard\) \* 0\.5 : height \* 0\.6, flexGrow: 0 \}\}[^>]*>\{children\}<\/ScrollView>\s*\{foot/)
   })
 })
 
