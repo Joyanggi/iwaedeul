@@ -52,8 +52,6 @@ export const colors = {
   streakGlow: 'radial-gradient(circle at 50% 60%, #FFAA3C73, transparent 70%)',
   // 휴식 막대(main의 알약, 사람 결정 2026-12-15): 애슬로직 패널 #242324는 바탕과 1.09라 선으로만 구분됐다 → 카드보다 한 단계 밝게
   inverse: '#313133',
-  /** 휴식 막대 고리: 청록 채움 + 반투명 흰 바탕(막대 면 inverse 위, 시안 mock.html) */
-  restRing: { fill: '#5CCDB9', track: '#FFFFFF24' },
   // 떠 있는 것만(3.2 shadow.float): 휴식 막대. RN boxShadow 문자열
   shadow: { float: '0px 8px 24px #00000066' },
   // 부위 6색 + 유산소 — 부위끼리 견주는 그림(분석 › 부위 균형 막대·칩, 메달 리본)과 완료 꽃가루에만 쓴다(PLAN v2.9 22.7 MM4)
@@ -161,8 +159,6 @@ export const size = {
   weekDay: 44,
   /** 끝낸 표시 원(초록 ✓)·진행 고리 — 결정 20의 작은 초록 원, 고리 두께 3 */
   doneMark: { size: 26, stroke: 3 },
-  /** 휴식 막대 고리(시안 44, 가운데 시계)·끝난 뒤 주황 원 — PLAN v2.9 8절 운동 중 ⑦ */
-  restRing: { size: 44, stroke: 5 },
   /** 휴식 타이머 시트의 m:ss 칸 폭(title1 숫자 4자리가 −·+ 사이에서 흔들리지 않게) */
   restTime: 96,
   /** 반복수 카운트의 큰 숫자 */

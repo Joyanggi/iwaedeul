@@ -138,11 +138,6 @@ describe('palette: 다크 대비 (v2.9 3.1)', () => {
   it('휴식 막대 면(inverse)이 화면 바탕(bgBody)에서 떨어진다(≥ 1.25)', () => {
     expect(ratio(solid(c.inverse), solid(c.bgBody))).toBeGreaterThanOrEqual(1.25)
   })
-  // ⑤c 휴식 막대 고리(시안 44 청록 + 반투명 흰 바탕): 채운 고리가 어두운 면과 바탕 고리에서 보인다
-  it('휴식 고리: restRing.fill vs inverse·track(inverse 위) ≥ 3', () => {
-    expect(ratio(solid(c.restRing.fill), solid(c.inverse))).toBeGreaterThanOrEqual(3)
-    expect(ratio(solid(c.restRing.fill), over(c.restRing.track, c.inverse))).toBeGreaterThanOrEqual(3)
-  })
   // ⑤c 증량·감량 제안 칸(20절 H2 A): 증량 success.soft 면 위 글자, 감량 bgSurface 면 위 bgCard 원 안 ↓
   it('고른 기간 칩(chosen): bgCard 글자 vs textPrimary 면 ≥ 4.5(#145)', () => {
     expect(ratio(solid(c.bgCard), solid(c.textPrimary))).toBeGreaterThanOrEqual(4.5)

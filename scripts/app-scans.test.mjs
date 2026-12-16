@@ -505,8 +505,9 @@ describe('app-scans: 운동 중 ① (v2.9 DS4 ⑤a)', () => {
   it('진행 고리는 꾸밈 그림(보이스오버에서 빠짐)이고 크기는 doneMark 토큰 하나에서 온다', () => {
     const ring = read('src/ui/ProgressRing.tsx')
     expect(ring.match(/accessible=\{false\}/g)).toHaveLength(2)
-    // v2.9 ⑤c: 휴식 막대 고리(rest)만 restRing 크기(시안 44)
-    expect(ring).toContain('const { size: s, stroke } = rest ? t.size.restRing : t.size.doneMark')
+    // #162 5차: 휴식 막대 고리(rest·restRing)는 애슬로직 휴식 패널(4차)로 바뀌며 쓰지 않아 뺐다 — 크기는 doneMark 하나
+    expect(ring).toContain('const { size: s, stroke } = t.size.doneMark')
+    expect(ring).not.toMatch(/restRing|rest\b/)
   })
 })
 
@@ -514,7 +515,7 @@ describe('app-scans: 운동 중 ① (v2.9 DS4 ⑤a)', () => {
 describe('app-scans: 운동 중 ② (v2.9 DS4 ⑤b)', () => {
   const read = (file) => stripComments(readFileSync(new URL(file, ROOT), 'utf8'))
   it('빈 고리(0)는 borderEmphasized — 보고 있는 줄(accent.soft) 위에서도 보인다, 채운 고리의 남은 바탕은 bgSurface(⑤a 실기기)', () => {
-    expect(read('src/ui/ProgressRing.tsx')).toContain('const track = rest ? t.colors.restRing.track : p > 0 ? t.colors.bgSurface : t.colors.borderEmphasized')
+    expect(read('src/ui/ProgressRing.tsx')).toContain('const track = p > 0 ? t.colors.bgSurface : t.colors.borderEmphasized')
   })
   const set = read('src/session/SetInputs.tsx')
   const screen = read('src/app/workout.tsx')
