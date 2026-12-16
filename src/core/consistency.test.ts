@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isMilestone, monthOrdinal, previousSameDay, reachedWeekGoal, volumeAnalogy, weekStreak, workoutFootprint, workoutOrdinal } from './consistency'
+import { footprintGrid, isMilestone, monthOrdinal, previousSameDay, reachedWeekGoal, volumeAnalogy, weekStreak, workoutFootprint, workoutOrdinal } from './consistency'
 import { completedSession } from './testFixtures'
 import type { Session } from './types'
 
@@ -78,5 +78,11 @@ describe('workoutFootprint', () => {
     expect(grid[0][0]).toEqual({ date: '2026-11-30', count: 1, future: false })
     expect(grid[1][0]).toEqual({ date: '2026-12-07', count: 2, future: false })
     expect(grid[1][2]).toEqual({ date: '2026-12-09', count: 0, future: true })
+  })
+  it('footprintGrid: 날짜별 횟수를 그대로 칸에 — 칸 수는 주 × 7, 기간 밖 날짜는 버린다', () => {
+    const grid = footprintGrid(new Map([['2026-12-08', 3], ['2026-11-01', 9]]), '2026-12-08', 2)
+    expect(grid.flat()).toHaveLength(14)
+    expect(grid.flat().reduce((n, d) => n + d.count, 0)).toBe(3)
+    expect(grid[1][1]).toEqual({ date: '2026-12-08', count: 3, future: false })
   })
 })

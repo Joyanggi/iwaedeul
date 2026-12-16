@@ -351,8 +351,9 @@ describe('app-scans: 오늘 화면 (v2.9 DS3)', () => {
     expect(home).toContain("openWeight={() => router.navigate({ pathname: '/analysis', params: { view: 'weight', at: String(Date.now()) } })}")
     expect(home).toContain("{tile('calendar', '이번 주', `${week.strengthCount} / ${week.target}번`")
     expect(home).toContain('<Text variant="title2" strong numeric>{value}</Text>')
-    expect(read('src/app/(tabs)/analysis.tsx')).toContain("useState(params.view === 'weight' ? 2 : 0)")
-    expect(read('src/app/(tabs)/analysis.tsx')).toMatch(/if \(params\.at !== arrived\) \{\n\s+setArrived\(params\.at\)\n\s+if \(params\.view === 'weight'\) setView\(2\)/)
+    // #162 분석 애슬로직 틀: 몸무게는 Segmented 보기가 아니라 분석 › 몸무게 흐름 카드의 시트
+    expect(read('src/app/(tabs)/analysis.tsx')).toContain("useState<'weight' | 'medal' | null>(params.view === 'weight' ? 'weight' : null)")
+    expect(read('src/app/(tabs)/analysis.tsx')).toMatch(/if \(params\.at !== arrived\) \{\n\s+setArrived\(params\.at\)\n\s+if \(params\.view === 'weight'\) setSheet\('weight'\)/)
   })
   it('오늘 식단 타일: 식단 탭과 같은 탄단지 막대(열량 비율 칸)와 같은 값의 글자(점 + 이름 + g) — 이름은 한 곳(MACRO_LABEL)', () => {
     expect(home).toContain('const macros = diet.macros ? macroShares(diet.macros) : []')
@@ -761,7 +762,8 @@ describe('app-scans: 쉬운 말 (v2.9 DS2)', () => {
     // #162 4차: 휴식 패널은 RestPanel.tsx로 옮겼다
     ['src/session/RestPanel.tsx', ['더 쉬는 중', '그만 쉬기', '휴식 종료 알림']],
     // v2.9 DS7: 운동별 지표 Segmented를 지워 추이 선은 '최대 무게(추정)' 하나(사람 결정 2026-12-14), '가장 잘한 세트'는 그 ⓘ 안으로 옮겼다
-    ['src/app/(tabs)/analysis.tsx', ["['한 주 요약', '운동별', '몸무게', '메달']", 'title={helpTitle}', 'HELP_TOPICS.e1rm.title', '가장 잘한 세트가 ${bestSetText(latest)}', 'title="볼 루틴"', 'title="볼 운동"']],
+    // #162: 보기 Segmented를 지우고 애슬로직 절(운동·식단·습관) + 카드 → 시트
+    ['src/app/(tabs)/analysis.tsx', ['<GroupTitle>운동</GroupTitle>', '<GroupTitle>식단</GroupTitle>', '<GroupTitle>습관</GroupTitle>', 'title="한 주 요약"', 'title="메달"', 'title={helpTitle}', 'HELP_TOPICS.e1rm.title', '가장 잘한 세트가 ${bestSetText(latest)}', 'title="볼 루틴"', 'title="볼 운동"']],
     // #162 3차: 설정 항목 아래 설명 줄("끄면 …")은 뺐다 — 항목은 이름 한 줄
     // #162 4차: 증량·감량 제안은 마이 › 운동 설정 시트(운동 중 ⚙와 같은 WorkoutSettingsSheet)로
     ['src/app/(tabs)/settings.tsx', ["entry('운동 설정'", "'2주 이상 쉬면 가볍게 추천'", "entry('알림 설정'"]],
