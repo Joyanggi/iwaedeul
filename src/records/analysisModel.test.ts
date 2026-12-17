@@ -10,7 +10,7 @@ import { MUSCLE_SUGGESTIONS } from '../core/routineEdit'
 import { ROUTINE, completedSession } from '../core/testFixtures'
 import type { FoodLogEntry, RoutineTemplate, Session } from '../core/types'
 import { emptyDietDay } from '../core/dietOps'
-import { DAY_PAGE, analysisExercises, bestSetText, coveredColumns, dietFootprint, exerciseDays, exerciseTrend, goalChipBottom, otherRoutineInPeriod, partBalance, setCountText, setSummary, trendLabelIndexes, trendTitle, weekChange, weekKcal, weightChange } from './analysisModel'
+import { DAY_PAGE, analysisExercises, bestSetText, coveredColumns, dietFootprint, exerciseDays, exerciseTrend, goalChipBottom, otherRoutineInPeriod, partBalance, setCountText, setSummary, placeTrendLabels, TREND_LABEL, trendTitle, weekChange, weekKcal, weightChange } from './analysisModel'
 
 const never = () => false
 const sum = (rows: { percent: number }[]) => rows.reduce((n, row) => n + row.percent, 0)
@@ -292,8 +292,8 @@ describe('분석 화면 소스 (DS7)', () => {
     expect(charts).toContain('목표 {target}{unit}</Text>')
     expect(charts).not.toMatch(/PlotGrid|ticks|showTick/)
   })
-  it('TrendChart: 값 글자는 처음·가장 높은·마지막 점에만', () => {
-    expect(charts).toContain('const labeled = trendLabelIndexes(values)')
+  it('TrendChart: 값 글자 자리는 placeTrendLabels가 정한다(처음·가장 높은·마지막, 겹치면 비킴)', () => {
+    expect(charts).toContain('placeTrendLabels(nodes, texts, width, plotHeight)')
   })
   it('발자취: 연속 주 칩에 작은 불꽃', () => {
     expect(read('src/records/Footprint.tsx')).toContain('<Badge label={`${streak}주 연속`} tone="streak" icon="flame" />')
@@ -478,22 +478,50 @@ describe('#162 weightChange — 오늘 › 몸무게 타일과 분석 › 몸무
   })
 })
 
-describe('trendLabelIndexes — 추이 선 값 글자', () => {
-  it('가장 높은 값이 마지막 값과 같으면 한 번만(사람 기기: 인클라인 프레스 41이 두 번)', () => {
-    expect(trendLabelIndexes([30, 35, 41, 41])).toEqual([0, 3])
-    expect(trendLabelIndexes([30, 41, 38, 41])).toEqual([0, 3])
-    // 36×4와 35×5의 e1RM — 둘 다 "40.8"로 보인다
-    expect(trendLabelIndexes([30, 40.8, 36 * (1 + 4 / 30), 35 * (1 + 5 / 30)])).toEqual([0, 3])
+describe('placeTrendLabels — 추이 선 값 글자 자리', () => {
+  // 그래프 실제 크기: 폭 366, 높이 135, 점 12개면 약 32pt 간격
+  const W = 366, H = 135
+  const at = (ys: number[], xs = ys.map((_, i) => 6 + i * (W - 12) / Math.max(1, ys.length - 1))) => xs.map((x, i) => ({ x, y: ys[i] }))
+  const boxes = (nodes: { x: number; y: number }[], texts: string[]) => placeTrendLabels(nodes, texts, W, H).map((label) => {
+    const w = texts[label.index].length * TREND_LABEL.charWidth + TREND_LABEL.padding
+    return { ...label, left: label.center - w / 2, right: label.center + w / 2, bottom: label.top + TREND_LABEL.height }
   })
-  it('처음·가장 높은·마지막이 다르면 셋 다', () => {
-    expect(trendLabelIndexes([30, 45, 41])).toEqual([0, 1, 2])
+  type Box = ReturnType<typeof boxes>[number]
+  const overlap = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+  const noOverlap = (list: Box[]) => list.every((a, i) => list.slice(i + 1).every((b) => !overlap(a, b)))
+  const flat = (n: number, y = 100) => Array.from({ length: n }, () => y)
+
+  it('가장 높은 값이 마지막 값과 같고 나란하면 한 번만(사람 기기: 인클라인 프레스 41이 두 번)', () => {
+    const ys = [...flat(10), 40, 40]
+    const texts = [...ys.map(() => '40').slice(0, 10), '41', '41']
+    expect(boxes(at(ys), texts).map((b) => b.index).sort((a, b) => a - b)).toEqual([0, 11])
   })
-  it('어떤 값이든 같은 값의 글자는 한 번만', () => {
-    fc.assert(fc.property(fc.array(fc.integer({ min: 0, max: 5 }), { minLength: 1, maxLength: 12 }), (values) => {
-      const shown = trendLabelIndexes(values).map((i) => values[i])
-      expect(new Set(shown).size).toBe(shown.length)
-      expect(shown).toContain(Math.max(...values))
-      expect(shown).toContain(values[values.length - 1])
+  it('값이 다른 글자가 가까운 점에 붙으면(42·41) 둘 다 보이고 겹치지 않는다', () => {
+    const ys = [...flat(10), 40, 50]
+    const texts = [...ys.map(() => '30').slice(0, 10), '42', '41']
+    const list = boxes(at(ys), texts)
+    expect(list.map((b) => b.index).sort((a, b) => a - b)).toEqual([0, 10, 11])
+    expect(noOverlap(list)).toBe(true)
+  })
+  it('같은 날 점 두 개(같은 x)여도 둘 다 보이고 겹치지 않는다', () => {
+    const nodes = [{ x: 6, y: 100 }, { x: 360, y: 40 }, { x: 360, y: 46 }]
+    const list = boxes(nodes, ['70', '75.5', '75.4'])
+    expect(list.map((b) => b.index).sort((a, b) => a - b)).toEqual([0, 1, 2])
+    expect(noOverlap(list)).toBe(true)
+  })
+  it('처음 값이 마지막 값과 같아도 멀리 있으면 처음 글자도 보인다', () => {
+    const ys = [60, 100, 30, 60]
+    const list = boxes(at(ys), ['41', '35', '45', '41'])
+    expect(list.map((b) => b.index).sort((a, b) => a - b)).toEqual([0, 2, 3])
+  })
+  it('어떤 점이든 글자끼리 겹치지 않고, 그래프 안에 있고, 마지막 값은 늘 보인다', () => {
+    const point = fc.record({ x: fc.integer({ min: 6, max: W - 6 }), y: fc.integer({ min: 24, max: 129 }), text: fc.constantFrom('7', '41', '75.5', '120.5', '1,234') })
+    fc.assert(fc.property(fc.array(point, { minLength: 1, maxLength: 12 }), (points) => {
+      const sorted = [...points].sort((a, b) => a.x - b.x)
+      const list = boxes(sorted, sorted.map((p) => p.text))
+      expect(noOverlap(list)).toBe(true)
+      expect(list.every((b) => b.top >= 0 && b.bottom <= H && b.left >= 0 && b.right <= W)).toBe(true)
+      expect(list.map((b) => b.index)).toContain(sorted.length - 1)
     }))
   })
 })
