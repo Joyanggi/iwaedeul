@@ -6,6 +6,6 @@
    죽으면 `.stryker-tmp/sandbox-*`가 남아 다음 `npm test`가 그 안의 테스트를 주워 실패한다 → `.stryker-tmp`를 지운다(git이 무시하는 임시 폴더).
 2. **macOS `sed -i ''`는 한글 치환에서 깨질 수 있다** → 긴 치환은 파이썬으로.
 3. **ESLint는 안 쓰는 변수·import를, knip은 안 쓰는 파일·export를, quality-scan은 파일이 다른 같은 함수 이름을 막는다.**
-4. **작업 트리에는 `ios/`·`.env.local`이 없다**(CNG, gitignore). `npm run check`의 번들 단계(`npx expo export`)는 이것 없이 돈다. 실기기 빌드는 메인 체크아웃의 `.env.local`을 복사하고 `APPLE_TEAM_ID`를 환경변수로 준다. 빌드가 만든 `ios/`는 vitest가 읽으므로 검사 전에 지운다.
+4. **작업 트리에는 `ios/`·`.env.local`이 없다**(CNG, gitignore). `npm run check`의 번들 단계(`npx expo export`)는 이것 없이 돈다. `.env.local` 없이 빌드하면 마이 탭의 계정 및 동기화가 사라진다. 실기기 빌드는 **prebuild 전에** 메인 체크아웃의 `.env.local`을 복사하고(커밋 금지) `git check-ignore .env.local`로 확인한 뒤 `APPLE_TEAM_ID`를 환경변수로 준다.
 5. **Xcode 27.2 빌드:** `npm ci` 뒤에는 `cd ios && pod install`을 먼저 한다(빠지면 낡은 sqlite 모듈 캐시를 집는다). ExpoSQLite 명시적 모듈 빌드가 `_Builtin_stdarg` 오류로 실패하므로 `SWIFT_ENABLE_EXPLICIT_MODULES = NO`를 넣은 xcconfig를 `-xcconfig`(또는 `XCODE_XCCONFIG_FILE`)로 준다. 레포 설정은 그대로 둔다.
 6. **72시간 안에 루틴을 바꾸면 회복 지도가 이전 루틴 부위를 빠뜨린다.** `muscleRecovery`는 지금 루틴에서만 계획 줄을 찾는다. 계산을 바꾸면 RELIABILITY R18 범위라 고치지 않았다(별도 이슈 후보).

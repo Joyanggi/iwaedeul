@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Animated, Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Animated, Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { IconButton } from './IconButton'
 import { Text } from './Text'
@@ -12,8 +12,10 @@ import { motion } from './tokens'
  * compact: 화면 아래에서 내용 높이만큼만 올라온다(짧은 선택·입력란 한두 개 — 키보드가 뜨면 판이 그 위로 밀려 올라간다).
  * footer를 함수로 주면 닫기 동작(dismiss — 판이 내려간 뒤 close)을 받는다. 그냥 close를 부르면 애니메이션 없이 닫힌다
  */
-export function PageSheet({ title, close, children, footer, compact }: {
+export function PageSheet({ title, close, children, footer, compact, keyboardScroll }: {
   title: string; close: () => void; children: ReactNode; footer?: ReactNode | ((dismiss: () => void) => ReactNode); compact?: boolean
+  /** 위·아래에 입력 묶음이 있는 긴 시트. 키보드 위에 footer를 두고 초점이 있는 쪽으로 이동한다. */
+  keyboardScroll?: 'start' | 'end'
 }) {
   const t = useTheme()
   const reduced = useReduceMotion()
@@ -25,12 +27,21 @@ export function PageSheet({ title, close, children, footer, compact }: {
   const [sheetHeight, setSheetHeight] = useState(0)
   // 키보드가 뜨면 판이 그만큼 올라간다 — 본문 최대 높이도 남은 높이에서 잡아야 작은 화면에서 머리(✕)가 위로 밀려 나가지 않는다(리뷰)
   const [keyboard, setKeyboard] = useState(0)
+  const scroll = useRef<ScrollViewInstance>(null)
+  const fitKeyboard = compact || !!keyboardScroll
   useEffect(() => {
-    if (!compact) return
+    if (!fitKeyboard) return
     const show = Keyboard.addListener('keyboardWillShow', (e) => setKeyboard(e.endCoordinates.height))
     const hide = Keyboard.addListener('keyboardWillHide', () => setKeyboard(0))
     return () => { show.remove(); hide.remove() }
-  }, [compact])
+  }, [fitKeyboard])
+  const reveal = () => {
+    if (!keyboard || !keyboardScroll) return
+    if (keyboardScroll === 'end') scroll.current?.scrollToEnd({ animated: !reduced })
+    else scroll.current?.scrollTo({ y: 0, animated: !reduced })
+  }
+  // 같은 키보드에서 다른 묶음으로 옮기면 높이가 바뀌지 않아 onLayout이 오지 않는다.
+  useEffect(reveal, [keyboard, keyboardScroll, reduced])
   const open = (h: number) => {
     setSheetHeight(h)
     // 내용이 바뀌어 높이만 달라진 것(원판 켜기 등) — 닫힐 거리만 고친다
@@ -75,9 +86,10 @@ export function PageSheet({ title, close, children, footer, compact }: {
     </KeyboardAvoidingView>
   </View></SurfaceContext.Provider></SubSectionContext.Provider></Modal>
   return <Modal visible animationType={reduced ? 'none' : 'slide'} presentationStyle="pageSheet" onRequestClose={close}><SubSectionContext.Provider value><SurfaceContext.Provider value="body">
-    <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.colors.bgBody }} accessibilityViewIsModal>
+    <SafeAreaView edges={keyboardScroll && keyboard ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right']} style={{ flex: 1, paddingBottom: keyboardScroll ? keyboard : 0, backgroundColor: t.colors.bgBody }} accessibilityViewIsModal>
       {header}
-      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+      <ScrollView ref={scroll} automaticallyAdjustKeyboardInsets={!keyboardScroll} keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardScroll ? 'none' : 'on-drag'}
+        onLayout={keyboardScroll ? reveal : undefined} onContentSizeChange={keyboardScroll ? reveal : undefined}
         contentContainerStyle={{ padding: t.space[5], gap: t.space[4] }}>
         {children}
       </ScrollView>
