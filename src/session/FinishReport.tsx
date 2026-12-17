@@ -19,6 +19,7 @@ import { useRecords } from '../state/store'
 import { Badge, Button, Confetti, CountUp, Flame, Icon, Mascot, Text, useTheme } from '../ui'
 import { SCENE } from '../ui/celebrate'
 import { EASE_OUT } from '../ui/motion'
+import { BurnLine } from './BurnLine'
 
 function durationText(session: Session) {
   if (!session.endedAt) return '-'
@@ -307,6 +308,7 @@ export function FinishReport({ session, sessions, catalog, title, healthSaved = 
             <Text variant="title3" numeric style={{ fontWeight: t.weight.heavy }}>{value}</Text>
           </View>)}
         </View>
+        <BurnLine session={session} />
         {hasPr && <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], padding: t.space[3], borderRadius: t.radius.tile, backgroundColor: t.colors.warning.soft }}>
           <Icon name="trophy" color={t.colors.warning.text} size={t.type.title2} />
           <View style={{ flex: 1, minWidth: 0 }}>

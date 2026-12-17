@@ -12,6 +12,7 @@ describe('DS9 ⓘ 시트 6개 문장 (결정 3)', () => {
   it('한 번에 들 수 있는 무게', () => expect(text('e1rm')).toBe('지금 기록으로 짐작한 한 번 최대 무게예요. 실제로 들어 볼 필요는 없어요. (추정 1RM)'))
   it('들어 올린 무게', () => expect(text('volume')).toBe('세트 × 횟수 × 무게를 모두 더한 값이에요. 쉬어 가는 주에는 줄어도 괜찮아요. (볼륨)'))
   it('주력·감각·코어는 H4 (가) 문장 그대로다', () => expect(text('style')).toBe('주력은 무게를 올려 가는 주 종목, 감각은 목표 근육 느낌에 집중하는 고립 종목, 코어는 몸통 운동이에요.'))
+  it('소모 칼로리(#162) — 어림값이고 남은 열량에 더하지 않는다', () => expect(text('burn')).toBe('운동 시간 × 강도 × 몸무게로 어림한 값이에요. 실제 소모는 사람마다 달라요. 하루 목표에 활동량이 이미 들어 있어서 남은 열량에는 더하지 않아요.'))
   it('H4: 주력·감각 말은 운동 방식 힌트(EXERCISE_STYLE)와 같다 — ⓘ와 칩 힌트가 다른 말을 하지 않는다', () => {
     expect(text('style')).toContain(EXERCISE_STYLE.A.hint)
     expect(text('style')).toContain(EXERCISE_STYLE.B.hint)
