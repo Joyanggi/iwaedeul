@@ -17,10 +17,10 @@ const plotHeight = 135
 function usePlotWidth() {
   const ref = useRef<ComponentRef<typeof View>>(null)
   const [width, setWidth] = useState(0)
-  useLayoutEffect(() => {
-    ref.current?.measure((_x: number, _y: number, measured: number) => { if (measured > 0 && measured !== width) setWidth(measured) })
-  })
-  return { ref, width, onLayout: (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width) }
+  // 0은 받지 않는다(떼였다 붙는 순간의 0이 마지막 값으로 남지 않게)
+  const keep = (measured: number) => { if (measured > 0) setWidth((prev) => prev === measured ? prev : measured) }
+  useLayoutEffect(() => { ref.current?.measure((_x: number, _y: number, measured: number) => keep(measured)) })
+  return { ref, width, onLayout: (event: LayoutChangeEvent) => keep(event.nativeEvent.layout.width) }
 }
 
 function ChartFocus({ label, detail, value, unit, index, count, setIndex }: {

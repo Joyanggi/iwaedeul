@@ -303,12 +303,13 @@ describe('분석 화면 소스 (DS7)', () => {
   })
   it('시트: 시트 제목 바로 아래 Section 제목이 같은 말이 아니다(몸무게 시트 "몸무게" 두 번)', () => {
     expect(read('src/records/BodyWeight.tsx')).not.toMatch(/<Section title="몸무게"/)
+    // 시트 제목(글자 그대로)과 그 바로 안 첫 Section 제목 짝
+    const pairs = (src: string) => [...src.matchAll(/<PageSheet\b[^\n]*?title="([^"]+)"[^\n]*?\}>\s*(?:<Section title="([^"]+)")?/g)].map(([, sheet, section]) => [sheet, section])
+    expect(pairs('<PageSheet title="한 주 요약" close={() => setSheet(null)}>\n      <Section title="한 주 요약">')).toEqual([['한 주 요약', '한 주 요약']])
     const files = ['src/app/(tabs)/analysis.tsx', 'src/app/(tabs)/settings.tsx', 'src/app/(tabs)/diet.tsx', 'src/app/workout.tsx', 'src/diet/FoodLog.tsx', 'src/session/ExerciseSheet.tsx', 'src/home/WorkoutDayPicker.tsx']
-    for (const file of files) {
-      for (const [, title, body] of read(file).matchAll(/<PageSheet[^>]*?title="([^"]+)"[^>]*>([\s\S]{0,300})/g)) {
-        expect(body.match(/^\s*<Section title="([^"]+)"/)?.[1], `${file}: ${title}`).not.toBe(title)
-      }
-    }
+    const found = files.flatMap((file) => pairs(read(file)).map(([sheet, section]) => ({ file, sheet, section })))
+    expect(found.length).toBeGreaterThan(5)
+    expect(found.filter(({ sheet, section }) => sheet === section)).toEqual([])
   })
   it('발자취: 연속 주 칩에 작은 불꽃', () => {
     expect(read('src/records/Footprint.tsx')).toContain('<Badge label={`${streak}주 연속`} tone="streak" icon="flame" />')
