@@ -2,9 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Animated, Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { IconButton } from './IconButton'
-import { Divider } from './Divider'
 import { Text } from './Text'
-import { SurfaceContext, useTheme } from './theme'
+import { SubSectionContext, SurfaceContext, useTheme } from './theme'
 import { useReduceMotion } from './useReduceMotion'
 import { SHEET_IN, SHEET_OUT } from './motion'
 import { motion } from './tokens'
@@ -54,35 +53,35 @@ export function PageSheet({ title, close, children, footer, compact }: {
     ]).start(({ finished }) => { if (finished) close() })
   }
   const foot = typeof footer === 'function' ? footer(dismiss) : footer
-  const header = <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[4], paddingVertical: t.space[2] }}>
-    <IconButton bare title={`${title} 닫기`} icon="close" onPress={dismiss} />
-    <Text variant="title3" accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{title}</Text>
+  // 머리: 큰 제목 왼쪽 + 닫기 ✕ 회색 원 오른쪽, 아래 구분선 없음(iOS 기본 시트 머리를 걷어냄, #162 사람 결정 2026-12-17)
+  const header = <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingStart: t.space[5], paddingEnd: t.space[4], paddingTop: t.space[4], paddingBottom: t.space[2] }}>
+    <Text variant="title1" accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{title}</Text>
+    <IconButton muted title={`${title} 닫기`} icon="close" onPress={dismiss} />
   </View>
   // 시트는 새 면이다 — 부른 자리(hero 카드 등)의 면 문맥을 끊는다
   // 가림막은 화면 전체(판 뒤까지) — 판 위에서 끝나면 둥근 모서리 뒤로 어둡지 않은 화면이 비쳐 보였다(사람 지적 2026-12-16)
-  if (compact) return <Modal visible transparent animationType="none" onRequestClose={dismiss}><SurfaceContext.Provider value="neutral"><View pointerEvents={closing ? 'none' : 'auto'} style={{ flex: 1 }}>
+  if (compact) return <Modal visible transparent animationType="none" onRequestClose={dismiss}><SubSectionContext.Provider value><SurfaceContext.Provider value="body"><View pointerEvents={closing ? 'none' : 'auto'} style={{ flex: 1 }}>
     <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.scrim, opacity: shade }]}>
       <Pressable accessibilityLabel={`${title} 닫기`} onPress={dismiss} style={{ flex: 1 }} />
     </Animated.View>
     <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={{ flex: 1, justifyContent: 'flex-end' }}>
     <Animated.View onLayout={(e) => open(e.nativeEvent.layout.height)} style={{ transform: [{ translateY: offset }] }}><SafeAreaView edges={['bottom', 'left', 'right']} accessibilityViewIsModal
-      style={{ backgroundColor: t.colors.bgCard, borderTopLeftRadius: t.radius.card, borderTopRightRadius: t.radius.card }}>
+      style={{ backgroundColor: t.colors.bgBody, borderTopLeftRadius: t.radius.card, borderTopRightRadius: t.radius.card }}>
       {header}
       {/* 글자 최대·긴 본문에서도 footer 버튼이 화면 밖으로 밀리지 않게 본문만 최대 높이 안에서 스크롤한다(PLAN v2.9 23.6) */}
       <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: keyboard ? (height - keyboard) * 0.5 : height * 0.6, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: t.space[5], paddingBottom: t.space[4], gap: t.space[4] }}>{children}</ScrollView>
       {foot && <View style={{ gap: t.space[2], paddingHorizontal: t.space[5], paddingBottom: t.space[2] }}>{foot}</View>}
     </SafeAreaView></Animated.View>
     </KeyboardAvoidingView>
-  </View></SurfaceContext.Provider></Modal>
-  return <Modal visible animationType={reduced ? 'none' : 'slide'} presentationStyle="pageSheet" onRequestClose={close}><SurfaceContext.Provider value="body">
+  </View></SurfaceContext.Provider></SubSectionContext.Provider></Modal>
+  return <Modal visible animationType={reduced ? 'none' : 'slide'} presentationStyle="pageSheet" onRequestClose={close}><SubSectionContext.Provider value><SurfaceContext.Provider value="body">
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.colors.bgBody }} accessibilityViewIsModal>
       {header}
-      <Divider />
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         contentContainerStyle={{ padding: t.space[5], gap: t.space[4] }}>
         {children}
       </ScrollView>
       {foot && <View style={{ gap: t.space[2], paddingHorizontal: t.space[5], paddingTop: t.space[3], paddingBottom: t.space[2], backgroundColor: t.colors.bgBody }}>{foot}</View>}
     </SafeAreaView>
-  </SurfaceContext.Provider></Modal>
+  </SurfaceContext.Provider></SubSectionContext.Provider></Modal>
 }

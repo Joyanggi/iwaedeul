@@ -11,6 +11,6 @@ export function ExerciseHistoryRows({ records }: { records: HistoryPoint[] }) {
   return <View>
     {records.map((record, index) => <ListRow key={record.sessionId} title={calendarDayLabel(record.date)}
       description={record.cardio ? cardioText(record.cardio) : record.sets.map((set) => `${formatWeight(set.weight)} × ${set.reps}회`).join(' / ')}
-      value={index === 0 ? '가장 최근' : undefined} valueTone="accent" divider={index < records.length - 1} />)}
+      value={index === 0 ? '가장 최근' : undefined} valueTone="accent" />)}
   </View>
 }

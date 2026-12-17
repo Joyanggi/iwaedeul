@@ -161,10 +161,10 @@ export default function PlansScreen() {
               <Text variant="subhead" tone="secondary" numeric>약 {day.minutes}분 · {day.lines.length}가지 운동</Text>
             </View>
           </View>
-          {day.lines.map((line, index) => <ListRow key={line.exerciseId} title={names(line.exerciseId)}
+          {day.lines.map((line) => <ListRow key={line.exerciseId} title={names(line.exerciseId)}
             description={line.cardio ? line.note : [`쉬기 ${restText(line.restSec)}`, line.note].filter(Boolean).join(' · ')}
             value={line.cardio ? `${line.cardio.minutes}분` : `${line.sets}세트 · ${repText(line.repMin, line.repMax)}`}
-            divider={index < day.lines.length - 1} />)}
+            />)}
         </Panel>
       </Section>)}
       <PlanFaq />
@@ -178,8 +178,8 @@ export default function PlansScreen() {
   const current = steps[step]
   const radio = <T extends string>(items: { id: T; title: string; detail: string }[], value: T, pick: (id: T) => void) =>
     <Panel style={{ padding: 0, gap: 0 }}>
-      {items.map((item, index) => <ListRow key={item.id} radio selected={item.id === value} title={item.title} description={item.detail}
-        divider={index < items.length - 1} onPress={() => pick(item.id)} />)}
+      {items.map((item) => <ListRow key={item.id} radio selected={item.id === value} title={item.title} description={item.detail}
+        onPress={() => pick(item.id)} />)}
     </Panel>
   const toggle = (caution: PlanCaution) => set({ cautions: answers.cautions.includes(caution) ? answers.cautions.filter((c) => c !== caution) : [...answers.cautions, caution] })
   const question = {
@@ -196,7 +196,7 @@ export default function PlansScreen() {
     place: { title: '어디서 운동해요?', body: radio(PLAN_PLACES, answers.place, (place) => set({ place })) },
     cautions: { title: '조심할 곳이 있나요?', body: <Panel style={{ padding: 0, gap: 0 }}>
       {PLAN_CAUTIONS.map((c) => <ListRow key={c.id} checked={answers.cautions.includes(c.id)} title={c.title} onPress={() => toggle(c.id)} />)}
-      <ListRow radio selected={answers.cautions.length === 0} title="없어요" divider={false} onPress={() => set({ cautions: [] })} />
+      <ListRow radio selected={answers.cautions.length === 0} title="없어요" onPress={() => set({ cautions: [] })} />
     </Panel> },
   }[current]
 

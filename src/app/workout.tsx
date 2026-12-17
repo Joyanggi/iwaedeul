@@ -344,11 +344,11 @@ export default function WorkoutScreen() {
   function swapSheet(key: string, originKey: string, replacements: string[], select: (replacementKey: string) => void) {
     if (swapKey !== key) return null
     return <PageSheet compact title="대체 운동 선택" close={() => setSwapKey(null)}>
-      <Panel style={{ padding: 0, gap: 0 }}>
-        {replacements.map((candidate, index) => <ListRow key={candidate} title={exerciseName(candidate)}
+      <Section>
+        {replacements.map((candidate) => <ListRow key={candidate} title={exerciseName(candidate)}
           description={candidate === originKey ? '원래 운동' : catalog.get(parseRecordKey(candidate).exerciseId)?.catalog?.equipment}
-          divider={index < replacements.length - 1} onPress={() => select(candidate)} />)}
-      </Panel>
+          onPress={() => select(candidate)} />)}
+      </Section>
     </PageSheet>
   }
 
@@ -741,8 +741,8 @@ export default function WorkoutScreen() {
       </Panel></Section>
       {missing.length + partial.length > 0 && <Section title="아직 남은 종목"><Panel style={{ padding: 0, gap: 0 }}>
         {[...missing.map((entry) => ({ key: entry.recordKey, value: '미수행' })),
-          ...partial.map((row) => ({ key: row.recordKey, value: `${row.done}/${row.rows}세트` }))].map((row, index, rows) =>
-          <ListRow key={row.key} title={exerciseName(row.key)} value={row.value} valueTone="warning" divider={index < rows.length - 1} />)}
+          ...partial.map((row) => ({ key: row.recordKey, value: `${row.done}/${row.rows}세트` }))].map((row) =>
+          <ListRow key={row.key} title={exerciseName(row.key)} value={row.value} valueTone="warning" />)}
       </Panel></Section>}
       {adjustment && <Text variant="footnote" tone="secondary">{adjustment}</Text>}
       {/* 저장할 수 없는 운동은 버리기만 되므로 메모 칸을 두지 않는다 — 적은 글이 버리기와 함께 사라지지 않게(리뷰 지적) */}
@@ -764,7 +764,7 @@ export default function WorkoutScreen() {
               leading={<ProgressRing value={fillOf(row)} done={isFinished(row)} />}
               value={row.cardio || row.skipped ? undefined : `${row.done}/${row.total}`}
               control={part && <View><Badge label={PART_LABEL[part]} /></View>}
-              selected={index === visibleIndex} divider={index < workout.entries.length - 1}
+              selected={index === visibleIndex}
               onPress={() => { setFocusIndex(index); setJumpOpen(false) }} />
           })}
         </Section>}
@@ -802,7 +802,7 @@ export default function WorkoutScreen() {
     {/* 종목 추가는 아래 줄 [+ 추가](애슬로직) 하나 — 자유 운동·루틴 운동 같다(#162 4차) */}
     {/* 다음 운동 카드(8절 ⑥): 하나씩 보기에서 다음에 남은 종목으로 바로 넘어간다 */}
     {!editing && nextEntry && <Section>
-      <ListRow leading={nextPart && <PartIcon part={nextPart} />} overline="다음 운동" title={exerciseName(nextEntry.recordKey)} divider={false}
+      <ListRow leading={nextPart && <PartIcon part={nextPart} />} overline="다음 운동" title={exerciseName(nextEntry.recordKey)}
         onPress={() => { setFocusIndex(upcoming); setScrollReset((value) => value + 1) }} />
     </Section>}
     {/* 끝난 기록 순서(HV1): 요약 카드 → 종목 카드 → 부위별 세트·다음 운동 참고 → 운동 메모 → 기록의 Day 바꾸기 → 삭제 */}
@@ -823,12 +823,12 @@ export default function WorkoutScreen() {
     {/* 기록의 Day 바꾸기(HV2 D1): 편집에서만, 설명 줄 → 시트에서 Day 고르기 → 확인 창. 판정·저장은 planDayChange·applyDayChange 그대로 */}
     {editing && !viewing && shownRoutine && <Section>
       <ListRow title="기록의 Day 바꾸기" value={title}
-        divider={false} onPress={() => setRemap(true)} />
+        onPress={() => setRemap(true)} />
     </Section>}
     {editing && !viewing && shownRoutine && remap && <PageSheet compact title="기록의 Day 바꾸기" close={() => setRemap(false)}>
       <Section>
-        {dayChoices.map((candidate, index) => <ListRow key={candidate.id} title={candidate.name} description={candidate.subtitle}
-          radio selected={candidate.id === workout.dayId} divider={index < dayChoices.length - 1} onPress={() => {
+        {dayChoices.map((candidate) => <ListRow key={candidate.id} title={candidate.name} description={candidate.subtitle}
+          radio selected={candidate.id === workout.dayId} onPress={() => {
             if (candidate.id === workout.dayId) return
             const plan = planDayChange(workout, shownRoutine, candidate.id)
             if (!plan) return

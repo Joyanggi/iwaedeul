@@ -89,9 +89,9 @@ export function RoutineOrderSheet({ exercises, label, save, close }: {
   return <Modal visible presentationStyle="fullScreen" animationType="slide" onRequestClose={close}>
     <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bgBody }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], padding: t.space[4] }}>
-        <IconButton bare title="순서 변경 취소" icon="close" onPress={close} />
-        <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1 }}>종목 순서</Text>
+        <Text variant="title1" accessibilityRole="header" style={{ flex: 1 }}>종목 순서</Text>
         <Button title="완료" variant="plain" onPress={() => save(items)} disabled={marker !== null} />
+        <IconButton muted title="순서 변경 취소" icon="close" onPress={close} />
       </View>
       <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(event) => { sizes.current.viewport = event.nativeEvent.layout.height }}>
         <ScrollView ref={scroll} scrollEnabled={marker === null} scrollEventThrottle={16} canCancelContentTouches={false} disableScrollViewPanResponder

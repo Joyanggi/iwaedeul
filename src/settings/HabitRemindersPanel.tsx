@@ -58,7 +58,7 @@ export function HabitRemindersPanel() {
       <ListRow icon="strength" title="운동 복귀 알림"
         control={<Switch accessibilityLabel="운동 복귀 알림" value={Boolean(preferences.workoutSince)}
           disabled={busy} onValueChange={(enabled) => { void change('workoutSince', enabled) }} trackColor={{ true: t.colors.accent.fill }} />} />
-      <ListRow icon="food" title="식단 기록 알림" divider={false}
+      <ListRow icon="food" title="식단 기록 알림"
         control={<Switch accessibilityLabel="식단 기록 알림" value={preferences.diet}
           disabled={busy} onValueChange={(enabled) => { void change('diet', enabled) }} trackColor={{ true: t.colors.accent.fill }} />} />
     </Panel>
@@ -69,9 +69,9 @@ export function HabitRemindersPanel() {
         selectedIndex={habitGaps.findIndex((gap) => gap === preferences.gap)}
         onChange={(index) => { if (habitGaps[index]) save({ ...preferences, gap: habitGaps[index] }) }} />
     </Panel>}
-    {preferences.workoutSince && <ListRow title="운동 알림 시간" value={preferences.time} icon="timer" divider={preferences.diet}
+    {preferences.workoutSince && <ListRow title="운동 알림 시간" value={preferences.time} icon="timer"
       onPress={() => { void chooseTime('time', '운동 알림 시간') }} />}
-    {preferences.diet && <ListRow title="식단 알림 시간" value={preferences.dietTime} icon="timer" divider={false}
+    {preferences.diet && <ListRow title="식단 알림 시간" value={preferences.dietTime} icon="timer"
       onPress={() => { void chooseTime('dietTime', '식단 알림 시간') }} />}
   </Section>
 }

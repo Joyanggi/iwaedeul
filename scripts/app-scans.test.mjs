@@ -371,14 +371,17 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
   })
   it('IconButton은 44 원(size.iconButton·radius.pill)이고 bgCard 면, hero 안에서는 보조 버튼 모양(16% 흰 면, 테두리 없음 — #145). small은 보이는 28 + 누름 44(hitSlop) + accent.soft 면', () => {
     const src = read('src/ui/IconButton.tsx')
-    expect(src).toContain('const box = small ? t.size.iconButtonSmall : t.size.iconButton')
+    expect(src).toContain('const box = small ? t.size.iconButtonSmall : muted ? t.size.button.small : t.size.iconButton')
     expect(src).toContain('const slop = (t.size.iconButton - box) / 2')
     expect(src).toMatch(/hitSlop=\{slop \|\| undefined\}/)
     expect(src).toMatch(/width: box, height: box, borderRadius: t\.radius\.pill/)
     expect(src).toMatch(/surface === 'hero' \? buttonLook\(t\.colors, 'secondary', \{ surface, disabled \}\)/)
-    expect(src).toMatch(/backgroundColor: bare \? undefined : hero\?\.face \?\? \(small \? t\.colors\.accent\.soft : t\.colors\.bgCard\)/)
-    // 시트 닫기 X는 면 없이(사람 지적 2026-12-16)
-    expect(read('src/ui/PageSheet.tsx')).toContain('<IconButton bare title={`${title} 닫기`} icon="close"')
+    expect(src).toMatch(/backgroundColor: hero\?\.face \?\? \(small \? t\.colors\.accent\.soft : muted \? t\.colors\.fillNeutral : t\.colors\.bgCard\)/)
+    // 시트 머리: 큰 제목 왼쪽 + 닫기 ✕ 회색 원 오른쪽(#162 사람 결정 2026-12-17 — iOS 기본 시트 머리를 걷어냄)
+    const sheet = read('src/ui/PageSheet.tsx')
+    expect(sheet).toMatch(/<Text variant="title1" accessibilityRole="header"[^>]*>\{title\}<\/Text>\s*<IconButton muted title=\{`\$\{title\} 닫기`\} icon="close"/)
+    expect(sheet).not.toContain('<Divider')
+    for (const own of ['src/routine/RoutineExerciseSheet.tsx', 'src/routine/RoutineOrderSheet.tsx']) expect(read(own), own).toMatch(/<IconButton muted title=/)
   })
   it('Button small은 보이는 36에 누름 44(hitSlop), 반경은 알약', () => {
     const src = read('src/ui/Button.tsx')
@@ -392,10 +395,26 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
     expect(src).toMatch(/borderRadius: hero \? t\.radius\.hero : t\.radius\.card/)
     for (const part of ['Text', 'Icon', 'Button', 'IconButton']) expect(read(`src/ui/${part}.tsx`), part).toMatch(/useSurface\(\)/)
   })
+  it('설정 앱 모양을 걷어낸 공용 부품(#162 사람 결정 2026-12-17): ListRow는 줄 사이 구분선이 없고(divider 없음), Section 제목은 title1(시트 안·분석 묶음 이름 아래 title2)', () => {
+    const row = read('src/ui/ListRow.tsx')
+    expect(row).not.toMatch(/hairlineWidth|divider/)
+    expect(SRC_FILES.filter((f) => /<ListRow[^>]*\bdivider=/.test(f.text)).map((f) => f.path)).toEqual([])
+    const section = read('src/ui/Section.tsx')
+    expect(section).toContain("variant={nested ? 'title2' : 'title1'}")
+    // 분석 탭 묶음 이름(운동·식단·습관)은 title1, 그 아래 Section 제목은 한 단계 작게(사람 지적 — 위계 뒤집힘)
+    const analysis = read('src/app/(tabs)/analysis.tsx')
+    expect(analysis).toContain('<Text variant="title1" accessibilityRole="header"')
+    expect(analysis).toMatch(/<Screen title="분석">\s*<SubSectionContext\.Provider value>/)
+    expect(read('src/ui/PageSheet.tsx').match(/<SubSectionContext\.Provider value>/g)).toHaveLength(2)
+  })
   it('시트는 새 면이다 — PageSheet가 면 문맥을 끊는다(hero 안에서 연 시트의 글자가 흰색이 되지 않게)', () => {
     const src = read('src/ui/PageSheet.tsx')
-    expect(src).toMatch(/<SurfaceContext\.Provider value="neutral">/)
-    expect(src).toMatch(/<SurfaceContext\.Provider value="body">/)
+    // 두 시트 모두 화면 바탕 면(bgBody) — 안의 Section이 마이 탭과 같은 카드(테두리 없음 + 아이콘 칸)로 보인다(사람 지적 2026-12-17)
+    expect(src.match(/<SurfaceContext\.Provider value="body">/g)).toHaveLength(2)
+    expect(src).toContain("style={{ backgroundColor: t.colors.bgBody, borderTopLeftRadius: t.radius.card")
+    expect(src).not.toMatch(/t\.colors\.bgCard/)
+    // 시트마다 따로 칠한 테두리 판(sheetInner)이 없다
+    expect(SRC_FILES.filter((f) => /sheetInner|borderColor: t\.colors\.border \}/.test(f.text) && f.path.startsWith('src/session/')).map((f) => f.path)).toEqual([])
   })
   // SetInputs는 ⑤b(결정 20 — 완료 버튼을 칸 아래로)부터 이 칸을 쓴다(아래 '운동 중 ②')
   it('NumberField는 시스템 숫자 키보드 글 칸 하나(main 방식, #162 사람 결정 2026-12-15) — 증감 칸·앱 키패드가 없고, 도구 줄은 accessoryId로 붙인다', () => {
@@ -507,7 +526,7 @@ describe('app-scans: 운동 중 ① (v2.9 DS4 ⑤a)', () => {
   it('다음 운동 카드(8절 ⑥): 하나씩 보기에서만, 누르면 그 종목으로', () => {
     expect(src).toContain('const nextEntry = upcoming !== null ? workout.entries[upcoming] : undefined')
     // v2.9 ⑤c: 시안처럼 "다음 운동"이 위(overline), 이름이 아래
-    expect(src).toMatch(/overline="다음 운동" title=\{exerciseName\(nextEntry\.recordKey\)\} divider=\{false\}\n\s+onPress=\{\(\) => \{ setFocusIndex\(upcoming\); setScrollReset/)
+    expect(src).toMatch(/overline="다음 운동" title=\{exerciseName\(nextEntry\.recordKey\)\}\n\s+onPress=\{\(\) => \{ setFocusIndex\(upcoming\); setScrollReset/)
   })
   it('진행 고리는 꾸밈 그림(보이스오버에서 빠짐)이고 크기는 doneMark 토큰 하나에서 온다', () => {
     const ring = read('src/ui/ProgressRing.tsx')
@@ -939,10 +958,10 @@ describe('app-scans: 운동 중 ③ (v2.9 DS4 ⑤c)', () => {
     expect(card).not.toMatch(/<Collapsible title="(자세와|지난 기록)|<Collapsible title=\{`(컨디션|기구 설정)/)
     expect(card).toContain('const sheet = sheetKey === key && <ExerciseSheet')
   })
-  it('⋯ 종목 시트(B5) 순서: 컨디션 → 종목 메모 → 기구 설정 → 자세 팁, 자극 점수·자세 흔들림 칸이 없다 — 지난 기록은 기록 분석 시트로(#162 4차)', () => {
+  it('⋯ 종목 시트: 메모 시트 + 더보기 칩(애슬로직, #162 사람 결정 2026-12-17) — 메모 → 칩 줄 [통증][기구 설정][자세 팁] → 펼친 칸, 자극 점수·자세 흔들림 칸이 없다 — 지난 기록은 기록 분석 시트로(#162 4차)', () => {
     const sheet = read('src/session/ExerciseSheet.tsx')
     expect(sheet).not.toContain('<Section title="지난 기록">')
-    expect(sheet).toMatch(/<Section title="컨디션">[\s\S]*<Section title="종목 메모">[\s\S]*<Section title=\{gear\.title\}>[\s\S]*<Section title=\{cueTip \? '자세 팁' : '수행 순서'\}>/)
+    expect(sheet).toMatch(/<Section title="메모">[\s\S]*<ChipRow>[\s\S]*<ChoiceChip label=\{hasPain\(entry\) \? '통증 있음' : '통증'\} selected=\{more === 'pain'\} onPress=\{\(\) => flip\('pain'\)\}[\s\S]*<ChoiceChip label="기구 설정"[\s\S]*\{more === 'gear' && <Section title=\{gear\.title\}>[\s\S]*\{more === 'tip' && <Section title=\{tipTitle\}>/)
     expect(sheet).toContain('maxLength={200}')
     expect(sheet).toContain('이 운동에서 {entry.performedOrder}번째로 했어요')
     expect(sheet).not.toMatch(/자극 점수|stimulus|흔들림/)
@@ -1028,7 +1047,7 @@ describe('app-scans: 둥근 글꼴 (#152 RF)', () => {
     expect(sources.filter((f) => f.path.endsWith('.tsx') && /(^|\s)rounded(\s|>|=|\?|:)/m.test(f.text)).map((f) => f.path)).toEqual([])
   })
   it('src에서 fontFamily는 tones(withFace)·Text·TextField·Fields·세트 칸·탭 바·Segmented·뿌리 Stack에만, 값은 faceFor(굵기, 볼드체 텍스트)', () => {
-    const allowed = ['src/ui/tones.ts', 'src/ui/Text.tsx', 'src/ui/TextField.tsx', 'src/ui/Fields.tsx', 'src/session/SetInputs.tsx', 'src/app/(tabs)/_layout.tsx', 'src/ui/Segmented.tsx', 'src/app/_layout.tsx']
+    const allowed = ['src/ui/tones.ts', 'src/ui/Text.tsx', 'src/ui/TextField.tsx', 'src/ui/Fields.tsx', 'src/session/SetInputs.tsx', 'src/app/(tabs)/_layout.tsx', 'src/app/_layout.tsx']
     const users = sources.filter((f) => /fontFamily/.test(f.text))
     expect(users.map((f) => f.path).filter((path) => !allowed.includes(path))).toEqual([])
     // 모든 fontFamily가 faceFor(앱 굵기, 볼드체 텍스트)·그 결과(label)·withFace 안의 것 중 하나다
@@ -1061,10 +1080,15 @@ describe('app-scans: 둥근 글꼴 (#152 RF)', () => {
     const screen = stripComments(readFileSync(new URL('src/ui/Screen.tsx', ROOT), 'utf8'))
     expect(screen).toContain('paddingBottom: t.space[8] + bottomInset')
   })
-  it('Segmented는 fontStyle R·activeFontStyle B만 넘긴다(색·크기는 라이브러리 기본)', () => {
+  it('Segmented는 알약 칩 줄(고른 칩 = accent.fill 채움, 글자 굵기는 늘 같음) — iOS 분할 버튼(라이브러리)을 쓰지 않고, 칩마다 선택 상태를 알린다(#162 사람 결정 2026-12-17)', () => {
     const seg = stripComments(readFileSync(new URL('src/ui/Segmented.tsx', ROOT), 'utf8'))
-    expect(seg).toContain("fontStyle={{ fontFamily: faceFor(t.weight.normal, bold) }} activeFontStyle={{ fontFamily: faceFor(t.weight.semibold, bold) }}")
-    expect(seg).toContain('const bold = useBoldText()')
+    expect(seg).not.toMatch(/segmented-control/)
+    expect(readFileSync(new URL('package.json', ROOT), 'utf8')).not.toMatch(/segmented-control/)
+    expect(seg).toContain('accessibilityRole="radio" accessibilityLabel={value} accessibilityState={{ checked: on }}')
+    // 넷 이상은 글자 폭 칩이 흐른다(같은 폭이면 잘림, 리뷰)
+    expect(seg).toContain('const even = values.length <= 3')
+    expect(seg).toContain('backgroundColor: on ? t.colors.accent.fill : pressed ? t.colors.overlayPressed : t.colors.fillNeutral')
+    expect(seg).toContain('<Text variant="subhead" strong numberOfLines={1}')
   })
   it('휴식 위젯: 글자(Text)는 .custom("NanumSquareRoundOTF…)만 쓰고 시스템 글 모양 굵기(.weight·.headline·.caption)가 남지 않는다, 아이콘 .font는 그대로', () => {
     const swift = readFileSync(new URL('native/rest-widget/WorkoutRestWidget.swift', ROOT), 'utf8')
@@ -1095,16 +1119,17 @@ describe('app-scans: 둥근 글꼴 (#152 RF)', () => {
     expect(settings).not.toContain("entry('루틴 관리'")
     expect(at('<Section title="운동">')).toBeLessThan(at("entry('운동 설정'"))
     expect(at("entry('원판 설정'")).toBeLessThan(at('<Section title="앱 설정">'))
-    expect(settings).toContain('leading={<IconTile name={icon} />}')
-    // #162 5차: 연동(Apple 건강) 줄도 같은 둥근 네모 아이콘
-    expect(readFileSync(new URL('src/settings/HealthPanel.tsx', ROOT), 'utf8')).toContain('leading={<IconTile name="health" />}')
+    // 둥근 네모 아이콘 칸은 ListRow icon이 그린다(#162 공용 부품 — 모든 줄이 같은 칸)
+    expect(settings).toContain('<ListRow title={label} icon={icon}')
+    expect(readFileSync(new URL('src/settings/HealthPanel.tsx', ROOT), 'utf8')).toContain('icon="health"')
+    expect(readFileSync(new URL('src/ui/ListRow.tsx', ROOT), 'utf8')).toContain("borderRadius: t.radius.tile, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.bgRow")
     // 운동 설정은 운동 중 ⚙와 같은 시트, 알림 설정 안에 운동 휴식 종료 알림(애슬로직 알림 설정 첫 줄)
     expect(settings).toContain("{sheet === 'workout' && <WorkoutSettingsSheet close={close}")
     expect(settings).toMatch(/<PageSheet compact title="알림 설정" close=\{close\}>[\s\S]*운동 휴식 종료 알림[\s\S]*<HabitRemindersPanel \/>/)
   })
   it('설정 맨 아래 "앱 정보" › 이용약관·개인정보 처리방침·운영자 정보·글꼴 라이선스(마지막) — 전문은 전체 높이 시트', () => {
     const settings = stripComments(readFileSync(new URL('src/app/(tabs)/settings.tsx', ROOT), 'utf8'))
-    expect(settings).toMatch(/<AccountDeletion \/>\s*<Section title="앱 정보">\s*\{entry\('서비스 이용약관', 'info', \(\) => setSheet\('terms'\)\)\}\s*\{entry\('개인정보 처리방침', 'lock', \(\) => setSheet\('privacy'\)\)\}\s*\{entry\('운영자 정보', 'info', \(\) => setSheet\('operator'\)\)\}\s*\{entry\('글꼴 라이선스', 'info', \(\) => setSheet\('license'\), false\)\}\s*<\/Section>/)
+    expect(settings).toMatch(/<AccountDeletion \/>\s*<Section title="앱 정보">\s*\{entry\('서비스 이용약관', 'info', \(\) => setSheet\('terms'\)\)\}\s*\{entry\('개인정보 처리방침', 'lock', \(\) => setSheet\('privacy'\)\)\}\s*\{entry\('운영자 정보', 'info', \(\) => setSheet\('operator'\)\)\}\s*\{entry\('글꼴 라이선스', 'info', \(\) => setSheet\('license'\)\)\}\s*<\/Section>/)
     expect(settings).toContain("{sheet === 'license' && <PageSheet title=\"글꼴 라이선스\" close={close}><Text variant=\"footnote\" selectable>{FONT_LICENSE}</Text></PageSheet>}")
     expect(settings).toContain("{sheet === 'privacy' && <PageSheet title=\"개인정보 처리방침\" close={close}><Text variant=\"footnote\" selectable>{PRIVACY}</Text></PageSheet>}")
   })

@@ -69,14 +69,14 @@ export function FoodLog({ day, meals, history, foods, presets, mutate, openMeal,
   }
 
   function entryRows(items: FoodLogEntry[], meal?: DietMeal, back?: DietMeal) {
-    return items.map((item, index) => <ListRow key={item.id} title={item.name}
+    return items.map((item) => <ListRow key={item.id} title={item.name}
       description={[item.qty, item.count !== 1 ? `×${item.count}` : '', meal?.time !== item.time ? item.time : ''].filter(Boolean).join(' · ') || undefined}
       value={item.kcal === undefined ? undefined : `${Math.round(item.kcal * item.count)} kcal`}
-      divider={index < items.length - 1} onPress={() => setSheet({ kind: 'entry', entry: item, meal, back })} />)
+      onPress={() => setSheet({ kind: 'entry', entry: item, meal, back })} />)
   }
 
   return <>
-    <Section title={day.date === todayLocal() ? '오늘 먹은 것' : '먹은 것'} card={false} large>
+    <Section title={day.date === todayLocal() ? '오늘 먹은 것' : '먹은 것'} card={false}>
       {/* 끼니 타일 2칸씩(인아웃 "먹었어요" — #162): 큰 아이콘 + ＋(적은 음식이 있으면 ✓) + 이름 + 시각·kcal. 누르면 mealSheet — 장바구니 또는 음식 추가 */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[3] }}>
         {meals.map((meal) => {
@@ -106,7 +106,7 @@ export function FoodLog({ day, meals, history, foods, presets, mutate, openMeal,
       </View>
       {/* 끼니별 음식 목록은 끼니 장바구니로 옮겼다(#162) — 끼니가 지워진 음식만 여기 남는다 */}
       {unassigned.length > 0 && <Panel style={{ padding: 0, gap: 0 }}>
-        <ListRow title="기타 음식" leading={<MealIcon name="기타 음식" />} divider={false} />
+        <ListRow title="기타 음식" leading={<MealIcon name="기타 음식" />} />
         <View style={{ paddingLeft: t.space[5], paddingBottom: t.space[2] }}>{entryRows(unassigned)}</View>
       </Panel>}
       {/* 글자 버튼이 바탕에 떠 보여 보조 버튼 둘로(사람 결정 2026-12-16) */}
@@ -205,7 +205,7 @@ function MealContents({ foods }: { foods: MealFood[] }) {
     {foods.map((food, index) => <ListRow key={index} title={food.name}
       description={[food.qty, food.count !== 1 ? `×${food.count}` : ''].filter(Boolean).join(' · ') || undefined}
       value={food.kcal === undefined ? undefined : `${Math.round(food.kcal * food.count)} kcal`}
-      divider={index < foods.length - 1} />)}
+      />)}
   </Panel>
 }
 
@@ -281,7 +281,6 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
     {!publicFood && pending.length > 0 && <Collapsible title={`담은 음식 ${pending.length}개`}>
       <Panel style={{ gap: 0, padding: 0 }}>
         {pending.map((food, index) => <ListRow key={index} title={food.name} description={food.qty}
-          divider={index < pending.length - 1}
           control={<IconButton title={`${food.name} 담은 목록에서 빼기`} icon="remove"
             onPress={() => setSelected((items) => items.filter((item) => item !== food))} />} />)}
       </Panel>
@@ -298,8 +297,8 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
         setSource('direct')
       }}
       recent={recent.length > 0 ? <Section title="최근 먹은 음식">
-        {recent.slice(0, 4).map((food, index) => <ListRow key={food.id} title={food.name} description={food.qty || undefined}
-          value={food.kcal === undefined ? undefined : `${food.kcal} kcal`} divider={index < Math.min(4, recent.length) - 1}
+        {recent.slice(0, 4).map((food) => <ListRow key={food.id} title={food.name} description={food.qty || undefined}
+          value={food.kcal === undefined ? undefined : `${food.kcal} kcal`}
           onPress={() => editPortion({ ...food, count: 1 })} />)}
       </Section> : undefined} />}
     {source === 'direct' && <>
@@ -337,8 +336,8 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
     {(source === 'recent' || source === 'saved') && <>
       <TextField accessibilityLabel="음식 검색" placeholder="음식 검색" value={query} onChangeText={setQuery} clearButtonMode="while-editing" />
       {choices.length > 0 ? <Panel style={{ padding: 0, gap: 0 }}>
-        {choices.map((food, index) => <ListRow key={food.id} title={food.name} description={food.qty || undefined}
-          value={food.kcal === undefined ? undefined : `${food.kcal} kcal`} divider={index < choices.length - 1}
+        {choices.map((food) => <ListRow key={food.id} title={food.name} description={food.qty || undefined}
+          value={food.kcal === undefined ? undefined : `${food.kcal} kcal`}
           checked={selected.some((item) => foodKey(item.name, item.qty) === foodKey(food.name, food.qty))}
           onPress={() => toggle({ ...food, count: 1 })} />)}
       </Panel> : <Text tone="secondary">{query.trim() ? '찾은 음식이 없어요.' : source === 'recent' ? '최근 기록한 음식이 없어요.' : '등록한 음식이 없어요.'}</Text>}
@@ -354,9 +353,9 @@ function EntryForm({ entry, meal, history, foods, presets, close, save, saveBatc
         } },
       ])} />
     </> : presets.length ? <Panel style={{ padding: 0, gap: 0 }}>
-      {presets.map((item, index) => <ListRow key={item.key} title={item.name} description={`음식 ${item.foods.length}개`}
+      {presets.map((item) => <ListRow key={item.key} title={item.name} description={`음식 ${item.foods.length}개`}
         value={item.foods.some(({ kcal }) => kcal !== undefined) ? `${logTotals(item.foods).kcal.toLocaleString()} kcal` : undefined}
-        divider={index < presets.length - 1} onPress={() => setPresetKey(item.key)} />)}
+        onPress={() => setPresetKey(item.key)} />)}
     </Panel> : <Text tone="secondary">저장한 식사 세트가 없어요.</Text>)}
   </PageSheet>
 }
@@ -380,8 +379,8 @@ function MealEditor({ meals, mutate }: { meals: DietMeal[]; mutate: ChangeDay })
       }} />}
       <Button title="취소" variant="plain" onPress={() => setDraft(null)} />
     </Panel> : <>
-      {meals.length > 0 && <Panel style={{ padding: 0, gap: 0 }}>{meals.map((meal, index) => <ListRow key={meal.id} title={meal.name}
-        value={meal.time} divider={index < meals.length - 1} onPress={() => setDraft(meal)} />)}</Panel>}
+      {meals.length > 0 && <Panel style={{ padding: 0, gap: 0 }}>{meals.map((meal) => <ListRow key={meal.id} title={meal.name}
+        value={meal.time} onPress={() => setDraft(meal)} />)}</Panel>}
       <Button title="식사 시간 추가" icon="add" variant="secondary" onPress={() => setDraft({ id: newId(), name: '', time: hhmm() })} />
       <Button title="기본 식사 시간으로 저장" variant="plain" onPress={() => {
         try { saveSetting('dietMealSchedule', meals); Alert.alert('기본 식사 시간을 저장했어요.') }
@@ -422,8 +421,8 @@ function FoodCatalogEditor({ foods }: { foods: Food[] }) {
     ])} />}
     <Button title="취소" variant="plain" onPress={() => setFood(null)} />
   </Panel> : <>
-    {foods.length > 0 && <Panel style={{ padding: 0, gap: 0 }}>{foods.map((item, index) => <ListRow
-      key={item.id} title={item.name} description={item.qty || undefined} divider={index < foods.length - 1} onPress={() => edit(item)} />)}</Panel>}
+    {foods.length > 0 && <Panel style={{ padding: 0, gap: 0 }}>{foods.map((item) => <ListRow
+      key={item.id} title={item.name} description={item.qty || undefined} onPress={() => edit(item)} />)}</Panel>}
     <Button title="내 음식 등록" icon="add" onPress={() => edit('new')} />
   </>
 }

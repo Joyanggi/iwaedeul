@@ -24,6 +24,7 @@ import { FOOTPRINT_WEEKS, Footprint } from '../../records/Footprint'
 import { HELP_TOPICS } from '../../help/helpTopics'
 import { useRecords } from '../../state/store'
 import { Badge, Button, Collapsible, HelpSheet, Icon, IconButton, ListRow, PageSheet, Screen, Section, StatTile, Text, TextField, useTheme } from '../../ui'
+import { SubSectionContext } from '../../ui/theme'
 import type { IconName } from '../../ui/Icon'
 import { Panel } from '../../ui/Panel'
 
@@ -31,10 +32,10 @@ const PERIODS = [4, 8, 12]
 
 type Tables = NonNullable<ReturnType<typeof useRecords>['tables']>
 
-/** 절 제목(애슬로직 분석: 운동 · 식단 · 습관) — 아래 카드들의 묶음 이름 */
+/** 절 제목(애슬로직 분석: 운동 · 식단 · 습관) — 아래 카드들의 묶음 이름. 아래 Section 제목보다 커야 해서 title1, 화면은 SubSectionContext로 Section을 한 단계 낮춘다 */
 function GroupTitle({ children }: { children: string }) {
   const t = useTheme()
-  return <Text variant="title2" accessibilityRole="header" style={{ marginTop: t.space[2], paddingHorizontal: t.space[1] }}>{children}</Text>
+  return <Text variant="title1" accessibilityRole="header" style={{ marginTop: t.space[2], paddingHorizontal: t.space[1] }}>{children}</Text>
 }
 
 /** 2열 카드(애슬로직 분석 193×245): 아이콘 + 제목 줄, 큰 값, 아래 그림. 누르면 상세(시트·다른 탭) */
@@ -83,7 +84,7 @@ export default function AnalysisScreen() {
   const weights = readBodyLog(tables.settings).slice(-7)
   const change = weightChange(weights)
 
-  return <Screen title="분석">
+  return <Screen title="분석"><SubSectionContext.Provider value>
     <GroupTitle>운동</GroupTitle>
     <WorkoutAnalysis tables={tables} today={today} />
 
@@ -109,11 +110,11 @@ export default function AnalysisScreen() {
     <Section><Panel><Footprint title="운동 발자취" did="운동한" grid={workoutFootprint(tables.sessions, today, FOOTPRINT_WEEKS)} streak={weekStreak(tables.sessions, today)} /></Panel></Section>
     <Section><Panel><Footprint title="식단 발자취" did="식단을 기록한" grid={dietFootprint(diet.days, diet.plans, today, FOOTPRINT_WEEKS)} /></Panel></Section>
     {/* 메달·레벨은 애슬로직 마이 자리 — 이왜들은 분석 › 습관 아래 시트(7절 "유지한 것") */}
-    <Section><ListRow title="메달" icon="trophy" divider={false} onPress={() => setSheet('medal')} /></Section>
+    <Section><ListRow title="메달" icon="trophy" onPress={() => setSheet('medal')} /></Section>
 
     {sheet === 'weight' && <PageSheet title="몸무게" close={() => setSheet(null)}><BodyWeight settings={tables.settings} /></PageSheet>}
     {sheet === 'medal' && <PageSheet title="메달" close={() => setSheet(null)}><Achievements tables={tables} /></PageSheet>}
-  </Screen>
+  </SubSectionContext.Provider></Screen>
 }
 
 /** 운동 절: 운동 횟수 카드는 오늘 탭과 같은 값, 나머지는 볼 루틴의 기록만 센다(#145). 근육 회복 → 2열(운동 횟수 · 들어 올린 무게, 누르면 한 주 요약 시트) → 근력 향상도(볼 운동 추이, 날짜별 기록 시트) */
@@ -176,12 +177,12 @@ function WorkoutAnalysis({ tables, today }: { tables: Tables; today: string }) {
       {choosing === 'exercise' && <TextField accessibilityLabel="볼 운동 검색" placeholder="운동 이름 검색"
         value={exerciseQuery} onChangeText={setExerciseQuery} autoCorrect={false} clearButtonMode="while-editing" />}
       <Section>
-        {choosing === 'routine' ? tables.routines.map((item, index) => <ListRow key={item.id} title={item.name}
-          radio selected={item.id === routine.id} divider={index < tables.routines.length - 1} onPress={() => {
+        {choosing === 'routine' ? tables.routines.map((item) => <ListRow key={item.id} title={item.name}
+          radio selected={item.id === routine.id} onPress={() => {
             if (item.id !== routine.id) { setPickedRoutine(item.id); pick(null) }
             setChoosing(null)
-          }} />) : matching.map((item, index) => <ListRow key={item.recordKey} title={label(item.recordKey)}
-          radio selected={item.recordKey === picked?.recordKey} divider={index < matching.length - 1}
+          }} />) : matching.map((item) => <ListRow key={item.recordKey} title={label(item.recordKey)}
+          radio selected={item.recordKey === picked?.recordKey}
           onPress={() => { pick(item.recordKey); setChoosing(null) }} />)}
         {choosing === 'exercise' && matching.length === 0 && <Panel><Text tone="secondary">일치하는 종목이 없어요.</Text></Panel>}
       </Section>
@@ -222,7 +223,7 @@ function WorkoutAnalysis({ tables, today }: { tables: Tables; today: string }) {
             date: point.date, value: byWeight ? point.topWeight : point.e1rm, detail: bestSetText(point),
           }))} unit="kg" />
         </Panel>}
-        <ListRow title="날짜별 기록" divider={false} onPress={() => setSheet('days')} />
+        <ListRow title="날짜별 기록" onPress={() => setSheet('days')} />
       </> : <Panel><Text tone="secondary">아직 기록이 없어요.</Text></Panel>}
     </Section>
 
@@ -271,8 +272,8 @@ function WorkoutAnalysis({ tables, today }: { tables: Tables; today: string }) {
       </Panel></Section>}
       {/* 근육별 주간 목표(#141 V1, 옛 오늘 탭 볼륨 보기) — 부위 균형과 같은 범위(볼 루틴의 세션). 세트 0인 주에도 목표를 보인다 */}
       {bars.length > 0 && <Section><Collapsible title="부위별 세트와 목표"><Panel style={{ padding: 0, gap: 0 }}>
-        {bars.map(({ muscle, performed, target, exposures }, index) => <ListRow key={muscle} title={muscle} value={`${setCountText(performed)}/${target}세트`}
-          description={`이번 주 ${exposures}회`} divider={index < bars.length - 1} />)}
+        {bars.map(({ muscle, performed, target, exposures }) => <ListRow key={muscle} title={muscle} value={`${setCountText(performed)}/${target}세트`}
+          description={`이번 주 ${exposures}회`} />)}
       </Panel></Collapsible></Section>}
       {overlays}
     </PageSheet>}

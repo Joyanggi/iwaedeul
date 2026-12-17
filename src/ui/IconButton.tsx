@@ -10,27 +10,27 @@ import { useSurface, useTheme } from './theme'
  * small이면 카드 제목 줄의 작은 원(보이는 28, 누름 44 hitSlop): accent.soft 면 + accent.text 기호(오늘 식단 +, 시안 #145).
  * title은 보이스오버가 읽는 이름이다(글자로 보이지 않는다).
  */
-export function IconButton({ title, icon, onPress, disabled, accessibilityLabel, small, bare }: {
+export function IconButton({ title, icon, onPress, disabled, accessibilityLabel, small, muted }: {
   title: string; icon: IconName; onPress: () => void; disabled?: boolean; accessibilityLabel?: string; small?: boolean
-  /** 면 없이 기호만 — 시트 닫기(X). 바탕 위에서 흰 원이 떠 보였다(사람 지적 2026-12-16) */
-  bare?: boolean
+  /** 시트 머리 닫기 ✕: 보이는 36 회색 원(fillNeutral) — 시트 면(bgCard·bgBody) 어디서나 원이 보인다(애슬로직 시트, #162 사람 결정 2026-12-17) */
+  muted?: boolean
 }) {
   const t = useTheme()
   const surface = useSurface()
   const press = usePressScale()
   const hero = surface === 'hero' ? buttonLook(t.colors, 'secondary', { surface, disabled }) : undefined
   const ink = hero?.ink ?? (disabled ? t.colors.textDisabled : small ? t.colors.accent.text : t.colors.textPrimary)
-  const box = small ? t.size.iconButtonSmall : t.size.iconButton
+  const box = small ? t.size.iconButtonSmall : muted ? t.size.button.small : t.size.iconButton
   const slop = (t.size.iconButton - box) / 2
   return (
     <Animated.View style={press.style}>
       <Pressable onPressIn={press.onPressIn} onPressOut={press.onPressOut} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title}
         accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={slop || undefined}
         style={{ width: box, height: box, borderRadius: t.radius.pill, overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
-          backgroundColor: bare ? undefined : hero?.face ?? (small ? t.colors.accent.soft : t.colors.bgCard) }}>
+          backgroundColor: hero?.face ?? (small ? t.colors.accent.soft : muted ? t.colors.fillNeutral : t.colors.bgCard) }}>
         {({ pressed }) => <>
           {pressed ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: t.colors.overlayPressed }]} /> : null}
-          <Icon name={icon} color={ink} size={small ? t.type.subhead : undefined} />
+          <Icon name={icon} color={ink} size={small || muted ? t.type.subhead : undefined} />
         </>}
       </Pressable>
     </Animated.View>

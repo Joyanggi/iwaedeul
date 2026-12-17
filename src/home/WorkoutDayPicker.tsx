@@ -14,10 +14,10 @@ export function WorkoutDayPicker({ routine, currentDayId, recommendedDayId, open
   select: (dayId: string) => void
 }) {
   function rows(days: RoutineDay[]) {
-    return days.map((day, index) => {
+    return days.map((day) => {
       const status = day.id === openDayId ? '진행 중' : day.id === recommendedDayId && !programDone ? '추천' : undefined
       return <ListRow key={day.id} title={day.name} description={day.subtitle || undefined} value={status} valueTone="accent"
-        radio selected={day.id === currentDayId} divider={index < days.length - 1} onPress={() => select(day.id)} />
+        radio selected={day.id === currentDayId} onPress={() => select(day.id)} />
     })
   }
 
@@ -38,7 +38,7 @@ export function WorkoutDayPicker({ routine, currentDayId, recommendedDayId, open
     {/* 자유 운동(#155 B): 맨 아래 한 줄. 고르면 오늘 카드가 "자유 운동"이 되고 같은 "운동 시작"으로 시작한다(AA1) */}
     <Section title="루틴 없이">
       <ListRow title={FREE_DAY.name} description={FREE_DAY.subtitle} radio selected={currentDayId === FREE_DAY_ID}
-        value={openDayId === FREE_DAY_ID ? '진행 중' : undefined} valueTone="accent" divider={false} onPress={() => select(FREE_DAY_ID)} />
+        value={openDayId === FREE_DAY_ID ? '진행 중' : undefined} valueTone="accent" onPress={() => select(FREE_DAY_ID)} />
     </Section>
   </PageSheet>
 }

@@ -9,7 +9,6 @@ import { supportsHabitReminders } from '../../platform/workoutDevice'
 import { cancelRestAlert, stopRest } from '../../session/rest'
 import { WorkoutSettingsSheet } from '../../session/WorkoutSettingsSheet'
 import { HealthPanel } from '../../settings/HealthPanel'
-import { IconTile } from '../../settings/IconTile'
 import { PlateSettingsSheet } from '../../settings/PlateSettingsSheet'
 import { HabitRemindersPanel } from '../../settings/HabitRemindersPanel'
 import { AccountDeletion, AccountPanel } from '../../settings/AccountPanel'
@@ -40,13 +39,13 @@ export default function SettingsScreen() {
   }
 
   // 항목은 아이콘 칸 + 이름 한 줄 + 스위치(애슬로직 마이 — 문구 덜어내기, #162 3차)
-  const toggle = (label: string, value: boolean, onValueChange: (next: boolean) => void, divider: boolean, icon: IconName) => (
-    <ListRow title={label} leading={<IconTile name={icon} />} divider={divider} control={<Switch accessibilityLabel={label}
+  const toggle = (label: string, value: boolean, onValueChange: (next: boolean) => void, icon: IconName) => (
+    <ListRow title={label} icon={icon} control={<Switch accessibilityLabel={label}
       value={value} onValueChange={onValueChange} trackColor={{ true: t.colors.accent.fill }} />} />
   )
   // 누르면 시트·화면으로 들어가는 줄(애슬로직 마이처럼 겉에는 이름만, 안쪽 설정은 들어가서)
-  const entry = (label: string, icon: IconName, onPress: () => void, divider = true) =>
-    <ListRow title={label} leading={<IconTile name={icon} />} divider={divider} onPress={onPress} />
+  const entry = (label: string, icon: IconName, onPress: () => void) =>
+    <ListRow title={label} icon={icon} onPress={onPress} />
 
   {/* 탭 이름 "마이"(애슬로직 — 설정은 마이 안, 사람 결정 2026-12-15). 경로 /settings는 그대로 */}
   return <Screen title="마이">
@@ -57,7 +56,7 @@ export default function SettingsScreen() {
       {entry('운동 설정', 'settings', () => setSheet('workout'))}
       {entry('원판 설정', 'weight', () => setSheet('plates'))}
       {/* 이름에 조건(2주 이상 쉰 뒤)을 넣는다 — '오랜만이라 가볍게'만으로는 켜 두면 늘 가볍게 하는지 헷갈린다(사람 지적 2026-12-16). RETURN_GAP_DAYS 14 */}
-      {toggle('2주 이상 쉬면 가볍게 추천', returnPreference.enabled, (v) => set(RETURN_RECOMMENDATIONS_KEY, v), false, 'comeback')}
+      {toggle('2주 이상 쉬면 가볍게 추천', returnPreference.enabled, (v) => set(RETURN_RECOMMENDATIONS_KEY, v), 'comeback')}
       {/* 방식 고르기는 위 스위치에 딸린 것 — 사이에 구분선이 있으면 다른 항목처럼 보인다(사람 지적 2026-12-16) */}
       {returnPreference.enabled && <Panel style={{ paddingTop: 0 }}>
         <Segmented label="2주 이상 쉬면 가볍게 하는 방식" values={returnProfiles.map((profile) => profile.label)}
@@ -68,7 +67,7 @@ export default function SettingsScreen() {
     <Section title="앱 설정">
       {supportsHabitReminders && entry('알림 설정', 'bell', () => setSheet('alerts'))}
       {/* 화면 테마 항목은 뺐다 — 다크만(사람 결정 2026-12-15). v2.9 DS5: 기기 설정 celebrations — 끄면 완료 화면이 마지막 장면으로 열린다 */}
-      {toggle('축하 연출', settingValue(settings, 'celebrations', true), (v) => set('celebrations', v), false, 'star')}
+      {toggle('축하 연출', settingValue(settings, 'celebrations', true), (v) => set('celebrations', v), 'star')}
     </Section>
     <HealthPanel />
     <AccountDeletion />
@@ -76,7 +75,7 @@ export default function SettingsScreen() {
       {entry('서비스 이용약관', 'info', () => setSheet('terms'))}
       {entry('개인정보 처리방침', 'lock', () => setSheet('privacy'))}
       {entry('운영자 정보', 'info', () => setSheet('operator'))}
-      {entry('글꼴 라이선스', 'info', () => setSheet('license'), false)}
+      {entry('글꼴 라이선스', 'info', () => setSheet('license'))}
     </Section>
     {/* 운동 설정은 운동 중 ⚙ 시트와 같은 것(휴식 타이머·종료 알림·증량·감량 제안·소리) — 휴식 타이머를 끄면 쉬던 휴식도 거둔다 */}
     {sheet === 'workout' && <WorkoutSettingsSheet close={close} timerOff={() => { const open = pickOpenSession(tables.sessions); if (open) stopRest(open.id) }} />}
@@ -85,7 +84,7 @@ export default function SettingsScreen() {
     {/* 알림 설정(애슬로직 마이 › 알림 설정): 운동 휴식 종료 알림 + 기록 알림(운동 복귀·식단) */}
     {sheet === 'alerts' && <PageSheet compact title="알림 설정" close={close}>
       <Section title="운동">
-        <ListRow icon="bell" title="운동 휴식 종료 알림" divider={false} control={<Switch accessibilityLabel="운동 휴식 종료 알림"
+        <ListRow icon="bell" title="운동 휴식 종료 알림" control={<Switch accessibilityLabel="운동 휴식 종료 알림"
           value={settingValue(settings, REST_ALERTS_KEY, true)} onValueChange={(v) => { set(REST_ALERTS_KEY, v); if (!v) cancelRestAlert() }} trackColor={{ true: t.colors.accent.fill }} />} />
       </Section>
       <HabitRemindersPanel />

@@ -14,7 +14,7 @@ import { HelpButton } from '../help/HelpButton'
 import { EXERCISE_STYLE } from '../session/exerciseStyle'
 import { currentRecords, removeCustomExercise, saveCustomExercise } from '../state/store'
 import { Button, Collapsible, Divider, Icon, IconButton, LabeledField, ListRow, NumberField, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
-import { MIN_TOUCH } from '../ui/theme'
+import { SubSectionContext, MIN_TOUCH } from '../ui/theme'
 import { useReduceMotion } from '../ui/useReduceMotion'
 
 const groups = ['A', 'B', 'core'] as const
@@ -88,14 +88,13 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
     save(next, position)
   }
 
-  return <Modal visible animationType={reduced ? 'none' : 'slide'} presentationStyle="pageSheet" onRequestClose={exit}>
+  return <Modal visible animationType={reduced ? 'none' : 'slide'} presentationStyle="pageSheet" onRequestClose={exit}><SubSectionContext.Provider value>
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.colors.bgBody }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[4], paddingVertical: t.space[2] }}>
-        <IconButton bare title={pickingAlternative ? '종목 설정으로 돌아가기' : '닫기'} icon="close" onPress={exit} />
-        <Text variant="title3" strong accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{title}</Text>
+        <Text variant="title1" accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{title}</Text>
         {!isPicking && <Button title={original ? '완료' : '추가'} variant="plain" onPress={commit} />}
+        <IconButton muted title={pickingAlternative ? '종목 설정으로 돌아가기' : '닫기'} icon="close" onPress={exit} />
       </View>
-      <Divider />
       {isPicking ? <ExerciseCatalog catalog={pickingAlternative ? catalog.filter((exercise) => Boolean(exercise.cardioType) === Boolean(line?.cardio)) : catalog} excluded={excluded} routines={routines} sessions={sessions} select={select}
         addMany={pickingAlternative ? undefined : addMany} onlyCardio={pickingAlternative && Boolean(line?.cardio)} allowCardio={!pickingAlternative || Boolean(line?.cardio)} /> : (
         <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
@@ -189,7 +188,7 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
         </ScrollView>
       )}
     </SafeAreaView>
-  </Modal>
+  </SubSectionContext.Provider></Modal>
 }
 
 function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMany, onlyCardio = false, allowCardio = true }: {

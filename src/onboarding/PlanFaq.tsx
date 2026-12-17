@@ -15,7 +15,7 @@ export const PLAN_FAQ = [
 export function PlanFaq() {
   const [open, setOpen] = useState<(typeof PLAN_FAQ)[number] | null>(null)
   return <Section title="자주 묻는 질문"><Panel style={{ padding: 0, gap: 0 }}>
-    {PLAN_FAQ.map((item, index) => <ListRow key={item.q} icon="info" title={item.q} divider={index < PLAN_FAQ.length - 1} onPress={() => setOpen(item)} />)}
+    {PLAN_FAQ.map((item) => <ListRow key={item.q} icon="info" title={item.q} onPress={() => setOpen(item)} />)}
     {open && <HelpSheet title={open.q} lines={[open.a]} close={() => setOpen(null)} />}
   </Panel></Section>
 }

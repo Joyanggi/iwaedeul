@@ -41,13 +41,13 @@ export function WorkoutSummary({ session, sessions, routine, catalog, scales, hi
         const change = changes.find(({ entry: changed }) => changed.recordKey === entry.recordKey)
         return <ListRow key={entry.recordKey} title={name(entry.recordKey)} value={`${index + 1}번째`}
           description={change && `계획보다 ${Math.abs(change.shift)}칸 ${change.shift < 0 ? '앞' : '뒤'}`}
-          divider={index < order.length - 1} />
+          />
       })}
     </Collapsible></Section>}
     {verdicts.size > 0 && <Section><Collapsible title="다음 운동 참고">
       {/* 줄마다 운동 중 안내 줄과 같은 표시(↑ 초록 원·↓ 회색 원·보류 ○) — PLAN v2.9 B12. 표시는 보이스오버가 앞말(증량 제안·감량 제안·참고)로 읽는다 */}
-      {[...verdicts].map(([key, verdict], index) => <ListRow key={key} title={name(key)} leading={<VerdictMark kind={verdict.kind} spoken />}
-        description={verdictText(verdict, inverse(key))} divider={index < verdicts.size - 1} />)}
+      {[...verdicts].map(([key, verdict]) => <ListRow key={key} title={name(key)} leading={<VerdictMark kind={verdict.kind} spoken />}
+        description={verdictText(verdict, inverse(key))} />)}
     </Collapsible></Section>}
   </>
 }
