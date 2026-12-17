@@ -9,7 +9,7 @@ import { pickedIdFor } from '../../core/dayChoice'
 import { canSaveWorkout, FREE_DAY_ID } from '../../core/freeWorkout'
 import { findDay } from '../../core/derive'
 import { dayTitle } from '../../core/weekly'
-import { monthDayLabel, todayLocal } from '../../core/dates'
+import { todayLocal } from '../../core/dates'
 import { pickActiveRoutine, pickOpenSession, settingValue } from '../../core/readModel'
 import { dayPlanSummary, DELOAD_SET_PCT, MODE_SCREEN_NAME } from '../../core/setPlan'
 import { stopRest } from '../../session/rest'
@@ -20,7 +20,8 @@ import { homeModel, type HomeBubble, type HomeModel } from '../../home/homeModel
 import { PART_LABEL } from '../../home/bodyRegions'
 import { dayPlanParts } from '../../home/dayPlanParts'
 import { MACRO_LABEL, macroShares, mealIcon } from '../../diet/mealLook'
-import { Sparkline } from '../../records/Charts'
+import { DayBars, Sparkline } from '../../records/Charts'
+import { weightChange } from '../../records/analysisModel'
 import { FirstRunStart } from '../../onboarding/GettingStarted'
 import { HelpButton } from '../../help/HelpButton'
 import { SyncNotice } from '../../home/SyncNotice'
@@ -64,9 +65,6 @@ function BubbleBody({ bubble, applyReturn, setApplyReturn, stacked }: {
 
 /** 앱을 켤 때 한 번 — 말풍선 후보 중 무엇을 말할지 */
 const COACH_SEED = Math.random()
-
-/** weekDots 순서(월~일) — 요일 막대 아래 글자 */
-const DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일']
 
 /**
  * 오늘 화면(애슬로직 틀 — docs/ATHLOGIC-SPEC.md 2절 "오늘"): 말풍선 하나 → 오늘의 운동 카드 → 식단 카드(끼니 4타일) → 2열 타일(몸무게 · 이번 주).
@@ -114,26 +112,17 @@ function Home({ m, parts, weights, weighedToday, applyReturn, setApplyReturn, ac
       {extra}
     </Panel></Section>
   </Pressable>
-  // 요일 막대(짐워크 '이번주 볼륨', #162 5차): 월~일 그 날 들어 올린 무게. 운동한 날은 강조색, 빈 날은 낮은 빈 칸. 무게 합은 타일 라벨이 말한다
-  const maxVolume = Math.max(1, ...week.dots.map((d) => d.volume))
+  // 요일 막대(짐워크 '이번주 볼륨', #162 5차): 월~일 그 날 들어 올린 무게. 무게 합은 타일 라벨이 말한다
   const weekVolume = Math.round(week.dots.reduce((sum, d) => sum + d.volume, 0))
-  const dayBars = <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', gap: t.space[1], marginTop: t.space[1] }}>
-    {week.dots.map((d, index) => <View key={d.date} style={{ flex: 1, alignItems: 'center', gap: t.space[1] }}>
-      <View style={{ height: t.space[8], width: '100%', justifyContent: 'flex-end' }}>
-        <View style={{ height: d.volume > 0 ? Math.max(t.space[1.5], d.volume / maxVolume * t.space[8]) : t.space[1], borderRadius: t.radius.control,
-          backgroundColor: d.volume > 0 ? t.colors.accent.fill : t.colors.bgSurface }} />
-      </View>
-      <Text variant="caption" strong={d.isToday} tone={d.isToday ? 'accent' : 'secondary'}>{DAY_LABELS[index]}</Text>
-    </View>)}
-  </View>
+  const dayBars = <DayBars days={week.dots.map((d) => ({ date: d.date, value: d.volume, isToday: d.isToday }))} />
   // 몸무게 타일(사람 검토 2026-12-16): 옆 '이번 주' 타일 막대 높이만큼 빈 칸을 최근 기록 선 그래프로 채운다(막대 → 선, 사람 결정 2026-12-16)
   const last = weights.at(-1)
   const weightKg = last?.kg ?? null
   const kgs = weights.map((w) => w.kg)
-  const change = kgs.length > 1 ? Math.round((kgs[kgs.length - 1] - kgs[kgs.length - 2]) * 10) / 10 : null
+  const change = weightChange(weights)
   const weightLine = last && <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ gap: t.space[1], marginTop: t.space[1] }}>
     <Sparkline values={kgs} height={t.space[8]} />
-    <Text variant="caption" tone="secondary" numeric>{change === null ? `${monthDayLabel(last.date)} 기록` : change === 0 ? '지난번과 같아요' : `지난번보다 ${change > 0 ? '+' : ''}${change} kg`}</Text>
+    <Text variant="caption" tone="secondary" numeric>{change?.text}</Text>
   </View>
   return (
     <>
@@ -201,7 +190,7 @@ function Home({ m, parts, weights, weighedToday, applyReturn, setApplyReturn, ac
       </Panel></Section>
 
       <View style={{ flexDirection: stacked ? 'column' : 'row', gap: t.space[3] }}>
-        {tile('weight', '몸무게', weightKg === null ? '–' : `${weightKg} kg`, weightKg === null ? '몸무게, 아직 기록 없음, 몸무게 기록 열기' : `몸무게 ${weightKg} 킬로그램${change ? `, 지난번보다 ${change > 0 ? '+' : ''}${change} 킬로그램` : ''}, 몸무게 기록 열기`, openWeight, weightLine)}
+        {tile('weight', '몸무게', weightKg === null ? '–' : `${weightKg} kg`, weightKg === null ? '몸무게, 아직 기록 없음, 몸무게 기록 열기' : `몸무게 ${weightKg} 킬로그램${change?.spoken ?? ''}, 몸무게 기록 열기`, openWeight, weightLine)}
         {tile('calendar', '이번 주', `${week.strengthCount} / ${week.target}번`,
           `이번 주 운동 ${week.strengthCount}번, 목표 ${week.target}번${weekVolume > 0 ? `, 들어 올린 무게 ${weekVolume.toLocaleString()}킬로그램` : ''}, 운동 기록 열기`, openHistory, dayBars)}
       </View>

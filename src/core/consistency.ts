@@ -88,6 +88,11 @@ export interface FootprintDay { date: string; count: number; future: boolean }
 export function workoutFootprint(sessions: Session[], today: string, weeks: number): FootprintDay[][] {
   const counts = new Map<string, number>()
   for (const s of sessions) if (countsAsWorkout(s)) counts.set(s.date, (counts.get(s.date) ?? 0) + 1)
+  return footprintGrid(counts, today, weeks)
+}
+
+/** 날짜별 횟수를 발자취 칸(열 = 주, 행 = 월~일)으로 — 운동 발자취와 식단 발자취(#162 분석 › 습관)가 같이 쓴다 */
+export function footprintGrid(counts: ReadonlyMap<string, number>, today: string, weeks: number): FootprintDay[][] {
   const first = addDays(weekStart(today), -7 * (weeks - 1))
   return Array.from({ length: weeks }, (_, w) => Array.from({ length: 7 }, (_, d) => {
     const date = addDays(first, w * 7 + d)

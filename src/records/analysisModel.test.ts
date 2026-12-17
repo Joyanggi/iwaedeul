@@ -8,8 +8,9 @@ import { muscleBars } from '../core/dashboard'
 import { e1rm, weeklyVolume } from '../core/derive'
 import { MUSCLE_SUGGESTIONS } from '../core/routineEdit'
 import { ROUTINE, completedSession } from '../core/testFixtures'
-import type { RoutineTemplate, Session } from '../core/types'
-import { DAY_PAGE, analysisExercises, bestSetText, coveredColumns, exerciseDays, exerciseTrend, goalChipBottom, otherRoutineInPeriod, partBalance, setCountText, setSummary, trendTitle, weekChange } from './analysisModel'
+import type { FoodLogEntry, RoutineTemplate, Session } from '../core/types'
+import { emptyDietDay } from '../core/dietOps'
+import { DAY_PAGE, analysisExercises, bestSetText, coveredColumns, dietFootprint, exerciseDays, exerciseTrend, goalChipBottom, otherRoutineInPeriod, partBalance, setCountText, setSummary, trendTitle, weekChange, weekKcal, weightChange } from './analysisModel'
 
 const never = () => false
 const sum = (rows: { percent: number }[]) => rows.reduce((n, row) => n + row.percent, 0)
@@ -266,7 +267,7 @@ describe('분석 화면 소스 (DS7)', () => {
   })
   it('운동별: 고르는 목록은 analysisExercises(allRecordKeys), 추이는 근력 종목에만 선 하나(최대 무게(추정) — e1RM 점이 없으면 가장 잘한 세트 무게, 점 설명은 그 세트), ⓘ 시트', () => {
     expect(screen).toContain('const exercises = analysisExercises(sessions, routine, isInverse)')
-    expect(screen).toContain('const trend = picked.chart ? exerciseTrend(sessions, picked.recordKey) : undefined')
+    expect(screen).toContain('const trend = picked?.chart ? exerciseTrend(sessions, picked.recordKey) : undefined')
     expect(screen).toContain('date: point.date, value: byWeight ? point.topWeight : point.e1rm, detail: bestSetText(point),')
     expect(screen).toContain("lines={['12회 넘게 한 세트만 있어 무게로 보여 줘요.']}")
     expect(screen).not.toMatch(/point\[metric\.key\]|METRICS/)
@@ -276,7 +277,8 @@ describe('분석 화면 소스 (DS7)', () => {
   })
   it('날짜별 기록: 그 종목 exerciseDays를 12줄씩, 줄을 누르면 그날 기록 상세(기록 탭과 같은 운동 화면 id)', () => {
     expect(screen).toContain('exerciseDays(sessions, picked.recordKey, { inverse: isInverse(picked.recordKey), limit: DAY_PAGE * dayPages })')
-    expect(screen).toContain("open={(id) => router.push({ pathname: '/workout', params: { id } })}")
+    // #162: 날짜별 기록은 시트 — 운동 화면(스택)을 열기 전에 시트를 닫는다
+    expect(screen).toContain("open={(id) => { setSheet(null); router.push({ pathname: '/workout', params: { id } }) }}")
     expect(screen).toContain('<Section title="날짜별 기록">')
   })
   it('R17: 분석 화면은 새 세션 조회를 하지 않는다 — useRecords의 tables만 읽는다', () => {
@@ -316,9 +318,10 @@ describe('#145 분석 한 주 요약 시안', () => {
     expect(charts).toContain('hitSlop={(MIN_TOUCH - t.space[6]) / 2}')
     expect(screen).toContain("goal={{ label: `목표 주 ${target}번, ${routine.name}, 볼 루틴 바꾸기`, onPress: () => setChoosing('routine') }} />")
   })
-  it('"볼 루틴" 줄은 운동별 보기에만 — 한 주 요약은 목표 칩이 같은 시트를 연다', () => {
-    expect(screen).toContain('{view === 1 && routineRow}')
-    expect(screen).toContain('<ListRow title="볼 루틴" icon="routine"')
+  it('"볼 루틴" 줄은 근력 향상도 카드에 — 한 주 요약 시트는 목표 칩이 같은 루틴 선택 시트를 연다(#162: 시트 안에서 그린다)', () => {
+    expect(screen).toContain('<Section title="근력 향상도">\n      <ListRow title="볼 루틴" icon="routine"')
+    expect(screen).toContain('{sheet !== \'week\' && overlays}')
+    expect(screen).toMatch(/<\/Panel><\/Collapsible><\/Section>\}\n\s+\{overlays\}\n\s+<\/PageSheet>\}/)
   })
   it('기간 칩은 고른 것만 chosen(검정 면 + 흰 글자, 다크는 흰 면)', () => {
     expect(screen).toContain("variant={index === period ? 'chosen' : 'secondary'} selected={index === period}")
@@ -400,5 +403,71 @@ describe('#141 MM1 분석 — 근력 0인 주의 부위 균형 카드와 "부위
   it('목록의 세트 수는 setCountText(소수 한 자리)로만 쓴다', () => {
     expect(screen).toContain('value={`${setCountText(performed)}/${target}세트`}')
     expect(screen).not.toMatch(/\$\{performed\}/)
+  })
+})
+
+// #162 분석 애슬로직 틀: 식단 절 영양 섭취량 막대 · 습관 절 식단 발자취
+describe('#162 분석 식단 — weekKcal·dietFootprint', () => {
+  const entry = { id: 'a', time: '12:00', name: '김밥', qty: '1줄', count: 2, kcal: 300 }
+  const logged = (date: string, log: FoodLogEntry[] = [entry]) => ({ ...emptyDietDay(date, 'personal', true), log })
+  it('weekKcal: 이번 주 월~일 7칸, 기록한 날은 개수를 곱한 열량, 열량을 모르는 날은 null(0이 아니다), 오늘 표시', () => {
+    const week = weekKcal([logged('2026-12-15'), logged('2026-12-14', [{ id: 'b', time: '08:00', name: '물', qty: '1잔', count: 1 }]), logged('2026-12-08')], [], '2026-12-16')
+    expect(week.map((d) => d.date)).toEqual(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20'])
+    expect(week.map((d) => d.kcal)).toEqual([null, 600, null, null, null, null, null])
+    expect(week.filter((d) => d.isToday).map((d) => d.date)).toEqual(['2026-12-16'])
+  })
+  it('dietFootprint: 식단을 기록한 날만 1, 빈 날(기록 없는 DietDay)은 0, 마지막 열이 이번 주', () => {
+    const grid = dietFootprint([logged('2026-12-15'), emptyDietDay('2026-12-14', 'personal', true), logged('2026-12-07')], [], '2026-12-16', 2)
+    expect(grid).toHaveLength(2)
+    expect(grid[1].map((d) => d.count)).toEqual([0, 1, 0, 0, 0, 0, 0])
+    expect(grid[0][0]).toEqual({ date: '2026-12-07', count: 1, future: false })
+    expect(grid[1][2].future).toBe(false)
+    expect(grid[1][3].future).toBe(true)
+  })
+})
+
+describe('#162 분석 화면 소스 — 애슬로직 틀(운동 → 식단 → 습관)', () => {
+  const screen = readFileSync('src/app/(tabs)/analysis.tsx', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+  const at = (text: string) => {
+    const index = screen.indexOf(text)
+    expect(index, text).toBeGreaterThan(-1)
+    return index
+  }
+  it('절 순서: 운동(근육 지도 → 2열 운동 횟수·들어 올린 무게 → 근력 향상도) → 식단(영양 섭취량·몸무게 흐름) → 습관(운동·식단 발자취 → 메달)', () => {
+    const order = ['<GroupTitle>운동</GroupTitle>', '<GroupTitle>식단</GroupTitle>', 'title="영양 섭취량"', 'title="몸무게 흐름"', '<GroupTitle>습관</GroupTitle>',
+      'title="운동 발자취"', 'title="식단 발자취"', '<ListRow title="메달"']
+    const indexes = order.map(at)
+    expect(indexes).toEqual([...indexes].sort((a, b) => a - b))
+    const workout = ['<MuscleMap ', 'title="운동 횟수"', 'title="들어 올린 무게"', '<Section title="근력 향상도">'].map(at)
+    expect(workout).toEqual([...workout].sort((a, b) => a - b))
+  })
+  it('옛 보기 Segmented가 없고, 옛 기능은 카드를 누르면 여는 시트에 있다(한 주 요약·날짜별 기록·몸무게·메달)', () => {
+    expect(screen).not.toContain('<Segmented')
+    expect(screen).toContain("onPress={() => setSheet('week')}")
+    expect(screen).toContain("<ListRow title=\"날짜별 기록\" divider={false} onPress={() => setSheet('days')} />")
+    expect(screen).toContain('<PageSheet title="몸무게" close={() => setSheet(null)}><BodyWeight settings={tables.settings} /></PageSheet>')
+    expect(screen).toContain('<PageSheet title="메달" close={() => setSheet(null)}><Achievements tables={tables} /></PageSheet>')
+  })
+  it('운동 횟수 카드는 오늘 › 이번 주 타일과 같은 값(strengthCountThisWeek / 지금 루틴 목표) — 볼 루틴 이름을 붙이지 않는다(사람 결정 2026-12-16)', () => {
+    expect(screen).toContain('const strengthCount = strengthCountThisWeek(tables.sessions, today)')
+    expect(screen).toContain('const weekTarget = active.weeklySessions ?? active.days.length')
+    expect(screen).toContain('<Tile icon="calendar" title="운동 횟수" value={`${strengthCount} / ${weekTarget}번`}')
+    expect(screen).toContain('label={`이번 주 운동 ${strengthCount}번, 목표 ${weekTarget}번, 한 주 요약 열기`}')
+    expect(readFileSync('src/home/homeModel.ts', 'utf8')).toContain('strengthCount: strengthCountThisWeek(sessions, today)')
+  })
+  it('2열 카드는 애슬로직 높이(size.analysisTile 245), 영양 섭취량은 식단 탭으로', () => {
+    expect(screen).toContain('minHeight: t.size.analysisTile')
+    expect(readFileSync('src/ui/tokens.ts', 'utf8')).toContain('analysisTile: 245')
+    expect(screen).toContain("onPress={() => router.navigate('/diet')}")
+  })
+})
+
+describe('#162 weightChange — 오늘 › 몸무게 타일과 분석 › 몸무게 흐름이 같이 쓰는 변화 글자', () => {
+  it('기록 없음 null, 하나면 날짜, 같으면 "지난번과 같아요"(보이스오버도 말한다), 다르면 0.1 kg 반올림 부호', () => {
+    expect(weightChange([])).toBeNull()
+    expect(weightChange([{ date: '2026-12-15', kg: 72 }])).toMatchObject({ text: '12월 15일 기록', spoken: '' })
+    expect(weightChange([{ date: '2026-12-14', kg: 72 }, { date: '2026-12-15', kg: 72 }])).toMatchObject({ text: '지난번과 같아요', spoken: ', 지난번과 같아요' })
+    expect(weightChange([{ date: '2026-12-14', kg: 72 }, { date: '2026-12-15', kg: 72.34 }])).toMatchObject({ text: '지난번보다 +0.3 kg', spoken: ', 지난번보다 +0.3 킬로그램' })
+    expect(weightChange([{ date: '2026-12-14', kg: 72 }, { date: '2026-12-15', kg: 71.5 }])?.text).toBe('지난번보다 -0.5 kg')
   })
 })

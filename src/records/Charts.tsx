@@ -220,3 +220,23 @@ export function Sparkline({ values, slots = 7, height }: { values: number[]; slo
     </>}
   </View>
 }
+
+const DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일']
+
+/**
+ * 이번 주 월~일 작은 막대(오늘 › 이번 주 타일, 분석 › 운동량·영양 섭취량 — 짐워크 '이번주 볼륨', #162 5차). 값이 있는 날은 강조색, 빈 날(0·null)은 낮은 빈 칸.
+ * 보이스오버에는 가린다 — 합계는 감싼 타일 라벨이 말한다
+ */
+export function DayBars({ days }: { days: { date: string; value: number | null; isToday: boolean }[] }) {
+  const t = useTheme()
+  const max = Math.max(1, ...days.map((d) => d.value ?? 0))
+  return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', gap: t.space[1], marginTop: t.space[1] }}>
+    {days.map((d, index) => <View key={d.date} style={{ flex: 1, alignItems: 'center', gap: t.space[1] }}>
+      <View style={{ height: t.space[8], width: '100%', justifyContent: 'flex-end' }}>
+        <View style={{ height: d.value ? Math.max(t.space[1.5], d.value / max * t.space[8]) : t.space[1], borderRadius: t.radius.control,
+          backgroundColor: d.value ? t.colors.accent.fill : t.colors.bgSurface }} />
+      </View>
+      <Text variant="caption" strong={d.isToday} tone={d.isToday ? 'accent' : 'secondary'}>{DAY_LABELS[index]}</Text>
+    </View>)}
+  </View>
+}
