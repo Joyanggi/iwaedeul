@@ -42,7 +42,7 @@ export function BodyWeight({ settings }: { settings: Settings }) {
   }
 
   return <>
-    <Section title="몸무게"><Panel>
+    <Section><Panel>
       {latest ? <View style={{ gap: t.space[1] }}>
         <Text variant="largeTitle" strong numeric accessibilityLabel={`최근 몸무게 ${latest.kg} kg`}>{latest.kg.toLocaleString()} <Text tone="secondary">kg</Text></Text>
         <Text tone="secondary" numeric>{calendarDayLabel(latest.date)} · 흐름 {latest.trend} kg{change === undefined ? '' : ` · 4주 ${change > 0 ? '+' : ''}${change} kg`}</Text>

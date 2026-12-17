@@ -295,6 +295,21 @@ describe('분석 화면 소스 (DS7)', () => {
   it('TrendChart: 값 글자 자리는 placeTrendLabels가 정한다(처음·가장 높은·마지막, 겹치면 비킴)', () => {
     expect(charts).toContain('placeTrendLabels(nodes, texts, width, plotHeight)')
   })
+  it('그래프 폭: onLayout만 믿지 않고 그릴 때마다 measure로 다시 잰다(기기: 첫 진입에 선이 안 그려짐)', () => {
+    expect(charts).toMatch(/function usePlotWidth\(\)[\s\S]*useLayoutEffect\(\(\) => \{\s*ref\.current\?\.measure\(/)
+    // 점·선 자리를 px로 계산하는 그래프는 모두 이 훅으로 폭을 얻는다
+    expect(charts.match(/usePlotWidth\(\)/g)).toHaveLength(4)
+    expect(charts).not.toMatch(/onLayout=\{\(event\) => set(Width|PlotWidth)\(/)
+  })
+  it('시트: 시트 제목 바로 아래 Section 제목이 같은 말이 아니다(몸무게 시트 "몸무게" 두 번)', () => {
+    expect(read('src/records/BodyWeight.tsx')).not.toMatch(/<Section title="몸무게"/)
+    const files = ['src/app/(tabs)/analysis.tsx', 'src/app/(tabs)/settings.tsx', 'src/app/(tabs)/diet.tsx', 'src/app/workout.tsx', 'src/diet/FoodLog.tsx', 'src/session/ExerciseSheet.tsx', 'src/home/WorkoutDayPicker.tsx']
+    for (const file of files) {
+      for (const [, title, body] of read(file).matchAll(/<PageSheet[^>]*?title="([^"]+)"[^>]*>([\s\S]{0,300})/g)) {
+        expect(body.match(/^\s*<Section title="([^"]+)"/)?.[1], `${file}: ${title}`).not.toBe(title)
+      }
+    }
+  })
   it('발자취: 연속 주 칩에 작은 불꽃', () => {
     expect(read('src/records/Footprint.tsx')).toContain('<Badge label={`${streak}주 연속`} tone="streak" icon="flame" />')
   })
