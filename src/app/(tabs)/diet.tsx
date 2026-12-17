@@ -16,56 +16,63 @@ import { FoodLog } from '../../diet/FoodLog'
 import { changeDietDay, removeDietDay, saveSetting, useRecords } from '../../state/store'
 import { MACRO_LABEL, macroShares } from '../../diet/mealLook'
 import { Medal } from '../../records/Medal'
-import { Button, Collapsible, DateStrip, Icon, ListRow, Mascot, PageSheet, Panel, ProgressArc, ProgressBar, Screen, Section, Segmented, Text, Toast, useTheme } from '../../ui'
-import { LabeledField } from '../../ui/Fields'
+import { Button, Collapsible, DateStrip, Icon, ListRow, Mascot, PageSheet, Panel, ProgressArc, ProgressBar, Screen, Section, Text, Toast, useTheme } from '../../ui'
+import { LabeledField, LabeledSegmented } from '../../ui/Fields'
 import { weightChange } from '../../records/analysisModel'
 
-/** 목표 계산기(사람 요청 2026-12-16): 몸 값 + 주 운동 횟수 + 목표 → [이 값으로 채우기]가 위 두 칸을 채운다. 저장은 위 [목표 저장] 하나 */
-function GoalCalculator({ weightKg, apply }: { weightKg?: number; apply: (next: { kcal: number; proteinG: number }) => void }) {
+// 미저장 계산기 값은 탭에서만 기억한다. 직접 바꾸지 않은 몸무게는 최신 기록을 따른다.
+type CalculatorDraft = { male: number; age: string; height: string; weight?: string; activity: number; goal: number }
+
+function GoalCalculator({ draft, update, weightKg, focusCalculator, apply }: {
+  draft: CalculatorDraft; update: (next: CalculatorDraft) => void; weightKg?: number
+  focusCalculator: () => void; apply: (next: { kcal: number; proteinG: number }) => void
+}) {
   const t = useTheme()
-  const [male, setMale] = useState(0)
-  const [age, setAge] = useState('')
-  const [height, setHeight] = useState('')
-  const [weight, setWeight] = useState(weightKg ? String(weightKg) : '')
-  const [activity, setActivity] = useState(1)
-  const [goal, setGoal] = useState(1)
+  const { male, age, height, weight = weightKg ? String(weightKg) : '', activity, goal } = draft
   const num = (text: string) => Number(text.trim().replace(',', '.'))
   const result = age && height && weight ? suggestDietGoals({ male: male === 0, age: num(age), heightCm: num(height), weightKg: num(weight), activity, goal }) : null
   const fill = () => { if (result) { Keyboard.dismiss(); apply(result) } }
   return <Section title="목표 계산기"><Panel>
-    <Segmented label="성별" values={['남성', '여성']} selectedIndex={male} onChange={setMale} />
+    <LabeledSegmented label="성별" values={['남성', '여성']} selectedIndex={male} onChange={(male) => update({ ...draft, male })} />
+    <LabeledSegmented label="주 운동 횟수" hint="평소 근력 운동과 유산소 운동을 합쳐서 골라 주세요."
+      values={ACTIVITY_LEVELS.map((level) => level.label)} selectedIndex={activity} onChange={(activity) => update({ ...draft, activity })} />
+    <LabeledSegmented label="목표" values={BODY_GOALS.map((item) => item.label)} selectedIndex={goal} onChange={(goal) => update({ ...draft, goal })} />
     <View style={{ flexDirection: 'row', gap: t.space[2] }}>
-      <View style={{ flex: 1 }}><LabeledField numeric label="나이" placeholder="30" value={age} onChange={setAge} maxLength={3} /></View>
-      <View style={{ flex: 1 }}><LabeledField numeric label="키 (cm)" placeholder="175" value={height} onChange={setHeight} maxLength={5} /></View>
-      <View style={{ flex: 1 }}><LabeledField numeric label="몸무게 (kg)" placeholder="70" value={weight} onChange={setWeight} maxLength={5} /></View>
+      <View style={{ flex: 1 }}><LabeledField numeric label="나이" placeholder="30" value={age} onFocus={focusCalculator} onChange={(age) => update({ ...draft, age })} maxLength={3} /></View>
+      <View style={{ flex: 1 }}><LabeledField numeric label="키 (cm)" placeholder="175" value={height} onFocus={focusCalculator} onChange={(height) => update({ ...draft, height })} maxLength={5} /></View>
+      <View style={{ flex: 1 }}><LabeledField numeric label="몸무게 (kg)" placeholder="70" value={weight} onFocus={focusCalculator} onChange={(weight) => update({ ...draft, weight })} maxLength={5} /></View>
     </View>
-    <Segmented label="운동" values={ACTIVITY_LEVELS.map((level) => level.label)} selectedIndex={activity} onChange={setActivity} />
-    <Segmented label="목표" values={BODY_GOALS.map((item) => item.label)} selectedIndex={goal} onChange={setGoal} />
     {result ? <>
       <Text variant="subhead" numeric>하루 {result.kcal.toLocaleString()} kcal · 단백질 {result.proteinG} g</Text>
-      <Text variant="footnote" tone="secondary" numeric>계산식 유지 열량 약 {result.maintenance.toLocaleString()} kcal에서</Text>
+      <Text variant="footnote" tone="secondary" numeric>예상 유지 열량은 하루 {result.maintenance.toLocaleString()} kcal예요.</Text>
     </> : <Text variant="footnote" tone="secondary">{age && height && weight ? '나이 14~100, 키 100~250cm, 몸무게 30~300kg 사이로 적어 주세요.' : '나이·키·몸무게를 적으면 추천 값을 계산해요.'}</Text>}
     <Button variant="secondary" title="이 값으로 채우기" disabled={!result} onPress={fill} />
   </Panel></Section>
 }
 
 /** 하루 목표 편집(B15): 합계 카드의 "목표"를 눌러 여는 시트. 닫기는 시트 머리의 ✕ */
-function DietGoalsSheet({ goals, maintenance, weightKg, close }: { goals: DietGoals; maintenance?: number; weightKg?: number; close: () => void }) {
+function DietGoalsSheet({ goals, maintenance, weightKg, draft, close }: {
+  goals: DietGoals; maintenance?: number; weightKg?: number; draft: CalculatorDraft; close: (draft: CalculatorDraft) => void
+}) {
+  const [input, setInput] = useState(draft)
+  const [keyboardScroll, setKeyboardScroll] = useState<'start' | 'end'>('start')
+  const focusCalculator = () => setKeyboardScroll('end')
+  const focusGoals = () => setKeyboardScroll('start')
   const [kcal, setKcal] = useState(goals.kcal ? String(goals.kcal) : '')
   const [protein, setProtein] = useState(goals.proteinG ? String(goals.proteinG) : '')
   const next = { kcal: parseDietGoal(kcal, 'kcal'), proteinG: parseDietGoal(protein, 'proteinG') }
   const invalid = next.kcal === undefined || next.proteinG === undefined
-  return <PageSheet title={goals.kcal || goals.proteinG ? '하루 목표 바꾸기' : '하루 목표 정하기'} close={close}
+  return <PageSheet title={goals.kcal || goals.proteinG ? '하루 목표 바꾸기' : '하루 목표 정하기'} close={() => close(input)} keyboardScroll={keyboardScroll}
     footer={<Button size="large" title="목표 저장" disabled={invalid} onPress={() => {
       Keyboard.dismiss()
-      try { saveSetting(DIET_GOALS_KEY, next); close() } catch { Alert.alert('목표를 저장하지 못했습니다.') }
+      try { saveSetting(DIET_GOALS_KEY, next); close(input) } catch { Alert.alert('목표를 저장하지 못했습니다.') }
     }} />}>
-    <LabeledField numeric label="하루 열량 목표 (kcal)" placeholder="예: 2000" value={kcal} onChange={setKcal} maxLength={5} />
+    <LabeledField numeric label="하루 열량 목표 (kcal)" placeholder="예: 2000" value={kcal} onFocus={focusGoals} onChange={setKcal} maxLength={5} />
     {maintenance !== undefined && <Text variant="footnote" tone="secondary" numeric>내 기록으로 본 유지 열량 약 {maintenance.toLocaleString()} kcal (최근 3주)</Text>}
-    <LabeledField numeric label="하루 단백질 목표 (g)" placeholder="예: 140" value={protein} onChange={setProtein} maxLength={3} />
+    <LabeledField numeric label="하루 단백질 목표 (g)" placeholder="예: 140" value={protein} onFocus={focusGoals} onChange={setProtein} maxLength={3} />
     {/* 범위 안내는 틀렸을 때만(직접 고칠 수 있는 오류 — 문구 덜어내기, #162 3차) */}
     {invalid && <Text variant="footnote" tone="warning">열량 500~8000, 단백질 10~500 사이로 적어 주세요.</Text>}
-    <GoalCalculator weightKg={weightKg} apply={(next) => { setKcal(String(next.kcal)); setProtein(String(next.proteinG)) }} />
+    <GoalCalculator draft={input} update={setInput} focusCalculator={focusCalculator} weightKg={weightKg} apply={(next) => { setKcal(String(next.kcal)); setProtein(String(next.proteinG)) }} />
   </PageSheet>
 }
 
@@ -76,6 +83,7 @@ export default function DietScreen() {
   const { date: requested, meal: requestedMeal, at } = useLocalSearchParams<{ date?: string; meal?: string; at?: string }>()
   const date = typeof requested === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(requested) && toDateStr(parseDateStr(requested)) === requested ? requested : todayLocal()
   const { tables } = useRecords()
+  const [draft, setDraft] = useState<CalculatorDraft>({ male: 0, age: '', height: '', activity: 1, goal: 1 })
   const [editingGoals, setEditingGoals] = useState(false)
   // 빈 상태 버튼 → 첫 끼니 음식 추가 시트(FoodLog가 열고 비운다)
   const [addMeal, setAddMeal] = useState<DietMeal | null>(null)
@@ -199,7 +207,7 @@ export default function DietScreen() {
         accessibilityLabel={`최근 몸무게 ${weight.last.kg} 킬로그램${weight.spoken}`}
         onPress={() => router.navigate({ pathname: '/analysis', params: { view: 'weight', at: String(Date.now()) } })} />
     </Panel></Section>}
-    {isToday && editingGoals && <DietGoalsSheet goals={goals} close={() => setEditingGoals(false)}
+    {isToday && editingGoals && <DietGoalsSheet goals={goals} draft={draft} close={(input) => { setDraft(input); setEditingGoals(false) }}
       maintenance={maintenanceKcal(diet.days.map((d) => ({ date: d.date, kcal: summarizeDietDay(diet.plans.find((p) => p.id === d.planId) ?? PERSONAL_DIET_PLAN, d).kcal })), bodyLog, date)}
       weightKg={bodyLog.at(-1)?.kg} />}
     <FoodLog key={date} openMeal={addMeal ?? meals.find((meal) => meal.id === askedMeal) ?? null} opened={() => { setAddMeal(null); setHandledAt(at) }} day={day} meals={meals} history={diet.days} foods={diet.userFoods} presets={presets} mutate={mutate} />

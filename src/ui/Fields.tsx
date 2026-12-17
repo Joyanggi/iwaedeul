@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type Ref } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type Ref } from 'react'
 import { View, type StyleProp, type TextInputInstance, type TextStyle } from 'react-native'
 import { Button } from './Button'
 import type { IconName } from './Icon'
+import { Segmented } from './Segmented'
 import { Text } from './Text'
 import { TextField } from './TextField'
 import { useTheme } from './theme'
@@ -9,10 +10,21 @@ import { useTheme } from './theme'
 // 글자 수 상한: 짧은 이름·숫자는 한 줄에 보이게, 메모는 넉넉히. 필요한 곳만 maxLength로 좁힌다
 const LIMIT = { line: 60, multiline: 500, number: 7 }
 
-export function LabeledField({ label, value, onChange, multiline, numeric, placeholder, maxLength }: {
+/** 선택 줄이 여러 개 이어질 때도 각 줄이 무엇을 묻는지 보이게 한다. */
+export function LabeledSegmented({ label, hint, ...props }: ComponentProps<typeof Segmented> & { label: string; hint?: string }) {
+  const t = useTheme()
+  return <View style={{ gap: t.space[1] }}>
+    <Text variant="subhead" strong>{label}</Text>
+    {hint && <Text variant="footnote" tone="secondary">{hint}</Text>}
+    <Segmented label={label} {...props} />
+  </View>
+}
+
+export function LabeledField({ label, value, onChange, onFocus, multiline, numeric, placeholder, maxLength }: {
   label: string
   value: string
   onChange: (value: string) => void
+  onFocus?: () => void
   multiline?: boolean
   numeric?: boolean
   placeholder?: string
@@ -22,7 +34,7 @@ export function LabeledField({ label, value, onChange, multiline, numeric, place
   return (
     <View style={{ gap: t.space[1] }}>
       <Text variant="footnote" tone="secondary">{label}</Text>
-      <TextField accessibilityLabel={label} placeholder={placeholder} value={value} onChangeText={onChange} multiline={multiline}
+      <TextField accessibilityLabel={label} placeholder={placeholder} value={value} onChangeText={onChange} onFocus={onFocus} multiline={multiline}
         keyboardType={numeric ? 'decimal-pad' : 'default'} autoComplete="off" textContentType="none"
         maxLength={maxLength ?? (numeric ? LIMIT.number : multiline ? LIMIT.multiline : LIMIT.line)}
         style={multiline ? { minHeight: 84, paddingVertical: t.space[2], textAlignVertical: 'top' } : undefined} />

@@ -14,6 +14,7 @@ import { DayBodyPair } from '../home/MuscleMap'
 import { PlanFaq } from '../onboarding/PlanFaq'
 import { currentRecords, saveRoutine, useRecords } from '../state/store'
 import { Button, Chevron, Icon, ListRow, Mascot, Panel, ProgressBar, Screen, Section, Segmented, Text, useTheme } from '../ui'
+import { LabeledSegmented } from '../ui/Fields'
 import type { IconName } from '../ui/Icon'
 
 type Step = 'goal' | 'level' | 'days' | 'minutes' | 'place' | 'cautions'
@@ -137,11 +138,11 @@ export default function PlansScreen() {
         </View>
       </Panel></Section>
       <Section title="목표와 빈도"><Panel>
-        <Segmented label="목표" values={PLAN_GOALS.map((g) => g.detail)} selectedIndex={PLAN_GOALS.findIndex((g) => g.id === answers.goal)}
+        <LabeledSegmented label="목표" values={PLAN_GOALS.map((g) => g.detail)} selectedIndex={PLAN_GOALS.findIndex((g) => g.id === answers.goal)}
           onChange={(i) => set({ goal: PLAN_GOALS[i]?.id ?? answers.goal })} />
-        <Segmented label="경험" values={PLAN_LEVELS.map((l) => levelShort[l.id])} selectedIndex={PLAN_LEVELS.findIndex((l) => l.id === answers.level)}
+        <LabeledSegmented label="경험" values={PLAN_LEVELS.map((l) => levelShort[l.id])} selectedIndex={PLAN_LEVELS.findIndex((l) => l.id === answers.level)}
           onChange={(i) => set({ level: PLAN_LEVELS[i]?.id ?? answers.level })} />
-        <Segmented label="주 횟수" values={dayChoices.map((n) => `${n}회`)} selectedIndex={dayChoices.indexOf(answers.daysPerWeek)}
+        <LabeledSegmented label="주 운동 횟수" values={dayChoices.map((n) => `${n}회`)} selectedIndex={dayChoices.indexOf(answers.daysPerWeek)}
           onChange={(i) => set({ daysPerWeek: dayChoices[i] ?? answers.daysPerWeek })} />
       </Panel></Section>
       <Section title="이렇게 짰어요"><Panel>
