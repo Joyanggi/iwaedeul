@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Alert, AppState, Switch } from 'react-native'
 import { healthWorkoutStatus, setHealthWorkoutSync } from '../platform/workoutDevice'
 import { ListRow, Section, useTheme } from '../ui'
-import { IconTile } from './IconTile'
 
 export function HealthPanel() {
   const t = useTheme()
@@ -28,7 +27,7 @@ export function HealthPanel() {
   }
 
   return <Section title="연동">
-    <ListRow title="Apple 건강" leading={<IconTile name="health" />} divider={false}
+    <ListRow title="Apple 건강" icon="health"
       control={<Switch accessibilityLabel="Apple 건강에 완료 운동 저장" value={status === 'on'} disabled={busy}
         onValueChange={(enabled) => { void toggle(enabled) }} trackColor={{ true: t.colors.accent.fill }} />} />
   </Section>

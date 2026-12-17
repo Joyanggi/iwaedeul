@@ -1,27 +1,32 @@
-import SegmentedControl, { type SegmentedControlProps } from '@react-native-segmented-control/segmented-control'
-import type { ComponentType } from 'react'
-import { useWindowDimensions, View } from 'react-native'
+import { Pressable, useWindowDimensions, View } from 'react-native'
 import { ListRow } from './ListRow'
+import { Text } from './Text'
 import { MIN_TOUCH, useTheme } from './theme'
-import { faceFor } from './tones'
-import { useBoldText } from './useBoldText'
 
-// 라이브러리의 .d.ts는 옛 클래스 컴포넌트 모양이라 JSX로 못 쓴다(TS2786) — 같은 props의 컴포넌트로 한 번만 맞춘다
-const Control = SegmentedControl as unknown as ComponentType<SegmentedControlProps>
-
+/**
+ * 하나 고르는 짧은 선택(2~3개, 한 줄): 알약 칩 줄, 고른 칩 = 파란 채움(애슬로직 칩 — iOS 회색 분할 버튼을 걷어냄, #162 사람 결정 2026-12-17).
+ * 칩마다 보이스오버 선택 상태를 알린다. 좁은 폭에서 넷 이상이면 하나 고르는 목록(ListRow radio)으로 바꾼다
+ */
 export function Segmented({ label, values, selectedIndex, onChange }: { label?: string; values: string[]; selectedIndex: number; onChange: (index: number) => void }) {
   const t = useTheme()
-  const bold = useBoldText()
   const { width } = useWindowDimensions()
   // 글자 크기는 고정이라(UI-STANDARD 4절) 좁은 폭만 본다
   if (width < 355 && values.length > 3) {
     return <View accessibilityRole="radiogroup" accessibilityLabel={label}
       style={{ borderRadius: t.radius.control, overflow: 'hidden', backgroundColor: t.colors.fillNeutral }}>
       {values.map((value, index) => <ListRow key={`${value}-${index}`} title={value} radio selected={index === selectedIndex}
-        divider={index < values.length - 1} onPress={() => onChange(index)} />)}
+        onPress={() => onChange(index)} />)}
     </View>
   }
-  return <Control style={{ minHeight: MIN_TOUCH }} accessibilityLabel={label} values={values} selectedIndex={selectedIndex} appearance="dark"
-    // 색·크기는 넘기지 않는다 — 라이브러리 기본(labelColor·13)을 그대로 쓴다(PLAN v2.9 23.3 RF2)
-    fontStyle={{ fontFamily: faceFor(t.weight.normal, bold) }} activeFontStyle={{ fontFamily: faceFor(t.weight.semibold, bold) }} onChange={(e) => onChange(e.nativeEvent.selectedSegmentIndex)} />
+  return <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', gap: t.space[2] }}>
+    {values.map((value, index) => {
+      const on = index === selectedIndex
+      return <Pressable key={`${value}-${index}`} accessibilityRole="button" accessibilityLabel={value} accessibilityState={{ selected: on }}
+        onPress={() => onChange(index)}
+        style={({ pressed }) => ({ flex: 1, minHeight: MIN_TOUCH, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: t.space[3],
+          backgroundColor: on ? t.colors.accent.fill : pressed ? t.colors.overlayPressed : t.colors.fillNeutral })}>
+        <Text variant="subhead" strong numberOfLines={1} style={{ color: on ? t.colors.onAccent : t.colors.textPrimary }}>{value}</Text>
+      </Pressable>
+    })}
+  </View>
 }

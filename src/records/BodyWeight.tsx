@@ -65,8 +65,8 @@ export function BodyWeight({ settings }: { settings: Settings }) {
       </View>
     </Panel></Section>
     {log.length > 0 && <Section><Collapsible title={`지난 기록 ${log.length}개`}><Panel style={{ padding: 0, gap: 0 }}>
-      {[...log].reverse().slice(0, 30).map((entry, index, shown) => <ListRow key={entry.date} title={calendarDayLabel(entry.date)} value={`${entry.kg} kg`}
-        divider={index < shown.length - 1} control={<IconButton title={`${calendarDayLabel(entry.date)} 몸무게 삭제`} icon="trash"
+      {[...log].reverse().slice(0, 30).map((entry) => <ListRow key={entry.date} title={calendarDayLabel(entry.date)} value={`${entry.kg} kg`}
+        control={<IconButton title={`${calendarDayLabel(entry.date)} 몸무게 삭제`} icon="trash"
           onPress={() => Alert.alert('이 몸무게 기록을 지울까요?', `${calendarDayLabel(entry.date)} · ${entry.kg} kg`, [
             { text: '취소', style: 'cancel' },
             { text: '삭제', style: 'destructive', onPress: () => recordBodyWeight(settings, entry.date, null) },

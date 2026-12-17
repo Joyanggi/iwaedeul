@@ -444,7 +444,7 @@ describe('#162 분석 화면 소스 — 애슬로직 틀(운동 → 식단 → �
   it('옛 보기 Segmented가 없고, 옛 기능은 카드를 누르면 여는 시트에 있다(한 주 요약·날짜별 기록·몸무게·메달)', () => {
     expect(screen).not.toContain('<Segmented')
     expect(screen).toContain("onPress={() => setSheet('week')}")
-    expect(screen).toContain("<ListRow title=\"날짜별 기록\" divider={false} onPress={() => setSheet('days')} />")
+    expect(screen).toContain("<ListRow title=\"날짜별 기록\" onPress={() => setSheet('days')} />")
     expect(screen).toContain('<PageSheet title="몸무게" close={() => setSheet(null)}><BodyWeight settings={tables.settings} /></PageSheet>')
     expect(screen).toContain('<PageSheet title="메달" close={() => setSheet(null)}><Achievements tables={tables} /></PageSheet>')
   })

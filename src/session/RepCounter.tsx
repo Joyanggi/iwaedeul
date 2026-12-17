@@ -82,7 +82,7 @@ export function RepCounterSheet({ initialReps, tempo, record, close }: { initial
       minus={reps > REPS.min ? () => setReps(reps - 1) : undefined} plus={reps < REPS.max ? () => setReps(reps + 1) : undefined} />
     <SurfaceContext.Provider value="body">
       <Panel style={sheetInner(t)}>
-        {tempo && <ListRow title="권장 템포 자동" divider={false} control={<RowSwitch label="권장 템포 자동" value={auto} onChange={(on) => setTempo(on ? null : tempo.advice.perRepSec)} />} />}
+        {tempo && <ListRow title="권장 템포 자동" control={<RowSwitch label="권장 템포 자동" value={auto} onChange={(on) => setTempo(on ? null : tempo.advice.perRepSec)} />} />}
         <Stepper label="템포" value={`1회 ${perRepSec}초`} muted={auto} extra={<BeatDots filled={beat} />}
           minus={!auto && perRepSec > PER_REP_RANGE.min ? () => setTempo(perRepSec - PER_REP_RANGE.step) : undefined}
           plus={!auto && perRepSec < PER_REP_RANGE.max ? () => setTempo(perRepSec + PER_REP_RANGE.step) : undefined} />
@@ -90,12 +90,12 @@ export function RepCounterSheet({ initialReps, tempo, record, close }: { initial
         <Stepper label="준비 시간" value={`${setup.prepSec}초`}
           minus={setup.prepSec > PREP_RANGE.min ? () => setPrep(setup.prepSec - PREP_RANGE.step) : undefined}
           plus={setup.prepSec < PREP_RANGE.max ? () => setPrep(setup.prepSec + PREP_RANGE.step) : undefined} />
-        <ListRow title="목소리로 세기" divider={false} control={<RowSwitch label="목소리로 세기" value={setup.voice} onChange={(voice) => change({ ...setup, voice })} />} />
+        <ListRow title="목소리로 세기" control={<RowSwitch label="목소리로 세기" value={setup.voice} onChange={(voice) => change({ ...setup, voice })} />} />
       </Panel>
       {/* 기록 설정 — 휴식 타이머 시트처럼 판 하나에 스위치 줄. 휴식 타이머가 꺼져 있으면 '휴식 시작'은 잠근다(휴식 종료 알림과 같다) */}
       <Panel style={{ ...sheetInner(t), padding: 0, gap: 0 }}>
         <ListRow title="카운트가 끝나면 자동으로 기록" control={<RowSwitch label="카운트가 끝나면 자동으로 기록" value={setup.autoRecord} onChange={(autoRecord) => change({ ...setup, autoRecord })} />} />
-        <ListRow title="기록하면 휴식 시작" divider={false} control={<RowSwitch label="기록하면 휴식 시작" value={setup.restAfterRecord} onChange={(restAfterRecord) => change({ ...setup, restAfterRecord })} disabled={!restTimerOn} />} />
+        <ListRow title="기록하면 휴식 시작" control={<RowSwitch label="기록하면 휴식 시작" value={setup.restAfterRecord} onChange={(restAfterRecord) => change({ ...setup, restAfterRecord })} disabled={!restTimerOn} />} />
       </Panel>
     </SurfaceContext.Provider>
   </PageSheet>

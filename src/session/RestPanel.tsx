@@ -112,10 +112,10 @@ export function RestSettingsSheet({ name, recommended, override, close, apply, t
     <SurfaceContext.Provider value="body">
       <Panel style={{ ...inner, padding: 0, gap: 0 }}>
         <ListRow icon="timer" title="휴식 타이머" control={switchOf('휴식 타이머', timerOn, (next) => { save(REST_TIMER_KEY, next); if (!next) timerOff() })} />
-        <ListRow icon="bell" title="휴식 종료 알림" divider={false} control={switchOf('휴식 종료 알림', alertsOn, (next) => { save(REST_ALERTS_KEY, next); if (!next) cancelRestAlert() }, !timerOn)} />
+        <ListRow icon="bell" title="휴식 종료 알림" control={switchOf('휴식 종료 알림', alertsOn, (next) => { save(REST_ALERTS_KEY, next); if (!next) cancelRestAlert() }, !timerOn)} />
       </Panel>
       {timerOn && <Panel style={inner}>
-        {recommended !== null && <ListRow title="권장 휴식 시간 자동" divider={false} control={switchOf('권장 휴식 시간 자동', auto, setAuto)} />}
+        {recommended !== null && <ListRow title="권장 휴식 시간 자동" control={switchOf('권장 휴식 시간 자동', auto, setAuto)} />}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
           <Text variant="subhead" tone="secondary" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>{name}</Text>
           <IconButton title={`${REST_STEP_SEC}초 줄이기`} icon="remove" disabled={auto || seconds <= REST_MIN_SEC} onPress={() => step(-REST_STEP_SEC)} />

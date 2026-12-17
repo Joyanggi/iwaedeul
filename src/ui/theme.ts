@@ -8,6 +8,8 @@ import type { Surface } from './tones'
  */
 export const SurfaceContext = createContext<Surface>('body')
 export const useSurface = () => useContext(SurfaceContext)
+/** 시트 안인지 — 시트 제목(title1) 아래 Section 제목은 한 단계 작게(title2) */
+export const InSheetContext = createContext(false)
 export type Theme = {
   colors: typeof colors
   space: typeof space

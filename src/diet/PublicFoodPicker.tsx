@@ -121,13 +121,13 @@ export function PublicFoodPicker({ selected, onSelect, add, record, recent, quer
         <Button title="이 이름으로 직접 입력" icon="edit" variant="secondary" onPress={() => onEnterManually(term)} />
       </Panel> :
       <Panel style={{ padding: 0, gap: 0 }}>
-        {active.foods.map((food, index) => {
+        {active.foods.map((food) => {
           const displayAmount = String(defaultPublicFoodAmount(food))
           const portion = publicFoodPortion(food, displayAmount)
           const description = [food.brand, `${displayAmount} ${food.unit}`,
             food.packaged && portion?.proteinG !== undefined ? `단백질 ${(Math.round(portion.proteinG * 10) / 10).toLocaleString()} g` : null].filter(Boolean).join(' · ')
           return <ListRow key={food.id} title={food.name} description={description}
-            value={portion?.kcal === undefined ? undefined : `${Math.round(portion.kcal).toLocaleString()} kcal`} divider={index < active.foods.length - 1}
+            value={portion?.kcal === undefined ? undefined : `${Math.round(portion.kcal).toLocaleString()} kcal`}
             onPress={() => { Keyboard.dismiss(); setAmount(displayAmount); onSelect(food) }} />
         })}
       </Panel>}
