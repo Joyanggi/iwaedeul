@@ -50,10 +50,10 @@ export function FoodLog({ day, meals, history, foods, presets, mutate, openMeal,
   const [own, setSheet] = useState<SheetKind | null>(null)
   const log = sortedLog(day.log)
   const mealEntries = (meal: DietMeal) => log.filter((item) => item.mealId === meal.id)
-  // 끼니 카드(인아웃 '먹었어요', #162): 적은 음식이 있으면 그 끼니 장바구니, 없으면 바로 음식 추가 — 오늘 탭 끼니 타일(openMeal)도 같은 길
+  // 끼니 카드(인아웃 '먹었어요', #162): 적은 음식이 있으면 그 끼니 장바구니, 없으면 바로 음식 추가
   const mealSheet = (meal: DietMeal): SheetKind => mealEntries(meal).length ? { kind: 'basket', meal } : { kind: 'entry', meal }
-  // 오늘 탭의 요청은 상태로 옮기지 않고 시트를 바로 그린다 — 닫을 때 요청을 비운다
-  const sheet: SheetKind | null = own ?? (openMeal ? mealSheet(openMeal) : null)
+  // 오늘 탭 끼니 타일("○○ 음식 추가" ＋)의 요청은 늘 음식 추가 — 상태로 옮기지 않고 시트를 바로 그리고, 닫을 때 요청을 비운다(리뷰: 타일이 말한 대로)
+  const sheet: SheetKind | null = own ?? (openMeal ? { kind: 'entry', meal: openMeal } : null)
   const mealIds = new Set(meals.map(({ id }) => id))
   const unassigned = log.filter((item) => !item.mealId || !mealIds.has(item.mealId))
   const close = () => { setSheet(sheet && 'back' in sheet && sheet.back ? { kind: 'basket', meal: sheet.back } : null); opened?.() }
@@ -143,7 +143,8 @@ function MealBasket({ meal, entries, rows, close, add, savePreset }: {
 }) {
   const t = useTheme()
   const totals = logTotals(entries)
-  const macros = macroShares({ carb: totals.carbsG ?? 0, protein: totals.proteinG, fat: totals.fatG ?? 0 })
+  // 탄수·지방을 모르는 음식만 있으면 0%로 지어내지 않고 막대를 그리지 않는다(합계 카드 동그라미와 같은 판단)
+  const macros = totals.carbsG !== undefined && totals.fatG !== undefined ? macroShares({ carb: totals.carbsG, protein: totals.proteinG, fat: totals.fatG }) : []
   return <PageSheet title={meal.name} close={close} footer={<Button size="large" icon="add" title="음식 추가" accessibilityLabel={`${meal.name} 음식 추가`} onPress={add} />}>
     <View style={{ alignItems: 'center', gap: t.space[1] }}>
       <MealIcon name={meal.name} />

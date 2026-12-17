@@ -714,14 +714,16 @@ describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
     const src = read('src/app/(tabs)/diet.tsx')
     expect(src).toContain('const macros = macroGrams ? macroShares(macroGrams) : []')
     // 옛 식단표 칸이 있는 날은 탄수·지방을 몰라 동그라미를 그리지 않는다(리뷰 반영)
-    expect(src).toContain('{macroGrams && <View')
+    // 모르는 칸이 있으면 0%를 지어내지 않는다(리뷰) — 장바구니 막대도 같은 판단
+    expect(src).toContain('{macroGrams && (nothingLogged || (carbsG !== undefined && fatG !== undefined && hasProtein)) && <View')
+    expect(read('src/diet/FoodLog.tsx')).toContain('const macros = totals.carbsG !== undefined && totals.fatG !== undefined ? macroShares(')
     expect(src).toContain('width: t.size.macroCircle, height: t.size.macroCircle')
     expect(src).toContain("accessibilityLabel={`${MACRO_LABEL[macro]} ${pct}%`}")
     expect(src).toContain('backgroundColor: t.colors.macro[macro].fill')
     expect(src).toContain('{goal && value !== undefined && <GoalProgress ')
     expect(src).not.toContain('<ProgressBar segments=')
   })
-  it('식단 끼니(인아웃 "먹었어요", #162): 2칸씩 타일 — 끼니 아이콘 원 + ＋(적은 끼니는 초록 ✓) + 이름 + 시각·kcal. 누르면 적은 끼니는 장바구니, 빈 끼니는 음식 추가 — 오늘 탭 요청도 같은 길', () => {
+  it('식단 끼니(인아웃 "먹었어요", #162): 2칸씩 타일 — 끼니 아이콘 원 + ＋(적은 끼니는 초록 ✓) + 이름 + 시각·kcal. 누르면 적은 끼니는 장바구니, 빈 끼니는 음식 추가 — 오늘 탭 타일("음식 추가")은 늘 음식 추가', () => {
     const src = read('src/diet/FoodLog.tsx')
     expect(src).toContain("flexBasis: '45%', minHeight: t.size.mealTile")
     expect(src).toContain("const mealSheet = (meal: DietMeal): SheetKind => mealEntries(meal).length ? { kind: 'basket', meal } : { kind: 'entry', meal }")
@@ -866,7 +868,7 @@ describe('app-scans: 도움말 (v2.9 DS9)', () => {
   it('빈 상태는 다음 행동 하나(버튼)를 권한다 — 식단은 끼니 타일 ＋(합계 카드의 "아침부터 하나…"는 겹쳐서 뺐다), 기록은 오늘 탭으로', () => {
     const diet = read('src/app/(tabs)/diet.tsx')
     expect(diet).not.toContain('부터 하나 적어 볼까요?')
-    expect(read('src/diet/FoodLog.tsx')).toContain('openMeal ? mealSheet(openMeal) : null')
+    expect(read('src/diet/FoodLog.tsx')).toContain("openMeal ? { kind: 'entry', meal: openMeal } : null")
     expect(read('src/app/(tabs)/history.tsx')).toContain("router.navigate('/')")
   })
   it('운동 방식 힌트 셋이 ⓘ 문장과 같은 말이다 — 코어 힌트는 "몸통 운동"', () => {

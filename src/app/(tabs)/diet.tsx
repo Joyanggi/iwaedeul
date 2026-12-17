@@ -117,7 +117,7 @@ export default function DietScreen() {
   const isToday = date === todayLocal()
   const goals: DietGoals = isToday ? readDietGoals(settingValue(tables.settings, DIET_GOALS_KEY, null)) : { kcal: null, proteinG: null }
   // 남은 열량(인아웃 '더 먹을 수 있어요')과 게이지는 목표·열량을 둘 다 알 때만
-  const kcalGoal = goals.kcal && kcal !== null ? { ...dietGoalProgress(kcal, goals.kcal, 'kcal'), left: goals.kcal - kcal } : null
+  const kcalGoal = goals.kcal && kcal !== null ? { ...dietGoalProgress(kcal, goals.kcal, 'kcal'), left: Math.round(goals.kcal - kcal) } : null
 
   function mutate(change: (current: DietDay) => DietDay) {
     try {
@@ -158,15 +158,15 @@ export default function DietScreen() {
           {kcal === null ? '–' : kcal.toLocaleString()}<Text variant="title3" tone="secondary">{goals.kcal ? ` / ${goals.kcal.toLocaleString()} kcal` : ' kcal'}</Text>
         </Text>
         {/* 인아웃 "1588kcal 더 먹을 수 있어요" — 목표가 있을 때만 */}
-        {kcalGoal && <Text variant="subhead" tone={kcalGoal.left < 0 ? 'warning' : 'secondary'} numeric>
-          {kcalGoal.left < 0 ? `${(-kcalGoal.left).toLocaleString()} kcal 넘었어요` : `${kcalGoal.left.toLocaleString()} kcal 더 먹을 수 있어요`}
+        {kcalGoal && <Text variant="subhead" tone={kcalGoal.over ? 'warning' : 'secondary'} numeric>
+          {kcalGoal.over ? `${(-kcalGoal.left).toLocaleString()} kcal 넘었어요` : `${kcalGoal.left.toLocaleString()} kcal 더 먹을 수 있어요`}
         </Text>}
         <ProgressArc value={kcalGoal?.ratio ?? 0} tone={kcalGoal?.over ? 'warning' : 'accent'} label={kcalGoal ? '열량 목표' : undefined}>
           <Mascot size={t.size.dietGauge.mascot} />
         </ProgressArc>
       </View>
-      {/* 탄단지 % 동그라미(열량 비율 g × 4·4·9) — 옛 식단표 칸이 있는 날은 탄수·지방을 몰라 그리지 않는다 */}
-      {macroGrams && <View style={{ flexDirection: 'row', justifyContent: 'center', gap: t.space[6] }}>
+      {/* 탄단지 % 동그라미(열량 비율 g × 4·4·9) — 옛 식단표 칸이 있는 날, 탄수·지방·단백질 중 모르는 것이 있는 날은 0%를 지어내지 않고 그리지 않는다(아래 칸은 '–') */}
+      {macroGrams && (nothingLogged || (carbsG !== undefined && fatG !== undefined && hasProtein)) && <View style={{ flexDirection: 'row', justifyContent: 'center', gap: t.space[6] }}>
         {MACROS.map((macro) => {
           const pct = macros.find((m) => m.macro === macro)?.pct ?? 0
           return <View key={macro} accessible accessibilityLabel={`${MACRO_LABEL[macro]} ${pct}%`} style={{ alignItems: 'center', gap: t.space[1] }}>
