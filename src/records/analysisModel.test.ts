@@ -482,10 +482,8 @@ describe('placeTrendLabels — 추이 선 값 글자 자리', () => {
   // 그래프 실제 크기: 폭 366, 높이 135, 점 12개면 약 32pt 간격
   const W = 366, H = 135
   const at = (ys: number[], xs = ys.map((_, i) => 6 + i * (W - 12) / Math.max(1, ys.length - 1))) => xs.map((x, i) => ({ x, y: ys[i] }))
-  const boxes = (nodes: { x: number; y: number }[], texts: string[]) => placeTrendLabels(nodes, texts, W, H).map((label) => {
-    const w = texts[label.index].length * TREND_LABEL.charWidth + TREND_LABEL.padding
-    return { ...label, left: label.center - w / 2, right: label.center + w / 2, bottom: label.top + TREND_LABEL.height }
-  })
+  const boxes = (nodes: { x: number; y: number }[], texts: string[]) => placeTrendLabels(nodes, texts, W, H).map((label) =>
+    ({ ...label, left: label.center - label.width / 2, right: label.center + label.width / 2, bottom: label.top + TREND_LABEL.height }))
   type Box = ReturnType<typeof boxes>[number]
   const overlap = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
   const noOverlap = (list: Box[]) => list.every((a, i) => list.slice(i + 1).every((b) => !overlap(a, b)))
@@ -502,6 +500,17 @@ describe('placeTrendLabels — 추이 선 값 글자 자리', () => {
     const list = boxes(at(ys), texts)
     expect(list.map((b) => b.index).sort((a, b) => a - b)).toEqual([0, 10, 11])
     expect(noOverlap(list)).toBe(true)
+  })
+  it('가장 높은 점이 마지막 점 바로 옆·조금 위면(102.5·101.5) 마지막을 아래로 내려 가장 높은 값도 보인다', () => {
+    const ys = [...flat(10), 40, 53]
+    const list = boxes(at(ys), [...ys.map(() => '90').slice(0, 10), '102.5', '101.5'])
+    expect(list.map((b) => b.index)).toContain(10)
+    expect(noOverlap(list)).toBe(true)
+  })
+  it('보이는 값이 같으면(40.83과 40.8 → 둘 다 "40.8") 멀리 있어도 가장 높은 글자는 마지막 하나로', () => {
+    const ys = [100, 40, 60, 41]
+    const list = boxes(at(ys), ['30', '40.8', '35', '40.8'])
+    expect(list.map((b) => b.index).sort((a, b) => a - b)).toEqual([0, 3])
   })
   it('같은 날 점 두 개(같은 x)여도 둘 다 보이고 겹치지 않는다', () => {
     const nodes = [{ x: 6, y: 100 }, { x: 360, y: 40 }, { x: 360, y: 46 }]
@@ -522,6 +531,22 @@ describe('placeTrendLabels — 추이 선 값 글자 자리', () => {
       expect(noOverlap(list)).toBe(true)
       expect(list.every((b) => b.top >= 0 && b.bottom <= H && b.left >= 0 && b.right <= W)).toBe(true)
       expect(list.map((b) => b.index)).toContain(sorted.length - 1)
+    }))
+  })
+  it('TrendChart와 같은 높이 계산이면 가장 높은 값의 글자는 늘 보인다', () => {
+    // Charts.tsx TrendChart: 위 24, 안쪽 높이 135-24-6, 위아래 여백 max(폭×0.16, 1)
+    fc.assert(fc.property(fc.array(fc.integer({ min: 300, max: 1200 }), { minLength: 2, maxLength: 12 }), fc.array(fc.integer({ min: 0, max: 120 }), { minLength: 12, maxLength: 12 }), (tenths, days) => {
+      const values = tenths.map((v) => v / 10)
+      const low = Math.min(...values), high = Math.max(...values)
+      const pad = Math.max((high - low) * 0.16, 1)
+      const minimum = Math.max(0, low - pad), maximum = high + pad
+      const xs = [...days.slice(0, values.length)].sort((a, b) => a - b)
+      const span = xs[xs.length - 1] - xs[0]
+      const nodes = values.map((v, i) => ({ x: 6 + (span > 0 ? (xs[i] - xs[0]) / span : i / (values.length - 1)) * (W - 12), y: 24 + (maximum - v) / (maximum - minimum) * (H - 30) }))
+      const texts = values.map(String)
+      const list = boxes(nodes, texts)
+      expect(noOverlap(list)).toBe(true)
+      expect(list.map((b) => texts[b.index])).toContain(String(high))
     }))
   })
 })

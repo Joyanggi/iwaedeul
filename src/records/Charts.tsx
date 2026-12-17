@@ -128,7 +128,6 @@ export function TrendChart({ points, unit }: { points: TrendPoint[]; unit: strin
     x: 6 + (duration > 0 ? daysBetween(first.date, date) / duration : shown.length === 1 ? 0.5 : index / (shown.length - 1)) * Math.max(0, width - 12),
     y: top + (maximum - value) / (maximum - minimum) * innerHeight,
   }))
-  const labelWidth = t.space[12]
   const texts = values.map(showValue)
   const labels = width > 0 ? placeTrendLabels(nodes, texts, width, plotHeight) : []
 
@@ -157,7 +156,7 @@ export function TrendChart({ points, unit }: { points: TrendPoint[]; unit: strin
               width: size, height: size, borderRadius: size / 2, backgroundColor: t.colors.accent.fill,
               borderColor: t.colors.bgCard, borderWidth: chosen === i ? 2 : 0 }} />
           })}
-          {labels.map(({ index, center, top: labelTop }) => <Text key={index} variant="caption" strong numeric tone={index === shown.length - 1 ? 'accent' : 'secondary'} numberOfLines={1}
+          {labels.map(({ index, center, top: labelTop, width: labelWidth }) => <Text key={index} variant="caption" strong numeric tone={index === shown.length - 1 ? 'accent' : 'secondary'} numberOfLines={1}
             style={{ position: 'absolute', width: labelWidth, textAlign: 'center', top: labelTop, left: center - labelWidth / 2 }}>{texts[index]}</Text>)}
         </>}
       </View>

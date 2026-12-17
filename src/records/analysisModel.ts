@@ -175,31 +175,41 @@ export function weightChange(weights: readonly { date: string; kg: number }[]) {
   }
 }
 
-/** 추이 선 값 글자 한 칸(caption 12pt 굵게). 폭은 보수적 어림 — 실제 숫자 폭(약 7pt)보다 넉넉히 */
-export const TREND_LABEL = { height: 16, gap: 4, charWidth: 7.5, padding: 4 }
-export type TrendLabel = { index: number; center: number; top: number }
+/** 추이 선 값 글자 한 칸(caption 12pt 굵게). 폭은 보수적 어림(실제 숫자 폭 약 7pt보다 넉넉히) — 그리는 칸도 이 폭이라 모자라면 "…"로 잘린다 */
+export const TREND_LABEL = { height: 16, gap: 4, charWidth: 8, padding: 4 }
+export type TrendLabel = { index: number; center: number; top: number; width: number }
 
 /**
  * 추이 선의 값 글자 자리 — 처음·가장 높은·마지막 점에(중요한 순: 마지막 > 가장 높은 > 처음).
  * 점 위에 놓고, 이미 놓은 글자와 겹치면 점 아래로, 아래도 겹치거나 그래프 밖이면 숨긴다.
+ * 가장 높은 글자가 마지막 글자에 밀려 숨으면 마지막을 점 아래로 내려 다시 놓는다(가까운 42·41, 같은 날 두 점).
+ * 가장 높은 점은 보이는 글자로 고른다(e1RM 40.83과 40.8은 둘 다 "40.8" — 뒤쪽 점 하나만).
  * 이미 놓은 같은 글자와 겹치는 자리면(…41, 41) 같은 말을 두 번 하지 않게 숨긴다
  */
 export function placeTrendLabels(nodes: { x: number; y: number }[], texts: string[], width: number, height: number): TrendLabel[] {
   if (!nodes.length) return []
   const last = nodes.length - 1
-  // 가장 높은 점 = y가 가장 작은 점, 같으면 뒤쪽
-  const highest = nodes.reduce((best, node, i) => node.y <= nodes[best].y ? i : best, 0)
-  const placed: (TrendLabel & { left: number; right: number; text: string })[] = []
-  for (const index of [...new Set([last, highest, 0])]) {
-    const w = texts[index].length * TREND_LABEL.charWidth + TREND_LABEL.padding
-    const center = Math.min(Math.max(nodes[index].x, w / 2), width - w / 2)
-    const box = (top: number) => ({ index, center, top, left: center - w / 2, right: center + w / 2, text: texts[index] })
-    const hits = (b: ReturnType<typeof box>) => placed.filter((p) => p.left < b.right && b.left < p.right && p.top < b.top + TREND_LABEL.height && b.top < p.top + TREND_LABEL.height)
-    const above = box(nodes[index].y - TREND_LABEL.height - TREND_LABEL.gap)
-    if (hits(above).some((p) => p.text === above.text)) continue
-    const spot = [above, box(nodes[index].y + TREND_LABEL.gap + 2)]
-      .find((b) => b.top >= 0 && b.top + TREND_LABEL.height <= height && !hits(b).length)
-    if (spot) placed.push(spot)
+  // 가장 높은 점 = y가 가장 작은 점, 같은 글자면 뒤쪽
+  const highest = texts.lastIndexOf(texts[nodes.reduce((best, node, i) => node.y < nodes[best].y ? i : best, 0)])
+  const order = [...new Set([last, highest, 0])]
+  const place = (lastBelow: boolean) => {
+    const placed: (TrendLabel & { left: number; right: number })[] = []
+    for (const index of order) {
+      const w = texts[index].length * TREND_LABEL.charWidth + TREND_LABEL.padding
+      const center = Math.min(Math.max(nodes[index].x, w / 2), width - w / 2)
+      const box = (top: number) => ({ index, center, top, width: w, left: center - w / 2, right: center + w / 2 })
+      const hits = (b: ReturnType<typeof box>) => placed.filter((p) => p.left < b.right && b.left < p.right && p.top < b.top + TREND_LABEL.height && b.top < p.top + TREND_LABEL.height)
+      const above = box(nodes[index].y - TREND_LABEL.height - TREND_LABEL.gap)
+      const below = box(nodes[index].y + TREND_LABEL.gap + 2)
+      if (hits(above).some((p) => texts[p.index] === texts[index])) continue
+      const spot = (index === last && lastBelow ? [below, above] : [above, below])
+        .find((b) => b.top >= 0 && b.top + TREND_LABEL.height <= height && !hits(b).length)
+      if (spot) placed.push(spot)
+    }
+    return placed.map(({ index, center, top, width: w }) => ({ index, center, top, width: w }))
   }
-  return placed.map(({ index, center, top }) => ({ index, center, top }))
+  const labels = place(false)
+  if (labels.some((label) => label.index === highest) || texts[highest] === texts[last]) return labels
+  const retry = place(true)
+  return retry.some((label) => label.index === highest) ? retry : labels
 }
