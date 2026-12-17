@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { daysBetween } from '../core/dates'
-import { coveredColumns, goalChipBottom } from './analysisModel'
+import { coveredColumns, goalChipBottom, placeTrendLabels } from './analysisModel'
 import { IconButton, Text, useTheme } from '../ui'
 import { MIN_TOUCH } from '../ui/theme'
 
@@ -128,8 +128,8 @@ export function TrendChart({ points, unit }: { points: TrendPoint[]; unit: strin
     x: 6 + (duration > 0 ? daysBetween(first.date, date) / duration : shown.length === 1 ? 0.5 : index / (shown.length - 1)) * Math.max(0, width - 12),
     y: top + (maximum - value) / (maximum - minimum) * innerHeight,
   }))
-  const labelWidth = t.space[12]
-  const labeled = [...new Set([0, values.indexOf(high), shown.length - 1])]
+  const texts = values.map(showValue)
+  const labels = width > 0 ? placeTrendLabels(nodes, texts, width, plotHeight) : []
 
   return <View style={{ gap: t.space[2] }}>
     <ChartFocus label={selected.date.slice(5).replace('-', '/')} value={selected.value} unit={unit} detail={selected.detail}
@@ -156,9 +156,8 @@ export function TrendChart({ points, unit }: { points: TrendPoint[]; unit: strin
               width: size, height: size, borderRadius: size / 2, backgroundColor: t.colors.accent.fill,
               borderColor: t.colors.bgCard, borderWidth: chosen === i ? 2 : 0 }} />
           })}
-          {labeled.map((i) => <Text key={i} variant="caption" strong numeric tone={i === shown.length - 1 ? 'accent' : 'secondary'} numberOfLines={1}
-            style={{ position: 'absolute', width: labelWidth, textAlign: 'center', top: nodes[i].y - t.space[5],
-              left: Math.min(Math.max(0, nodes[i].x - labelWidth / 2), width - labelWidth) }}>{showValue(values[i])}</Text>)}
+          {labels.map(({ index, center, top: labelTop, width: labelWidth }) => <Text key={index} variant="caption" strong numeric tone={index === shown.length - 1 ? 'accent' : 'secondary'} numberOfLines={1}
+            style={{ position: 'absolute', width: labelWidth, textAlign: 'center', top: labelTop, left: center - labelWidth / 2 }}>{texts[index]}</Text>)}
         </>}
       </View>
     </Pressable>

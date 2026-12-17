@@ -10,7 +10,7 @@ import { MUSCLE_SUGGESTIONS } from '../core/routineEdit'
 import { ROUTINE, completedSession } from '../core/testFixtures'
 import type { FoodLogEntry, RoutineTemplate, Session } from '../core/types'
 import { emptyDietDay } from '../core/dietOps'
-import { DAY_PAGE, analysisExercises, bestSetText, coveredColumns, dietFootprint, exerciseDays, exerciseTrend, goalChipBottom, otherRoutineInPeriod, partBalance, setCountText, setSummary, trendTitle, weekChange, weekKcal, weightChange } from './analysisModel'
+import { DAY_PAGE, analysisExercises, bestSetText, coveredColumns, dietFootprint, exerciseDays, exerciseTrend, goalChipBottom, otherRoutineInPeriod, partBalance, setCountText, setSummary, placeTrendLabels, TREND_LABEL, trendTitle, weekChange, weekKcal, weightChange } from './analysisModel'
 
 const never = () => false
 const sum = (rows: { percent: number }[]) => rows.reduce((n, row) => n + row.percent, 0)
@@ -292,8 +292,8 @@ describe('분석 화면 소스 (DS7)', () => {
     expect(charts).toContain('목표 {target}{unit}</Text>')
     expect(charts).not.toMatch(/PlotGrid|ticks|showTick/)
   })
-  it('TrendChart: 값 글자는 처음·가장 높은·마지막 점에만', () => {
-    expect(charts).toContain('const labeled = [...new Set([0, values.indexOf(high), shown.length - 1])]')
+  it('TrendChart: 값 글자 자리는 placeTrendLabels가 정한다(처음·가장 높은·마지막, 겹치면 비킴)', () => {
+    expect(charts).toContain('placeTrendLabels(nodes, texts, width, plotHeight)')
   })
   it('발자취: 연속 주 칩에 작은 불꽃', () => {
     expect(read('src/records/Footprint.tsx')).toContain('<Badge label={`${streak}주 연속`} tone="streak" icon="flame" />')
@@ -475,5 +475,86 @@ describe('#162 weightChange — 오늘 › 몸무게 타일과 분석 › 몸무
     expect(weightChange([{ date: '2026-12-14', kg: 72 }, { date: '2026-12-15', kg: 72 }])?.short).toBe('0 kg')
     expect(weightChange([{ date: '2026-12-14', kg: 72 }, { date: '2026-12-15', kg: 72.34 }])?.short).toBe('+0.3 kg')
     expect(weightChange([{ date: '2026-12-14', kg: 72 }, { date: '2026-12-15', kg: 71.5 }])?.short).toBe('-0.5 kg')
+  })
+})
+
+describe('placeTrendLabels — 추이 선 값 글자 자리', () => {
+  // 그래프 실제 크기: 폭 366, 높이 135, 점 12개면 약 32pt 간격
+  const W = 366, H = 135
+  const at = (ys: number[], xs = ys.map((_, i) => 6 + i * (W - 12) / Math.max(1, ys.length - 1))) => xs.map((x, i) => ({ x, y: ys[i] }))
+  const boxes = (nodes: { x: number; y: number }[], texts: string[]) => placeTrendLabels(nodes, texts, W, H).map((label) =>
+    ({ ...label, left: label.center - label.width / 2, right: label.center + label.width / 2, bottom: label.top + TREND_LABEL.height }))
+  type Box = ReturnType<typeof boxes>[number]
+  const overlap = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+  const noOverlap = (list: Box[]) => list.every((a, i) => list.slice(i + 1).every((b) => !overlap(a, b)))
+  const flat = (n: number, y = 100) => Array.from({ length: n }, () => y)
+
+  it('가장 높은 값이 마지막 값과 같고 나란하면 한 번만(사람 기기: 인클라인 프레스 41이 두 번)', () => {
+    const ys = [...flat(10), 40, 40]
+    const texts = [...ys.map(() => '40').slice(0, 10), '41', '41']
+    expect(boxes(at(ys), texts).map((b) => b.index).sort((a, b) => a - b)).toEqual([0, 11])
+  })
+  it('값이 다른 글자가 가까운 점에 붙으면(42·41) 둘 다 보이고 겹치지 않는다', () => {
+    const ys = [...flat(10), 40, 50]
+    const texts = [...ys.map(() => '30').slice(0, 10), '42', '41']
+    const list = boxes(at(ys), texts)
+    expect(list.map((b) => b.index).sort((a, b) => a - b)).toEqual([0, 10, 11])
+    expect(noOverlap(list)).toBe(true)
+  })
+  it('가장 높은 점이 마지막 점 바로 옆·조금 위면(102.5·101.5) 마지막을 아래로 내려 가장 높은 값도 보인다', () => {
+    const ys = [...flat(10), 40, 53]
+    const list = boxes(at(ys), [...ys.map(() => '90').slice(0, 10), '102.5', '101.5'])
+    expect(list.map((b) => b.index)).toContain(10)
+    expect(noOverlap(list)).toBe(true)
+  })
+  it('가장 높은 점이 마지막 점 바로 옆이면 높은 점 글자는 위, 마지막 글자는 아래(기기: 몸무게 75.5·75.4)', () => {
+    // 3점 8일: 12/09 75.0, 12/16 75.5, 12/17 75.4
+    const nodes = [{ x: 6, y: 100 }, { x: 316, y: 37 }, { x: 360, y: 42 }]
+    const list = boxes(nodes, ['75', '75.5', '75.4'])
+    expect(list.find((b) => b.index === 1)!.top).toBeLessThan(37)
+    expect(list.find((b) => b.index === 2)!.top).toBeGreaterThan(42)
+    expect(noOverlap(list)).toBe(true)
+  })
+  it('보이는 값이 같으면(40.83과 40.8 → 둘 다 "40.8") 멀리 있어도 가장 높은 글자는 마지막 하나로', () => {
+    const ys = [100, 40, 60, 41]
+    const list = boxes(at(ys), ['30', '40.8', '35', '40.8'])
+    expect(list.map((b) => b.index).sort((a, b) => a - b)).toEqual([0, 3])
+  })
+  it('같은 날 점 두 개(같은 x)여도 둘 다 보이고 겹치지 않는다', () => {
+    const nodes = [{ x: 6, y: 100 }, { x: 360, y: 40 }, { x: 360, y: 46 }]
+    const list = boxes(nodes, ['70', '75.5', '75.4'])
+    expect(list.map((b) => b.index).sort((a, b) => a - b)).toEqual([0, 1, 2])
+    expect(noOverlap(list)).toBe(true)
+  })
+  it('처음 값이 마지막 값과 같아도 멀리 있으면 처음 글자도 보인다', () => {
+    const ys = [60, 100, 30, 60]
+    const list = boxes(at(ys), ['41', '35', '45', '41'])
+    expect(list.map((b) => b.index).sort((a, b) => a - b)).toEqual([0, 2, 3])
+  })
+  it('어떤 점이든 글자끼리 겹치지 않고, 그래프 안에 있고, 마지막 값은 늘 보인다', () => {
+    const point = fc.record({ x: fc.integer({ min: 6, max: W - 6 }), y: fc.integer({ min: 24, max: 129 }), text: fc.constantFrom('7', '41', '75.5', '120.5', '1,234') })
+    fc.assert(fc.property(fc.array(point, { minLength: 1, maxLength: 12 }), (points) => {
+      const sorted = [...points].sort((a, b) => a.x - b.x)
+      const list = boxes(sorted, sorted.map((p) => p.text))
+      expect(noOverlap(list)).toBe(true)
+      expect(list.every((b) => b.top >= 0 && b.bottom <= H && b.left >= 0 && b.right <= W)).toBe(true)
+      expect(list.map((b) => b.index)).toContain(sorted.length - 1)
+    }))
+  })
+  it('TrendChart와 같은 높이 계산이면 가장 높은 값의 글자는 늘 보인다', () => {
+    // Charts.tsx TrendChart: 위 24, 안쪽 높이 135-24-6, 위아래 여백 max(폭×0.16, 1)
+    fc.assert(fc.property(fc.array(fc.integer({ min: 300, max: 1200 }), { minLength: 2, maxLength: 12 }), fc.array(fc.integer({ min: 0, max: 120 }), { minLength: 12, maxLength: 12 }), (tenths, days) => {
+      const values = tenths.map((v) => v / 10)
+      const low = Math.min(...values), high = Math.max(...values)
+      const pad = Math.max((high - low) * 0.16, 1)
+      const minimum = Math.max(0, low - pad), maximum = high + pad
+      const xs = [...days.slice(0, values.length)].sort((a, b) => a - b)
+      const span = xs[xs.length - 1] - xs[0]
+      const nodes = values.map((v, i) => ({ x: 6 + (span > 0 ? (xs[i] - xs[0]) / span : i / (values.length - 1)) * (W - 12), y: 24 + (maximum - v) / (maximum - minimum) * (H - 30) }))
+      const texts = values.map(String)
+      const list = boxes(nodes, texts)
+      expect(noOverlap(list)).toBe(true)
+      expect(list.map((b) => texts[b.index])).toContain(String(high))
+    }))
   })
 })
