@@ -160,7 +160,7 @@ export function dietFootprint(days: readonly DietDay[], plans: readonly DietPlan
 
 /**
  * 최근 몸무게 두 기록의 변화(0.1 kg 반올림)와 그 글자 — 오늘 › 몸무게 타일과 분석 › 몸무게 흐름이 같이 쓴다(한 곳에서 판단).
- * text는 화면 글, spoken은 보이스오버 라벨에 붙는 꼬리(변화 0도 말한다). 기록이 없으면 null
+ * text는 화면 글, spoken은 보이스오버 라벨에 붙는 꼬리(변화 0도 말한다), short는 좁은 값 칸 글(식단 최근 몸무게 줄 — 변화가 없으면 빈 글). 기록이 없으면 null
  */
 export function weightChange(weights: readonly { date: string; kg: number }[]) {
   const last = weights.at(-1)
@@ -171,5 +171,6 @@ export function weightChange(weights: readonly { date: string; kg: number }[]) {
     last,
     text: change === null ? `${monthDayLabel(last.date)} 기록` : change === 0 ? '지난번과 같아요' : `지난번보다 ${sign}${change} kg`,
     spoken: change === null ? '' : change === 0 ? ', 지난번과 같아요' : `, 지난번보다 ${sign}${change} 킬로그램`,
+    short: change === null ? '' : `${sign}${change} kg`,
   }
 }

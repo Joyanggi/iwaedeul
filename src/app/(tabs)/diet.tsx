@@ -15,15 +15,9 @@ import { FoodLog } from '../../diet/FoodLog'
 import { changeDietDay, removeDietDay, saveSetting, useRecords } from '../../state/store'
 import { MACRO_LABEL, macroShares } from '../../diet/mealLook'
 import { Medal } from '../../records/Medal'
-import { Button, Collapsible, DateStrip, ListRow, Mascot, PageSheet, Panel, ProgressBar, Screen, Section, Segmented, Text, Toast, useTheme } from '../../ui'
+import { Button, Collapsible, DateStrip, ListRow, Mascot, PageSheet, Panel, ProgressArc, ProgressBar, Screen, Section, Segmented, Text, Toast, useTheme } from '../../ui'
 import { LabeledField } from '../../ui/Fields'
-
-function GoalProgress({ progress, label }: { progress: ReturnType<typeof dietGoalProgress>; label: string }) {
-  return <>
-    <ProgressBar value={progress.ratio} tone={progress.over ? 'warning' : 'accent'} thin label={label} />
-    <Text variant="footnote" tone={progress.over ? 'warning' : 'secondary'}>{progress.text}</Text>
-  </>
-}
+import { weightChange } from '../../records/analysisModel'
 
 /** 목표 계산기(사람 요청 2026-12-16): 몸 값 + 주 운동 횟수 + 목표 → [이 값으로 채우기]가 위 두 칸을 채운다. 저장은 위 [목표 저장] 하나 */
 function GoalCalculator({ weightKg, apply }: { weightKg?: number; apply: (next: { kcal: number; proteinG: number }) => void }) {
@@ -104,12 +98,18 @@ export default function DietScreen() {
   const macros = macroGrams ? macroShares(macroGrams) : []
   // 단백질만 적은 음식도 기록이므로 열량이 아니라 기록 유무로 비었는지 판단한다
   const nothingLogged = !day.log?.length && priorSlots.length === 0
+  // %는 탄수·지방·단백질을 다 알 때만(빈 날은 0%) — 모르는 칸을 0으로 쳐서 지어내지 않는다(리뷰)
+  const sharesKnown = macroGrams !== null && (nothingLogged || (carbsG !== undefined && fatG !== undefined && hasProtein))
   // 빈 날은 0 kcal(먹은 것이 없다), 열량을 모르는 음식만 있으면 –
   const kcal = nothingLogged ? 0 : hasCalories ? summary.kcal : null
+  const bodyLog = readBodyLog(tables.settings)
+  const weight = weightChange(bodyLog)
   const presets = mealPresets(tables.settings)
   // 목표는 지금 설정 하나뿐이라 지난날에 대면 목표를 바꿀 때마다 그날 판정이 뒤집힌다 — 오늘만 잰다
   const isToday = date === todayLocal()
   const goals: DietGoals = isToday ? readDietGoals(settingValue(tables.settings, DIET_GOALS_KEY, null)) : { kcal: null, proteinG: null }
+  // 남은 열량(인아웃 '더 먹을 수 있어요')과 게이지는 목표·열량을 둘 다 알 때만
+  const kcalGoal = goals.kcal && kcal !== null ? { ...dietGoalProgress(kcal, goals.kcal, 'kcal'), left: Math.round(goals.kcal - kcal) } : null
 
   function mutate(change: (current: DietDay) => DietDay) {
     try {
@@ -134,7 +134,8 @@ export default function DietScreen() {
       onPrevious={() => router.setParams({ date: addDays(date, -1) })}
       onNext={() => router.setParams({ date: addDays(date, 1) })}
       onReset={() => router.setParams({ date: todayLocal() })} /></Section>
-    {/* 합계 카드(인아웃 "나의 하루" — #162 4차): 비어 있어도 0 kcal·남은 열량·탄단지 칸을 그대로 보여 주고, 마스코트가 옆에 선다 */}
+    {/* 합계 카드(인아웃 "나의 하루" — #162): 가운데 큰 "먹은 / 목표 kcal" · 남은 열량 · 마스코트를 감싼 반원 게이지 · 탄단지 % 동그라미 · 세 칸 g.
+        비어 있어도 0 kcal·탄단지 칸을 그대로 보이고, 목표가 없으면 게이지는 비진행(바탕 고리만) */}
     <Section title="영양 요약"><Panel>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2] }}>
         <Text variant="footnote" tone="secondary" style={{ flex: 1 }}>하루 섭취 열량</Text>
@@ -143,44 +144,55 @@ export default function DietScreen() {
         {isToday && <Button size="small" variant="secondary" icon="edit" title={goals.kcal || goals.proteinG ? '목표' : '목표 정하기'}
           accessibilityLabel={goals.kcal || goals.proteinG ? '하루 목표 바꾸기' : '하루 목표 정하기'} onPress={() => setEditingGoals(true)} />}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
-        <View style={{ flex: 1, minWidth: 0, gap: t.space[1] }}>
-          <Text variant="largeTitle" strong numeric tone={kcal === null ? 'secondary' : 'accent'}
-            accessibilityLabel={kcal === null ? '칼로리 미입력' : `칼로리 ${kcal} kcal${goals.kcal ? `, 목표 ${goals.kcal} kcal` : ''}`}>
-            {kcal === null ? '–' : kcal.toLocaleString()} <Text tone="secondary">{goals.kcal ? `/ ${goals.kcal.toLocaleString()} kcal` : 'kcal'}</Text>
-          </Text>
-          {/* 인아웃 "1588kcal 더 먹을 수 있어요" — 목표가 있을 때만 */}
-          {goals.kcal && kcal !== null && <Text variant="footnote" tone={kcal > goals.kcal ? 'warning' : 'secondary'} numeric>
-            {kcal > goals.kcal ? `${(kcal - goals.kcal).toLocaleString()} kcal 넘었어요` : `${(goals.kcal - kcal).toLocaleString()} kcal 더 먹을 수 있어요`}
-          </Text>}
-        </View>
-        <Mascot size={t.size.tile.mascot} />
+      <View style={{ alignItems: 'center', gap: t.space[1] }}>
+        <Text variant="display" strong numeric tone={kcal === null ? 'secondary' : 'primary'}
+          accessibilityLabel={kcal === null ? '칼로리 미입력' : `칼로리 ${kcal} kcal${goals.kcal ? `, 목표 ${goals.kcal} kcal` : ''}`}>
+          {kcal === null ? '–' : kcal.toLocaleString()}<Text variant="title3" tone="secondary">{goals.kcal ? ` / ${goals.kcal.toLocaleString()} kcal` : ' kcal'}</Text>
+        </Text>
+        {/* 인아웃 "1588kcal 더 먹을 수 있어요" — 목표가 있을 때만 */}
+        {kcalGoal && <Text variant="subhead" tone={kcalGoal.over ? 'warning' : 'secondary'} numeric>
+          {kcalGoal.over ? `${(-kcalGoal.left).toLocaleString()} kcal 넘었어요` : `${kcalGoal.left.toLocaleString()} kcal 더 먹을 수 있어요`}
+        </Text>}
+        <ProgressArc value={kcalGoal?.ratio ?? 0} tone={kcalGoal?.over ? 'warning' : 'accent'} label={kcalGoal ? '열량 목표' : undefined}>
+          <Mascot size={t.size.dietGauge.mascot} />
+        </ProgressArc>
       </View>
-      {goals.kcal && kcal !== null && <GoalProgress progress={dietGoalProgress(kcal, goals.kcal, 'kcal')} label="열량 목표" />}
-      {macros.length > 0 && <ProgressBar segments={macros.map(({ macro, kcal }) => ({ value: 1, tone: { macro }, share: kcal }))}
-        label={macros.map(({ macro, pct }) => `${MACRO_LABEL[macro]} ${pct}%`).join(', ')} />}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[3] }}>
-        {[{ macro: 'protein' as const, value: nothingLogged ? 0 : hasProtein ? summary.proteinG : undefined, goal: goals.proteinG },
-          { macro: 'carb' as const, value: nothingLogged ? 0 : carbsG, goal: null }, { macro: 'fat' as const, value: nothingLogged ? 0 : fatG, goal: null }].map(({ macro, value, goal }) => {
+      {/* 탄단지 세 칸(인아웃 '나의 하루', 사람 결정 2026-12-17 — 동그라미 줄과 g 칸이 이름을 두 번 보여 하나로): 동그라미 안 %(열량 비율 g × 4·4·9) ·
+          아래 이름 · "n g"(목표가 있으면 "n / 목표 g") · 목표가 있는 칸만 막대와 남은 양. 보이스오버는 칸마다 한 번에 읽는다.
+          옛 식단표 칸이 있는 날, 탄수·지방·단백질 중 모르는 것이 있는 날은 %를 지어내지 않고 '–' */}
+      <View style={{ flexDirection: 'row', gap: t.space[3] }}>
+        {[{ macro: 'carb' as const, value: nothingLogged ? 0 : carbsG, goal: null }, { macro: 'protein' as const, value: nothingLogged ? 0 : hasProtein ? summary.proteinG : undefined, goal: goals.proteinG },
+          { macro: 'fat' as const, value: nothingLogged ? 0 : fatG, goal: null }].map(({ macro, value, goal }) => {
           const label = MACRO_LABEL[macro]
-          return <View key={macro} style={{ flex: 1, minWidth: 72, gap: t.space[1] }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] }}>
-              <View style={{ width: t.space[2], height: t.space[2], borderRadius: t.radius.pill, backgroundColor: t.colors.macro[macro].fill }} />
-              <Text variant="footnote" tone="secondary">{label}</Text>
+          const pct = sharesKnown ? macros.find((m) => m.macro === macro)?.pct ?? 0 : null
+          const progress = goal && value !== undefined ? dietGoalProgress(value, goal, 'proteinG') : null
+          const spoken = [`${label} ${pct === null ? '비율 모름' : `${pct}%`}`, value === undefined ? '미입력' : `${value} g${goal ? `, 목표 ${goal} g` : ''}`, progress?.text].filter(Boolean).join(', ')
+          return <View key={macro} accessible accessibilityLabel={spoken} style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: t.space[1] }}>
+            <View style={{ width: t.size.macroCircle, height: t.size.macroCircle, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.macro[macro].soft }}>
+              <Text variant="subhead" strong numeric>{pct === null ? '–' : `${pct}%`}</Text>
             </View>
-            <Text strong numeric accessibilityLabel={value === undefined ? `${label} 미입력` : `${label} ${value} g${goal ? `, 목표 ${goal} g` : ''}`}>
-              {value === undefined ? '–' : `${value.toLocaleString()}${goal ? ` / ${goal}` : ''} g`}
-            </Text>
-            {goal && value !== undefined && <GoalProgress progress={dietGoalProgress(value, goal, 'proteinG')} label={`${label} 목표`} />}
+            <Text variant="caption" tone="secondary">{label}</Text>
+            <Text strong numeric>{value === undefined ? '–' : `${value.toLocaleString()}${goal ? ` / ${goal}` : ''} g`}</Text>
+            {progress && <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: t.space[1] }}>
+              <View style={{ alignSelf: 'stretch' }}><ProgressBar value={progress.ratio} tone={progress.over ? 'warning' : { macro }} thin /></View>
+              <Text variant="caption" tone="secondary" numeric>{progress.text}</Text>
+            </View>}
           </View>
         })}
       </View>
       {summary.logUnknown > 0 && <Text tone="secondary" variant="footnote">영양 정보 미입력 {summary.logUnknown}개</Text>}
       {/* '아침부터 하나 적어 볼까요?'는 뺐다 — 바로 아래 끼니 타일마다 ＋가 같은 일을 한다(사람 검토 2026-12-16) */}
     </Panel></Section>
+    {/* 최근 몸무게 한 줄(인아웃 '나의 변화' 자리 — #162): 목표 열량의 근거. 글은 오늘 › 몸무게 타일과 같은 weightChange, 누르면 분석 › 몸무게 */}
+    {weight && <Section><Panel style={{ padding: 0, gap: 0 }}>
+      {/* 값 칸(폭 46%)에 '지난번보다 …'까지 넣으면 두 줄로 꺾여(실기기) 값은 짧게 "75.5 kg · +0.5 kg", 보이스오버는 '지난번보다'까지 */}
+      <ListRow title="최근 몸무게" value={[`${weight.last.kg} kg`, weight.short].filter(Boolean).join(' · ')} divider={false}
+        accessibilityLabel={`최근 몸무게 ${weight.last.kg} 킬로그램${weight.spoken}`}
+        onPress={() => router.navigate({ pathname: '/analysis', params: { view: 'weight', at: String(Date.now()) } })} />
+    </Panel></Section>}
     {isToday && editingGoals && <DietGoalsSheet goals={goals} close={() => setEditingGoals(false)}
-      maintenance={maintenanceKcal(diet.days.map((d) => ({ date: d.date, kcal: summarizeDietDay(diet.plans.find((p) => p.id === d.planId) ?? PERSONAL_DIET_PLAN, d).kcal })), readBodyLog(tables.settings), date)}
-      weightKg={readBodyLog(tables.settings).at(-1)?.kg} />}
+      maintenance={maintenanceKcal(diet.days.map((d) => ({ date: d.date, kcal: summarizeDietDay(diet.plans.find((p) => p.id === d.planId) ?? PERSONAL_DIET_PLAN, d).kcal })), bodyLog, date)}
+      weightKg={bodyLog.at(-1)?.kg} />}
     <FoodLog key={date} openMeal={addMeal ?? meals.find((meal) => meal.id === askedMeal) ?? null} opened={() => { setAddMeal(null); setHandledAt(at) }} day={day} meals={meals} history={diet.days} foods={diet.userFoods} presets={presets} mutate={mutate} />
     {priorSlots.length > 0 && <Section><Collapsible title="이전 식단 기록"><Panel>
       {priorSlots.map((slot) => {

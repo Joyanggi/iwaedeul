@@ -24,11 +24,13 @@ type Props = {
   checked?: boolean
   selected?: boolean
   radio?: boolean
+  /** 보이스오버 이름을 화면 글과 다르게(좁은 값 칸을 줄여 쓴 줄 — 식단 최근 몸무게). 없으면 제목·설명·값을 잇는다 */
+  accessibilityLabel?: string
 }
 
-export function ListRow({ title, overline, description, chips, value, valueTone = 'secondary', divider = true, onPress, control, icon, leading, checked, selected, radio }: Props) {
+export function ListRow({ title, overline, description, chips, value, valueTone = 'secondary', divider = true, onPress, control, icon, leading, checked, selected, radio, accessibilityLabel }: Props) {
   const t = useTheme()
-  const label = [overline, title, description, chips?.join(' · '), value].filter(Boolean).join(', ')
+  const label = accessibilityLabel ?? [overline, title, description, chips?.join(' · '), value].filter(Boolean).join(', ')
   const marked = radio ? selected ?? false : checked
   const role = radio || checked === undefined ? 'button' : 'checkbox'
   const row = (
