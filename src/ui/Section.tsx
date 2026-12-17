@@ -11,9 +11,10 @@ import { SurfaceContext, useTheme } from './theme'
 /**
  * trailing은 제목 줄 오른쪽 작은 글(분석 › 메달 묶음의 "받은 메달 n개").
  * card={false}면 제목만 같고 카드 면 없이 화면 바탕 위에 놓는다(메달 묶음 — 시안 compare-medals)
+ * large면 제목이 한 단계 크다(식단 '오늘 먹은 것' — 인아웃 '먹었어요' 크기, #162)
  * grow면 부모 높이를 채운다 — 나란한 2열 타일(오늘 몸무게·이번 주)의 카드 높이를 맞춘다
  */
-export function Section({ title, children, tone = 'neutral', trailing, card = true, grow = false }: { title?: string; children: ReactNode; tone?: SectionTone; trailing?: ReactNode; card?: boolean; grow?: boolean }) {
+export function Section({ title, children, tone = 'neutral', trailing, card = true, grow = false, large = false }: { title?: string; children: ReactNode; tone?: SectionTone; trailing?: ReactNode; card?: boolean; grow?: boolean; large?: boolean }) {
   const t = useTheme()
   const hero = tone === 'hero'
   return (
@@ -21,7 +22,7 @@ export function Section({ title, children, tone = 'neutral', trailing, card = tr
       {title && (
         // 가운데 정렬: baseline이면 글자 아닌 trailing(세그먼트·ⓘ)이 줄 높이에서 빠져 아래 카드와 겹친다(운동 기록 [캘린더|리스트], 실기기 2026-12-16)
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[1] }}>
-          <Text variant="title3" accessibilityRole="header" style={{ flex: 1, letterSpacing: -0.2 }}>
+          <Text variant={large ? 'title1' : 'title3'} accessibilityRole="header" style={{ flex: 1, letterSpacing: -0.2 }}>
             {title}
           </Text>
           {trailing}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Alert, Keyboard, Pressable, View } from 'react-native'
 import { todayLocal } from '../core/dates'
 import { foodNutrientKeys, logTotals, sortedLog } from '../core/diet'
@@ -10,9 +10,9 @@ import type { PublicFood } from '../core/publicFood'
 import type { DietDay, DietMeal, Food, FoodLogEntry, FoodNutrients } from '../core/types'
 import { newId } from '../platform/id'
 import { saveSetting } from '../state/store'
-import { mealIcon } from './mealLook'
+import { MACRO_LABEL, macroShares, mealIcon } from './mealLook'
 import { PublicFoodPicker } from './PublicFoodPicker'
-import { Button, Collapsible, Icon, IconButton, LabeledField, ListRow, NumberField, PageSheet, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
+import { Button, Collapsible, Icon, IconButton, LabeledField, ListRow, NumberField, PageSheet, Panel, ProgressBar, Section, Segmented, Text, TextField, useTheme } from '../ui'
 
 const hhmm = () => new Date().toTimeString().slice(0, 5)
 const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/
@@ -31,8 +31,9 @@ const collections = ['recent', 'saved', 'presets'] as const
 type FoodSource = typeof foodMethods[number] | typeof collections[number]
 
 type ChangeDay = (change: (day: DietDay) => DietDay) => boolean
-type SheetKind = { kind: 'entry'; meal?: DietMeal; entry?: FoodLogEntry } | { kind: 'meals' } | { kind: 'foods' }
-  | { kind: 'preset'; meal: DietMeal }
+// back: 끼니 장바구니에서 연 시트 — 닫으면 그 장바구니로 돌아간다
+type SheetKind = { kind: 'entry'; meal?: DietMeal; entry?: FoodLogEntry; back?: DietMeal } | { kind: 'meals' } | { kind: 'foods' }
+  | { kind: 'preset'; meal: DietMeal; back?: DietMeal } | { kind: 'basket'; meal: DietMeal }
 
 export function FoodLog({ day, meals, history, foods, presets, mutate, openMeal, opened }: {
   day: DietDay
@@ -47,12 +48,15 @@ export function FoodLog({ day, meals, history, foods, presets, mutate, openMeal,
 }) {
   const t = useTheme()
   const [own, setSheet] = useState<SheetKind | null>(null)
-  // 빈 상태 버튼의 요청은 상태로 옮기지 않고 시트를 바로 그린다 — 닫을 때 요청을 비운다
-  const sheet: SheetKind | null = own ?? (openMeal ? { kind: 'entry', meal: openMeal } : null)
   const log = sortedLog(day.log)
+  const mealEntries = (meal: DietMeal) => log.filter((item) => item.mealId === meal.id)
+  // 끼니 카드(인아웃 '먹었어요', #162): 적은 음식이 있으면 그 끼니 장바구니, 없으면 바로 음식 추가 — 오늘 탭 끼니 타일(openMeal)도 같은 길
+  const mealSheet = (meal: DietMeal): SheetKind => mealEntries(meal).length ? { kind: 'basket', meal } : { kind: 'entry', meal }
+  // 오늘 탭의 요청은 상태로 옮기지 않고 시트를 바로 그린다 — 닫을 때 요청을 비운다
+  const sheet: SheetKind | null = own ?? (openMeal ? mealSheet(openMeal) : null)
   const mealIds = new Set(meals.map(({ id }) => id))
   const unassigned = log.filter((item) => !item.mealId || !mealIds.has(item.mealId))
-  const close = () => { setSheet(null); opened?.() }
+  const close = () => { setSheet(sheet && 'back' in sheet && sheet.back ? { kind: 'basket', meal: sheet.back } : null); opened?.() }
 
   function saveEntry(value: FoodLogEntry, existing: boolean) {
     if (!existing) { saveBatch([value]); return }
@@ -64,29 +68,30 @@ export function FoodLog({ day, meals, history, foods, presets, mutate, openMeal,
     if (mutate((current) => applyAddLogs(current, values))) close()
   }
 
-  function entryRows(items: FoodLogEntry[], meal?: DietMeal) {
+  function entryRows(items: FoodLogEntry[], meal?: DietMeal, back?: DietMeal) {
     return items.map((item, index) => <ListRow key={item.id} title={item.name}
       description={[item.qty, item.count !== 1 ? `×${item.count}` : '', meal?.time !== item.time ? item.time : ''].filter(Boolean).join(' · ') || undefined}
       value={item.kcal === undefined ? undefined : `${Math.round(item.kcal * item.count)} kcal`}
-      divider={index < items.length - 1} onPress={() => setSheet({ kind: 'entry', entry: item, meal })} />)
+      divider={index < items.length - 1} onPress={() => setSheet({ kind: 'entry', entry: item, meal, back })} />)
   }
 
   return <>
-    <Section title={day.date === todayLocal() ? '오늘 먹은 것' : '먹은 것'} card={false}>
-      {/* 끼니 타일 2칸씩(인아웃 "먹었어요" — #162 4차): 큰 아이콘 + ＋ + 이름 + 시각·kcal, 누르면 그 끼니에 음식 추가 */}
+    <Section title={day.date === todayLocal() ? '오늘 먹은 것' : '먹은 것'} card={false} large>
+      {/* 끼니 타일 2칸씩(인아웃 "먹었어요" — #162): 큰 아이콘 + ＋(적은 음식이 있으면 ✓) + 이름 + 시각·kcal. 누르면 mealSheet — 장바구니 또는 음식 추가 */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[3] }}>
         {meals.map((meal) => {
-          const entries = log.filter((item) => item.mealId === meal.id)
+          const entries = mealEntries(meal)
+          const logged = entries.length > 0
           const note = [meal.time, entries.some(({ kcal }) => kcal !== undefined) && `${logTotals(entries).kcal.toLocaleString()} kcal`].filter(Boolean).join(' · ')
-          return <Pressable key={meal.id} accessibilityRole="button" accessibilityLabel={[`${meal.name} 음식 추가`, note].filter(Boolean).join(', ')}
-            onPress={() => setSheet({ kind: 'entry', meal })}
+          return <Pressable key={meal.id} accessibilityRole="button" accessibilityLabel={[logged ? `${meal.name} 먹은 음식 ${entries.length}개` : `${meal.name} 음식 추가`, note].filter(Boolean).join(', ')}
+            onPress={() => setSheet(mealSheet(meal))}
             style={({ pressed }) => ({ flexGrow: 1, flexBasis: '45%', minHeight: t.size.mealTile, padding: t.space[4], gap: t.space[3], justifyContent: 'space-between',
               borderRadius: t.radius.card, backgroundColor: pressed ? t.colors.fillNeutral : t.colors.bgCard })}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <MealIcon name={meal.name} />
-              {/* ＋는 오늘 탭 식단 카드 ＋와 같은 파란 원(꾸밈 — 누르는 것은 타일 전체) */}
-              <View style={{ width: t.size.iconButtonSmall, height: t.size.iconButtonSmall, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.accent.soft }}>
-                <Icon name="add" size={t.type.subhead} color={t.colors.accent.text} />
+              {/* ＋는 오늘 탭 식단 카드 ＋와 같은 파란 원, 적은 끼니는 끝낸 표시와 같은 초록 원 ✓(꾸밈 — 누르는 것은 타일 전체, 상태는 라벨이 말한다) */}
+              <View style={{ width: t.size.iconButtonSmall, height: t.size.iconButtonSmall, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: logged ? t.colors.success.fill : t.colors.accent.soft }}>
+                <Icon name={logged ? 'done' : 'add'} size={t.type.subhead} color={logged ? t.colors.onAccent : t.colors.accent.text} />
               </View>
             </View>
             <View style={{ gap: t.space[0.5] }}>
@@ -99,18 +104,7 @@ export function FoodLog({ day, meals, history, foods, presets, mutate, openMeal,
         {meals.length % 2 === 1 && <View style={{ flexGrow: 1, flexBasis: '45%' }} />}
         {meals.length === 0 && <View style={{ flex: 1 }}><Button title="식사 시간 추가" icon="add" variant="secondary" onPress={() => setSheet({ kind: 'meals' })} /></View>}
       </View>
-      {/* 적은 음식: 끼니마다 한 판(눌러 고치기) + 식사 세트로 저장 */}
-      {meals.map((meal) => {
-        const entries = log.filter((item) => item.mealId === meal.id)
-        return entries.length > 0 && <Panel key={meal.id} style={{ padding: 0, gap: 0 }}>
-          <ListRow title={meal.name} leading={<MealIcon name={meal.name} />} divider={false} />
-          <View style={{ paddingLeft: t.space[5], paddingBottom: t.space[2] }}>
-            {entryRows(entries, meal)}
-            <Button title="식사 세트로 저장" accessibilityLabel={`${meal.name} 식사 세트로 저장`} icon="add" variant="plain"
-              onPress={() => setSheet({ kind: 'preset', meal })} />
-          </View>
-        </Panel>
-      })}
+      {/* 끼니별 음식 목록은 끼니 장바구니로 옮겼다(#162) — 끼니가 지워진 음식만 여기 남는다 */}
       {unassigned.length > 0 && <Panel style={{ padding: 0, gap: 0 }}>
         <ListRow title="기타 음식" leading={<MealIcon name="기타 음식" />} divider={false} />
         <View style={{ paddingLeft: t.space[5], paddingBottom: t.space[2] }}>{entryRows(unassigned)}</View>
@@ -130,12 +124,41 @@ export function FoodLog({ day, meals, history, foods, presets, mutate, openMeal,
           { text: '삭제', style: 'destructive', onPress: () => { if (mutate((current) => applyRemoveLog(current, entry.id))) close() } },
         ])
       })} />}
+    {sheet?.kind === 'basket' && <MealBasket meal={sheet.meal} entries={mealEntries(sheet.meal)} rows={entryRows(mealEntries(sheet.meal), sheet.meal, sheet.meal)} close={close}
+      add={() => setSheet({ kind: 'entry', meal: sheet.meal, back: sheet.meal })} savePreset={() => setSheet({ kind: 'preset', meal: sheet.meal, back: sheet.meal })} />}
     {sheet?.kind === 'preset' && <PageSheet compact title="식사 세트 저장" close={close}>
       <SaveMeal name={sheet.meal.name} foods={log.filter((item) => item.mealId === sheet.meal.id)} close={close} />
     </PageSheet>}
     {sheet?.kind === 'meals' && <PageSheet title="식사 시간 편집" close={close}><MealEditor meals={meals} mutate={mutate} /></PageSheet>}
     {sheet?.kind === 'foods' && <PageSheet title="내 음식 관리" close={close}><FoodCatalogEditor foods={foods} /></PageSheet>}
   </>
+}
+
+/**
+ * 끼니 장바구니(인아웃 끼니 화면, #162): 그 끼니의 총 kcal · 탄단지 막대(+ 같은 값 글자) · 음식 줄(누르면 수정 — 삭제는 수정 시트에서 확인 받고) ·
+ * 식사 세트로 저장, 아래 고정 [음식 추가]. 수정·추가·세트 시트를 닫으면 여기로 돌아온다(back)
+ */
+function MealBasket({ meal, entries, rows, close, add, savePreset }: {
+  meal: DietMeal; entries: FoodLogEntry[]; rows: ReactNode; close: () => void; add: () => void; savePreset: () => void
+}) {
+  const t = useTheme()
+  const totals = logTotals(entries)
+  const macros = macroShares({ carb: totals.carbsG ?? 0, protein: totals.proteinG, fat: totals.fatG ?? 0 })
+  return <PageSheet title={meal.name} close={close} footer={<Button size="large" icon="add" title="음식 추가" accessibilityLabel={`${meal.name} 음식 추가`} onPress={add} />}>
+    <View style={{ alignItems: 'center', gap: t.space[1] }}>
+      <MealIcon name={meal.name} />
+      <Text variant="title1" numeric>{entries.some(({ kcal }) => kcal !== undefined) ? `${totals.kcal.toLocaleString()} kcal` : '– kcal'}</Text>
+    </View>
+    {macros.length > 0 && <View style={{ gap: t.space[1.5] }}>
+      <ProgressBar segments={macros.map(({ macro, kcal }) => ({ value: 1, tone: { macro }, share: kcal }))}
+        label={macros.map(({ macro, pct }) => `${MACRO_LABEL[macro]} ${pct}%`).join(', ')} />
+      <Text variant="footnote" tone="secondary" numeric accessible={false}>
+        {macros.map(({ macro, pct }) => `${MACRO_LABEL[macro]} ${pct}%`).join(' · ')}
+      </Text>
+    </View>}
+    {entries.length > 0 ? <Panel style={{ padding: 0, gap: 0 }}>{rows}</Panel> : <Text tone="secondary">아직 기록이 없어요.</Text>}
+    {entries.length > 0 && <Button title="식사 세트로 저장" accessibilityLabel={`${meal.name} 식사 세트로 저장`} icon="add" variant="plain" onPress={savePreset} />}
+  </PageSheet>
 }
 
 /** 끼니 아이콘(PLAN v2.9 4절): bgSurface 원 안 — 의미색을 쓰지 않는다(원칙 2, 지휘자 결정) */
