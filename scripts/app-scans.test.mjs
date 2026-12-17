@@ -710,17 +710,19 @@ describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
     // 목표는 오늘만 잰다 — 지난날엔 목표 값이 비어 목표 줄이 그려지지 않는다
     expect(src).toContain("const goals: DietGoals = isToday ? readDietGoals(")
   })
-  it('식단 합계 카드의 탄단지(#162 인아웃): % 동그라미 셋(열량 비율) + 세 칸 같은 모양(점 + 이름 + "n / 목표 g"), 막대는 목표가 있는 칸만 — 옛 여러 색 막대는 없다', () => {
+  it('식단 합계 카드의 탄단지(#162 인아웃, 사람 결정 2026-12-17): 칸 셋 하나로 — 동그라미 안 % · 아래 이름 · "n g"("n / 목표 g") · 목표 칸만 막대와 남은 양, 보이스오버는 칸마다 한 라벨. 이름을 두 번 보이지 않는다', () => {
     const src = read('src/app/(tabs)/diet.tsx')
     expect(src).toContain('const macros = macroGrams ? macroShares(macroGrams) : []')
-    // 옛 식단표 칸이 있는 날은 탄수·지방을 몰라 동그라미를 그리지 않는다(리뷰 반영)
-    // 모르는 칸이 있으면 0%를 지어내지 않는다(리뷰) — 장바구니 막대도 같은 판단
-    expect(src).toContain('{macroGrams && (nothingLogged || (carbsG !== undefined && fatG !== undefined && hasProtein)) && <View')
+    // 옛 식단표 칸이 있는 날·모르는 칸이 있는 날은 0%를 지어내지 않고 '–'(리뷰) — 장바구니 막대도 같은 판단
+    expect(src).toContain('const sharesKnown = macroGrams !== null && (nothingLogged || (carbsG !== undefined && fatG !== undefined && hasProtein))')
+    expect(src).toContain("{pct === null ? '–' : `${pct}%`}")
     expect(read('src/diet/FoodLog.tsx')).toContain('const macros = totals.carbsG !== undefined && totals.fatG !== undefined ? macroShares(')
     expect(src).toContain('width: t.size.macroCircle, height: t.size.macroCircle')
-    expect(src).toContain("accessibilityLabel={`${MACRO_LABEL[macro]} ${pct}%`}")
-    expect(src).toContain('backgroundColor: t.colors.macro[macro].fill')
-    expect(src).toContain('{goal && value !== undefined && <GoalProgress ')
+    expect(src).toContain('<View key={macro} accessible accessibilityLabel={spoken}')
+    expect(src).toContain('{progress && <View')
+    // 이름은 칸마다 한 번 — 옛 점 + 이름 줄과 동그라미 줄이 따로 있지 않다
+    expect(src.match(/\{label\}<\/Text>/g)).toHaveLength(1)
+    expect(src).not.toContain('backgroundColor: t.colors.macro[macro].fill')
     expect(src).not.toContain('<ProgressBar segments=')
   })
   it('식단 끼니(인아웃 "먹었어요", #162): 2칸씩 타일 — 끼니 아이콘 원 + ＋(적은 끼니는 초록 ✓) + 이름 + 시각·kcal. 누르면 적은 끼니는 장바구니, 빈 끼니는 음식 추가 — 오늘 탭 타일("음식 추가")은 늘 음식 추가', () => {
@@ -755,6 +757,9 @@ describe('app-scans: 기록·식단 (v2.9 DS6·DS8)', () => {
     const src = read('src/app/(tabs)/diet.tsx')
     expect(src).toContain('const weight = weightChange(bodyLog)')
     expect(src).toContain('{weight && <Section>')
+    // 값 칸은 짧게(한 줄 — 실기기에서 꺾였다), 보이스오버는 '지난번보다'까지(spoken)
+    expect(src).toContain("value={[`${weight.last.kg} kg`, weight.short].filter(Boolean).join(' · ')}")
+    expect(src).toContain('accessibilityLabel={`최근 몸무게 ${weight.last.kg} 킬로그램${weight.spoken}`}')
     expect(src).toContain("router.navigate({ pathname: '/analysis', params: { view: 'weight', at: String(Date.now()) } })")
   })
   it('음식 고르기 시트는 공용·최근·직접 세 칸이다 — 사용자 등록 칸이 없다(B15 ③, ⓪b)', () => {

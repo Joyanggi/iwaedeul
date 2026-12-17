@@ -17,17 +17,7 @@ import { MACRO_LABEL, macroShares } from '../../diet/mealLook'
 import { Medal } from '../../records/Medal'
 import { Button, Collapsible, DateStrip, ListRow, Mascot, PageSheet, Panel, ProgressArc, ProgressBar, Screen, Section, Segmented, Text, Toast, useTheme } from '../../ui'
 import { LabeledField } from '../../ui/Fields'
-import type { ColorTone } from '../../ui/tones'
 import { weightChange } from '../../records/analysisModel'
-
-const MACROS = ['carb', 'protein', 'fat'] as const
-
-function GoalProgress({ progress, tone, label }: { progress: ReturnType<typeof dietGoalProgress>; tone: ColorTone; label: string }) {
-  return <>
-    <ProgressBar value={progress.ratio} tone={progress.over ? 'warning' : tone} thin label={label} />
-    <Text variant="footnote" tone={progress.over ? 'warning' : 'secondary'}>{progress.text}</Text>
-  </>
-}
 
 /** 목표 계산기(사람 요청 2026-12-16): 몸 값 + 주 운동 횟수 + 목표 → [이 값으로 채우기]가 위 두 칸을 채운다. 저장은 위 [목표 저장] 하나 */
 function GoalCalculator({ weightKg, apply }: { weightKg?: number; apply: (next: { kcal: number; proteinG: number }) => void }) {
@@ -108,6 +98,8 @@ export default function DietScreen() {
   const macros = macroGrams ? macroShares(macroGrams) : []
   // 단백질만 적은 음식도 기록이므로 열량이 아니라 기록 유무로 비었는지 판단한다
   const nothingLogged = !day.log?.length && priorSlots.length === 0
+  // %는 탄수·지방·단백질을 다 알 때만(빈 날은 0%) — 모르는 칸을 0으로 쳐서 지어내지 않는다(리뷰)
+  const sharesKnown = macroGrams !== null && (nothingLogged || (carbsG !== undefined && fatG !== undefined && hasProtein))
   // 빈 날은 0 kcal(먹은 것이 없다), 열량을 모르는 음식만 있으면 –
   const kcal = nothingLogged ? 0 : hasCalories ? summary.kcal : null
   const bodyLog = readBodyLog(tables.settings)
@@ -165,32 +157,26 @@ export default function DietScreen() {
           <Mascot size={t.size.dietGauge.mascot} />
         </ProgressArc>
       </View>
-      {/* 탄단지 % 동그라미(열량 비율 g × 4·4·9) — 옛 식단표 칸이 있는 날, 탄수·지방·단백질 중 모르는 것이 있는 날은 0%를 지어내지 않고 그리지 않는다(아래 칸은 '–') */}
-      {macroGrams && (nothingLogged || (carbsG !== undefined && fatG !== undefined && hasProtein)) && <View style={{ flexDirection: 'row', justifyContent: 'center', gap: t.space[6] }}>
-        {MACROS.map((macro) => {
-          const pct = macros.find((m) => m.macro === macro)?.pct ?? 0
-          return <View key={macro} accessible accessibilityLabel={`${MACRO_LABEL[macro]} ${pct}%`} style={{ alignItems: 'center', gap: t.space[1] }}>
-            <View style={{ width: t.size.macroCircle, height: t.size.macroCircle, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.macro[macro].soft }}>
-              <Text variant="subhead" strong numeric>{pct}%</Text>
-            </View>
-            <Text variant="caption" tone="secondary">{MACRO_LABEL[macro]}</Text>
-          </View>
-        })}
-      </View>}
-      {/* 세 칸 같은 모양: 점 + 이름 · "n / 목표 g" · 목표가 있는 칸만 막대(지금은 단백질만 목표가 있다) */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space[3] }}>
+      {/* 탄단지 세 칸(인아웃 '나의 하루', 사람 결정 2026-12-17 — 동그라미 줄과 g 칸이 이름을 두 번 보여 하나로): 동그라미 안 %(열량 비율 g × 4·4·9) ·
+          아래 이름 · "n g"(목표가 있으면 "n / 목표 g") · 목표가 있는 칸만 막대와 남은 양. 보이스오버는 칸마다 한 번에 읽는다.
+          옛 식단표 칸이 있는 날, 탄수·지방·단백질 중 모르는 것이 있는 날은 %를 지어내지 않고 '–' */}
+      <View style={{ flexDirection: 'row', gap: t.space[3] }}>
         {[{ macro: 'carb' as const, value: nothingLogged ? 0 : carbsG, goal: null }, { macro: 'protein' as const, value: nothingLogged ? 0 : hasProtein ? summary.proteinG : undefined, goal: goals.proteinG },
           { macro: 'fat' as const, value: nothingLogged ? 0 : fatG, goal: null }].map(({ macro, value, goal }) => {
           const label = MACRO_LABEL[macro]
-          return <View key={macro} style={{ flex: 1, minWidth: 72, gap: t.space[1] }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1.5] }}>
-              <View style={{ width: t.space[2], height: t.space[2], borderRadius: t.radius.pill, backgroundColor: t.colors.macro[macro].fill }} />
-              <Text variant="footnote" tone="secondary">{label}</Text>
+          const pct = sharesKnown ? macros.find((m) => m.macro === macro)?.pct ?? 0 : null
+          const progress = goal && value !== undefined ? dietGoalProgress(value, goal, 'proteinG') : null
+          const spoken = [`${label} ${pct === null ? '비율 모름' : `${pct}%`}`, value === undefined ? '미입력' : `${value} g${goal ? `, 목표 ${goal} g` : ''}`, progress?.text].filter(Boolean).join(', ')
+          return <View key={macro} accessible accessibilityLabel={spoken} style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: t.space[1] }}>
+            <View style={{ width: t.size.macroCircle, height: t.size.macroCircle, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.macro[macro].soft }}>
+              <Text variant="subhead" strong numeric>{pct === null ? '–' : `${pct}%`}</Text>
             </View>
-            <Text strong numeric accessibilityLabel={value === undefined ? `${label} 미입력` : `${label} ${value} g${goal ? `, 목표 ${goal} g` : ''}`}>
-              {value === undefined ? '–' : `${value.toLocaleString()}${goal ? ` / ${goal}` : ''} g`}
-            </Text>
-            {goal && value !== undefined && <GoalProgress progress={dietGoalProgress(value, goal, 'proteinG')} tone={{ macro }} label={`${label} 목표`} />}
+            <Text variant="caption" tone="secondary">{label}</Text>
+            <Text strong numeric>{value === undefined ? '–' : `${value.toLocaleString()}${goal ? ` / ${goal}` : ''} g`}</Text>
+            {progress && <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: t.space[1] }}>
+              <View style={{ alignSelf: 'stretch' }}><ProgressBar value={progress.ratio} tone={progress.over ? 'warning' : { macro }} thin /></View>
+              <Text variant="caption" tone="secondary" numeric>{progress.text}</Text>
+            </View>}
           </View>
         })}
       </View>
@@ -199,8 +185,9 @@ export default function DietScreen() {
     </Panel></Section>
     {/* 최근 몸무게 한 줄(인아웃 '나의 변화' 자리 — #162): 목표 열량의 근거. 글은 오늘 › 몸무게 타일과 같은 weightChange, 누르면 분석 › 몸무게 */}
     {weight && <Section><Panel style={{ padding: 0, gap: 0 }}>
-      {/* 값 칸(폭 46%)에 kg과 변화를 같이 넣으면 두 줄로 꺾여(실기기) 몸무게는 제목 줄에 */}
-      <ListRow title={`최근 몸무게 ${weight.last.kg} kg`} value={weight.text} divider={false}
+      {/* 값 칸(폭 46%)에 '지난번보다 …'까지 넣으면 두 줄로 꺾여(실기기) 값은 짧게 "75.5 kg · +0.5 kg", 보이스오버는 '지난번보다'까지 */}
+      <ListRow title="최근 몸무게" value={[`${weight.last.kg} kg`, weight.short].filter(Boolean).join(' · ')} divider={false}
+        accessibilityLabel={`최근 몸무게 ${weight.last.kg} 킬로그램${weight.spoken}`}
         onPress={() => router.navigate({ pathname: '/analysis', params: { view: 'weight', at: String(Date.now()) } })} />
     </Panel></Section>}
     {isToday && editingGoals && <DietGoalsSheet goals={goals} close={() => setEditingGoals(false)}

@@ -470,4 +470,10 @@ describe('#162 weightChange — 오늘 › 몸무게 타일과 분석 › 몸무
     expect(weightChange([{ date: '2026-12-14', kg: 72 }, { date: '2026-12-15', kg: 72.34 }])).toMatchObject({ text: '지난번보다 +0.3 kg', spoken: ', 지난번보다 +0.3 킬로그램' })
     expect(weightChange([{ date: '2026-12-14', kg: 72 }, { date: '2026-12-15', kg: 71.5 }])?.text).toBe('지난번보다 -0.5 kg')
   })
+  it('short(식단 최근 몸무게 줄 값 칸): 부호 붙은 변화만 — 하나면 빈 글, 같으면 0 kg', () => {
+    expect(weightChange([{ date: '2026-12-15', kg: 72 }])?.short).toBe('')
+    expect(weightChange([{ date: '2026-12-14', kg: 72 }, { date: '2026-12-15', kg: 72 }])?.short).toBe('0 kg')
+    expect(weightChange([{ date: '2026-12-14', kg: 72 }, { date: '2026-12-15', kg: 72.34 }])?.short).toBe('+0.3 kg')
+    expect(weightChange([{ date: '2026-12-14', kg: 72 }, { date: '2026-12-15', kg: 71.5 }])?.short).toBe('-0.5 kg')
+  })
 })
