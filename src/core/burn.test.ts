@@ -1,6 +1,6 @@
 // #162 소모 칼로리(사람 결정 2026-12-17): 근력 시간 × MET 5 × kg + 유산소 종류별 MET × kg × 분 ÷ 60. 저장하지 않고 매번 계산한다
 import { describe, expect, it } from 'vitest'
-import { dayBurnKcal, MAX_STRENGTH_MINUTES, sessionBurnKcal, weightOn } from './burn'
+import { dayBurnKcal, END_GRACE_MINUTES, MAX_STRENGTH_MINUTES, sessionBurnKcal, weightOn } from './burn'
 import { cardioMet, CARDIO_TYPES } from './cardio'
 import type { Session, SessionEntry } from './types'
 
@@ -56,6 +56,17 @@ describe('세션 하나의 예상 소모 kcal', () => {
     expect(sessionBurnKcal(session({ endedAt: '2026-12-05T09:00:00Z', entries }), log)).toBe(175)
     expect(sessionBurnKcal(session({ endedAt: 'garbage', entries }), log)).toBe(175)
     expect(sessionBurnKcal(session({ startedAt: 'garbage' }), log)).toBe(0)
+  })
+  it(`끝내기를 잊어도(끝이 마지막 세트 + 유산소 분 + ${END_GRACE_MINUTES}분보다 늦으면) 그 시각에서 멈춘다 — 경계 바로 안·밖`, () => {
+    const entries = [strength('2026-12-05T10:45:00Z')]
+    expect(sessionBurnKcal(session({ entries, endedAt: '2026-12-05T10:59:00Z' }), log)).toBe(Math.round(59 * 5 * 70 / 60))
+    expect(sessionBurnKcal(session({ entries, endedAt: '2026-12-05T11:01:00Z' }), log)).toBe(350)
+    expect(sessionBurnKcal(session({ entries, endedAt: '2026-12-06T08:00:00Z' }), log)).toBe(350)
+    // 근력 뒤 유산소 30분(세트 시각이 없다): 끝 11:30까지 인정 → 근력 60분 + 러닝 30분
+    expect(sessionBurnKcal(session({ entries: [...entries, cardio('러닝', 30)], endedAt: '2026-12-05T11:30:00Z' }), log)).toBe(350 + 280)
+  })
+  it('건너뛴 종목의 세트는 근력으로 세지 않는다', () => {
+    expect(sessionBurnKcal(session({ entries: [{ ...strength('2026-12-05T10:30:00Z'), skipped: true }] }), log)).toBe(0)
   })
   it(`근력 시간은 ${MAX_STRENGTH_MINUTES}분에서 멈춘다(끝내기를 잊은 세션) — 경계 바로 아래·위`, () => {
     const per = 5 * 70 / 60

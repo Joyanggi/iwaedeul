@@ -1,6 +1,6 @@
 import type { BodyEntry } from './bodyLog'
 import { completedCardio, cardioMet } from './cardio'
-import { isCompleted, totalDoneSets } from './derive'
+import { isCompleted } from './derive'
 import type { Session } from './types'
 
 /** 근력 운동 MET — Compendium of Physical Activities 02054 "resistance training, multiple exercises, 8-15 reps" ≈ 5 */
@@ -13,13 +13,22 @@ export function weightOn(log: BodyEntry[], date: string): number | undefined {
   return log.filter((entry) => entry.date <= date).at(-1)?.kg
 }
 
-/** 근력 시간(분): (끝 − 시작 − 유산소 분), 0~상한. 끝이 없거나 이상하면 마지막 세트 시각, 그것도 없으면 0 */
+/** 마지막 세트 뒤 끝내기까지 쳐 주는 시간(분) — 마지막 휴식·정리. 그보다 늦게 끝낸 세션은 끝내기를 잊은 것으로 본다 */
+export const END_GRACE_MINUTES = 15
+
+/**
+ * 근력 시간(분): (끝 − 시작 − 유산소 분), 0~상한. 끝은 끝낸 시각과 (마지막 세트 + 유산소 분 + 여유) 중 이른 쪽 —
+ * 끝내기를 잊고 다음 날 끝내도 마지막 세트에서 멈춘다. 세트 시각이 없는 옛 기록은 끝낸 시각까지. 끝이 없거나 이상하면 마지막 세트 시각, 그것도 없으면 0. 건너뛴 종목은 세지 않는다
+ */
 function strengthMinutes(session: Session, cardioMinutes: number): number {
-  if (totalDoneSets(session) === 0) return 0
+  const sets = session.entries.filter((entry) => !entry.skipped).flatMap((entry) => entry.sets.filter((set) => set.done))
+  if (sets.length === 0) return 0
   const start = Date.parse(session.startedAt)
-  const lastSet = Math.max(...session.entries.flatMap((entry) => entry.sets.map((set) => set.done && set.doneAt ? Date.parse(set.doneAt) : NaN)).filter(Number.isFinite))
+  const lastSet = Math.max(...sets.map((set) => set.doneAt ? Date.parse(set.doneAt) : NaN).filter(Number.isFinite))
   const ended = session.endedAt ? Date.parse(session.endedAt) : NaN
-  const end = Number.isFinite(ended) && ended > start ? ended : lastSet
+  // 세트 시각이 없는 옛 기록은 끝낸 시각 그대로(상한만)
+  const latest = Number.isFinite(lastSet) ? lastSet + (cardioMinutes + END_GRACE_MINUTES) * 60000 : Infinity
+  const end = Number.isFinite(ended) && ended > start ? Math.min(ended, latest) : lastSet
   const minutes = (end - start) / 60000 - cardioMinutes
   return Number.isFinite(minutes) ? Math.min(MAX_STRENGTH_MINUTES, Math.max(0, minutes)) : 0
 }
