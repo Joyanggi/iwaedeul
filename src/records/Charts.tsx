@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { daysBetween } from '../core/dates'
-import { coveredColumns, goalChipBottom } from './analysisModel'
+import { coveredColumns, goalChipBottom, trendLabelIndexes } from './analysisModel'
 import { IconButton, Text, useTheme } from '../ui'
 import { MIN_TOUCH } from '../ui/theme'
 
@@ -129,7 +129,7 @@ export function TrendChart({ points, unit }: { points: TrendPoint[]; unit: strin
     y: top + (maximum - value) / (maximum - minimum) * innerHeight,
   }))
   const labelWidth = t.space[12]
-  const labeled = [...new Set([0, values.indexOf(high), shown.length - 1])]
+  const labeled = trendLabelIndexes(values)
 
   return <View style={{ gap: t.space[2] }}>
     <ChartFocus label={selected.date.slice(5).replace('-', '/')} value={selected.value} unit={unit} detail={selected.detail}

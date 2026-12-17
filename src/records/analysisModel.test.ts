@@ -10,7 +10,7 @@ import { MUSCLE_SUGGESTIONS } from '../core/routineEdit'
 import { ROUTINE, completedSession } from '../core/testFixtures'
 import type { FoodLogEntry, RoutineTemplate, Session } from '../core/types'
 import { emptyDietDay } from '../core/dietOps'
-import { DAY_PAGE, analysisExercises, bestSetText, coveredColumns, dietFootprint, exerciseDays, exerciseTrend, goalChipBottom, otherRoutineInPeriod, partBalance, setCountText, setSummary, trendTitle, weekChange, weekKcal, weightChange } from './analysisModel'
+import { DAY_PAGE, analysisExercises, bestSetText, coveredColumns, dietFootprint, exerciseDays, exerciseTrend, goalChipBottom, otherRoutineInPeriod, partBalance, setCountText, setSummary, trendLabelIndexes, trendTitle, weekChange, weekKcal, weightChange } from './analysisModel'
 
 const never = () => false
 const sum = (rows: { percent: number }[]) => rows.reduce((n, row) => n + row.percent, 0)
@@ -293,7 +293,7 @@ describe('분석 화면 소스 (DS7)', () => {
     expect(charts).not.toMatch(/PlotGrid|ticks|showTick/)
   })
   it('TrendChart: 값 글자는 처음·가장 높은·마지막 점에만', () => {
-    expect(charts).toContain('const labeled = [...new Set([0, values.indexOf(high), shown.length - 1])]')
+    expect(charts).toContain('const labeled = trendLabelIndexes(values)')
   })
   it('발자취: 연속 주 칩에 작은 불꽃', () => {
     expect(read('src/records/Footprint.tsx')).toContain('<Badge label={`${streak}주 연속`} tone="streak" icon="flame" />')
@@ -475,5 +475,23 @@ describe('#162 weightChange — 오늘 › 몸무게 타일과 분석 › 몸무
     expect(weightChange([{ date: '2026-12-14', kg: 72 }, { date: '2026-12-15', kg: 72 }])?.short).toBe('0 kg')
     expect(weightChange([{ date: '2026-12-14', kg: 72 }, { date: '2026-12-15', kg: 72.34 }])?.short).toBe('+0.3 kg')
     expect(weightChange([{ date: '2026-12-14', kg: 72 }, { date: '2026-12-15', kg: 71.5 }])?.short).toBe('-0.5 kg')
+  })
+})
+
+describe('trendLabelIndexes — 추이 선 값 글자', () => {
+  it('가장 높은 값이 마지막 값과 같으면 한 번만(사람 기기: 인클라인 프레스 41이 두 번)', () => {
+    expect(trendLabelIndexes([30, 35, 41, 41])).toEqual([0, 3])
+    expect(trendLabelIndexes([30, 41, 38, 41])).toEqual([0, 3])
+  })
+  it('처음·가장 높은·마지막이 다르면 셋 다', () => {
+    expect(trendLabelIndexes([30, 45, 41])).toEqual([0, 1, 2])
+  })
+  it('어떤 값이든 같은 값의 글자는 한 번만', () => {
+    fc.assert(fc.property(fc.array(fc.integer({ min: 0, max: 5 }), { minLength: 1, maxLength: 12 }), (values) => {
+      const shown = trendLabelIndexes(values).map((i) => values[i])
+      expect(new Set(shown).size).toBe(shown.length)
+      expect(shown).toContain(Math.max(...values))
+      expect(shown).toContain(values[values.length - 1])
+    }))
   })
 })
