@@ -177,6 +177,8 @@ export function weightChange(weights: readonly { date: string; kg: number }[]) {
 
 /** 추이 선의 값 글자를 붙일 점(처음·가장 높은 점·마지막) — 같은 값은 한 번만, 뒤쪽 점에(마지막 > 가장 높은 > 처음). 같은 값이 나란히 겹쳐 "4141"로 보이지 않게 */
 export function trendLabelIndexes(values: number[]): number[] {
-  const picks = [0, values.lastIndexOf(Math.max(...values)), values.length - 1]
-  return picks.filter((i, k) => !picks.slice(k + 1).some((j) => values[j] === values[i]))
+  // 글자는 0.1 단위로 반올림해 보이니(e1RM 40.8과 40.83) 보이는 값으로 비교
+  const shown = values.map((value) => Math.round(value * 10))
+  const picks = [0, shown.lastIndexOf(Math.max(...shown)), shown.length - 1]
+  return picks.filter((i, k) => !picks.slice(k + 1).some((j) => shown[j] === shown[i]))
 }

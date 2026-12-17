@@ -482,6 +482,8 @@ describe('trendLabelIndexes — 추이 선 값 글자', () => {
   it('가장 높은 값이 마지막 값과 같으면 한 번만(사람 기기: 인클라인 프레스 41이 두 번)', () => {
     expect(trendLabelIndexes([30, 35, 41, 41])).toEqual([0, 3])
     expect(trendLabelIndexes([30, 41, 38, 41])).toEqual([0, 3])
+    // 36×4와 35×5의 e1RM — 둘 다 "40.8"로 보인다
+    expect(trendLabelIndexes([30, 40.8, 36 * (1 + 4 / 30), 35 * (1 + 5 / 30)])).toEqual([0, 3])
   })
   it('처음·가장 높은·마지막이 다르면 셋 다', () => {
     expect(trendLabelIndexes([30, 45, 41])).toEqual([0, 1, 2])
