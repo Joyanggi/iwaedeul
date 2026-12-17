@@ -182,7 +182,7 @@ export type TrendLabel = { index: number; center: number; top: number; width: nu
 /**
  * 추이 선의 값 글자 자리 — 처음·가장 높은·마지막 점에(중요한 순: 마지막 > 가장 높은 > 처음).
  * 점 위에 놓고, 이미 놓은 글자와 겹치면 점 아래로, 아래도 겹치거나 그래프 밖이면 숨긴다.
- * 가장 높은 글자가 마지막 글자에 밀려 숨으면 마지막을 점 아래로 내려 다시 놓는다(가까운 42·41, 같은 날 두 점).
+ * 가장 높은 글자가 마지막 글자에 밀려 숨거나 점 아래로 가면 마지막을 점 아래로 내려 다시 놓는다(가까운 42·41, 같은 날 두 점).
  * 가장 높은 점은 보이는 글자로 고른다(e1RM 40.83과 40.8은 둘 다 "40.8" — 뒤쪽 점 하나만).
  * 이미 놓은 같은 글자와 겹치는 자리면(…41, 41) 같은 말을 두 번 하지 않게 숨긴다
  */
@@ -208,8 +208,13 @@ export function placeTrendLabels(nodes: { x: number; y: number }[], texts: strin
     }
     return placed.map(({ index, center, top, width: w }) => ({ index, center, top, width: w }))
   }
+  // 가장 높은 글자는 점 위가 제자리 — 밀려 숨거나 점 아래로 갔으면 마지막을 내려 본다(높은 점 글자 위, 낮은 점 글자 아래)
+  const rank = (list: TrendLabel[]) => {
+    const label = list.find((l) => l.index === highest)
+    return !label ? 0 : label.top < nodes[highest].y ? 2 : 1
+  }
   const labels = place(false)
-  if (labels.some((label) => label.index === highest) || texts[highest] === texts[last]) return labels
+  if (rank(labels) === 2 || texts[highest] === texts[last]) return labels
   const retry = place(true)
-  return retry.some((label) => label.index === highest) ? retry : labels
+  return rank(retry) > rank(labels) ? retry : labels
 }

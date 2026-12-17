@@ -507,6 +507,14 @@ describe('placeTrendLabels — 추이 선 값 글자 자리', () => {
     expect(list.map((b) => b.index)).toContain(10)
     expect(noOverlap(list)).toBe(true)
   })
+  it('가장 높은 점이 마지막 점 바로 옆이면 높은 점 글자는 위, 마지막 글자는 아래(기기: 몸무게 75.5·75.4)', () => {
+    // 3점 8일: 12/09 75.0, 12/16 75.5, 12/17 75.4
+    const nodes = [{ x: 6, y: 100 }, { x: 316, y: 37 }, { x: 360, y: 42 }]
+    const list = boxes(nodes, ['75', '75.5', '75.4'])
+    expect(list.find((b) => b.index === 1)!.top).toBeLessThan(37)
+    expect(list.find((b) => b.index === 2)!.top).toBeGreaterThan(42)
+    expect(noOverlap(list)).toBe(true)
+  })
   it('보이는 값이 같으면(40.83과 40.8 → 둘 다 "40.8") 멀리 있어도 가장 높은 글자는 마지막 하나로', () => {
     const ys = [100, 40, 60, 41]
     const list = boxes(at(ys), ['30', '40.8', '35', '40.8'])
