@@ -295,6 +295,22 @@ describe('분석 화면 소스 (DS7)', () => {
   it('TrendChart: 값 글자 자리는 placeTrendLabels가 정한다(처음·가장 높은·마지막, 겹치면 비킴)', () => {
     expect(charts).toContain('placeTrendLabels(nodes, texts, width, plotHeight)')
   })
+  it('그래프 폭: onLayout만 믿지 않고 그릴 때마다 measure로 다시 잰다(기기: 첫 진입에 선이 안 그려짐)', () => {
+    expect(charts).toMatch(/function usePlotWidth\(\)[\s\S]*useLayoutEffect\(\(\) => \{\s*ref\.current\?\.measure\(/)
+    // 점·선 자리를 px로 계산하는 그래프는 모두 이 훅으로 폭을 얻는다
+    expect(charts.match(/usePlotWidth\(\)/g)).toHaveLength(4)
+    expect(charts).not.toMatch(/onLayout=\{\(event\) => set(Width|PlotWidth)\(/)
+  })
+  it('시트: 시트 제목 바로 아래 Section 제목이 같은 말이 아니다(몸무게 시트 "몸무게" 두 번)', () => {
+    expect(read('src/records/BodyWeight.tsx')).not.toMatch(/<Section title="몸무게"/)
+    // 시트 제목(글자 그대로)과 그 바로 안 첫 Section 제목 짝
+    const pairs = (src: string) => [...src.matchAll(/<PageSheet\b[^\n]*?title="([^"]+)"[^\n]*?\}>\s*(?:<Section title="([^"]+)")?/g)].map(([, sheet, section]) => [sheet, section])
+    expect(pairs('<PageSheet title="한 주 요약" close={() => setSheet(null)}>\n      <Section title="한 주 요약">')).toEqual([['한 주 요약', '한 주 요약']])
+    const files = ['src/app/(tabs)/analysis.tsx', 'src/app/(tabs)/settings.tsx', 'src/app/(tabs)/diet.tsx', 'src/app/workout.tsx', 'src/diet/FoodLog.tsx', 'src/session/ExerciseSheet.tsx', 'src/home/WorkoutDayPicker.tsx']
+    const found = files.flatMap((file) => pairs(read(file)).map(([sheet, section]) => ({ file, sheet, section })))
+    expect(found.length).toBeGreaterThan(5)
+    expect(found.filter(({ sheet, section }) => sheet === section)).toEqual([])
+  })
   it('발자취: 연속 주 칩에 작은 불꽃', () => {
     expect(read('src/records/Footprint.tsx')).toContain('<Badge label={`${streak}주 연속`} tone="streak" icon="flame" />')
   })

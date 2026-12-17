@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { type ComponentRef, useLayoutEffect, useRef, useState } from 'react'
+import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native'
 import { daysBetween } from '../core/dates'
 import { coveredColumns, goalChipBottom, placeTrendLabels } from './analysisModel'
 import { IconButton, Text, useTheme } from '../ui'
@@ -9,6 +9,19 @@ type BarRow = { label: string; value: number }
 
 const showValue = (value: number) => (Math.round(value * 10) / 10).toLocaleString()
 const plotHeight = 135
+
+/**
+ * 그래프 칸 폭(점·선 자리를 px로 계산하는 그래프용). onLayout만 믿으면 탭이 처음 붙을 때 폭 0으로 남아 선이 안 그려진다
+ * (기기 재현: 앱을 막 켠 중에 분석 탭을 누른 뒤 다시 누르면 근력 향상도 선·글자가 없음) — 그릴 때마다 measure로 다시 잰다
+ */
+function usePlotWidth() {
+  const ref = useRef<ComponentRef<typeof View>>(null)
+  const [width, setWidth] = useState(0)
+  // 0은 받지 않는다(떼였다 붙는 순간의 0이 마지막 값으로 남지 않게)
+  const keep = (measured: number) => { if (measured > 0) setWidth((prev) => prev === measured ? prev : measured) }
+  useLayoutEffect(() => { ref.current?.measure((_x: number, _y: number, measured: number) => keep(measured)) })
+  return { ref, width, onLayout: (event: LayoutChangeEvent) => keep(event.nativeEvent.layout.width) }
+}
 
 function ChartFocus({ label, detail, value, unit, index, count, setIndex }: {
   label: string
@@ -55,7 +68,7 @@ function DashedLine({ bottom }: { bottom: number }) {
  */
 export function WeekBars({ rows, unit, target, goal }: { rows: BarRow[]; unit: string; target?: number; goal?: { label: string; onPress: () => void } }) {
   const t = useTheme()
-  const [plotWidth, setPlotWidth] = useState(0)
+  const { ref: plotRef, width: plotWidth, onLayout: onPlotLayout } = usePlotWidth()
   const [chipWidth, setChipWidth] = useState(0)
   if (!rows.length) return null
   const max = Math.max(1, target ?? 0, ...rows.map((row) => row.value))
@@ -75,7 +88,7 @@ export function WeekBars({ rows, unit, target, goal }: { rows: BarRow[]; unit: s
     <Text variant="caption" strong tone="secondary">목표 {target}{unit}</Text>
   </View>
   return <View style={{ gap: t.space[2] }}>
-    <View style={{ height: Math.max(plotHeight, chipBottom + t.space[6]) }} onLayout={(event) => setPlotWidth(event.nativeEvent.layout.width)}>
+    <View style={{ height: Math.max(plotHeight, chipBottom + t.space[6]) }} ref={plotRef} onLayout={onPlotLayout}>
       <View accessible accessibilityRole="image" accessibilityLabel={`${summary}${target !== undefined ? `. 목표 ${target}${unit}` : ''}`}
         style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: t.space[1.5] }}>
         {rows.map(({ label, value }, index) => <View key={`${label}/${index}`} style={{ flex: 1, alignItems: 'center', gap: t.space[1] }}>
@@ -105,7 +118,7 @@ type TrendPoint = { date: string; value: number; detail?: string }
 /** 추이 선(DS7 6절 "축 눈금 줄이기"): 세로축 없음, 처음·마지막·가장 높은 점에만 값 글자. 점을 누르면 위 칸에 그날 값 */
 export function TrendChart({ points, unit }: { points: TrendPoint[]; unit: string }) {
   const t = useTheme()
-  const [width, setWidth] = useState(0)
+  const { ref: plot, width, onLayout } = usePlotWidth()
   const [picked, setPicked] = useState<number | null>(null)
   const shown = points.slice(-12)
   if (!shown.length) return <Text tone="secondary">아직 기록이 없어요.</Text>
@@ -134,7 +147,7 @@ export function TrendChart({ points, unit }: { points: TrendPoint[]; unit: strin
   return <View style={{ gap: t.space[2] }}>
     <ChartFocus label={selected.date.slice(5).replace('-', '/')} value={selected.value} unit={unit} detail={selected.detail}
       index={chosen} count={shown.length} setIndex={setPicked} />
-    <Pressable accessible={false} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+    <Pressable ref={plot} accessible={false} onLayout={onLayout}
       onPress={(event) => {
         const x = event.nativeEvent.locationX
         setPicked(nodes.reduce((best, point, index) => Math.abs(point.x - x) < Math.abs(nodes[best].x - x) ? index : best, 0))
@@ -191,7 +204,7 @@ export function RankedBars({ rows, unit = '회' }: { rows: { id: string; label: 
  */
 export function Sparkline({ values, slots = 7, height }: { values: number[]; slots?: number; height: number }) {
   const t = useTheme()
-  const [width, setWidth] = useState(0)
+  const { ref, width, onLayout } = usePlotWidth()
   const shown = values.slice(-slots)
   const low = Math.min(...shown), high = Math.max(...shown)
   const dot = 8
@@ -202,7 +215,7 @@ export function Sparkline({ values, slots = 7, height }: { values: number[]; slo
     y: dot / 2 + (high > low ? (high - value) / (high - low) : 0.5) * (height - dot),
   }))
   return <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none"
-    onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={{ height }}>
+    ref={ref} onLayout={onLayout} style={{ height }}>
     {width > 0 && <>
       {nodes.slice(1).map(({ x, y }, i) => {
         const prev = nodes[i]
