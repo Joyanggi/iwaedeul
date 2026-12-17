@@ -7,6 +7,7 @@ import { isInverseKey, type WeightScaleMap } from '../core/weightScale'
 import { Collapsible, ListRow, Section } from '../ui'
 import { Panel } from '../ui/Panel'
 import { RankedBars } from '../records/Charts'
+import { BurnLine } from './BurnLine'
 import { VerdictMark } from './VerdictLine'
 
 export function WorkoutSummary({ session, sessions, routine, catalog, scales, hints }: {
@@ -30,6 +31,7 @@ export function WorkoutSummary({ session, sessions, routine, catalog, scales, hi
     .map(([label, value]) => ({ id: label, label, value }))
 
   return <>
+    <Section><Panel><BurnLine session={session} /></Panel></Section>
     {areas.length > 0 && <Section title="이 운동의 부위별 세트"><Panel>
       <RankedBars rows={areas} unit="세트" />
     </Panel></Section>}

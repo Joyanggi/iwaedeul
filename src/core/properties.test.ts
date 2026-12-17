@@ -12,6 +12,8 @@ import { recoveryLevel, recoveryStage } from './recovery'
 import { retimedLeft } from './restSettings'
 import { BARBELL_KG, barbellPlates, completedCount, levelOf } from './level'
 import { addDays, daysBetween, parseDateStr, weekDates, weekStart } from './dates'
+import { MAX_STRENGTH_MINUTES, sessionBurnKcal } from './burn'
+import { CARDIO_TYPES } from './cardio'
 import { STEP_PRESETS, snapDownToScale, stepBelow, stepDown, stepUp } from './weightScale'
 import { deletableRoutineIds, pickActiveRoutine, pickOpenSession } from './readModel'
 import { BUNDLED_EXERCISES } from './seed'
@@ -769,5 +771,25 @@ describe('속성: 지금 휴식 길이 바꾸기 (#162 리뷰 고칠 것 1)', ()
       expect(next).toBeLessThanOrEqual(total)
       if (total - (shown - left) >= 1) expect(total - next).toBe(shown - left)
     }))
+  })
+})
+
+describe('속성: 소모 칼로리 (#162 사람 결정 2026-12-17)', () => {
+  // 어떤 시작·끝·세트 시각·유산소 분에서도: 0 이상, 근력 상한 + 유산소 최대 MET 이하, 체중이 늘면 줄지 않는다
+  it('0 ≤ kcal ≤ (상한 × 5 + 유산소 분 × 9) × kg ÷ 60, 체중에 단조', () => {
+    const base = Date.parse('2026-12-05T00:00:00Z')
+    const iso = (offset: number) => new Date(base + offset * 60000).toISOString()
+    fc.assert(fc.property(fc.integer({ min: -600, max: 3000 }), fc.option(fc.integer({ min: -600, max: 3000 })), fc.nat({ max: 300 }),
+      fc.constantFrom(...CARDIO_TYPES.map((c) => c.name), '수영'), fc.integer({ min: 20, max: 299 }), (endMin, setMin, cardioMin, type, kg) => {
+        const session = {
+          id: 's', date: '2026-12-05', dayId: 'd1', routineId: 'r', mode: 'normal' as const, startedAt: iso(0), endedAt: iso(endMin),
+          entries: [{ recordKey: 'a@d1', plannedOrder: 0, performedOrder: 0, skipped: false, sets: [{ weight: 1, reps: 1, done: true, doneAt: setMin === null ? undefined : iso(setMin) }] }],
+          cardio: cardioMin > 0 ? { type, minutes: cardioMin } : undefined,
+        }
+        const kcal = sessionBurnKcal(session, [{ date: '2026-12-05', kg }])!
+        expect(kcal).toBeGreaterThanOrEqual(0)
+        expect(kcal).toBeLessThanOrEqual(Math.round((MAX_STRENGTH_MINUTES * 5 + cardioMin * 9) * kg / 60))
+        expect(sessionBurnKcal(session, [{ date: '2026-12-05', kg: kg + 1 }])!).toBeGreaterThanOrEqual(kcal)
+      }))
   })
 })

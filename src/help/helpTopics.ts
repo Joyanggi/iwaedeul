@@ -1,6 +1,6 @@
 import { EXERCISE_STYLE } from '../session/exerciseStyle'
 
-export type HelpTopic = 'rir' | 'lighter' | 'return' | 'e1rm' | 'volume' | 'style' | 'recovery'
+export type HelpTopic = 'rir' | 'lighter' | 'return' | 'e1rm' | 'volume' | 'style' | 'recovery' | 'burn'
 
 /**
  * ⓘ 시트 6개의 글(PLAN v2.9 16절 결정 3 — 제안 문장 그대로, 주력·감각·코어만 20절 H4 (가)).
@@ -35,6 +35,12 @@ export const HELP_TOPICS: Record<HelpTopic, { title: string; chips?: string[]; l
   recovery: {
     title: '회복 단계가 뭔가요?',
     lines: ['세트 수와 지난 시간으로 어림한 추정이에요.', '실제 회복은 사람마다 달라요.'],
+  },
+  // 소모 칼로리(#162 사람 결정 2026-12-17): 어림값이라는 것과 남은 열량에 더하지 않는 까닭(목표가 유지 열량 기반 — 두 번 셈)
+  burn: {
+    title: '소모 칼로리는 어떻게 셈하나요?',
+    chips: ['운동 시간 × 강도 × 몸무게'],
+    lines: ['운동 시간 × 강도 × 몸무게로 어림한 값이에요. 실제 소모는 사람마다 달라요.', '하루 목표에 활동량이 이미 들어 있어서 남은 열량에는 더하지 않아요.'],
   },
   // H4 (가): 칩 힌트(`EXERCISE_STYLE`)에서 문장을 만든다 — 둘이 다른 말을 할 수 없다(코어 힌트도 "몸통 운동", 지휘자 결정)
   style: {

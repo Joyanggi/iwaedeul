@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Alert, Keyboard, View } from 'react-native'
 import { addDays, calendarDayLabel, parseDateStr, todayLocal, toDateStr } from '../../core/dates'
 import { maintenanceKcal, readBodyLog } from '../../core/bodyLog'
+import { dayBurnKcal } from '../../core/burn'
 import { newDietTier, medalName } from '../../core/achievements'
 import { additionNote, dietDayKnown, itemVariant, substitutionNote, summarizeDietDay } from '../../core/diet'
 import { ACTIVITY_LEVELS, BODY_GOALS, DIET_GOALS_KEY, dietGoalProgress, parseDietGoal, readDietGoals, suggestDietGoals, type DietGoals } from '../../core/dietGoals'
@@ -15,7 +16,7 @@ import { FoodLog } from '../../diet/FoodLog'
 import { changeDietDay, removeDietDay, saveSetting, useRecords } from '../../state/store'
 import { MACRO_LABEL, macroShares } from '../../diet/mealLook'
 import { Medal } from '../../records/Medal'
-import { Button, Collapsible, DateStrip, ListRow, Mascot, PageSheet, Panel, ProgressArc, ProgressBar, Screen, Section, Segmented, Text, Toast, useTheme } from '../../ui'
+import { Button, Collapsible, DateStrip, Icon, ListRow, Mascot, PageSheet, Panel, ProgressArc, ProgressBar, Screen, Section, Segmented, Text, Toast, useTheme } from '../../ui'
 import { LabeledField } from '../../ui/Fields'
 import { weightChange } from '../../records/analysisModel'
 
@@ -104,6 +105,8 @@ export default function DietScreen() {
   const kcal = nothingLogged ? 0 : hasCalories ? summary.kcal : null
   const bodyLog = readBodyLog(tables.settings)
   const weight = weightChange(bodyLog)
+  // 그날 끝낸 운동의 소모 kcal — 보기만 한다. 목표가 유지 열량 기반이라 남은 열량에 더하면 두 번 셈이다(#162 사람 결정 2026-12-17)
+  const burn = dayBurnKcal(tables.sessions, date, bodyLog)
   const presets = mealPresets(tables.settings)
   // 목표는 지금 설정 하나뿐이라 지난날에 대면 목표를 바꿀 때마다 그날 판정이 뒤집힌다 — 오늘만 잰다
   const isToday = date === todayLocal()
@@ -149,10 +152,16 @@ export default function DietScreen() {
           accessibilityLabel={kcal === null ? '칼로리 미입력' : `칼로리 ${kcal} kcal${goals.kcal ? `, 목표 ${goals.kcal} kcal` : ''}`}>
           {kcal === null ? '–' : kcal.toLocaleString()}<Text variant="title3" tone="secondary">{goals.kcal ? ` / ${goals.kcal.toLocaleString()} kcal` : ' kcal'}</Text>
         </Text>
-        {/* 인아웃 "1588kcal 더 먹을 수 있어요" — 목표가 있을 때만 */}
-        {kcalGoal && <Text variant="subhead" tone={kcalGoal.over ? 'warning' : 'secondary'} numeric>
-          {kcalGoal.over ? `${(-kcalGoal.left).toLocaleString()} kcal 넘었어요` : `${kcalGoal.left.toLocaleString()} kcal 더 먹을 수 있어요`}
-        </Text>}
+        {/* 인아웃 "1588kcal 더 먹을 수 있어요"(목표가 있을 때만)와 그날 소모 kcal(운동·체중이 있을 때만)을 한 줄에 나란히 */}
+        {(kcalGoal || burn !== null) && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: t.space[3], rowGap: t.space[1] }}>
+          {kcalGoal && <Text variant="subhead" tone={kcalGoal.over ? 'warning' : 'secondary'} numeric>
+            {kcalGoal.over ? `${(-kcalGoal.left).toLocaleString()} kcal 넘었어요` : `${kcalGoal.left.toLocaleString()} kcal 더 먹을 수 있어요`}
+          </Text>}
+          {burn !== null && <View accessible accessibilityLabel={`운동으로 약 ${burn} 킬로칼로리 소모`} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[1] }}>
+            <Icon name="flame" size={t.type.subhead} color={t.colors.streak.fill} />
+            <Text variant="subhead" tone="secondary" numeric>{burn.toLocaleString()} kcal 소모</Text>
+          </View>}
+        </View>}
         <ProgressArc value={kcalGoal?.ratio ?? 0} tone={kcalGoal?.over ? 'warning' : 'accent'} label={kcalGoal ? '열량 목표' : undefined}>
           <Mascot size={t.size.dietGauge.mascot} />
         </ProgressArc>
