@@ -199,7 +199,8 @@ export default function DietScreen() {
     </Panel></Section>
     {/* 최근 몸무게 한 줄(인아웃 '나의 변화' 자리 — #162): 목표 열량의 근거. 글은 오늘 › 몸무게 타일과 같은 weightChange, 누르면 분석 › 몸무게 */}
     {weight && <Section><Panel style={{ padding: 0, gap: 0 }}>
-      <ListRow title="최근 몸무게" value={`${weight.last.kg} kg · ${weight.text}`} divider={false}
+      {/* 값 칸(폭 46%)에 kg과 변화를 같이 넣으면 두 줄로 꺾여(실기기) 몸무게는 제목 줄에 */}
+      <ListRow title={`최근 몸무게 ${weight.last.kg} kg`} value={weight.text} divider={false}
         onPress={() => router.navigate({ pathname: '/analysis', params: { view: 'weight', at: String(Date.now()) } })} />
     </Panel></Section>}
     {isToday && editingGoals && <DietGoalsSheet goals={goals} close={() => setEditingGoals(false)}

@@ -148,7 +148,7 @@ function MealBasket({ meal, entries, rows, close, add, savePreset }: {
   return <PageSheet title={meal.name} close={close} footer={<Button size="large" icon="add" title="음식 추가" accessibilityLabel={`${meal.name} 음식 추가`} onPress={add} />}>
     <View style={{ alignItems: 'center', gap: t.space[1] }}>
       <MealIcon name={meal.name} />
-      <Text variant="title1" numeric>{entries.some(({ kcal }) => kcal !== undefined) ? `${totals.kcal.toLocaleString()} kcal` : '– kcal'}</Text>
+      <Text variant="title1" numeric>{!entries.length || entries.some(({ kcal }) => kcal !== undefined) ? `${totals.kcal.toLocaleString()} kcal` : '– kcal'}</Text>
     </View>
     {macros.length > 0 && <View style={{ gap: t.space[1.5] }}>
       <ProgressBar segments={macros.map(({ macro, kcal }) => ({ value: 1, tone: { macro }, share: kcal }))}
