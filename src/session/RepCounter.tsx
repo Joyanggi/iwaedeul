@@ -6,11 +6,9 @@ import { nativeNumber } from '../core/korean'
 import { tempoText, type TempoAdvice } from '../core/tempo'
 import { prepareSpeech, speak, stopSpeech, tick, tone } from '../platform/workoutDevice'
 import { saveSetting, useRecords } from '../state/store'
-import { Button, IconButton, ListRow, PageSheet, Text, useTheme } from '../ui'
+import { Button, IconButton, ListRow, PageSheet, Section, Text, useTheme } from '../ui'
 import { Panel } from '../ui/Panel'
-import { SurfaceContext } from '../ui/theme'
 import { soundOptions } from './rest'
-import { sheetInner } from './RestPanel'
 
 const REPS = { min: 1, max: 50 }
 const clamp = (value: number, range: { min: number; max: number }) => Math.min(range.max, Math.max(range.min, value))
@@ -56,7 +54,6 @@ function usePreviewBeat(startedAt: number, perRepSec: number): number {
  * 5절: 셀 때 [N세트 M회 기록] — 끝까지 센 회로 그 세트를 바꾸고 체크(세트 체크와 같은 길 — 휴식도 그대로 시작). 다 세면 자동으로 기록(설정)
  */
 export function RepCounterSheet({ initialReps, tempo, record, close }: { initialReps: number; tempo: TempoChoice | null; record: RecordTarget | null; close: () => void }) {
-  const t = useTheme()
   const { tables } = useRecords()
   const setup = readRepCounter(settingValue(tables?.settings ?? [], REP_COUNTER_KEY, null))
   const restTimerOn = settingValue(tables?.settings ?? [], REST_TIMER_KEY, true)
@@ -80,8 +77,7 @@ export function RepCounterSheet({ initialReps, tempo, record, close }: { initial
   return <PageSheet compact title="반복수 카운트" close={close} footer={<Button size="large" icon="play" title="시작" onPress={() => setRunning(true)} />}>
     <Stepper label="반복수" value={`${reps}회`} big caption={`총 약 ${Math.round(reps * perRepSec + setup.prepSec)}초`}
       minus={reps > REPS.min ? () => setReps(reps - 1) : undefined} plus={reps < REPS.max ? () => setReps(reps + 1) : undefined} />
-    <SurfaceContext.Provider value="body">
-      <Panel style={sheetInner(t)}>
+    <Section><Panel>
         {tempo && <ListRow title="권장 템포 자동" control={<RowSwitch label="권장 템포 자동" value={auto} onChange={(on) => setTempo(on ? null : tempo.advice.perRepSec)} />} />}
         <Stepper label="템포" value={`1회 ${perRepSec}초`} muted={auto} extra={<BeatDots filled={beat} />}
           minus={!auto && perRepSec > PER_REP_RANGE.min ? () => setTempo(perRepSec - PER_REP_RANGE.step) : undefined}
@@ -91,13 +87,12 @@ export function RepCounterSheet({ initialReps, tempo, record, close }: { initial
           minus={setup.prepSec > PREP_RANGE.min ? () => setPrep(setup.prepSec - PREP_RANGE.step) : undefined}
           plus={setup.prepSec < PREP_RANGE.max ? () => setPrep(setup.prepSec + PREP_RANGE.step) : undefined} />
         <ListRow title="목소리로 세기" control={<RowSwitch label="목소리로 세기" value={setup.voice} onChange={(voice) => change({ ...setup, voice })} />} />
-      </Panel>
+    </Panel></Section>
       {/* 기록 설정 — 휴식 타이머 시트처럼 판 하나에 스위치 줄. 휴식 타이머가 꺼져 있으면 '휴식 시작'은 잠근다(휴식 종료 알림과 같다) */}
-      <Panel style={{ ...sheetInner(t), padding: 0, gap: 0 }}>
+    <Section><Panel style={{ padding: 0, gap: 0 }}>
         <ListRow title="카운트가 끝나면 자동으로 기록" control={<RowSwitch label="카운트가 끝나면 자동으로 기록" value={setup.autoRecord} onChange={(autoRecord) => change({ ...setup, autoRecord })} />} />
         <ListRow title="기록하면 휴식 시작" control={<RowSwitch label="기록하면 휴식 시작" value={setup.restAfterRecord} onChange={(restAfterRecord) => change({ ...setup, restAfterRecord })} disabled={!restTimerOn} />} />
-      </Panel>
-    </SurfaceContext.Provider>
+    </Panel></Section>
   </PageSheet>
 }
 

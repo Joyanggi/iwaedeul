@@ -344,11 +344,11 @@ export default function WorkoutScreen() {
   function swapSheet(key: string, originKey: string, replacements: string[], select: (replacementKey: string) => void) {
     if (swapKey !== key) return null
     return <PageSheet compact title="대체 운동 선택" close={() => setSwapKey(null)}>
-      <Panel style={{ padding: 0, gap: 0 }}>
+      <Section>
         {replacements.map((candidate) => <ListRow key={candidate} title={exerciseName(candidate)}
           description={candidate === originKey ? '원래 운동' : catalog.get(parseRecordKey(candidate).exerciseId)?.catalog?.equipment}
           onPress={() => select(candidate)} />)}
-      </Panel>
+      </Section>
     </PageSheet>
   }
 

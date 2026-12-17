@@ -5,9 +5,9 @@ import { mmss } from '../core/dates'
 import { settingValue } from '../core/readModel'
 import { clampRest, REST_ALERTS_KEY, REST_STEP_SEC, REST_MAX_SEC, REST_MIN_SEC, REST_TIMER_KEY } from '../core/restSettings'
 import { saveSetting, useRecords } from '../state/store'
-import { Button, Icon, IconButton, ListRow, PageSheet, Segmented, Text, useTheme } from '../ui'
+import { Button, Icon, IconButton, ListRow, PageSheet, Section, Segmented, Text, useTheme } from '../ui'
 import { Panel } from '../ui/Panel'
-import { SurfaceContext, type Theme } from '../ui/theme'
+import { SurfaceContext } from '../ui/theme'
 import { cancelRestAlert, pauseRest, resumeRest, startRest, stopRest, useRestClock, type RestState } from './rest'
 import { restRingValue } from './restClock'
 
@@ -84,9 +84,6 @@ function Stat({ icon, text }: { icon: 'done' | 'strength'; text: string }) {
  * ② 휴식 종료 알림 ③ 이 종목 휴식 시간 — 권장(루틴 줄) 자동 또는 직접(5초 단위). [휴식 시간 적용하기]는 직접 정한 값을 남긴다.
  * recommended가 null이면 ③은 '지금 휴식 길이'(직접 시작한 휴식 — 사람 결정 2026-12-16 (가)): 자동 줄이 없고 종목 설정을 건드리지 않는다
  */
-/** 시트(bgCard) 안 판은 한 단 어둡게 + 테두리(애슬로직 시트 안 카드) — 휴식 타이머·반복수 카운트 시트가 같이 쓴다 */
-export const sheetInner = (t: Theme) => ({ backgroundColor: t.colors.bgRow, borderRadius: t.radius.card, borderWidth: 1, borderColor: t.colors.border })
-
 export function RestSettingsSheet({ name, recommended, override, close, apply, timerOff }: {
   name: string; recommended: number | null; override: number | undefined; close: () => void
   /** null = 권장(자동) */
@@ -102,19 +99,16 @@ export function RestSettingsSheet({ name, recommended, override, close, apply, t
   const [seconds, setSeconds] = useState(override ?? recommended ?? 90)
   const shown = auto && recommended !== null ? recommended : seconds
   const presets = [60, 90, 120, 180]
-  // 시트(bgCard) 안 판은 한 단 어둡게 + 테두리(애슬로직 시트 안 카드)
-  const inner = sheetInner(t)
   const step = (delta: number) => setSeconds((value) => clampRest(value + delta))
   const switchOf = (label: string, value: boolean, change: (next: boolean) => void, disabled?: boolean) =>
     <Switch accessibilityLabel={label} value={value} disabled={disabled} onValueChange={change} trackColor={{ true: t.colors.accent.fill }} />
   return <PageSheet compact title="휴식 타이머" close={close}
     footer={timerOn ? (dismiss) => <Button size="large" title="휴식 시간 적용하기" onPress={() => { apply(auto ? null : seconds); dismiss() }} /> : undefined}>
-    <SurfaceContext.Provider value="body">
-      <Panel style={{ ...inner, padding: 0, gap: 0 }}>
+    <Section><Panel style={{ padding: 0, gap: 0 }}>
         <ListRow icon="timer" title="휴식 타이머" control={switchOf('휴식 타이머', timerOn, (next) => { save(REST_TIMER_KEY, next); if (!next) timerOff() })} />
         <ListRow icon="bell" title="휴식 종료 알림" control={switchOf('휴식 종료 알림', alertsOn, (next) => { save(REST_ALERTS_KEY, next); if (!next) cancelRestAlert() }, !timerOn)} />
-      </Panel>
-      {timerOn && <Panel style={inner}>
+    </Panel></Section>
+    {timerOn && <Section><Panel>
         {recommended !== null && <ListRow title="권장 휴식 시간 자동" control={switchOf('권장 휴식 시간 자동', auto, setAuto)} />}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[3] }}>
           <Text variant="subhead" tone="secondary" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>{name}</Text>
@@ -125,7 +119,6 @@ export function RestSettingsSheet({ name, recommended, override, close, apply, t
         </View>
         {!auto && <Segmented label="자주 쓰는 휴식 시간" values={presets.map(mmss)} selectedIndex={presets.indexOf(seconds)}
           onChange={(index) => setSeconds(presets[index] ?? seconds)} />}
-      </Panel>}
-    </SurfaceContext.Provider>
+    </Panel></Section>}
   </PageSheet>
 }

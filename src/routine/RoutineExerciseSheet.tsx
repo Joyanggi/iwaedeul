@@ -14,7 +14,7 @@ import { HelpButton } from '../help/HelpButton'
 import { EXERCISE_STYLE } from '../session/exerciseStyle'
 import { currentRecords, removeCustomExercise, saveCustomExercise } from '../state/store'
 import { Button, Collapsible, Divider, Icon, IconButton, LabeledField, ListRow, NumberField, Panel, Section, Segmented, Text, TextField, useTheme } from '../ui'
-import { InSheetContext, MIN_TOUCH } from '../ui/theme'
+import { SubSectionContext, MIN_TOUCH } from '../ui/theme'
 import { useReduceMotion } from '../ui/useReduceMotion'
 
 const groups = ['A', 'B', 'core'] as const
@@ -88,7 +88,7 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
     save(next, position)
   }
 
-  return <Modal visible animationType={reduced ? 'none' : 'slide'} presentationStyle="pageSheet" onRequestClose={exit}><InSheetContext.Provider value>
+  return <Modal visible animationType={reduced ? 'none' : 'slide'} presentationStyle="pageSheet" onRequestClose={exit}><SubSectionContext.Provider value>
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.colors.bgBody }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space[2], paddingHorizontal: t.space[4], paddingVertical: t.space[2] }}>
         <Text variant="title1" accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{title}</Text>
@@ -188,7 +188,7 @@ export function RoutineExerciseSheet({ catalog, day, routines, sessions, origina
         </ScrollView>
       )}
     </SafeAreaView>
-  </InSheetContext.Provider></Modal>
+  </SubSectionContext.Provider></Modal>
 }
 
 function ExerciseCatalog({ catalog, excluded, routines, sessions, select, addMany, onlyCardio = false, allowCardio = true }: {

@@ -395,18 +395,26 @@ describe('app-scans: 부품 새 모양 (v2.9 DS1)', () => {
     expect(src).toMatch(/borderRadius: hero \? t\.radius\.hero : t\.radius\.card/)
     for (const part of ['Text', 'Icon', 'Button', 'IconButton']) expect(read(`src/ui/${part}.tsx`), part).toMatch(/useSurface\(\)/)
   })
-  it('설정 앱 모양을 걷어낸 공용 부품(#162 사람 결정 2026-12-17): ListRow는 줄 사이 구분선이 없고(divider 없음), Section 제목은 title1(시트 안 title2)', () => {
+  it('설정 앱 모양을 걷어낸 공용 부품(#162 사람 결정 2026-12-17): ListRow는 줄 사이 구분선이 없고(divider 없음), Section 제목은 title1(시트 안·분석 묶음 이름 아래 title2)', () => {
     const row = read('src/ui/ListRow.tsx')
     expect(row).not.toMatch(/hairlineWidth|divider/)
     expect(SRC_FILES.filter((f) => /<ListRow[^>]*\bdivider=/.test(f.text)).map((f) => f.path)).toEqual([])
     const section = read('src/ui/Section.tsx')
-    expect(section).toContain("variant={inSheet ? 'title2' : 'title1'}")
-    expect(read('src/ui/PageSheet.tsx').match(/<InSheetContext\.Provider value>/g)).toHaveLength(2)
+    expect(section).toContain("variant={nested ? 'title2' : 'title1'}")
+    // 분석 탭 묶음 이름(운동·식단·습관)은 title1, 그 아래 Section 제목은 한 단계 작게(사람 지적 — 위계 뒤집힘)
+    const analysis = read('src/app/(tabs)/analysis.tsx')
+    expect(analysis).toContain('<Text variant="title1" accessibilityRole="header"')
+    expect(analysis).toMatch(/<Screen title="분석">\s*<SubSectionContext\.Provider value>/)
+    expect(read('src/ui/PageSheet.tsx').match(/<SubSectionContext\.Provider value>/g)).toHaveLength(2)
   })
   it('시트는 새 면이다 — PageSheet가 면 문맥을 끊는다(hero 안에서 연 시트의 글자가 흰색이 되지 않게)', () => {
     const src = read('src/ui/PageSheet.tsx')
-    expect(src).toMatch(/<SurfaceContext\.Provider value="neutral">/)
-    expect(src).toMatch(/<SurfaceContext\.Provider value="body">/)
+    // 두 시트 모두 화면 바탕 면(bgBody) — 안의 Section이 마이 탭과 같은 카드(테두리 없음 + 아이콘 칸)로 보인다(사람 지적 2026-12-17)
+    expect(src.match(/<SurfaceContext\.Provider value="body">/g)).toHaveLength(2)
+    expect(src).toContain("style={{ backgroundColor: t.colors.bgBody, borderTopLeftRadius: t.radius.card")
+    expect(src).not.toMatch(/t\.colors\.bgCard/)
+    // 시트마다 따로 칠한 테두리 판(sheetInner)이 없다
+    expect(SRC_FILES.filter((f) => /sheetInner|borderColor: t\.colors\.border \}/.test(f.text) && f.path.startsWith('src/session/')).map((f) => f.path)).toEqual([])
   })
   // SetInputs는 ⑤b(결정 20 — 완료 버튼을 칸 아래로)부터 이 칸을 쓴다(아래 '운동 중 ②')
   it('NumberField는 시스템 숫자 키보드 글 칸 하나(main 방식, #162 사람 결정 2026-12-15) — 증감 칸·앱 키패드가 없고, 도구 줄은 accessoryId로 붙인다', () => {
